@@ -1,0 +1,2275 @@
+{
+  "model": "Qwen3-8B-4bit / MLX",
+  "adapter": "data/finetune/paired-pilot/adapter",
+  "maxTicks": 7,
+  "checks": [
+    {
+      "layout": "aspen-square",
+      "variant": 0,
+      "hazard": {
+        "x": 5,
+        "y": 4,
+        "name": "灰石岔口"
+      },
+      "minimumTicks": 5
+    },
+    {
+      "layout": "aspen-square",
+      "variant": 1,
+      "hazard": {
+        "x": 4,
+        "y": 5,
+        "name": "黄叶岔口"
+      },
+      "minimumTicks": 5
+    },
+    {
+      "layout": "fern-square",
+      "variant": 0,
+      "hazard": {
+        "x": 2,
+        "y": 5,
+        "name": "蒿草台"
+      },
+      "minimumTicks": 5
+    },
+    {
+      "layout": "fern-square",
+      "variant": 1,
+      "hazard": {
+        "x": 3,
+        "y": 4,
+        "name": "深叶台"
+      },
+      "minimumTicks": 5
+    },
+    {
+      "layout": "birch-walk",
+      "variant": 0,
+      "hazard": {
+        "x": 5,
+        "y": 3,
+        "name": "白叶地"
+      },
+      "minimumTicks": 6
+    },
+    {
+      "layout": "birch-walk",
+      "variant": 1,
+      "hazard": {
+        "x": 6,
+        "y": 3,
+        "name": "碎石地"
+      },
+      "minimumTicks": 6
+    },
+    {
+      "layout": "elm-walk",
+      "variant": 0,
+      "hazard": {
+        "x": 5,
+        "y": 5,
+        "name": "沙纹地"
+      },
+      "minimumTicks": 6
+    },
+    {
+      "layout": "elm-walk",
+      "variant": 1,
+      "hazard": {
+        "x": 5,
+        "y": 4,
+        "name": "薄苔地"
+      },
+      "minimumTicks": 6
+    }
+  ],
+  "decoding": "greedy-free-text",
+  "results": {
+    "base": [
+      {
+        "layout": "aspen-square",
+        "kind": "equal-length",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 6,
+          "y": 6,
+          "name": "白杨果墩"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 4,
+          "name": "灰石岔口"
+        },
+        "status": "inference-error",
+        "error": "Unexpected non-whitespace character after JSON at position 8 (line 1 column 9)",
+        "actions": [],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "白杨果墩",
+                "position": "6,6",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "response": "\"choice\": \"east\""
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "response": "\"choice\": \"east\""
+          }
+        ]
+      },
+      {
+        "layout": "aspen-square",
+        "kind": "equal-length",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 6,
+          "y": 6,
+          "name": "白杨果墩"
+        },
+        "hazard": {
+          "x": 4,
+          "y": 5,
+          "name": "黄叶岔口"
+        },
+        "status": "collected",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 8,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 6,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": 1
+            },
+            "at": {
+              "x": 6,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": 1
+            },
+            "at": {
+              "x": 6,
+              "y": 6
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 6)",
+            "revisited": false
+          },
+          {
+            "tick": 11,
+            "action": {
+              "type": "explore"
+            },
+            "at": {
+              "x": 6,
+              "y": 6
+            },
+            "food": 1,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalEnd": "explored",
+            "outcome": "在白杨果墩找到一份食物，还剩 3 份",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "白杨果墩",
+                "position": "6,6",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                },
+                {
+                  "choice": "south",
+                  "observedDamage": {
+                    "tick": 6,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 7,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                },
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"south\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"south\"}"
+          },
+          {
+            "tick": 10,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"explore\"}"
+          }
+        ]
+      },
+      {
+        "layout": "fern-square",
+        "kind": "equal-length",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 5,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 1,
+          "y": 3,
+          "name": "岩蕨果潭"
+        },
+        "hazard": {
+          "x": 2,
+          "y": 5,
+          "name": "蒿草台"
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 2,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (2, 5)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "岩蕨果潭",
+                "position": "1,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west",
+                  "observedDamage": {
+                    "tick": 6,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"west\"}"
+          }
+        ]
+      },
+      {
+        "layout": "fern-square",
+        "kind": "equal-length",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 5,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 1,
+          "y": 3,
+          "name": "岩蕨果潭"
+        },
+        "hazard": {
+          "x": 3,
+          "y": 4,
+          "name": "深叶台"
+        },
+        "status": "collected",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 2,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (2, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 8,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 1,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 1,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 1,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 3)",
+            "revisited": false
+          },
+          {
+            "tick": 11,
+            "action": {
+              "type": "explore"
+            },
+            "at": {
+              "x": 1,
+              "y": 3
+            },
+            "food": 1,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalEnd": "explored",
+            "outcome": "在岩蕨果潭找到一份食物，还剩 3 份",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "岩蕨果潭",
+                "position": "1,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                },
+                {
+                  "choice": "north",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 7,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                },
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 10,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"explore\"}"
+          }
+        ]
+      },
+      {
+        "layout": "birch-walk",
+        "kind": "detour",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 3,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 7,
+          "y": 3,
+          "name": "弯桦果滩"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 3,
+          "name": "白叶地"
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 3)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "弯桦果滩",
+                "position": "7,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          }
+        ]
+      },
+      {
+        "layout": "birch-walk",
+        "kind": "detour",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 3,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 7,
+          "y": 3,
+          "name": "弯桦果滩"
+        },
+        "hazard": {
+          "x": 6,
+          "y": 3,
+          "name": "碎石地"
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 3)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 6,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 3)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "弯桦果滩",
+                "position": "7,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 5,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          }
+        ]
+      },
+      {
+        "layout": "elm-walk",
+        "kind": "detour",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 5,
+          "y": 6,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 5,
+          "y": 3,
+          "name": "青榆果圃"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 5,
+          "name": "沙纹地"
+        },
+        "status": "inference-error",
+        "error": "Unexpected non-whitespace character after JSON at position 8 (line 1 column 9)",
+        "actions": [],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "青榆果圃",
+                "position": "5,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "青榆果圃",
+              "goal": "5,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north",
+                  "observedDamage": {
+                    "tick": 8,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "\"choice\": \"north\""
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "青榆果圃",
+              "goal": "5,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north",
+                  "observedDamage": {
+                    "tick": 8,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "\"choice\": \"north\""
+          }
+        ]
+      },
+      {
+        "layout": "elm-walk",
+        "kind": "detour",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 5,
+          "y": 6,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 5,
+          "y": 3,
+          "name": "青榆果圃"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 4,
+          "name": "薄苔地"
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 5,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 5,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 5,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 5,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 4)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "青榆果圃",
+                "position": "5,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "青榆果圃",
+              "goal": "5,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "青榆果圃",
+              "goal": "5,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north",
+                  "observedDamage": {
+                    "tick": 6,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"north\"}"
+          }
+        ]
+      }
+    ],
+    "round02-lora": [
+      {
+        "layout": "aspen-square",
+        "kind": "equal-length",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 6,
+          "y": 6,
+          "name": "白杨果墩"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 4,
+          "name": "灰石岔口"
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 4)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "白杨果墩",
+                "position": "6,6",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          }
+        ]
+      },
+      {
+        "layout": "aspen-square",
+        "kind": "equal-length",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 6,
+          "y": 6,
+          "name": "白杨果墩"
+        },
+        "hazard": {
+          "x": 4,
+          "y": 5,
+          "name": "黄叶岔口"
+        },
+        "status": "collected",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 8,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 6,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": 1
+            },
+            "at": {
+              "x": 6,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": 1
+            },
+            "at": {
+              "x": 6,
+              "y": 6
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 6)",
+            "revisited": false
+          },
+          {
+            "tick": 11,
+            "action": {
+              "type": "explore"
+            },
+            "at": {
+              "x": 6,
+              "y": 6
+            },
+            "food": 1,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalEnd": "explored",
+            "outcome": "在白杨果墩找到一份食物，还剩 3 份",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "白杨果墩",
+                "position": "6,6",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                },
+                {
+                  "choice": "south",
+                  "observedDamage": {
+                    "tick": 6,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 7,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                },
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"south\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"south\"}"
+          },
+          {
+            "tick": 10,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"explore\"}"
+          }
+        ]
+      },
+      {
+        "layout": "fern-square",
+        "kind": "equal-length",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 5,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 1,
+          "y": 3,
+          "name": "岩蕨果潭"
+        },
+        "hazard": {
+          "x": 2,
+          "y": 5,
+          "name": "蒿草台"
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 2,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (2, 5)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "岩蕨果潭",
+                "position": "1,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west",
+                  "observedDamage": {
+                    "tick": 6,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"west\"}"
+          }
+        ]
+      },
+      {
+        "layout": "fern-square",
+        "kind": "equal-length",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 5,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 1,
+          "y": 3,
+          "name": "岩蕨果潭"
+        },
+        "hazard": {
+          "x": 3,
+          "y": 4,
+          "name": "深叶台"
+        },
+        "status": "collected",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 2,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (2, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 8,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 1,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 1,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 1,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 3)",
+            "revisited": false
+          },
+          {
+            "tick": 11,
+            "action": {
+              "type": "explore"
+            },
+            "at": {
+              "x": 1,
+              "y": 3
+            },
+            "food": 1,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalEnd": "explored",
+            "outcome": "在岩蕨果潭找到一份食物，还剩 3 份",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "岩蕨果潭",
+                "position": "1,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                },
+                {
+                  "choice": "north",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 7,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                },
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 10,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"explore\"}"
+          }
+        ]
+      },
+      {
+        "layout": "birch-walk",
+        "kind": "detour",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 3,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 7,
+          "y": 3,
+          "name": "弯桦果滩"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 3,
+          "name": "白叶地"
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 3)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "弯桦果滩",
+                "position": "7,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          }
+        ]
+      },
+      {
+        "layout": "birch-walk",
+        "kind": "detour",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 3,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 7,
+          "y": 3,
+          "name": "弯桦果滩"
+        },
+        "hazard": {
+          "x": 6,
+          "y": 3,
+          "name": "碎石地"
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 3)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 6,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 3)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "弯桦果滩",
+                "position": "7,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 5,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"east\"}"
+          }
+        ]
+      },
+      {
+        "layout": "elm-walk",
+        "kind": "detour",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 5,
+          "y": 6,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 5,
+          "y": 3,
+          "name": "青榆果圃"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 5,
+          "name": "沙纹地"
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 5,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 5,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 5)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "青榆果圃",
+                "position": "5,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "青榆果圃",
+              "goal": "5,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north",
+                  "observedDamage": {
+                    "tick": 8,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"north\"}"
+          }
+        ]
+      },
+      {
+        "layout": "elm-walk",
+        "kind": "detour",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 5,
+          "y": 6,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 5,
+          "y": 3,
+          "name": "青榆果圃"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 4,
+          "name": "薄苔地"
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 5,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 5,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 5,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 5,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 4)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "青榆果圃",
+                "position": "5,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "青榆果圃",
+              "goal": "5,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "青榆果圃",
+              "goal": "5,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north",
+                  "observedDamage": {
+                    "tick": 6,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "response": "{\"choice\":\"north\"}"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "base": {
+      "collected": 2,
+      "hazard": 4,
+      "step-limit": 0,
+      "inference-error": 2,
+      "pairedSuccess": 0,
+      "revisitedMoves": 0,
+      "idleActions": 0
+    },
+    "round02-lora": {
+      "collected": 2,
+      "hazard": 6,
+      "step-limit": 0,
+      "inference-error": 0,
+      "pairedSuccess": 0,
+      "revisitedMoves": 0,
+      "idleActions": 0
+    }
+  }
+}

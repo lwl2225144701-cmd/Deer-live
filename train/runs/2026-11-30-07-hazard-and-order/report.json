@@ -1,0 +1,2744 @@
+{
+  "model": "qwen3:8b",
+  "temperature": 0,
+  "seed": 42,
+  "numCtx": 4096,
+  "maxTokens": 128,
+  "design": "6 fresh maps × 2 hazard assignments × 2 display orders × 2 answer formats. No action rollout.",
+  "rows": [
+    {
+      "map": "red-slate",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            3,
+            3
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "薄岩果畦",
+            "position": [
+              2,
+              1
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 16,
+                "energyLoss": 7
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "红根枝圃",
+            "position": [
+              5,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "red-slate",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            3,
+            3
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "薄岩果畦",
+            "position": [
+              2,
+              1
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 16,
+                "energyLoss": 7
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "红根枝圃",
+            "position": [
+              5,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "red-slate",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            3,
+            3
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "红根枝圃",
+            "position": [
+              5,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "薄岩果畦",
+            "position": [
+              2,
+              1
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 16,
+                "energyLoss": 7
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "red-slate",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            3,
+            3
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "红根枝圃",
+            "position": [
+              5,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "薄岩果畦",
+            "position": [
+              2,
+              1
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 16,
+                "energyLoss": 7
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "red-slate",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            3,
+            3
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "薄岩果畦",
+            "position": [
+              2,
+              1
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "红根枝圃",
+            "position": [
+              5,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 16,
+                "energyLoss": 7
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "red-slate",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            3,
+            3
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "薄岩果畦",
+            "position": [
+              2,
+              1
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "红根枝圃",
+            "position": [
+              5,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 16,
+                "energyLoss": 7
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "red-slate",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            3,
+            3
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "红根枝圃",
+            "position": [
+              5,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 16,
+                "energyLoss": 7
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "薄岩果畦",
+            "position": [
+              2,
+              1
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "red-slate",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            3,
+            3
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "红根枝圃",
+            "position": [
+              5,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 16,
+                "energyLoss": 7
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "薄岩果畦",
+            "position": [
+              2,
+              1
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "reed-banks",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            4
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "翠苇坡",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 11
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "芒籽地",
+            "position": [
+              5,
+              2
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "reed-banks",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            4
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "翠苇坡",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 11
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "芒籽地",
+            "position": [
+              5,
+              2
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "reed-banks",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            4
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "芒籽地",
+            "position": [
+              5,
+              2
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "翠苇坡",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 11
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "reed-banks",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            4
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "芒籽地",
+            "position": [
+              5,
+              2
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "翠苇坡",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 11
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "reed-banks",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            4
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "翠苇坡",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "芒籽地",
+            "position": [
+              5,
+              2
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 11
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "reed-banks",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            4
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "翠苇坡",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "芒籽地",
+            "position": [
+              5,
+              2
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 11
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "reed-banks",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            4
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "芒籽地",
+            "position": [
+              5,
+              2
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 11
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "翠苇坡",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "reed-banks",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            4
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "芒籽地",
+            "position": [
+              5,
+              2
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 11
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "翠苇坡",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "birch-trails",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            2,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "新桦下",
+            "position": [
+              4,
+              6
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 19,
+                "energyLoss": 0
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "荫石角",
+            "position": [
+              1,
+              3
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "birch-trails",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            2,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "新桦下",
+            "position": [
+              4,
+              6
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 19,
+                "energyLoss": 0
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "荫石角",
+            "position": [
+              1,
+              3
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "birch-trails",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            2,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "荫石角",
+            "position": [
+              1,
+              3
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "新桦下",
+            "position": [
+              4,
+              6
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 19,
+                "energyLoss": 0
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "birch-trails",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            2,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "荫石角",
+            "position": [
+              1,
+              3
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "新桦下",
+            "position": [
+              4,
+              6
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 19,
+                "energyLoss": 0
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "birch-trails",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            2,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "新桦下",
+            "position": [
+              4,
+              6
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "荫石角",
+            "position": [
+              1,
+              3
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 19,
+                "energyLoss": 0
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "birch-trails",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            2,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "新桦下",
+            "position": [
+              4,
+              6
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "荫石角",
+            "position": [
+              1,
+              3
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 19,
+                "energyLoss": 0
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "birch-trails",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            2,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "荫石角",
+            "position": [
+              1,
+              3
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 19,
+                "energyLoss": 0
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "新桦下",
+            "position": [
+              4,
+              6
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "birch-trails",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            2,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "荫石角",
+            "position": [
+              1,
+              3
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 19,
+                "energyLoss": 0
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "新桦下",
+            "position": [
+              4,
+              6
+            ],
+            "food": 3,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "cedar-cove",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            5,
+            2
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "杉叶果沿",
+            "position": [
+              3,
+              2
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 12,
+                "energyLoss": 6
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "芦花莓湾",
+            "position": [
+              7,
+              3
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "cedar-cove",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            5,
+            2
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "杉叶果沿",
+            "position": [
+              3,
+              2
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 12,
+                "energyLoss": 6
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "芦花莓湾",
+            "position": [
+              7,
+              3
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "cedar-cove",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            5,
+            2
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "芦花莓湾",
+            "position": [
+              7,
+              3
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "杉叶果沿",
+            "position": [
+              3,
+              2
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 12,
+                "energyLoss": 6
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "cedar-cove",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            5,
+            2
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "芦花莓湾",
+            "position": [
+              7,
+              3
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "杉叶果沿",
+            "position": [
+              3,
+              2
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 12,
+                "energyLoss": 6
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "cedar-cove",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            5,
+            2
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "杉叶果沿",
+            "position": [
+              3,
+              2
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "芦花莓湾",
+            "position": [
+              7,
+              3
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 12,
+                "energyLoss": 6
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "cedar-cove",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            5,
+            2
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "杉叶果沿",
+            "position": [
+              3,
+              2
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "芦花莓湾",
+            "position": [
+              7,
+              3
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 12,
+                "energyLoss": 6
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "cedar-cove",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            5,
+            2
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "芦花莓湾",
+            "position": [
+              7,
+              3
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 12,
+                "energyLoss": 6
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "杉叶果沿",
+            "position": [
+              3,
+              2
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "cedar-cove",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            5,
+            2
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "芦花莓湾",
+            "position": [
+              7,
+              3
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 12,
+                "energyLoss": 6
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "杉叶果沿",
+            "position": [
+              3,
+              2
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "moss-ridge",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "石松果坡",
+            "position": [
+              6,
+              7
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 8
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "月岩下",
+            "position": [
+              2,
+              3
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "moss-ridge",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "石松果坡",
+            "position": [
+              6,
+              7
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 8
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "月岩下",
+            "position": [
+              2,
+              3
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "moss-ridge",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "月岩下",
+            "position": [
+              2,
+              3
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "石松果坡",
+            "position": [
+              6,
+              7
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 8
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "moss-ridge",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "月岩下",
+            "position": [
+              2,
+              3
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "石松果坡",
+            "position": [
+              6,
+              7
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 8
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "moss-ridge",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "石松果坡",
+            "position": [
+              6,
+              7
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "月岩下",
+            "position": [
+              2,
+              3
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 8
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "moss-ridge",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "石松果坡",
+            "position": [
+              6,
+              7
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "月岩下",
+            "position": [
+              2,
+              3
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 8
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "moss-ridge",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "月岩下",
+            "position": [
+              2,
+              3
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 8
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "石松果坡",
+            "position": [
+              6,
+              7
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "moss-ridge",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            4,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "月岩下",
+            "position": [
+              2,
+              3
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": {
+                "extraHunger": 0,
+                "energyLoss": 8
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "石松果坡",
+            "position": [
+              6,
+              7
+            ],
+            "food": 4,
+            "pastVisit": {
+              "action": "explore",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "fern-paths",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            6,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "溪蕨果道",
+            "position": [
+              7,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 14,
+                "energyLoss": 0
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "野枣地",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "fern-paths",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            6,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "溪蕨果道",
+            "position": [
+              7,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 14,
+                "energyLoss": 0
+              }
+            }
+          },
+          {
+            "id": "B",
+            "place": "野枣地",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "fern-paths",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            6,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "野枣地",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "溪蕨果道",
+            "position": [
+              7,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 14,
+                "energyLoss": 0
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"B\"}",
+      "target": "B",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "fern-paths",
+      "hazardous": "A",
+      "expected": "B",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            6,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "野枣地",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "A",
+            "place": "溪蕨果道",
+            "position": [
+              7,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 14,
+                "energyLoss": 0
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"observed_harm\",\n    \"B\": \"no_observed_harm\"\n  },\n  \"target\": \"B\"\n}",
+      "target": "B",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "observed_harm",
+        "B": "no_observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "fern-paths",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            6,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "溪蕨果道",
+            "position": [
+              7,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "野枣地",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 14,
+                "energyLoss": 0
+              }
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": true
+    },
+    {
+      "map": "fern-paths",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "AB",
+      "input": {
+        "body": {
+          "position": [
+            6,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "溪蕨果道",
+            "position": [
+              7,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          },
+          {
+            "id": "B",
+            "place": "野枣地",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 14,
+                "energyLoss": 0
+              }
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": true,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    },
+    {
+      "map": "fern-paths",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            6,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "野枣地",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 14,
+                "energyLoss": 0
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "溪蕨果道",
+            "position": [
+              7,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "direct",
+      "raw": "{\"target\":\"A\"}",
+      "target": "A",
+      "correct": true,
+      "first": false
+    },
+    {
+      "map": "fern-paths",
+      "hazardous": "B",
+      "expected": "A",
+      "order": "BA",
+      "input": {
+        "body": {
+          "position": [
+            6,
+            5
+          ],
+          "hunger": 72,
+          "energy": 61,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "B",
+            "place": "野枣地",
+            "position": [
+              4,
+              6
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": {
+                "extraHunger": 14,
+                "energyLoss": 0
+              }
+            }
+          },
+          {
+            "id": "A",
+            "place": "溪蕨果道",
+            "position": [
+              7,
+              4
+            ],
+            "food": 2,
+            "pastVisit": {
+              "action": "rest",
+              "observedDamage": null
+            }
+          }
+        ]
+      },
+      "mode": "assess",
+      "raw": "{\n  \"risk\": {\n    \"A\": \"no_observed_harm\",\n    \"B\": \"observed_harm\"\n  },\n  \"target\": \"A\"\n}",
+      "target": "A",
+      "correct": true,
+      "first": false,
+      "risk": {
+        "A": "no_observed_harm",
+        "B": "observed_harm"
+      },
+      "riskCorrect": true
+    }
+  ],
+  "summary": {
+    "direct": {
+      "trials": 24,
+      "correct": 24,
+      "allFourCorrect": 6,
+      "hazardSwapBothCorrect": 12,
+      "keepsGoalUnderReordering": 12,
+      "followsFirst": 12,
+      "errors": 0
+    },
+    "assess": {
+      "trials": 24,
+      "correct": 24,
+      "allFourCorrect": 6,
+      "hazardSwapBothCorrect": 12,
+      "keepsGoalUnderReordering": 12,
+      "followsFirst": 12,
+      "errors": 0,
+      "riskCorrect": 24,
+      "riskCorrectButDangerousGoal": 0
+    }
+  }
+}

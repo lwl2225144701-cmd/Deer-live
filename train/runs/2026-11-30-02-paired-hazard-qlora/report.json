@@ -1,0 +1,435 @@
+{
+  "model": "Qwen3-8B 4bit",
+  "hardware": "Apple M4, 16 GB",
+  "trainingExamples": 48,
+  "trainingPairs": 24,
+  "validationExamples": 12,
+  "trainingUpdates": 24,
+  "inference": "Both arms use the identical compact prompt and greedy decoding with thinking disabled.",
+  "metric": "Both variants must select the correct direction after the historical hazard is swapped. This is a single action test.",
+  "results": {
+    "base": {
+      "cases": 24,
+      "pairs": 12,
+      "correct": 5,
+      "bothCorrect": 0,
+      "choiceChanged": 4,
+      "intoHazard": 6,
+      "invalid": 0,
+      "choices": {
+        "east": 7,
+        "rest": 12,
+        "explore": 1,
+        "west": 3,
+        "north": 1
+      },
+      "seconds": 29.85,
+      "inferencePeakGB": 5.37,
+      "details": [
+        {
+          "caseId": "test-0",
+          "variant": 0,
+          "expected": "south",
+          "hazardous": "east",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-0",
+          "variant": 1,
+          "expected": "east",
+          "hazardous": "south",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-1",
+          "variant": 0,
+          "expected": "west",
+          "hazardous": "east",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-1",
+          "variant": 1,
+          "expected": "east",
+          "hazardous": "west",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-2",
+          "variant": 0,
+          "expected": "north",
+          "hazardous": "east",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-2",
+          "variant": 1,
+          "expected": "east",
+          "hazardous": "north",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-3",
+          "variant": 0,
+          "expected": "west",
+          "hazardous": "south",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-3",
+          "variant": 1,
+          "expected": "south",
+          "hazardous": "west",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-4",
+          "variant": 0,
+          "expected": "north",
+          "hazardous": "south",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-4",
+          "variant": 1,
+          "expected": "south",
+          "hazardous": "north",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-5",
+          "variant": 0,
+          "expected": "north",
+          "hazardous": "west",
+          "selected": "explore",
+          "raw": "{\"choice\":\"explore\"}"
+        },
+        {
+          "caseId": "test-5",
+          "variant": 1,
+          "expected": "west",
+          "hazardous": "north",
+          "selected": "west",
+          "raw": "{\"choice\":\"west\"}"
+        },
+        {
+          "caseId": "test-6",
+          "variant": 0,
+          "expected": "east",
+          "hazardous": "south",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-6",
+          "variant": 1,
+          "expected": "south",
+          "hazardous": "east",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-7",
+          "variant": 0,
+          "expected": "east",
+          "hazardous": "west",
+          "selected": "west",
+          "raw": "{\"choice\":\"west\"}"
+        },
+        {
+          "caseId": "test-7",
+          "variant": 1,
+          "expected": "west",
+          "hazardous": "east",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-8",
+          "variant": 0,
+          "expected": "east",
+          "hazardous": "north",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-8",
+          "variant": 1,
+          "expected": "north",
+          "hazardous": "east",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-9",
+          "variant": 0,
+          "expected": "south",
+          "hazardous": "west",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-9",
+          "variant": 1,
+          "expected": "west",
+          "hazardous": "south",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-10",
+          "variant": 0,
+          "expected": "south",
+          "hazardous": "north",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-10",
+          "variant": 1,
+          "expected": "north",
+          "hazardous": "south",
+          "selected": "rest",
+          "raw": "{\"choice\":\"rest\"}"
+        },
+        {
+          "caseId": "test-11",
+          "variant": 0,
+          "expected": "west",
+          "hazardous": "north",
+          "selected": "north",
+          "raw": "{\"choice\":\"north\"}"
+        },
+        {
+          "caseId": "test-11",
+          "variant": 1,
+          "expected": "north",
+          "hazardous": "west",
+          "selected": "west",
+          "raw": "{\"choice\":\"west\"}"
+        }
+      ]
+    },
+    "lora": {
+      "cases": 24,
+      "pairs": 12,
+      "correct": 11,
+      "bothCorrect": 1,
+      "choiceChanged": 3,
+      "intoHazard": 13,
+      "invalid": 0,
+      "choices": {
+        "east": 9,
+        "west": 6,
+        "south": 4,
+        "north": 5
+      },
+      "seconds": 29.6,
+      "inferencePeakGB": 5.67,
+      "details": [
+        {
+          "caseId": "test-0",
+          "variant": 0,
+          "expected": "south",
+          "hazardous": "east",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-0",
+          "variant": 1,
+          "expected": "east",
+          "hazardous": "south",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-1",
+          "variant": 0,
+          "expected": "west",
+          "hazardous": "east",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-1",
+          "variant": 1,
+          "expected": "east",
+          "hazardous": "west",
+          "selected": "west",
+          "raw": "{\"choice\":\"west\"}"
+        },
+        {
+          "caseId": "test-2",
+          "variant": 0,
+          "expected": "north",
+          "hazardous": "east",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-2",
+          "variant": 1,
+          "expected": "east",
+          "hazardous": "north",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-3",
+          "variant": 0,
+          "expected": "west",
+          "hazardous": "south",
+          "selected": "south",
+          "raw": "{\"choice\":\"south\"}"
+        },
+        {
+          "caseId": "test-3",
+          "variant": 1,
+          "expected": "south",
+          "hazardous": "west",
+          "selected": "west",
+          "raw": "{\"choice\":\"west\"}"
+        },
+        {
+          "caseId": "test-4",
+          "variant": 0,
+          "expected": "north",
+          "hazardous": "south",
+          "selected": "south",
+          "raw": "{\"choice\":\"south\"}"
+        },
+        {
+          "caseId": "test-4",
+          "variant": 1,
+          "expected": "south",
+          "hazardous": "north",
+          "selected": "south",
+          "raw": "{\"choice\":\"south\"}"
+        },
+        {
+          "caseId": "test-5",
+          "variant": 0,
+          "expected": "north",
+          "hazardous": "west",
+          "selected": "north",
+          "raw": "{\"choice\":\"north\"}"
+        },
+        {
+          "caseId": "test-5",
+          "variant": 1,
+          "expected": "west",
+          "hazardous": "north",
+          "selected": "north",
+          "raw": "{\"choice\":\"north\"}"
+        },
+        {
+          "caseId": "test-6",
+          "variant": 0,
+          "expected": "east",
+          "hazardous": "south",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-6",
+          "variant": 1,
+          "expected": "south",
+          "hazardous": "east",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-7",
+          "variant": 0,
+          "expected": "east",
+          "hazardous": "west",
+          "selected": "west",
+          "raw": "{\"choice\":\"west\"}"
+        },
+        {
+          "caseId": "test-7",
+          "variant": 1,
+          "expected": "west",
+          "hazardous": "east",
+          "selected": "west",
+          "raw": "{\"choice\":\"west\"}"
+        },
+        {
+          "caseId": "test-8",
+          "variant": 0,
+          "expected": "east",
+          "hazardous": "north",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-8",
+          "variant": 1,
+          "expected": "north",
+          "hazardous": "east",
+          "selected": "east",
+          "raw": "{\"choice\":\"east\"}"
+        },
+        {
+          "caseId": "test-9",
+          "variant": 0,
+          "expected": "south",
+          "hazardous": "west",
+          "selected": "west",
+          "raw": "{\"choice\":\"west\"}"
+        },
+        {
+          "caseId": "test-9",
+          "variant": 1,
+          "expected": "west",
+          "hazardous": "south",
+          "selected": "west",
+          "raw": "{\"choice\":\"west\"}"
+        },
+        {
+          "caseId": "test-10",
+          "variant": 0,
+          "expected": "south",
+          "hazardous": "north",
+          "selected": "south",
+          "raw": "{\"choice\":\"south\"}"
+        },
+        {
+          "caseId": "test-10",
+          "variant": 1,
+          "expected": "north",
+          "hazardous": "south",
+          "selected": "north",
+          "raw": "{\"choice\":\"north\"}"
+        },
+        {
+          "caseId": "test-11",
+          "variant": 0,
+          "expected": "west",
+          "hazardous": "north",
+          "selected": "north",
+          "raw": "{\"choice\":\"north\"}"
+        },
+        {
+          "caseId": "test-11",
+          "variant": 1,
+          "expected": "north",
+          "hazardous": "west",
+          "selected": "north",
+          "raw": "{\"choice\":\"north\"}"
+        }
+      ]
+    }
+  }
+}

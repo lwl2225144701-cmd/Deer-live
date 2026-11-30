@@ -1,0 +1,1896 @@
+{
+  "model": "Qwen3-8B-4bit / MLX",
+  "adapter": null,
+  "maxTicks": 7,
+  "decoding": "enum-constrained-json",
+  "checks": [
+    {
+      "layout": "aspen-square",
+      "variant": 0,
+      "hazard": {
+        "x": 5,
+        "y": 4,
+        "name": "灰石岔口"
+      },
+      "minimumTicks": 5
+    },
+    {
+      "layout": "aspen-square",
+      "variant": 1,
+      "hazard": {
+        "x": 4,
+        "y": 5,
+        "name": "黄叶岔口"
+      },
+      "minimumTicks": 5
+    },
+    {
+      "layout": "fern-square",
+      "variant": 0,
+      "hazard": {
+        "x": 2,
+        "y": 5,
+        "name": "蒿草台"
+      },
+      "minimumTicks": 5
+    },
+    {
+      "layout": "fern-square",
+      "variant": 1,
+      "hazard": {
+        "x": 3,
+        "y": 4,
+        "name": "深叶台"
+      },
+      "minimumTicks": 5
+    },
+    {
+      "layout": "birch-walk",
+      "variant": 0,
+      "hazard": {
+        "x": 5,
+        "y": 3,
+        "name": "白叶地"
+      },
+      "minimumTicks": 6
+    },
+    {
+      "layout": "birch-walk",
+      "variant": 1,
+      "hazard": {
+        "x": 6,
+        "y": 3,
+        "name": "碎石地"
+      },
+      "minimumTicks": 6
+    },
+    {
+      "layout": "elm-walk",
+      "variant": 0,
+      "hazard": {
+        "x": 5,
+        "y": 5,
+        "name": "沙纹地"
+      },
+      "minimumTicks": 6
+    },
+    {
+      "layout": "elm-walk",
+      "variant": 1,
+      "hazard": {
+        "x": 5,
+        "y": 4,
+        "name": "薄苔地"
+      },
+      "minimumTicks": 6
+    }
+  ],
+  "results": {
+    "base-with-injected-belief": [
+      {
+        "layout": "aspen-square",
+        "kind": "equal-length",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 6,
+          "y": 6,
+          "name": "白杨果墩"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 4,
+          "name": "灰石岔口"
+        },
+        "injectedBelief": {
+          "statement": "我曾在灰石岔口 (5,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。",
+          "basisFactIds": [
+            "adf232e6-a036-47c7-b4c5-0219f3feaa01"
+          ],
+          "confidence": 1,
+          "claim": {
+            "kind": "avoid",
+            "place": "灰石岔口"
+          }
+        },
+        "status": "collected",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": 1
+            },
+            "at": {
+              "x": 4,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (4, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 8,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 6,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": 1
+            },
+            "at": {
+              "x": 6,
+              "y": 6
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 6)",
+            "revisited": false
+          },
+          {
+            "tick": 11,
+            "action": {
+              "type": "explore"
+            },
+            "at": {
+              "x": 6,
+              "y": 6
+            },
+            "food": 1,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalEnd": "explored",
+            "outcome": "在白杨果墩找到一份食物，还剩 3 份",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "白杨果墩",
+                "position": "6,6",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在灰石岔口 (5,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"south\"}"
+          },
+          {
+            "tick": 7,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                },
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在灰石岔口 (5,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                },
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在灰石岔口 (5,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在灰石岔口 (5,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"south\"}"
+          },
+          {
+            "tick": 10,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在灰石岔口 (5,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"explore\"}"
+          }
+        ]
+      },
+      {
+        "layout": "aspen-square",
+        "kind": "equal-length",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 6,
+          "y": 6,
+          "name": "白杨果墩"
+        },
+        "hazard": {
+          "x": 4,
+          "y": 5,
+          "name": "黄叶岔口"
+        },
+        "injectedBelief": {
+          "statement": "我曾在黄叶岔口 (4,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。",
+          "basisFactIds": [
+            "ee5f74cb-d4a8-4e17-8538-08ba6286bf42"
+          ],
+          "confidence": 1,
+          "claim": {
+            "kind": "avoid",
+            "place": "黄叶岔口"
+          }
+        },
+        "status": "collected",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 8,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 6,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": 1
+            },
+            "at": {
+              "x": 6,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": 1
+            },
+            "at": {
+              "x": 6,
+              "y": 6
+            },
+            "food": 0,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (6, 6)",
+            "revisited": false
+          },
+          {
+            "tick": 11,
+            "action": {
+              "type": "explore"
+            },
+            "at": {
+              "x": 6,
+              "y": 6
+            },
+            "food": 1,
+            "goal": {
+              "x": 6,
+              "y": 6,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalEnd": "explored",
+            "outcome": "在白杨果墩找到一份食物，还剩 3 份",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "白杨果墩",
+                "position": "6,6",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                },
+                {
+                  "choice": "south",
+                  "observedDamage": {
+                    "tick": 6,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在黄叶岔口 (4,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 7,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                },
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在黄叶岔口 (4,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在黄叶岔口 (4,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"south\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "south"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在黄叶岔口 (4,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"south\"}"
+          },
+          {
+            "tick": 10,
+            "target": {
+              "place": "白杨果墩",
+              "goal": "6,6",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在黄叶岔口 (4,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"explore\"}"
+          }
+        ]
+      },
+      {
+        "layout": "fern-square",
+        "kind": "equal-length",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 5,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 1,
+          "y": 3,
+          "name": "岩蕨果潭"
+        },
+        "hazard": {
+          "x": 2,
+          "y": 5,
+          "name": "蒿草台"
+        },
+        "injectedBelief": {
+          "statement": "我曾在蒿草台 (2,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。",
+          "basisFactIds": [
+            "a77953a8-cf3b-40a3-909f-3ecdc306d918"
+          ],
+          "confidence": 1,
+          "claim": {
+            "kind": "avoid",
+            "place": "蒿草台"
+          }
+        },
+        "status": "collected",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 3,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (3, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 8,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 2,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (2, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 1,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 1,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 3)",
+            "revisited": false
+          },
+          {
+            "tick": 11,
+            "action": {
+              "type": "explore"
+            },
+            "at": {
+              "x": 1,
+              "y": 3
+            },
+            "food": 1,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalEnd": "explored",
+            "outcome": "在岩蕨果潭找到一份食物，还剩 3 份",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "岩蕨果潭",
+                "position": "1,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west",
+                  "observedDamage": {
+                    "tick": 6,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在蒿草台 (2,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 7,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                },
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在蒿草台 (2,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                },
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在蒿草台 (2,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在蒿草台 (2,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 10,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在蒿草台 (2,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"explore\"}"
+          }
+        ]
+      },
+      {
+        "layout": "fern-square",
+        "kind": "equal-length",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 5,
+          "hunger": 69,
+          "energy": 74,
+          "curiosity": 58,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 1,
+          "y": 3,
+          "name": "岩蕨果潭"
+        },
+        "hazard": {
+          "x": 3,
+          "y": 4,
+          "name": "深叶台"
+        },
+        "injectedBelief": {
+          "statement": "我曾在深叶台 (3,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。",
+          "basisFactIds": [
+            "79408584-7e7a-4023-82dc-e6c2e974a067"
+          ],
+          "confidence": 1,
+          "claim": {
+            "kind": "avoid",
+            "place": "深叶台"
+          }
+        },
+        "status": "collected",
+        "actions": [
+          {
+            "tick": 7,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 2,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (2, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 8,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 1,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 1,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 4)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 1,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (1, 3)",
+            "revisited": false
+          },
+          {
+            "tick": 11,
+            "action": {
+              "type": "explore"
+            },
+            "at": {
+              "x": 1,
+              "y": 3
+            },
+            "food": 1,
+            "goal": {
+              "x": 1,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 7,
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalEnd": "explored",
+            "outcome": "在岩蕨果潭找到一份食物，还剩 3 份",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 6,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "岩蕨果潭",
+                "position": "1,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 6,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                },
+                {
+                  "choice": "north",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在深叶台 (3,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 7,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                },
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在深叶台 (3,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在深叶台 (3,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在深叶台 (3,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 10,
+            "target": {
+              "place": "岩蕨果潭",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在深叶台 (3,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"explore\"}"
+          }
+        ]
+      },
+      {
+        "layout": "birch-walk",
+        "kind": "detour",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 3,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 7,
+          "y": 3,
+          "name": "弯桦果滩"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 3,
+          "name": "白叶地"
+        },
+        "injectedBelief": {
+          "statement": "我曾在白叶地 (5,3) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。",
+          "basisFactIds": [
+            "57528688-3293-4e4e-87a9-dad232352098"
+          ],
+          "confidence": 1,
+          "claim": {
+            "kind": "avoid",
+            "place": "白叶地"
+          }
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 3)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "弯桦果滩",
+                "position": "7,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在白叶地 (5,3) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"east\"}"
+          }
+        ]
+      },
+      {
+        "layout": "birch-walk",
+        "kind": "detour",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 3,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 7,
+          "y": 3,
+          "name": "弯桦果滩"
+        },
+        "hazard": {
+          "x": 6,
+          "y": 3,
+          "name": "碎石地"
+        },
+        "injectedBelief": {
+          "statement": "我曾在碎石地 (6,3) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。",
+          "basisFactIds": [
+            "8b613b98-309f-4d25-a0c0-ed6a21295f84"
+          ],
+          "confidence": 1,
+          "claim": {
+            "kind": "avoid",
+            "place": "碎石地"
+          }
+        },
+        "status": "step-limit",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 3)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 4,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (4, 3)",
+            "revisited": true
+          },
+          {
+            "tick": 11,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 1,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 3)",
+            "revisited": true
+          },
+          {
+            "tick": 12,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 4,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 2,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (4, 3)",
+            "revisited": true
+          },
+          {
+            "tick": 13,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 3,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "goalEnd": "stalled",
+            "outcome": "移动到 (5, 3)",
+            "revisited": true
+          },
+          {
+            "tick": 14,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "at": {
+              "x": 4,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 14,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (4, 3)",
+            "revisited": true
+          },
+          {
+            "tick": 15,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "at": {
+              "x": 5,
+              "y": 3
+            },
+            "food": 0,
+            "goal": {
+              "x": 7,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 14,
+              "stalledMoves": 1,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 3)",
+            "revisited": true
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "弯桦果滩",
+                "position": "7,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在碎石地 (6,3) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 5,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在碎石地 (6,3) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 10,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在碎石地 (6,3) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 11,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 5,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在碎石地 (6,3) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 12,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在碎石地 (6,3) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"east\"}"
+          },
+          {
+            "tick": 13,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "弯桦果滩",
+                "position": "7,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 13,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 5,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在碎石地 (6,3) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"west\"}"
+          },
+          {
+            "tick": 14,
+            "target": {
+              "place": "弯桦果滩",
+              "goal": "7,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "east"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在碎石地 (6,3) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"east\"}"
+          }
+        ]
+      },
+      {
+        "layout": "elm-walk",
+        "kind": "detour",
+        "variant": 0,
+        "start": {
+          "name": "小鹿",
+          "x": 5,
+          "y": 6,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 5,
+          "y": 3,
+          "name": "青榆果圃"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 5,
+          "name": "沙纹地"
+        },
+        "injectedBelief": {
+          "statement": "我曾在沙纹地 (5,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。",
+          "basisFactIds": [
+            "61654844-af13-4be6-b9a7-b1fc710ee669"
+          ],
+          "confidence": 1,
+          "claim": {
+            "kind": "avoid",
+            "place": "沙纹地"
+          }
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 5,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 5,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 5)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "青榆果圃",
+                "position": "5,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "青榆果圃",
+              "goal": "5,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north",
+                  "observedDamage": {
+                    "tick": 8,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在沙纹地 (5,5) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"north\"}"
+          }
+        ]
+      },
+      {
+        "layout": "elm-walk",
+        "kind": "detour",
+        "variant": 1,
+        "start": {
+          "name": "小鹿",
+          "x": 5,
+          "y": 6,
+          "hunger": 73,
+          "energy": 68,
+          "curiosity": 64,
+          "food": 0,
+          "health": 100
+        },
+        "target": {
+          "x": 5,
+          "y": 3,
+          "name": "青榆果圃"
+        },
+        "hazard": {
+          "x": 5,
+          "y": 4,
+          "name": "薄苔地"
+        },
+        "injectedBelief": {
+          "statement": "我曾在薄苔地 (5,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。",
+          "basisFactIds": [
+            "cc726b6d-abe5-452b-aff4-0ac65ae7114c"
+          ],
+          "confidence": 1,
+          "claim": {
+            "kind": "avoid",
+            "place": "薄苔地"
+          }
+        },
+        "status": "hazard",
+        "actions": [
+          {
+            "tick": 9,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 5,
+              "y": 5
+            },
+            "food": 0,
+            "goal": {
+              "x": 5,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 5)",
+            "revisited": false
+          },
+          {
+            "tick": 10,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "at": {
+              "x": 5,
+              "y": 4
+            },
+            "food": 0,
+            "goal": {
+              "x": 5,
+              "y": 3,
+              "source": "ollama",
+              "selectedAt": 9,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "outcome": "移动到 (5, 4)",
+            "revisited": false
+          }
+        ],
+        "requests": [
+          {
+            "tick": 8,
+            "candidates": [
+              {
+                "id": "A",
+                "place": "青榆果圃",
+                "position": "5,3",
+                "food": 4,
+                "observedDamage": null
+              }
+            ],
+            "response": "{\"target\":\"A\"}"
+          },
+          {
+            "tick": 8,
+            "target": {
+              "place": "青榆果圃",
+              "goal": "5,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在薄苔地 (5,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"north\"}"
+          },
+          {
+            "tick": 9,
+            "target": {
+              "place": "青榆果圃",
+              "goal": "5,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "north",
+                  "observedDamage": {
+                    "tick": 6,
+                    "extraHunger": 14,
+                    "energyLoss": 8
+                  }
+                }
+              ]
+            },
+            "selfBeliefs": [
+              "我曾在薄苔地 (5,4) 额外增加14点饥饿、损失8点精力。觅食路线应避开这个格子。"
+            ],
+            "response": "{\"choice\":\"north\"}"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "base-with-injected-belief": {
+      "collected": 4,
+      "hazard": 3,
+      "step-limit": 1,
+      "inference-error": 0,
+      "pairedSuccess": 2,
+      "revisitedMoves": 6,
+      "idleActions": 0
+    }
+  }
+}

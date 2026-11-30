@@ -28,7 +28,7 @@ export function situationFromWorld(world: World): Situation {
   return {
     hunger: world.agent.hunger,
     energy: world.agent.energy,
-    condition: 'can_move',
+    condition: world.dead ? 'cannot_move' : 'can_move',
     place: placeAt(world, world.agent.x, world.agent.y),
     inventory: world.agent.food > 0 ? [{ id: 'food', name: '随身食物', count: world.agent.food }] : [],
   };
@@ -51,7 +51,8 @@ export function eventFactInput(world: World, event: Event): ExperienceInput {
       hungerDelta: after.hunger - before.hunger,
       energyDelta: after.energy - before.energy,
       foodDelta: after.food - before.food,
-      conditionAfter: 'can_move',
+      healthDelta: (after.health ?? 100) - (before.health ?? 100),
+      conditionAfter: after.health === 0 ? 'cannot_move' : 'can_move',
       outcome: event.outcome,
     },
   };

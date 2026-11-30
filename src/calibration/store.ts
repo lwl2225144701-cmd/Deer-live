@@ -4,6 +4,7 @@ import type { ExperienceFact } from '../experience/types.ts';
 import type { ThinkingBelief } from '../thinking/types.ts';
 import type { BeliefClaim, CalibrationRecord, CalibrationStatus } from './types.ts';
 import type { DesireAudit } from './desire-audit.ts';
+import { hasObservedHazardDamage } from './hazard.ts';
 
 const AVOID_KEYWORDS = ['回避', '避开', '避免', '不要', '不宜', '远离', '绕开', '非必要不', '别在', '别去'];
 const PREFER_KEYWORDS = ['优先', '值得', '应去', '前往', '先去', '稳定获得', '可稳定', '产出', '换到食物'];
@@ -43,16 +44,6 @@ function recordOf(value: unknown): CalibrationRecord {
   };
 }
 
-// 判定一条事实在该地点是否构成与 claim 相反的证据（纯机械规则，不调用模型）：
-// - 危害损失（结果文本带“危险”）；
-// - 空手探索（explore 却没有找到食物）。
-function isBadEvent(fact: ExperienceFact, outcome: string): boolean {
-  return outcome.includes('危险') || (fact.action === 'explore' && fact.effect.foodDelta <= 0);
-}
-
-// 校准系统：把自我判断与其写下之后的实际遭遇对账。
-// avoid：该地点出现危害损失或空手探索 = 言行不一；
-// prefer：该地点拿到食物 = 得到确认，空手探索 = 未能确认。
 function auditOf(value: unknown): DesireAudit {
   if (!isObject(value)) throw new Error('心愿账本条目必须是对象');
   if (typeof value.desireId !== 'string' || !value.desireId.trim()) throw new Error('心愿账本缺少 desireId');
@@ -86,10 +77,9 @@ export class CalibrationStore {
       if (relevant.length === 0) continue;
       record.visitsSince += relevant.length;
       for (const fact of relevant) {
-        const bad = isBadEvent(fact, fact.effect.outcome);
         if (fact.effect.foodDelta > 0) record.foodGainsSince += 1;
-        if (bad && fact.effect.hungerDelta > 0) record.hazardDamageEventsSince += 1;
-        if (bad && fact.action === 'explore' && fact.effect.foodDelta <= 0) record.emptyExploresSince += 1;
+        if (hasObservedHazardDamage(fact.effect.outcome)) record.hazardDamageEventsSince += 1;
+        if (fact.action === 'explore' && fact.effect.foodDelta <= 0) record.emptyExploresSince += 1;
       }
       if (record.claim.kind === 'avoid') {
         record.status = (record.hazardDamageEventsSince > 0 || record.emptyExploresSince > 0) ? 'violated' : 'consistent';

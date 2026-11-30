@@ -19,7 +19,7 @@ export function foodAvailable(place: Place, tick: number): boolean {
   return ((tick + phase) % cycle.period) < open;
 }
 // dead：体力耗尽后的世界终态；health：0–100，饥饿顶格时持续流失，进食恢复。
-export type World = { version: 2; tick: number; width: number; height: number; agent: Agent; places: Place[]; visits: Record<string, number>; dead?: boolean };
+export type World = { version: 2; tick: number; width: number; height: number; agent: Agent; places: Place[]; visits: Record<string, number>; seenPlaces?: string[]; dead?: boolean };
 export type Cognition = { source: 'rule' | 'ollama' | 'fallback'; model?: string; latencyMs?: number; offeredMemoryIds?: string[]; offeredExperienceTicks?: number[]; offeredExperienceHints?: string[]; offeredSelfBeliefs?: number; offeredDesires?: number; error?: string };
 export type Event = { tick: number; action: Action; reason: string; outcome: string; observation?: { x: number; y: number; place: string; foodRemaining: number }; experience?: { before: Agent; after: Agent }; cognition?: Cognition; learning?: LearningRecord };
 export type Choice = { id: string; label: string; action: Action };
@@ -46,6 +46,10 @@ export function validateWorld(value: unknown): asserts value is World {
     const match = /^(\d+),(\d+)$/.exec(position);
     return !match || Number(match[1]) >= w.width || Number(match[2]) >= w.height || !integer(count) || count < 1;
   })) throw new Error('无效的探索记录');
+  if (w.seenPlaces !== undefined) {
+    const positions = new Set(w.places.map(p => key(p.x, p.y)));
+    if (!Array.isArray(w.seenPlaces) || w.seenPlaces.some(position => !positions.has(position))) throw new Error('无效的地点观察记录');
+  }
 }
 // Old M0 snapshots keep all existing agent attributes and simulation time.
 export function restoreWorld(value: unknown): World {
@@ -76,6 +80,20 @@ export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.lif
   }
   return { tick: world.tick, self: { ...a }, thresholds: { hungryAt: life.hungryAt, tiredAt: life.tiredAt, curiousAt: life.curiousAt }, nearby, choices: choices(world, life).map(({ id, label }) => ({ id, label })) };
 }
+function visiblePlacePositions(world: World, life: LifeSettings): string[] {
+  const { x, y } = world.agent;
+  return world.places.filter(place => Math.max(Math.abs(place.x - x), Math.abs(place.y - y)) <= life.visionRadius)
+    .map(place => key(place.x, place.y));
+}
+
+export function knownPlaceNames(world: World, life: LifeSettings = DEFAULT_SETTINGS.life): Set<string> {
+  const seen = new Set([...(world.seenPlaces ?? []), ...visiblePlacePositions(world, life)]);
+  return new Set(world.places.filter(place => {
+    const position = key(place.x, place.y);
+    return world.visits[position] > 0 || seen.has(position);
+  }).map(place => place.name));
+}
+
 export function decide(world: World, life: LifeSettings = DEFAULT_SETTINGS.life): { action: Action; reason: string } {
   const a = world.agent;
   if (a.hunger >= life.hungryAt && a.food > 0) return { action: { type: 'eat' }, reason: '饥饿，需要补充食物' };
@@ -147,6 +165,7 @@ export function advance(world: World, action: Action, reason: string, life: Life
     }
     default: throw new Error('未知行动');
   }
+  next.seenPlaces = [...new Set([...(world.seenPlaces ?? []), ...visiblePlacePositions(world, life), ...visiblePlacePositions(next, life)])];
   a.hunger = clamp(a.hunger + life.hungerPerTick); a.curiosity = clamp(a.curiosity + life.curiosityPerTick); next.tick++;
   // 体力：饥饿顶格（100）时每步流失，进食后回升；归零即死亡，世界进入终态。
   const health = a.health ?? 100;

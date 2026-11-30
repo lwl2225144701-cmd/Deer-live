@@ -40,7 +40,7 @@ function inventoryOf(value: unknown, field: string): InventoryItem[] {
     return {
       id: textIn(item.id, `${field}[${index}].id`, 80),
       name: textIn(item.name, `${field}[${index}].name`, 80),
-      count: integerIn(item.count, 0, 1000000, `${field}[${index}].count`),
+      count: integerIn(item.count, 0, Number.MAX_SAFE_INTEGER, `${field}[${index}].count`),
     };
   });
 }
@@ -51,7 +51,7 @@ function situationOf(value: unknown, field = 'situation'): Situation {
     hunger: integerIn(value.hunger, 0, 100, `${field}.hunger`),
     energy: integerIn(value.energy, 0, 100, `${field}.energy`),
     condition: conditionOf(value.condition, `${field}.condition`),
-    ...(value.place === undefined ? {} : { place: textIn(value.place, `${field}.place`, 80, true) }),
+    ...(value.place === undefined ? {} : { place: textIn(value.place, `${field}.place`, 100, true) }),
     ...(value.inventory === undefined ? {} : { inventory: inventoryOf(value.inventory, `${field}.inventory`) }),
   };
 }
@@ -62,6 +62,7 @@ function effectOf(value: unknown, field = 'effect'): ObservedEffect {
     hungerDelta: integerIn(value.hungerDelta, -100, 100, `${field}.hungerDelta`),
     energyDelta: integerIn(value.energyDelta, -100, 100, `${field}.energyDelta`),
     foodDelta: integerIn(value.foodDelta, -1000, 1000, `${field}.foodDelta`),
+    ...(value.healthDelta === undefined ? {} : { healthDelta: integerIn(value.healthDelta, -100, 100, `${field}.healthDelta`) }),
     conditionAfter: conditionOf(value.conditionAfter, `${field}.conditionAfter`),
     outcome: textIn(value.outcome, `${field}.outcome`, 300),
     ...(value.item === undefined ? {} : { item: textIn(value.item, `${field}.item`, 80) }),
@@ -73,7 +74,7 @@ function factOf(value: unknown): ExperienceFact {
   if (value.source !== 'observed') throw new Error('经验事实的 source 必须是 observed，模型推测不得写入事实');
   return {
     id: textIn(value.id, 'fact.id', 100),
-    tick: integerIn(value.tick, 0, 1000000000, 'fact.tick'),
+    tick: integerIn(value.tick, 0, Number.MAX_SAFE_INTEGER, 'fact.tick'),
     action: textIn(value.action, 'fact.action', 120),
     situation: situationOf(value.situation, 'fact.situation'),
     effect: effectOf(value.effect, 'fact.effect'),
@@ -111,7 +112,7 @@ export function situationKey(situation: Situation): string {
 }
 
 function effectKey(effect: ObservedEffect): string {
-  return JSON.stringify([effect.conditionAfter, effect.hungerDelta, effect.energyDelta, effect.foodDelta]);
+  return JSON.stringify([effect.conditionAfter, effect.hungerDelta, effect.energyDelta, effect.foodDelta, effect.healthDelta ?? 0]);
 }
 
 function sharedInventory(a?: InventoryItem[], b?: InventoryItem[]): number {
@@ -141,14 +142,15 @@ export function describePattern(pattern: ExperiencePattern): string {
   };
   const place = pattern.situation.place ? `在${pattern.situation.place}，` : '';
   const variants = pattern.variants.map(variant => {
-    const delta = [`饥饿${signed(variant.effect.hungerDelta)}`, `精力${signed(variant.effect.energyDelta)}`, `食物${signed(variant.effect.foodDelta)}`].join('，');
+    const delta = [`饥饿${signed(variant.effect.hungerDelta)}`, `精力${signed(variant.effect.energyDelta)}`, `食物${signed(variant.effect.foodDelta)}`];
+    if (variant.effect.healthDelta) delta.push(`体力${signed(variant.effect.healthDelta)}`);
     const after = variant.effect.conditionAfter === 'cannot_move' ? '不能移动' : '可以移动';
-    return `观察到 ${variant.count} 次（${delta}，之后${after}）`;
+    return `观察到 ${variant.count} 次（${delta.join('，')}，之后${after}）`;
   }).join('；');
   return `${place}${condition}、饥饿 ${range(pattern.situation.hunger)}、精力 ${range(pattern.situation.energy)} 时，${pattern.action}：${variants}`;
 }
 
-function makeFact(input: ExperienceInput): ExperienceFact {
+export function createExperienceFact(input: ExperienceInput): ExperienceFact {
   return factOf({
     id: randomUUID(), tick: input.tick, action: input.action, situation: input.situation,
     effect: input.effect, source: 'observed', recordedAt: input.recordedAt ?? new Date().toISOString(),
@@ -162,7 +164,7 @@ export class ExperienceStore {
   private hypothesisList: Hypothesis[] = [];
 
   record(input: ExperienceInput): ExperienceFact {
-    const fact = makeFact(input);
+    const fact = createExperienceFact(input);
     this.factList.push(fact);
     return clone(fact);
   }
@@ -170,9 +172,23 @@ export class ExperienceStore {
   recordMany(inputs: ExperienceInput[]): ExperienceFact[] {
     if (!Array.isArray(inputs)) throw new Error('recordMany 需要经验输入数组');
     // 先整体校验再写入，避免批量导入中途失败留下半份记录。
-    const facts = inputs.map(makeFact);
+    const facts = inputs.map(createExperienceFact);
     this.factList.push(...facts);
     return facts.map(clone);
+  }
+
+  persistPending(path: string, pending: readonly ExperienceFact[]): void {
+    // 从磁盘合并，保留另一实例已经写入的事实；稳定 ID 让崩溃后的重放不会重复计数。
+    const saved = ExperienceStore.load(path);
+    const facts = new Map([...this.factList, ...saved.factList].map(fact => [fact.id, fact]));
+    for (const fact of pending) {
+      if (!facts.has(fact.id)) facts.set(fact.id, factOf(fact));
+    }
+    saved.factList = [...facts.values()];
+    saved.hypothesisList = [...new Map([...this.hypothesisList, ...saved.hypothesisList].map(hypothesis => [hypothesis.id, hypothesis])).values()];
+    saved.save(path);
+    this.factList = saved.factList;
+    this.hypothesisList = saved.hypothesisList;
   }
 
   facts(): ExperienceFact[] {

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "bend-three-moves",
+    "width": 8,
+    "height": 8,
+    "visionRadius": 2,
+    "start": {"x": 3, "y": 4},
+    "initialHunger": 8,
+    "initialEnergy": 100,
+    "places": [{"x": 2, "y": 2, "name": "灰岩桑地"}, {"x": 5, "y": 5, "name": "月藤果丛"}]
+  },
+  {
+    "id": "bend-four-moves",
+    "width": 10,
+    "height": 9,
+    "visionRadius": 2,
+    "start": {"x": 5, "y": 4},
+    "initialHunger": 0,
+    "initialEnergy": 100,
+    "places": [{"x": 3, "y": 6, "name": "青石山莓"}, {"x": 7, "y": 2, "name": "枝尾果坡"}]
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "north-south-turns", "width": 9, "height": 10, "visionRadius": 2,
+    "start": {"x": 4, "y": 5}, "initialHunger": 8, "initialEnergy": 100,
+    "places": [{"x": 5, "y": 3, "name": "桦林莓口"}, {"x": 3, "y": 7, "name": "盐溪果畦"}]
+  },
+  {
+    "id": "unequal-trails", "width": 8, "height": 7, "visionRadius": 2,
+    "start": {"x": 3, "y": 3}, "initialHunger": 12, "initialEnergy": 100,
+    "places": [{"x": 3, "y": 1, "name": "云栎果岸"}, {"x": 5, "y": 4, "name": "浅沙莓园"}]
+  },
+  {
+    "id": "long-cross-wood", "width": 9, "height": 9, "visionRadius": 2,
+    "start": {"x": 4, "y": 4}, "initialHunger": 0, "initialEnergy": 100,
+    "places": [{"x": 6, "y": 6, "name": "松桥苔果"}, {"x": 2, "y": 2, "name": "风谷白莓"}]
+  }
+]

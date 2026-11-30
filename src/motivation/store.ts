@@ -67,7 +67,11 @@ function desireOf(value: unknown): Desire {
   };
 }
 
-export type UpdateContext = { tick: number; body: BodyState; visits: Record<string, number>; exploreCount: number };
+export type UpdateContext = { tick: number; body: BodyState; visits: Record<string, number>; exploreCount: number; knownPlaces?: ReadonlySet<string> };
+
+function isGrounded(measure: DesireMeasure, knownPlaces?: ReadonlySet<string>): boolean {
+  return measure.kind !== 'visit' || knownPlaces === undefined || knownPlaces.has(measure.place);
+}
 
 // 动机系统存储：心愿的写入、去重、进度核算、复核与持久化。
 // 进度完全由现实数据计算（随身食物 / 到访次数 / 探索次数），不经模型。
@@ -78,6 +82,7 @@ export class MotivationStore {
   add(input: DesireInput, context: UpdateContext): Desire {
     const statement = statementOf(input.statement);
     const measure = measureOf(input.measure);
+    if (!isGrounded(measure, context.knownPlaces)) throw new Error('visit 心愿必须指向已观察的地点');
     const priority = priorityOf(input.priority);
     const now = new Date().toISOString();
     const existing = this.desireList.find(d => d.statement === statement && d.status === 'active');
@@ -103,7 +108,7 @@ export class MotivationStore {
     const changed: Desire[] = [];
     const now = new Date().toISOString();
     for (const desire of this.desireList) {
-      if (desire.status !== 'active') continue;
+      if (desire.status !== 'active' || !isGrounded(desire.measure, context.knownPlaces)) continue;
       const progress = this.progressOf(desire, context);
       if (progress !== desire.progress) {
         desire.progress = progress;
@@ -127,12 +132,14 @@ export class MotivationStore {
       const gained = Math.max(0, context.exploreCount - desire.baselineExplores);
       return Math.min(100, Math.round((gained / measure.count) * 100));
     }
-    const gained = Math.max(0, (context.visits[measure.place] || 0) - (desire.baselineVisits[measure.place] || 0));
+    const visits = Object.hasOwn(context.visits, measure.place) ? context.visits[measure.place] : 0;
+    const baseline = Object.hasOwn(desire.baselineVisits, measure.place) ? desire.baselineVisits[measure.place] : 0;
+    const gained = Math.max(0, visits - baseline);
     const target = measure.target ?? 1;
     return Math.min(100, Math.round((gained / target) * 100));
   }
 
-  review(verdicts: DesireVerdict[]): { kept: number; adjusted: number; dropped: number; unknownIds: string[] } {
+  review(verdicts: DesireVerdict[], knownPlaces?: ReadonlySet<string>): { kept: number; adjusted: number; dropped: number; unknownIds: string[] } {
     if (!Array.isArray(verdicts)) throw new Error('心愿复核结果必须是数组');
     let kept = 0, adjusted = 0, dropped = 0;
     const unknownIds: string[] = [];
@@ -140,7 +147,7 @@ export class MotivationStore {
     for (const verdict of verdicts) {
       if (!isObject(verdict) || !['keep', 'drop', 'adjust'].includes(verdict.verdict as string)) throw new Error('心愿复核必须是 { id, verdict: keep|drop|adjust }');
       const desire = this.desireList.find(d => d.id === verdict.id);
-      if (!desire || desire.status !== 'active') { unknownIds.push(String(verdict.id)); continue; }
+      if (!desire || desire.status !== 'active' || !isGrounded(desire.measure, knownPlaces)) { unknownIds.push(String(verdict.id)); continue; }
       if (verdict.verdict === 'drop') {
         desire.status = 'abandoned';
         desire.updatedAt = now;
@@ -159,15 +166,15 @@ export class MotivationStore {
     return { kept, adjusted, dropped, unknownIds };
   }
 
-  desires(status?: DesireStatus): Desire[] {
-    const list = status ? this.desireList.filter(d => d.status === status) : this.desireList;
+  desires(status?: DesireStatus, knownPlaces?: ReadonlySet<string>): Desire[] {
+    const list = this.desireList.filter(d => (!status || d.status === status) && isGrounded(d.measure, knownPlaces));
     return clone(list);
   }
 
-  selfDesires(limit: number): SelfDesire[] {
+  selfDesires(limit: number, knownPlaces?: ReadonlySet<string>): SelfDesire[] {
     if (!Number.isSafeInteger(limit) || limit < 0) throw new Error('selfDesires.limit 必须是非负整数');
     return this.desireList
-      .filter(d => d.status === 'active')
+      .filter(d => d.status === 'active' && isGrounded(d.measure, knownPlaces))
       .sort((a, b) => b.priority - a.priority || b.updatedAt.localeCompare(a.updatedAt))
       .slice(0, limit)
       .map(d => ({ statement: d.statement, priority: d.priority, progress: d.progress }));

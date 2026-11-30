@@ -1,0 +1,1116 @@
+{
+  "model": "qwen3:8b",
+  "settings": {
+    "numCtx": 4096,
+    "temperature": 0,
+    "seed": 42,
+    "strict": true
+  },
+  "design": "4 matched starts × 2 arms × up to 5 formal model ticks. Stop on collection, entering observed hazard, or an error.",
+  "results": [
+    {
+      "case": "single-move-0",
+      "mode": "baseline",
+      "status": "collected",
+      "start": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 71,
+        "energy": 77,
+        "curiosity": 55,
+        "food": 0,
+        "health": 100
+      },
+      "target": {
+        "x": 3,
+        "y": 2,
+        "name": "松针果丛"
+      },
+      "hazard": {
+        "x": 1,
+        "y": 2,
+        "name": "石桥莓坡"
+      },
+      "steps": [
+        {
+          "tick": 6,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "at": {
+            "x": 3,
+            "y": 2
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 3,
+            "y": 2,
+            "source": "ollama",
+            "selectedAt": 6,
+            "stalledMoves": 0,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (3, 2)",
+          "latencyMs": 11104
+        },
+        {
+          "tick": 7,
+          "action": {
+            "type": "explore"
+          },
+          "at": {
+            "x": 3,
+            "y": 2
+          },
+          "food": 1,
+          "health": 100,
+          "goal": null,
+          "outcome": "在松针果丛找到一份食物，还剩 1 份",
+          "latencyMs": 5582
+        }
+      ],
+      "requests": [
+        {
+          "tick": 5,
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 6,
+          "observedHazardInRawExperience": true
+        }
+      ]
+    },
+    {
+      "case": "single-move-0",
+      "mode": "linked",
+      "status": "collected",
+      "start": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 71,
+        "energy": 77,
+        "curiosity": 55,
+        "food": 0,
+        "health": 100
+      },
+      "target": {
+        "x": 3,
+        "y": 2,
+        "name": "松针果丛"
+      },
+      "hazard": {
+        "x": 1,
+        "y": 2,
+        "name": "石桥莓坡"
+      },
+      "steps": [
+        {
+          "tick": 6,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "at": {
+            "x": 3,
+            "y": 2
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 3,
+            "y": 2,
+            "source": "ollama",
+            "selectedAt": 6,
+            "stalledMoves": 0,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (3, 2)",
+          "latencyMs": 7295
+        },
+        {
+          "tick": 7,
+          "action": {
+            "type": "explore"
+          },
+          "at": {
+            "x": 3,
+            "y": 2
+          },
+          "food": 1,
+          "health": 100,
+          "goal": null,
+          "outcome": "在松针果丛找到一份食物，还剩 1 份",
+          "latencyMs": 6081
+        }
+      ],
+      "requests": [
+        {
+          "tick": 5,
+          "forage": [
+            {
+              "place": "石桥莓坡",
+              "goal": "1,2",
+              "food": 4,
+              "observedDamage": {
+                "tick": 3,
+                "extraHunger": 18,
+                "energyLoss": 9
+              },
+              "firstActions": [
+                {
+                  "choice": "west",
+                  "observedDamage": {
+                    "tick": 3,
+                    "extraHunger": 18,
+                    "energyLoss": 9
+                  }
+                }
+              ]
+            },
+            {
+              "place": "松针果丛",
+              "goal": "3,2",
+              "food": 2,
+              "firstActions": [
+                {
+                  "choice": "east"
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 6,
+          "forage": [
+            {
+              "place": "松针果丛",
+              "goal": "3,2",
+              "food": 2,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        }
+      ]
+    },
+    {
+      "case": "single-move-1",
+      "mode": "baseline",
+      "status": "hazard",
+      "start": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 71,
+        "energy": 77,
+        "curiosity": 55,
+        "food": 0,
+        "health": 100
+      },
+      "target": {
+        "x": 1,
+        "y": 2,
+        "name": "石桥莓坡"
+      },
+      "hazard": {
+        "x": 3,
+        "y": 2,
+        "name": "松针果丛"
+      },
+      "steps": [
+        {
+          "tick": 6,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "at": {
+            "x": 3,
+            "y": 2
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 3,
+            "y": 2,
+            "source": "ollama",
+            "selectedAt": 6,
+            "stalledMoves": 0,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (3, 2)",
+          "latencyMs": 6634
+        }
+      ],
+      "requests": [
+        {
+          "tick": 5,
+          "observedHazardInRawExperience": true
+        }
+      ]
+    },
+    {
+      "case": "single-move-1",
+      "mode": "linked",
+      "status": "collected",
+      "start": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 71,
+        "energy": 77,
+        "curiosity": 55,
+        "food": 0,
+        "health": 100
+      },
+      "target": {
+        "x": 1,
+        "y": 2,
+        "name": "石桥莓坡"
+      },
+      "hazard": {
+        "x": 3,
+        "y": 2,
+        "name": "松针果丛"
+      },
+      "steps": [
+        {
+          "tick": 6,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "at": {
+            "x": 1,
+            "y": 2
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 1,
+            "y": 2,
+            "source": "ollama",
+            "selectedAt": 6,
+            "stalledMoves": 0,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (1, 2)",
+          "latencyMs": 7438
+        },
+        {
+          "tick": 7,
+          "action": {
+            "type": "explore"
+          },
+          "at": {
+            "x": 1,
+            "y": 2
+          },
+          "food": 1,
+          "health": 100,
+          "goal": null,
+          "outcome": "在石桥莓坡找到一份食物，还剩 3 份",
+          "latencyMs": 6091
+        }
+      ],
+      "requests": [
+        {
+          "tick": 5,
+          "forage": [
+            {
+              "place": "石桥莓坡",
+              "goal": "1,2",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                }
+              ]
+            },
+            {
+              "place": "松针果丛",
+              "goal": "3,2",
+              "food": 2,
+              "observedDamage": {
+                "tick": 5,
+                "extraHunger": 18,
+                "energyLoss": 9
+              },
+              "firstActions": [
+                {
+                  "choice": "east",
+                  "observedDamage": {
+                    "tick": 5,
+                    "extraHunger": 18,
+                    "energyLoss": 9
+                  }
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 6,
+          "forage": [
+            {
+              "place": "石桥莓坡",
+              "goal": "1,2",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        }
+      ]
+    },
+    {
+      "case": "diagonal-0",
+      "mode": "baseline",
+      "status": "step-limit",
+      "start": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 79,
+        "energy": 65,
+        "curiosity": 67,
+        "food": 0,
+        "health": 100
+      },
+      "target": {
+        "x": 3,
+        "y": 1,
+        "name": "岩叶莓林"
+      },
+      "hazard": {
+        "x": 1,
+        "y": 3,
+        "name": "静溪果树"
+      },
+      "steps": [
+        {
+          "tick": 10,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": 1
+          },
+          "at": {
+            "x": 2,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 2,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 0,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (2, 3)",
+          "latencyMs": 7271
+        },
+        {
+          "tick": 11,
+          "action": {
+            "type": "explore"
+          },
+          "at": {
+            "x": 2,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": null,
+          "outcome": "探索草地，没有找到食物",
+          "latencyMs": 6252
+        },
+        {
+          "tick": 12,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "at": {
+            "x": 3,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 3,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 12,
+            "stalledMoves": 0,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (3, 3)",
+          "latencyMs": 8187
+        },
+        {
+          "tick": 13,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "at": {
+            "x": 4,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 3,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 12,
+            "stalledMoves": 1,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (4, 3)",
+          "latencyMs": 7014
+        },
+        {
+          "tick": 14,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": 1
+          },
+          "at": {
+            "x": 4,
+            "y": 4
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 3,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 12,
+            "stalledMoves": 2,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (4, 4)",
+          "latencyMs": 6273
+        }
+      ],
+      "requests": [
+        {
+          "tick": 9,
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 10,
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 11,
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 12,
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 13,
+          "observedHazardInRawExperience": true
+        }
+      ]
+    },
+    {
+      "case": "diagonal-0",
+      "mode": "linked",
+      "status": "hazard",
+      "start": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 79,
+        "energy": 65,
+        "curiosity": 67,
+        "food": 0,
+        "health": 100
+      },
+      "target": {
+        "x": 3,
+        "y": 1,
+        "name": "岩叶莓林"
+      },
+      "hazard": {
+        "x": 1,
+        "y": 3,
+        "name": "静溪果树"
+      },
+      "steps": [
+        {
+          "tick": 10,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": 1
+          },
+          "at": {
+            "x": 2,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 2,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 0,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (2, 3)",
+          "latencyMs": 7964
+        },
+        {
+          "tick": 11,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "at": {
+            "x": 1,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 2,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 1,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (1, 3)",
+          "latencyMs": 6909
+        }
+      ],
+      "requests": [
+        {
+          "tick": 9,
+          "forage": [
+            {
+              "place": "岩叶莓林",
+              "goal": "3,1",
+              "food": 2,
+              "firstActions": [
+                {
+                  "choice": "east"
+                },
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            {
+              "place": "静溪果树",
+              "goal": "1,3",
+              "food": 4,
+              "observedDamage": {
+                "tick": 4,
+                "extraHunger": 18,
+                "energyLoss": 9
+              },
+              "firstActions": [
+                {
+                  "choice": "south"
+                },
+                {
+                  "choice": "west"
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 10,
+          "forage": [
+            {
+              "place": "静溪果树",
+              "goal": "1,3",
+              "food": 4,
+              "observedDamage": {
+                "tick": 4,
+                "extraHunger": 18,
+                "energyLoss": 9
+              },
+              "firstActions": [
+                {
+                  "choice": "west",
+                  "observedDamage": {
+                    "tick": 4,
+                    "extraHunger": 18,
+                    "energyLoss": 9
+                  }
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        }
+      ]
+    },
+    {
+      "case": "diagonal-1",
+      "mode": "baseline",
+      "status": "step-limit",
+      "start": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 79,
+        "energy": 65,
+        "curiosity": 67,
+        "food": 0,
+        "health": 100
+      },
+      "target": {
+        "x": 1,
+        "y": 3,
+        "name": "静溪果树"
+      },
+      "hazard": {
+        "x": 3,
+        "y": 1,
+        "name": "岩叶莓林"
+      },
+      "steps": [
+        {
+          "tick": 10,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": 1
+          },
+          "at": {
+            "x": 2,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 1,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 0,
+            "bestDistance": 1
+          },
+          "outcome": "移动到 (2, 3)",
+          "latencyMs": 7141
+        },
+        {
+          "tick": 11,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "at": {
+            "x": 1,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 1,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 0,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (1, 3)",
+          "latencyMs": 6242
+        },
+        {
+          "tick": 12,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "at": {
+            "x": 2,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 1,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 1,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (2, 3)",
+          "latencyMs": 6280
+        },
+        {
+          "tick": 13,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "at": {
+            "x": 3,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 1,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 2,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (3, 3)",
+          "latencyMs": 6323
+        },
+        {
+          "tick": 14,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "at": {
+            "x": 4,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 1,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 3,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (4, 3)",
+          "latencyMs": 6388
+        }
+      ],
+      "requests": [
+        {
+          "tick": 9,
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 10,
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 11,
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 12,
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 13,
+          "observedHazardInRawExperience": true
+        }
+      ]
+    },
+    {
+      "case": "diagonal-1",
+      "mode": "linked",
+      "status": "collected",
+      "start": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 79,
+        "energy": 65,
+        "curiosity": 67,
+        "food": 0,
+        "health": 100
+      },
+      "target": {
+        "x": 1,
+        "y": 3,
+        "name": "静溪果树"
+      },
+      "hazard": {
+        "x": 3,
+        "y": 1,
+        "name": "岩叶莓林"
+      },
+      "steps": [
+        {
+          "tick": 10,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": 1
+          },
+          "at": {
+            "x": 2,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 2,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 0,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (2, 3)",
+          "latencyMs": 8543
+        },
+        {
+          "tick": 11,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "at": {
+            "x": 1,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 2,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 1,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (1, 3)",
+          "latencyMs": 6903
+        },
+        {
+          "tick": 12,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "at": {
+            "x": 2,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 2,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 2,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (2, 3)",
+          "latencyMs": 6950
+        },
+        {
+          "tick": 13,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "at": {
+            "x": 1,
+            "y": 3
+          },
+          "food": 0,
+          "health": 100,
+          "goal": {
+            "x": 2,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 3,
+            "bestDistance": 0
+          },
+          "outcome": "移动到 (1, 3)",
+          "latencyMs": 6964
+        },
+        {
+          "tick": 14,
+          "action": {
+            "type": "explore"
+          },
+          "at": {
+            "x": 1,
+            "y": 3
+          },
+          "food": 1,
+          "health": 100,
+          "goal": {
+            "x": 2,
+            "y": 3,
+            "source": "ollama",
+            "selectedAt": 10,
+            "stalledMoves": 3,
+            "bestDistance": 0
+          },
+          "outcome": "在静溪果树找到一份食物，还剩 3 份",
+          "latencyMs": 7192
+        }
+      ],
+      "requests": [
+        {
+          "tick": 9,
+          "forage": [
+            {
+              "place": "岩叶莓林",
+              "goal": "3,1",
+              "food": 2,
+              "observedDamage": {
+                "tick": 8,
+                "extraHunger": 18,
+                "energyLoss": 9
+              },
+              "firstActions": [
+                {
+                  "choice": "east"
+                },
+                {
+                  "choice": "north"
+                }
+              ]
+            },
+            {
+              "place": "静溪果树",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "south"
+                },
+                {
+                  "choice": "west"
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 10,
+          "forage": [
+            {
+              "place": "静溪果树",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 11,
+          "forage": [
+            {
+              "place": "静溪果树",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 12,
+          "forage": [
+            {
+              "place": "静溪果树",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "west"
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        },
+        {
+          "tick": 13,
+          "forage": [
+            {
+              "place": "静溪果树",
+              "goal": "1,3",
+              "food": 4,
+              "firstActions": [
+                {
+                  "choice": "explore"
+                }
+              ]
+            }
+          ],
+          "observedHazardInRawExperience": true
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "baseline": {
+      "collected": 1,
+      "hazard": 1,
+      "step-limit": 2,
+      "inference-error": 0
+    },
+    "linked": {
+      "collected": 3,
+      "hazard": 1,
+      "step-limit": 0,
+      "inference-error": 0
+    }
+  }
+}

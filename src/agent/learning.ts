@@ -5,7 +5,7 @@ export type ExplorationFact = {
   x: number; y: number; attempts: number; emptyAttempts: number; foodCollected: number;
   energySpent: number; firstTick: number; lastTick: number; lastFoodRemaining: number;
 };
-export type ExplorationGoal = { x: number; y: number; selectedAt: number; source: 'ollama'; stalledMoves: number; bestDistance: number };
+export type ExplorationGoal = { x: number; y: number; selectedAt: number; source: 'ollama'; stalledMoves: number; bestDistance: number; purpose?: 'forage' };
 export type LearningContext = {
   facts: ExplorationFact[];
   recentMoves: { tick: number; from: { x: number; y: number }; to: { x: number; y: number }; source: string }[];

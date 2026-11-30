@@ -129,3 +129,22 @@ test('经验线索进入提示词；未提供时不出现该字段', async () =>
   assert.match(payload.task, /experienceHints/);
   assert.match(payload.task, /不限制你的选择/);
 });
+
+test('默认模型请求携带自我判断，空判断时省略字段和说明', async () => {
+  const requests: { task: string; selfBeliefs?: string[] }[] = [];
+  const fetcher: typeof fetch = async (_url, init) => {
+    const body = JSON.parse(init?.body as string);
+    requests.push(JSON.parse(body.messages[0].content));
+    return new Response(JSON.stringify({ done: true, done_reason: 'stop', message: { content: '{"choice":"rest"}' } }));
+  };
+  const brain = new OllamaBrain({ fetcher });
+  const world = initialWorld();
+  const beliefs = ['空的浆果丛过一阵可能恢复', '饿的时候应该留意池塘附近'];
+  await brain.decide(world, [], undefined, [], undefined, [], beliefs);
+  await brain.decide(world, []);
+
+  assert.deepEqual(requests[0].selfBeliefs, beliefs);
+  assert.match(requests[0].task, /selfBeliefs/);
+  assert.equal(requests[1].selfBeliefs, undefined);
+  assert.doesNotMatch(requests[1].task, /selfBeliefs/);
+});

@@ -2,6 +2,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { initialWorld, restoreWorld, validateWorld, type Event, type World } from '../world/world.ts';
 import { DEFAULT_SETTINGS } from '../config/settings.ts';
 import { explorationFacts, type LearningContext } from '../agent/learning.ts';
+import type { ExperienceFact } from '../experience/types.ts';
+import type { PlaceDamage } from '../experience/forage.ts';
+import { observedHazardDamage } from '../calibration/hazard.ts';
 
 import type { Memory, Experience } from '../agent/memory.ts';
 
@@ -11,7 +14,8 @@ export class Store {
     this.db = new DatabaseSync(path);
     this.db.exec(`PRAGMA busy_timeout = 5000;
       CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY CHECK (id = 1), tick INTEGER NOT NULL, state TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS events (tick INTEGER PRIMARY KEY, data TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS events (tick INTEGER PRIMARY KEY, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS pending_experience (tick INTEGER PRIMARY KEY, path TEXT NOT NULL, data TEXT NOT NULL);`);
   }
   load(): World | null {
     const row = this.db.prepare('SELECT tick, state FROM world WHERE id = 1').get() as { tick: number; state: string } | undefined;
@@ -28,14 +32,31 @@ export class Store {
     this.db.prepare('INSERT OR IGNORE INTO world (id, tick, state) VALUES (1, ?, ?)').run(world.tick, JSON.stringify(world));
     return this.load()!;
   }
-  save(world: World, event: Event): void {
+  save(world: World, event: Event, experience?: { path: string; fact: ExperienceFact }): void {
     validateWorld(world);
-    if (event.tick !== world.tick || world.tick < 1) throw new Error('事件与世界时间不一致');
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    if (event.tick !== world.tick || world.tick < 1 || (experience && experience.fact.tick !== event.tick)) throw new Error('事件与世界时间不一致');
+    this.write(() => {
       const result = this.db.prepare('UPDATE world SET tick = ?, state = ? WHERE id = 1 AND tick = ?').run(world.tick, JSON.stringify(world), world.tick - 1);
       if (result.changes !== 1) throw new Error('世界状态已变化，请重新加载后再试');
       this.db.prepare('INSERT INTO events (tick, data) VALUES (?, ?)').run(event.tick, JSON.stringify(event));
+      if (experience) {
+        this.db.prepare('INSERT INTO pending_experience (tick, path, data) VALUES (?, ?, ?)').run(event.tick, experience.path, JSON.stringify(experience.fact));
+      }
+    });
+  }
+  flushPendingExperience(path: string, persist: (pending: ExperienceFact[]) => void): void {
+    if (!this.db.prepare('SELECT 1 FROM pending_experience WHERE path = ? LIMIT 1').get(path)) return;
+    this.write(() => {
+      const rows = this.db.prepare('SELECT data FROM pending_experience WHERE path = ? ORDER BY tick').all(path) as { data: string }[];
+      if (!rows.length) return;
+      persist(rows.map(row => JSON.parse(row.data) as ExperienceFact));
+      this.db.prepare('DELETE FROM pending_experience WHERE path = ?').run(path);
+    });
+  }
+  private write(operation: () => void): void {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      operation();
       this.db.exec('COMMIT');
     } catch (error) {
       this.db.exec('ROLLBACK');
@@ -67,12 +88,35 @@ export class Store {
     const rows = this.db.prepare(`SELECT tick, json_extract(data, '$.observation.place') AS place,
       json_extract(data, '$.observation.foodRemaining') AS food
       FROM events WHERE json_type(data, '$.observation') = 'object' ORDER BY tick`).all() as { tick: number; place: string; food: number }[];
-    const timeline: Record<string, { tick: number; food: number }[]> = {};
+    const timeline = new Map<string, { tick: number; food: number }[]>();
     for (const row of rows) {
       if (typeof row.place !== 'string' || typeof row.food !== 'number') continue;
-      (timeline[row.place] ||= []).push({ tick: row.tick, food: row.food });
+      const observations = timeline.get(row.place) ?? [];
+      observations.push({ tick: row.tick, food: row.food });
+      timeline.set(row.place, observations);
     }
-    return timeline;
+    return Object.fromEntries(timeline);
+  }
+  visibleHazardObservations(world: World, radius: number): ReadonlyMap<string, PlaceDamage> {
+    // 危害结算发生在动作开始的格子。用坐标关联本存档的亲身经历，避免同名地点混淆。
+    const { x, y } = world.agent;
+    const rows = this.db.prepare(`SELECT tick,
+      json_extract(data, '$.experience.before.x') AS x,
+      json_extract(data, '$.experience.before.y') AS y,
+      json_extract(data, '$.outcome') AS outcome
+      FROM events WHERE tick <= ?
+        AND json_extract(data, '$.experience.before.x') BETWEEN ? AND ?
+        AND json_extract(data, '$.experience.before.y') BETWEEN ? AND ?
+        AND instr(json_extract(data, '$.outcome'), '的危险在消耗身体') > 0
+      ORDER BY tick DESC`).all(world.tick, x - radius, x + radius, y - radius, y + radius) as
+        { tick: number; x: number; y: number; outcome: string }[];
+    const observations = new Map<string, PlaceDamage>();
+    for (const row of rows) {
+      const position = `${row.x},${row.y}`;
+      const damage = observedHazardDamage(row.outcome);
+      if (damage && !observations.has(position)) observations.set(position, { tick: row.tick, ...damage });
+    }
+    return observations;
   }
   experiences(limit = DEFAULT_SETTINGS.memory.maxExperiences): Experience[] {
     // Preserve an example of each action's effect, rather than letting repeated

@@ -14,7 +14,9 @@
 `facts.ts` 是世界与经验系统之间的转换层，`runtime.ts` 每一步调用它两次：
 
 - **决策前（检索）**：`candidateActionIds` 生成与事实命名一致的候选动作（移动带 `move:east` 等方向前缀），`retrieveHints` 按候选动作分别取回相似经验模式，经 `describePattern` 生成中文摘要后作为 `experienceHints` 注入提示词，并附注“只描述过去的观察，不保证现在适用，也不限制选择”；
-- **行动后（记录）**：`eventFactInput` 把事件的前后身体状态转换为一条经验事实并落盘，无论决策来自模型、规则还是规则接管。
+- **饥饿时的觅食线索**。没带食物且精力足够时，`forage` 把可见食物点、能靠近它的第一步和这些格子已观察到的危害放在一起。危害从当前存档的行动结果按坐标取回。缺少危害记录会保留为未观察，动作和目标仍由模型选择。
+- **觅食目标与行动**。模型先比较食物点的过往危害，选一个目的地或暂不设觅食目标。选定后，模型再从合法动作中选择下一步。仍在视野内、有食物且没有危害记录的觅食目标可跨步复用，同时更新距离与停滞次数。到达后执行探索才结束目标。 [正式循环评估](../../train/runs/2026-11-30-08-staged-forage/README.md)
+- **行动后（记录）**：`eventFactInput` 把事件的前后身体状态转换为经验事实，和行动一起提交到 SQLite 再同步到经验文件。文件写入失败的事实会在下次决策前补写，重复补写按事实 ID 去重。模型、规则和规则接管产生的实际经历都记录。
 
 配置在 `memory.experience` 段：`enabled`、`path`（默认 `data/experience.json`）、`maxPatterns`、`maxPerAction`、`minObservations`。环境变量 `DEER_LIVE_EXPERIENCE=0` 关闭、`DEER_LIVE_EXPERIENCE_PATH` 改路径。`npm start -- patterns` 查看经验库统计、当前情境检索结果和按动作过滤的结果。
 
@@ -33,7 +35,7 @@
 ## 数据模型
 
 - `Situation`：饥饿、精力、能否移动、地点、随身物品。
-- `ObservedEffect`：这次动作造成的饥饿/精力/食物变化、行动后能否移动、结果文本。
+- `ObservedEffect`：这次动作造成的饥饿、精力、食物和体力变化，以及行动后能否移动和实际结果。旧记录可能没有体力变化。
 - `ExperienceFact`：一次真实观察，`source` 固定为 `observed`。
 - `ExperiencePattern`：把“同一动作 + 同一情境桶”下的事实聚合；相同结果合并计数，不同结果保留为多个 `variants`。
 - `Hypothesis`：模型解释，`source` 固定为 `model`，必须引用已存在的事实 ID。

@@ -66,7 +66,7 @@ async function main() {
   if (command === 'live' || command === 'run') {
     // 未配置密钥时尽早停止，避免每一步静默退回规则。
     assertModelReady(settings.model);
-    brain = new ModelBrain({ modelConfig: settings.model, life: settings.life, character: settings.character });
+    brain = new ModelBrain({ modelConfig: settings.model, life: settings.life, character: settings.character, separateForageGoal: settings.forage.separateGoal });
   }
   const path = resolve(settings.storage.path);
   mkdirSync(dirname(path), { recursive: true });
@@ -137,8 +137,8 @@ async function main() {
     const experience = settings.memory.experience.enabled ? ExperienceStore.load(resolve(settings.memory.experience.path)) : undefined;
     if (experience) console.log(`经验库：${resolve(settings.memory.experience.path)}（事实 ${experience.facts().length} 条，模式 ${experience.patterns().length} 个）`);
     const thinking = settings.thinking.enabled && experience ? ThinkingStore.load(resolve(settings.thinking.path)) : undefined;
-    const calibration = thinking && settings.calibration.enabled ? CalibrationStore.load(resolve(settings.calibration.path)) : undefined;
     const motivations = settings.motivation.enabled && experience ? MotivationStore.load(resolve(settings.motivation.path)) : undefined;
+    const calibration = (thinking || motivations) && settings.calibration.enabled ? CalibrationStore.load(resolve(settings.calibration.path)) : undefined;
     if (motivations) {
       const active = motivations.desires('active');
       console.log(`动机库：${resolve(settings.motivation.path)}（心愿 ${active.length} 条，每 ${settings.motivation.everyTicks} 步复核一次）`);

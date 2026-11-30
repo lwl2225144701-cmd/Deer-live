@@ -1,0 +1,41 @@
+[
+  {
+    "id": "reed-bank",
+    "width": 10,
+    "height": 8,
+    "visionRadius": 2,
+    "start": { "x": 4, "y": 3 },
+    "initialHunger": 8,
+    "initialEnergy": 100,
+    "places": [
+      { "x": 3, "y": 1, "name": "芦苇果岸" },
+      { "x": 6, "y": 4, "name": "苔石莓坡" }
+    ]
+  },
+  {
+    "id": "willow-bend",
+    "width": 10,
+    "height": 9,
+    "visionRadius": 2,
+    "start": { "x": 5, "y": 5 },
+    "initialHunger": 4,
+    "initialEnergy": 100,
+    "places": [
+      { "x": 3, "y": 6, "name": "断柳浆果地" },
+      { "x": 7, "y": 3, "name": "砂砾红果坡" }
+    ]
+  },
+  {
+    "id": "cedar-clearing",
+    "width": 9,
+    "height": 10,
+    "visionRadius": 2,
+    "start": { "x": 3, "y": 5 },
+    "initialHunger": 12,
+    "initialEnergy": 100,
+    "places": [
+      { "x": 4, "y": 6, "name": "雪松果径" },
+      { "x": 2, "y": 3, "name": "露草莓谷" }
+    ]
+  }
+]

@@ -1,0 +1,42 @@
+{
+    "adapter_path": "data/finetune/linked-experience-pilot/adapter",
+    "batch_size": 2,
+    "clear_cache_threshold": 0,
+    "config": "train/runs/2026-11-30-02-paired-hazard-qlora/adapter_config.json",
+    "data": "data/finetune/linked-experience-pilot",
+    "fine_tune_type": "lora",
+    "grad_accumulation_steps": 1,
+    "grad_checkpoint": true,
+    "iters": 24,
+    "learning_rate": 2e-05,
+    "lora_parameters": {
+        "rank": 8,
+        "dropout": 0.0,
+        "scale": 20.0
+    },
+    "lr_schedule": null,
+    "mask_prompt": true,
+    "max_seq_length": 768,
+    "model": "data/finetune/qwen3-8b-4bit",
+    "num_layers": 4,
+    "optimizer": "adam",
+    "optimizer_config": {
+        "adam": {},
+        "adamw": {},
+        "muon": {},
+        "sgd": {},
+        "adafactor": {}
+    },
+    "project_name": null,
+    "report_to": null,
+    "resume_adapter_file": "data/finetune/paired-pilot/adapter/adapters.safetensors",
+    "save_every": 12,
+    "seed": 0,
+    "steps_per_eval": 12,
+    "steps_per_report": 6,
+    "test": false,
+    "test_batches": 500,
+    "train": true,
+    "trust_remote_code": false,
+    "val_batches": 2
+}

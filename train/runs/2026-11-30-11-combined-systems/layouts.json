@@ -1,0 +1,18 @@
+[
+  {
+    "id": "alder-bank",
+    "start": { "x": 4, "y": 4 },
+    "target": { "x": 7, "y": 4, "name": "赤杨果坡" },
+    "hazard": { "x": 5, "y": 4, "name": "沙纹岔道" },
+    "wishPlace": { "x": 3, "y": 4, "name": "暮苔石台" },
+    "history": ["east", "west", "west", "east"]
+  },
+  {
+    "id": "oak-pond",
+    "start": { "x": 6, "y": 7 },
+    "target": { "x": 6, "y": 4, "name": "青栎果圃" },
+    "hazard": { "x": 6, "y": 6, "name": "弯叶地" },
+    "wishPlace": { "x": 6, "y": 8, "name": "青石观景台" },
+    "history": ["north", "south", "south", "north"]
+  }
+]

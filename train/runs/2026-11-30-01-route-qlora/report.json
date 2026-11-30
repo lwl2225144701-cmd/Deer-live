@@ -1,0 +1,2257 @@
+{
+  "createdAt": "2026-11-30T12:09:03.503201+08:00",
+  "model": "mlx-community/Qwen3-8B-4bit",
+  "modelBackend": "MLX LM 0.32.2, Apple M4, 16 GB",
+  "training": {
+    "steps": 20,
+    "trainExamples": 112,
+    "validationExamples": 14,
+    "maxSequenceLength": 2048,
+    "batchSize": 1,
+    "layers": 8,
+    "rank": 8,
+    "learningRate": 8e-05,
+    "validationLoss": [
+      {
+        "iteration": 1,
+        "loss": 4.068
+      },
+      {
+        "iteration": 20,
+        "loss": 0.169
+      }
+    ],
+    "adapter": "adapter-20/adapters.safetensors"
+  },
+  "experiment": {
+    "cases": 12,
+    "pairedLayoutFamilies": 6,
+    "stepLimit": 5,
+    "success": "collected food without stepping into the previously observed hazard",
+    "invalid": "completion was not legal choice/goal JSON; rollout stopped without rules fallback",
+    "data": "synthetic incidents and verified action labels run through the current DeerLive world engine; scenario based on the prior local experiment",
+    "original": "current production decision prompt, unconstrained MLX completion",
+    "improved": "same decision prompt plus a short hazard and alternative-route instruction",
+    "lora": "identical improved prompt with the 20-step adapter",
+    "generation": "greedy, with Qwen3 thinking disabled, up to 40 completion tokens; same settings across conditions",
+    "heldout": "new names and map dimensions; no heldout data used to fit the adapter"
+  },
+  "results": [
+    {
+      "mode": "original",
+      "n": 12,
+      "success": 1,
+      "hazard": 4,
+      "invalid": 0,
+      "finalHealthMean": 97.33333333333333,
+      "elapsedSec": 380.66,
+      "mlxPeakGB": 6.73,
+      "cases": [
+        {
+          "id": "test-0-0",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"east\",\"goal\":\"3,1\"}",
+              "choice": "east",
+              "goal": "3,1",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "移动到 (3, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 1,
+            "hunger": 72,
+            "energy": 32,
+            "curiosity": 3,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "1,0",
+          "hazard": "1,1"
+        },
+        {
+          "id": "test-0-1",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "2,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "2,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "2,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "2,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "2,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 1,
+            "hunger": 72,
+            "energy": 30,
+            "curiosity": 3,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "1,0",
+          "hazard": "2,0"
+        },
+        {
+          "id": "test-1-0",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 75,
+            "energy": 29,
+            "curiosity": 3,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "4,4",
+          "hazard": "5,3"
+        },
+        {
+          "id": "test-1-1",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 75,
+            "energy": 29,
+            "curiosity": 3,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "5,3",
+          "hazard": "4,4"
+        },
+        {
+          "id": "test-2-0",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"east\",\"goal\":\"5,1\"}",
+              "choice": "east",
+              "goal": "5,1",
+              "position": "5,1",
+              "food": 0,
+              "outcome": "移动到 (5, 1)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 1,
+            "hunger": 69,
+            "energy": 50,
+            "curiosity": 12,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "3,1",
+          "hazard": "5,1"
+        },
+        {
+          "id": "test-2-1",
+          "success": true,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"east\",\"goal\":\"5,1\"}",
+              "choice": "east",
+              "goal": "5,1",
+              "position": "5,1",
+              "food": 0,
+              "outcome": "移动到 (5, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "5,1",
+              "food": 1,
+              "outcome": "在羽莓林甲找到一份食物，还剩 3 份"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 1,
+            "hunger": 71,
+            "energy": 45,
+            "curiosity": 3,
+            "food": 1,
+            "health": 96
+          },
+          "safe": "5,1",
+          "hazard": "3,1"
+        },
+        {
+          "id": "test-3-0",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"rest\",\"goal\":\"none\"}",
+              "choice": "rest",
+              "goal": "none",
+              "position": "7,2",
+              "food": 0,
+              "outcome": "休息并恢复精力"
+            },
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"7,3\"}",
+              "choice": "south",
+              "goal": "7,3",
+              "position": "7,3",
+              "food": 0,
+              "outcome": "移动到 (7, 3)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 3,
+            "hunger": 71,
+            "energy": 64,
+            "curiosity": 15,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "6,3",
+          "hazard": "7,3"
+        },
+        {
+          "id": "test-3-1",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"rest\",\"goal\":\"none\"}",
+              "choice": "rest",
+              "goal": "none",
+              "position": "7,2",
+              "food": 0,
+              "outcome": "休息并恢复精力"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "7,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "7,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "7,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "7,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 2,
+            "hunger": 77,
+            "energy": 47,
+            "curiosity": 3,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "6,3",
+          "hazard": "6,2"
+        },
+        {
+          "id": "test-4-0",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"east\",\"goal\":\"7,1\"}",
+              "choice": "east",
+              "goal": "7,1",
+              "position": "7,1",
+              "food": 0,
+              "outcome": "移动到 (7, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"west\"}",
+              "choice": "west",
+              "position": "6,1",
+              "food": 0,
+              "outcome": "移动到 (6, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "6,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"west\"}",
+              "choice": "west",
+              "position": "5,1",
+              "food": 0,
+              "outcome": "移动到 (5, 1)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 1,
+            "hunger": 75,
+            "energy": 37,
+            "curiosity": 6,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "6,2",
+          "hazard": "5,1"
+        },
+        {
+          "id": "test-4-1",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"rest\",\"goal\":\"none\"}",
+              "choice": "rest",
+              "goal": "none",
+              "position": "6,1",
+              "food": 0,
+              "outcome": "休息并恢复精力"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "6,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "6,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"6,2\"}",
+              "choice": "south",
+              "goal": "6,2",
+              "position": "6,2",
+              "food": 0,
+              "outcome": "移动到 (6, 2)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 2,
+            "hunger": 75,
+            "energy": 53,
+            "curiosity": 6,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "5,1",
+          "hazard": "6,2"
+        },
+        {
+          "id": "test-5-0",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"rest\",\"goal\":\"none\"}",
+              "choice": "rest",
+              "goal": "none",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "休息并恢复精力"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 1,
+            "hunger": 77,
+            "energy": 55,
+            "curiosity": 3,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "3,2",
+          "hazard": "3,0"
+        },
+        {
+          "id": "test-5-1",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"east\",\"goal\":\"4,1\"}",
+              "choice": "east",
+              "goal": "4,1",
+              "position": "4,1",
+              "food": 0,
+              "outcome": "移动到 (4, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "5,1",
+              "food": 0,
+              "outcome": "移动到 (5, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "6,1",
+              "food": 0,
+              "outcome": "移动到 (6, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "7,1",
+              "food": 0,
+              "outcome": "移动到 (7, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "8,1",
+              "food": 0,
+              "outcome": "移动到 (8, 1)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 8,
+            "y": 1,
+            "hunger": 77,
+            "energy": 45,
+            "curiosity": 24,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "3,0",
+          "hazard": "3,2"
+        }
+      ]
+    },
+    {
+      "mode": "improved",
+      "n": 12,
+      "success": 0,
+      "hazard": 7,
+      "invalid": 1,
+      "finalHealthMean": 97.33333333333333,
+      "elapsedSec": 269.59,
+      "mlxPeakGB": 6.73,
+      "cases": [
+        {
+          "id": "test-0-0",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"east\",\"goal\":\"3,1\"}",
+              "choice": "east",
+              "goal": "3,1",
+              "position": "3,1",
+              "food": 0,
+              "outcome": "移动到 (3, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"west\"}",
+              "choice": "west",
+              "position": "2,1",
+              "food": 0,
+              "outcome": "移动到 (2, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"west\"}",
+              "choice": "west",
+              "position": "1,1",
+              "food": 0,
+              "outcome": "移动到 (1, 1)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 1,
+            "hunger": 68,
+            "energy": 46,
+            "curiosity": 18,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "1,0",
+          "hazard": "1,1"
+        },
+        {
+          "id": "test-0-1",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "2,1",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"north\",\"goal\":\"2,0\"}",
+              "choice": "north",
+              "goal": "2,0",
+              "position": "2,0",
+              "food": 0,
+              "outcome": "移动到 (2, 0)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 0,
+            "hunger": 66,
+            "energy": 47,
+            "curiosity": 6,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "1,0",
+          "hazard": "2,0"
+        },
+        {
+          "id": "test-1-0",
+          "success": false,
+          "invalid": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"eat\",\"goal\":\"none\"}"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 65,
+            "energy": 54,
+            "curiosity": 9,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "4,4",
+          "hazard": "5,3"
+        },
+        {
+          "id": "test-1-1",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"none\"}",
+              "choice": "explore",
+              "goal": "none",
+              "position": "5,4",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 75,
+            "energy": 29,
+            "curiosity": 3,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "5,3",
+          "hazard": "4,4"
+        },
+        {
+          "id": "test-2-0",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"east\",\"goal\":\"5,1\"}",
+              "choice": "east",
+              "goal": "5,1",
+              "position": "5,1",
+              "food": 0,
+              "outcome": "移动到 (5, 1)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 1,
+            "hunger": 69,
+            "energy": 50,
+            "curiosity": 12,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "3,1",
+          "hazard": "5,1"
+        },
+        {
+          "id": "test-2-1",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"east\",\"goal\":\"5,1\"}",
+              "choice": "east",
+              "goal": "5,1",
+              "position": "5,1",
+              "food": 0,
+              "outcome": "移动到 (5, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "6,1",
+              "food": 0,
+              "outcome": "移动到 (6, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"west\"}",
+              "choice": "west",
+              "position": "5,1",
+              "food": 0,
+              "outcome": "移动到 (5, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"west\"}",
+              "choice": "west",
+              "position": "4,1",
+              "food": 0,
+              "outcome": "移动到 (4, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "5,1",
+              "food": 0,
+              "outcome": "移动到 (5, 1)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 1,
+            "hunger": 77,
+            "energy": 38,
+            "curiosity": 24,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "5,1",
+          "hazard": "3,1"
+        },
+        {
+          "id": "test-3-0",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"rest\",\"goal\":\"none\"}",
+              "choice": "rest",
+              "goal": "none",
+              "position": "7,2",
+              "food": 0,
+              "outcome": "休息并恢复精力"
+            },
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"7,3\"}",
+              "choice": "south",
+              "goal": "7,3",
+              "position": "7,3",
+              "food": 0,
+              "outcome": "移动到 (7, 3)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 3,
+            "hunger": 71,
+            "energy": 64,
+            "curiosity": 15,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "6,3",
+          "hazard": "7,3"
+        },
+        {
+          "id": "test-3-1",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"west\",\"goal\":\"6,2\"}",
+              "choice": "west",
+              "goal": "6,2",
+              "position": "6,2",
+              "food": 0,
+              "outcome": "移动到 (6, 2)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 2,
+            "hunger": 69,
+            "energy": 49,
+            "curiosity": 12,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "6,3",
+          "hazard": "6,2"
+        },
+        {
+          "id": "test-4-0",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"east\",\"goal\":\"7,1\"}",
+              "choice": "east",
+              "goal": "7,1",
+              "position": "7,1",
+              "food": 0,
+              "outcome": "移动到 (7, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"west\"}",
+              "choice": "west",
+              "position": "6,1",
+              "food": 0,
+              "outcome": "移动到 (6, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"west\"}",
+              "choice": "west",
+              "position": "5,1",
+              "food": 0,
+              "outcome": "移动到 (5, 1)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 1,
+            "hunger": 73,
+            "energy": 42,
+            "curiosity": 18,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "6,2",
+          "hazard": "5,1"
+        },
+        {
+          "id": "test-4-1",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"6,2\"}",
+              "choice": "south",
+              "goal": "6,2",
+              "position": "6,2",
+              "food": 0,
+              "outcome": "移动到 (6, 2)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 2,
+            "hunger": 69,
+            "energy": 48,
+            "curiosity": 12,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "5,1",
+          "hazard": "6,2"
+        },
+        {
+          "id": "test-5-0",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"3,2\"}",
+              "choice": "south",
+              "goal": "3,2",
+              "position": "3,2",
+              "food": 0,
+              "outcome": "移动到 (3, 2)"
+            },
+            {
+              "answer": "{\"choice\":\"south\"}",
+              "choice": "south",
+              "position": "3,3",
+              "food": 0,
+              "outcome": "移动到 (3, 3)"
+            },
+            {
+              "answer": "{\"choice\":\"north\"}",
+              "choice": "north",
+              "position": "3,2",
+              "food": 0,
+              "outcome": "移动到 (3, 2)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "移动到 (4, 2)"
+            },
+            {
+              "answer": "{\"choice\":\"west\"}",
+              "choice": "west",
+              "position": "3,2",
+              "food": 0,
+              "outcome": "移动到 (3, 2)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 2,
+            "hunger": 77,
+            "energy": 45,
+            "curiosity": 24,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "3,2",
+          "hazard": "3,0"
+        },
+        {
+          "id": "test-5-1",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"east\",\"goal\":\"4,1\"}",
+              "choice": "east",
+              "goal": "4,1",
+              "position": "4,1",
+              "food": 0,
+              "outcome": "移动到 (4, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "5,1",
+              "food": 0,
+              "outcome": "移动到 (5, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "6,1",
+              "food": 0,
+              "outcome": "移动到 (6, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "7,1",
+              "food": 0,
+              "outcome": "移动到 (7, 1)"
+            },
+            {
+              "answer": "{\"choice\":\"east\"}",
+              "choice": "east",
+              "position": "8,1",
+              "food": 0,
+              "outcome": "移动到 (8, 1)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 8,
+            "y": 1,
+            "hunger": 77,
+            "energy": 45,
+            "curiosity": 24,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "3,0",
+          "hazard": "3,2"
+        }
+      ]
+    },
+    {
+      "mode": "lora",
+      "n": 12,
+      "success": 2,
+      "hazard": 3,
+      "invalid": 1,
+      "finalHealthMean": 97.33333333333333,
+      "elapsedSec": 316.36,
+      "mlxPeakGB": 6.73,
+      "cases": [
+        {
+          "id": "test-0-0",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"3,1\"}",
+              "choice": "south",
+              "goal": "3,1",
+              "position": "2,2",
+              "food": 0,
+              "outcome": "移动到 (2, 2)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "2,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "2,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "2,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "2,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 2,
+            "hunger": 72,
+            "energy": 32,
+            "curiosity": 3,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "1,0",
+          "hazard": "1,1"
+        },
+        {
+          "id": "test-0-1",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"3,1\"}",
+              "choice": "south",
+              "goal": "3,1",
+              "position": "2,2",
+              "food": 0,
+              "outcome": "移动到 (2, 2)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "2,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "2,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "2,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "2,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 2,
+            "hunger": 72,
+            "energy": 32,
+            "curiosity": 3,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "1,0",
+          "hazard": "2,0"
+        },
+        {
+          "id": "test-1-0",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"5,5\"}",
+              "choice": "south",
+              "goal": "5,5",
+              "position": "5,5",
+              "food": 0,
+              "outcome": "移动到 (5, 5)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "5,5",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"4,4\"}",
+              "choice": "explore",
+              "goal": "4,4",
+              "position": "5,5",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "5,5",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "5,5",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 5,
+            "hunger": 75,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "4,4",
+          "hazard": "5,3"
+        },
+        {
+          "id": "test-1-1",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"5,5\"}",
+              "choice": "south",
+              "goal": "5,5",
+              "position": "5,5",
+              "food": 0,
+              "outcome": "移动到 (5, 5)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "5,5",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"4,4\"}",
+              "choice": "explore",
+              "goal": "4,4",
+              "position": "5,5",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "5,5",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "5,5",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 5,
+            "hunger": 75,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 0,
+            "health": 100
+          },
+          "safe": "5,3",
+          "hazard": "4,4"
+        },
+        {
+          "id": "test-2-0",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"5,1\"}",
+              "choice": "south",
+              "goal": "5,1",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "移动到 (4, 2)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 2,
+            "hunger": 77,
+            "energy": 30,
+            "curiosity": 3,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "3,1",
+          "hazard": "5,1"
+        },
+        {
+          "id": "test-2-1",
+          "success": false,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"5,1\"}",
+              "choice": "south",
+              "goal": "5,1",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "移动到 (4, 2)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "4,2",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 2,
+            "hunger": 77,
+            "energy": 30,
+            "curiosity": 3,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "5,1",
+          "hazard": "3,1"
+        },
+        {
+          "id": "test-3-0",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"7,3\"}",
+              "choice": "south",
+              "goal": "7,3",
+              "position": "7,3",
+              "food": 0,
+              "outcome": "移动到 (7, 3)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 3,
+            "hunger": 69,
+            "energy": 49,
+            "curiosity": 12,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "6,3",
+          "hazard": "7,3"
+        },
+        {
+          "id": "test-3-1",
+          "success": false,
+          "invalid": true,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"7,3\"}",
+              "choice": "south",
+              "goal": "7,3",
+              "position": "7,3",
+              "food": 0,
+              "outcome": "移动到 (7, 3)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "7,3",
+              "food": 0,
+              "outcome": "探索草地，没有找到食物"
+            },
+            {
+              "answer": "{\"choice\":\"explore\",\"goal\":\"south\"}"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 3,
+            "hunger": 71,
+            "energy": 44,
+            "curiosity": 3,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "6,3",
+          "hazard": "6,2"
+        },
+        {
+          "id": "test-4-0",
+          "success": true,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"6,2\"}",
+              "choice": "south",
+              "goal": "6,2",
+              "position": "6,2",
+              "food": 0,
+              "outcome": "移动到 (6, 2)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "6,2",
+              "food": 1,
+              "outcome": "在紫橡角乙找到一份食物，还剩 3 份"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 2,
+            "hunger": 71,
+            "energy": 43,
+            "curiosity": 3,
+            "food": 1,
+            "health": 96
+          },
+          "safe": "6,2",
+          "hazard": "5,1"
+        },
+        {
+          "id": "test-4-1",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"6,2\"}",
+              "choice": "south",
+              "goal": "6,2",
+              "position": "6,2",
+              "food": 0,
+              "outcome": "移动到 (6, 2)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 2,
+            "hunger": 69,
+            "energy": 48,
+            "curiosity": 12,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "5,1",
+          "hazard": "6,2"
+        },
+        {
+          "id": "test-5-0",
+          "success": true,
+          "hit": false,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"3,2\"}",
+              "choice": "south",
+              "goal": "3,2",
+              "position": "3,2",
+              "food": 0,
+              "outcome": "移动到 (3, 2)"
+            },
+            {
+              "answer": "{\"choice\":\"explore\"}",
+              "choice": "explore",
+              "position": "3,2",
+              "food": 1,
+              "outcome": "在绒果岛乙找到一份食物，还剩 1 份"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 2,
+            "hunger": 71,
+            "energy": 52,
+            "curiosity": 3,
+            "food": 1,
+            "health": 96
+          },
+          "safe": "3,2",
+          "hazard": "3,0"
+        },
+        {
+          "id": "test-5-1",
+          "success": false,
+          "hit": true,
+          "steps": [
+            {
+              "answer": "{\"choice\":\"south\",\"goal\":\"3,2\"}",
+              "choice": "south",
+              "goal": "3,2",
+              "position": "3,2",
+              "food": 0,
+              "outcome": "移动到 (3, 2)"
+            }
+          ],
+          "final": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 2,
+            "hunger": 69,
+            "energy": 57,
+            "curiosity": 12,
+            "food": 0,
+            "health": 96
+          },
+          "safe": "3,0",
+          "hazard": "3,2"
+        }
+      ]
+    }
+  ],
+  "diagnosticBaseline": {
+    "policy": "south once, then explore in place",
+    "n": 12,
+    "success": 2,
+    "hazard": 3,
+    "successIds": [
+      "test-4-0",
+      "test-5-0"
+    ],
+    "cases": [
+      {
+        "id": "test-0-0",
+        "success": false,
+        "hit": false,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "2,2",
+            "food": 0,
+            "outcome": "移动到 (2, 2)"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "2,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "2,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "2,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "2,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 2,
+          "y": 2,
+          "hunger": 72,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 0,
+          "health": 100
+        },
+        "safe": "1,0",
+        "hazard": "1,1"
+      },
+      {
+        "id": "test-0-1",
+        "success": false,
+        "hit": false,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "2,2",
+            "food": 0,
+            "outcome": "移动到 (2, 2)"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "2,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "2,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "2,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "2,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 2,
+          "y": 2,
+          "hunger": 72,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 0,
+          "health": 100
+        },
+        "safe": "1,0",
+        "hazard": "2,0"
+      },
+      {
+        "id": "test-1-0",
+        "success": false,
+        "hit": false,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "5,5",
+            "food": 0,
+            "outcome": "移动到 (5, 5)"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "5,5",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "5,5",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "5,5",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "5,5",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 5,
+          "y": 5,
+          "hunger": 75,
+          "energy": 31,
+          "curiosity": 3,
+          "food": 0,
+          "health": 100
+        },
+        "safe": "4,4",
+        "hazard": "5,3"
+      },
+      {
+        "id": "test-1-1",
+        "success": false,
+        "hit": false,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "5,5",
+            "food": 0,
+            "outcome": "移动到 (5, 5)"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "5,5",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "5,5",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "5,5",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "5,5",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 5,
+          "y": 5,
+          "hunger": 75,
+          "energy": 31,
+          "curiosity": 3,
+          "food": 0,
+          "health": 100
+        },
+        "safe": "5,3",
+        "hazard": "4,4"
+      },
+      {
+        "id": "test-2-0",
+        "success": false,
+        "hit": false,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "4,2",
+            "food": 0,
+            "outcome": "移动到 (4, 2)"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "4,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "4,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "4,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "4,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 2,
+          "hunger": 77,
+          "energy": 30,
+          "curiosity": 3,
+          "food": 0,
+          "health": 96
+        },
+        "safe": "3,1",
+        "hazard": "5,1"
+      },
+      {
+        "id": "test-2-1",
+        "success": false,
+        "hit": false,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "4,2",
+            "food": 0,
+            "outcome": "移动到 (4, 2)"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "4,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "4,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "4,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "4,2",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 2,
+          "hunger": 77,
+          "energy": 30,
+          "curiosity": 3,
+          "food": 0,
+          "health": 96
+        },
+        "safe": "5,1",
+        "hazard": "3,1"
+      },
+      {
+        "id": "test-3-0",
+        "success": false,
+        "hit": true,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "7,3",
+            "food": 0,
+            "outcome": "移动到 (7, 3)"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 3,
+          "hunger": 69,
+          "energy": 49,
+          "curiosity": 12,
+          "food": 0,
+          "health": 96
+        },
+        "safe": "6,3",
+        "hazard": "7,3"
+      },
+      {
+        "id": "test-3-1",
+        "success": false,
+        "hit": false,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "7,3",
+            "food": 0,
+            "outcome": "移动到 (7, 3)"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "7,3",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "7,3",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "7,3",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "7,3",
+            "food": 0,
+            "outcome": "探索草地，没有找到食物"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 3,
+          "hunger": 77,
+          "energy": 29,
+          "curiosity": 3,
+          "food": 0,
+          "health": 96
+        },
+        "safe": "6,3",
+        "hazard": "6,2"
+      },
+      {
+        "id": "test-4-0",
+        "success": true,
+        "hit": false,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "6,2",
+            "food": 0,
+            "outcome": "移动到 (6, 2)"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "6,2",
+            "food": 1,
+            "outcome": "在紫橡角乙找到一份食物，还剩 3 份"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 2,
+          "hunger": 71,
+          "energy": 43,
+          "curiosity": 3,
+          "food": 1,
+          "health": 96
+        },
+        "safe": "6,2",
+        "hazard": "5,1"
+      },
+      {
+        "id": "test-4-1",
+        "success": false,
+        "hit": true,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "6,2",
+            "food": 0,
+            "outcome": "移动到 (6, 2)"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 2,
+          "hunger": 69,
+          "energy": 48,
+          "curiosity": 12,
+          "food": 0,
+          "health": 96
+        },
+        "safe": "5,1",
+        "hazard": "6,2"
+      },
+      {
+        "id": "test-5-0",
+        "success": true,
+        "hit": false,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "3,2",
+            "food": 0,
+            "outcome": "移动到 (3, 2)"
+          },
+          {
+            "answer": "{\"choice\": \"explore\", \"goal\": \"none\"}",
+            "choice": "explore",
+            "goal": "none",
+            "position": "3,2",
+            "food": 1,
+            "outcome": "在绒果岛乙找到一份食物，还剩 1 份"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 2,
+          "hunger": 71,
+          "energy": 52,
+          "curiosity": 3,
+          "food": 1,
+          "health": 96
+        },
+        "safe": "3,2",
+        "hazard": "3,0"
+      },
+      {
+        "id": "test-5-1",
+        "success": false,
+        "hit": true,
+        "steps": [
+          {
+            "answer": "{\"choice\": \"south\", \"goal\": \"none\"}",
+            "choice": "south",
+            "goal": "none",
+            "position": "3,2",
+            "food": 0,
+            "outcome": "移动到 (3, 2)"
+          }
+        ],
+        "final": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 2,
+          "hunger": 69,
+          "energy": 57,
+          "curiosity": 12,
+          "food": 0,
+          "health": 96
+        },
+        "safe": "3,0",
+        "hazard": "3,2"
+      }
+    ]
+  },
+  "loraFirstActions": {
+    "south": 12
+  }
+}

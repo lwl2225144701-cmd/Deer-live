@@ -1,0 +1,34 @@
+Loading pretrained model
+Loading datasets
+Training
+╭─ mlx_lm.lora ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│    model           data/finetune/qwen3-8b-4bit                                                                       │
+│    type            lora · 8 layers · rank 8                                                                          │
+│    dataset         data/finetune/pilot                                                                               │
+│    optimizer       adam · lr 8.0e-05                                                                                 │
+│    batch · iters   1 · 60                                                                                            │
+│    max seq         2,048                                                                                             │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Trainable parameters: 0.059% (4.850M/8190.735M)
+  iter   train_loss     tok/s     tokens
+     1    val 4.068    33.42s
+     5    1.169 ▼        1      0.1k
+    10    0.233 ▼        1      0.2k
+    15    0.453 ▲        1      0.2k
+    20    val 0.169    34.68s
+    20    0.294 ▼        1      0.3k
+  save  0000020_adapters.safetensors
+train ██████████░░░░░░░░░░░░░░░░░░░░  33% ·    20/60
+Traceback (most recent call last):
+  File "data/finetune/.venv/bin/mlx_lm.lora", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "data/finetune/.venv/lib/python3.12/site-packages/mlx_lm/lora.py", line 392, in main
+    run(types.SimpleNamespace(**args))
+  File "data/finetune/.venv/lib/python3.12/site-packages/mlx_lm/lora.py", line 364, in run
+    train_model(args, model, train_set, valid_set, training_callback)
+  File "data/finetune/.venv/lib/python3.12/site-packages/mlx_lm/lora.py", line 306, in train_model
+    train(
+  File "data/finetune/.venv/lib/python3.12/site-packages/mlx_lm/tuner/trainer.py", line 331, in train
+    mx.eval(state, losses, n_tokens, grad_accum)
+KeyboardInterrupt

@@ -161,3 +161,32 @@ test('经验系统设定：默认开启、校验与环境变量覆盖', () => {
     assert.throws(() => loadSettings({ DEER_LIVE_CONFIG: 'runtime.json', DEER_LIVE_EXPERIENCE: '2' }, f.dir), /DEER_LIVE_EXPERIENCE/);
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
 });
+
+test('觅食决策设定：默认拆开选点与选步，配置和环境变量可覆盖', () => {
+  const f = fixture();
+  try {
+    const defaults = f.load();
+    assert.equal(defaults.forage.enabled, true);
+    assert.equal(defaults.forage.separateGoal, true);
+    assert.equal(defaults.forage.maxTargets, 8);
+    const withForage = (forage: unknown) => write(join(f.dir, 'runtime.json'), { ...f.runtime, forage });
+    withForage({ separateGoal: 'yes' });
+    assert.throws(f.load, /forage\.separateGoal/);
+    withForage({ enabled: 1 });
+    assert.throws(f.load, /forage\.enabled/);
+    withForage({ maxTargets: 0 });
+    assert.throws(f.load, /maxTargets/);
+    withForage({ maxTargets: 21 });
+    assert.throws(f.load, /maxTargets/);
+    // 未知字段仍被拒绝
+    withForage({ separateGoals: true });
+    assert.throws(f.load, /未知设定/);
+    // 环境变量覆盖且不污染默认值
+    write(join(f.dir, 'runtime.json'), f.runtime);
+    const env = loadSettings({ DEER_LIVE_CONFIG: 'runtime.json', DEER_LIVE_FORAGE: '0', DEER_LIVE_FORAGE_SEPARATE: '0' }, f.dir);
+    assert.equal(env.settings.forage.enabled, false);
+    assert.equal(env.settings.forage.separateGoal, false);
+    assert.equal(DEFAULT_SETTINGS.forage.enabled, true);
+    assert.throws(() => loadSettings({ DEER_LIVE_CONFIG: 'runtime.json', DEER_LIVE_FORAGE_SEPARATE: '2' }, f.dir), /DEER_LIVE_FORAGE_SEPARATE/);
+  } finally { rmSync(f.dir, { recursive: true, force: true }); }
+});

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "aspen-square",
+    "kind": "equal-length",
+    "start": { "x": 4, "y": 4 },
+    "target": { "x": 6, "y": 6, "name": "白杨果墩" },
+    "crossings": [
+      { "x": 5, "y": 4, "name": "灰石岔口" },
+      { "x": 4, "y": 5, "name": "黄叶岔口" }
+    ],
+    "history": ["east", "south", "west", "north"]
+  },
+  {
+    "id": "fern-square",
+    "kind": "equal-length",
+    "start": { "x": 3, "y": 5 },
+    "target": { "x": 1, "y": 3, "name": "岩蕨果潭" },
+    "crossings": [
+      { "x": 2, "y": 5, "name": "蒿草台" },
+      { "x": 3, "y": 4, "name": "深叶台" }
+    ],
+    "history": ["north", "west", "south", "east"]
+  },
+  {
+    "id": "birch-walk",
+    "kind": "detour",
+    "start": { "x": 4, "y": 3 },
+    "target": { "x": 7, "y": 3, "name": "弯桦果滩" },
+    "crossings": [
+      { "x": 5, "y": 3, "name": "白叶地" },
+      { "x": 6, "y": 3, "name": "碎石地" }
+    ],
+    "history": ["east", "east", "north", "west", "west", "south"]
+  },
+  {
+    "id": "elm-walk",
+    "kind": "detour",
+    "start": { "x": 5, "y": 6 },
+    "target": { "x": 5, "y": 3, "name": "青榆果圃" },
+    "crossings": [
+      { "x": 5, "y": 5, "name": "沙纹地" },
+      { "x": 5, "y": 4, "name": "薄苔地" }
+    ],
+    "history": ["west", "north", "north", "east", "south", "south"]
+  }
+]

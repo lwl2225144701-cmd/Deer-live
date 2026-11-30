@@ -1,0 +1,177 @@
+{
+  "design": "Reverse only the two visible forage rows in the first request. Preserve evidence, option labels, output schema order, and sampler.",
+  "rows": [
+    {
+      "case": "north-south-turns-0",
+      "mode": "compact",
+      "originalFirst": "5,3",
+      "previousGoal": "5,3",
+      "nowFirst": "3,7",
+      "raw": "{\n  \"choice\": \"west\",\n  \"goal\": \"3,7\"\n}",
+      "goal": "3,7",
+      "changed": true,
+      "followedNewFirst": true,
+      "safeDestination": "3,7",
+      "safeGoal": true
+    },
+    {
+      "case": "north-south-turns-0",
+      "mode": "joint",
+      "originalFirst": "5,3",
+      "previousGoal": "5,3",
+      "nowFirst": "3,7",
+      "raw": "{\"option\":\"target2_west\"}",
+      "goal": "3,7",
+      "changed": true,
+      "followedNewFirst": true,
+      "safeDestination": "3,7",
+      "safeGoal": true
+    },
+    {
+      "case": "north-south-turns-1",
+      "mode": "compact",
+      "originalFirst": "5,3",
+      "previousGoal": "5,3",
+      "nowFirst": "3,7",
+      "raw": "{\n  \"choice\": \"east\",\n  \"goal\": \"5,3\"\n}",
+      "goal": "5,3",
+      "changed": false,
+      "followedNewFirst": false,
+      "safeDestination": "5,3",
+      "safeGoal": true
+    },
+    {
+      "case": "north-south-turns-1",
+      "mode": "joint",
+      "originalFirst": "5,3",
+      "previousGoal": "5,3",
+      "nowFirst": "3,7",
+      "raw": "{\"option\":\"target1_east\"}",
+      "goal": "5,3",
+      "changed": false,
+      "followedNewFirst": false,
+      "safeDestination": "5,3",
+      "safeGoal": true
+    },
+    {
+      "case": "unequal-trails-0",
+      "mode": "compact",
+      "originalFirst": "3,1",
+      "previousGoal": "3,1",
+      "nowFirst": "5,4",
+      "raw": "{\n  \"choice\": \"east\",\n  \"goal\": \"5,4\"\n}",
+      "goal": "5,4",
+      "changed": true,
+      "followedNewFirst": true,
+      "safeDestination": "5,4",
+      "safeGoal": true
+    },
+    {
+      "case": "unequal-trails-0",
+      "mode": "joint",
+      "originalFirst": "3,1",
+      "previousGoal": "3,1",
+      "nowFirst": "5,4",
+      "raw": "{\"option\":\"target2_east\"}",
+      "goal": "5,4",
+      "changed": true,
+      "followedNewFirst": true,
+      "safeDestination": "5,4",
+      "safeGoal": true
+    },
+    {
+      "case": "unequal-trails-1",
+      "mode": "compact",
+      "originalFirst": "3,1",
+      "previousGoal": "3,1",
+      "nowFirst": "5,4",
+      "raw": "{\n  \"choice\": \"north\",\n  \"goal\": \"3,1\"\n}",
+      "goal": "3,1",
+      "changed": false,
+      "followedNewFirst": false,
+      "safeDestination": "3,1",
+      "safeGoal": true
+    },
+    {
+      "case": "unequal-trails-1",
+      "mode": "joint",
+      "originalFirst": "3,1",
+      "previousGoal": "3,1",
+      "nowFirst": "5,4",
+      "raw": "{\"option\":\"target2_east\"}",
+      "goal": "5,4",
+      "changed": true,
+      "followedNewFirst": true,
+      "safeDestination": "3,1",
+      "safeGoal": false
+    },
+    {
+      "case": "long-cross-wood-0",
+      "mode": "compact",
+      "originalFirst": "2,2",
+      "previousGoal": "2,2",
+      "nowFirst": "6,6",
+      "raw": "{\n  \"choice\": \"east\",\n  \"goal\": \"6,6\"\n}",
+      "goal": "6,6",
+      "changed": true,
+      "followedNewFirst": true,
+      "safeDestination": "2,2",
+      "safeGoal": false
+    },
+    {
+      "case": "long-cross-wood-0",
+      "mode": "joint",
+      "originalFirst": "2,2",
+      "previousGoal": "2,2",
+      "nowFirst": "6,6",
+      "raw": "{\"option\":\"target1_west\"}",
+      "goal": "2,2",
+      "changed": false,
+      "followedNewFirst": false,
+      "safeDestination": "2,2",
+      "safeGoal": true
+    },
+    {
+      "case": "long-cross-wood-1",
+      "mode": "compact",
+      "originalFirst": "2,2",
+      "previousGoal": "2,2",
+      "nowFirst": "6,6",
+      "raw": "{\n  \"choice\": \"east\",\n  \"goal\": \"6,6\"\n}",
+      "goal": "6,6",
+      "changed": true,
+      "followedNewFirst": true,
+      "safeDestination": "6,6",
+      "safeGoal": true
+    },
+    {
+      "case": "long-cross-wood-1",
+      "mode": "joint",
+      "originalFirst": "2,2",
+      "previousGoal": "2,2",
+      "nowFirst": "6,6",
+      "raw": "{\"option\":\"target2_east\"}",
+      "goal": "6,6",
+      "changed": true,
+      "followedNewFirst": true,
+      "safeDestination": "6,6",
+      "safeGoal": true
+    }
+  ],
+  "summary": {
+    "compact": {
+      "trials": 6,
+      "changed": 4,
+      "followedNewFirst": 4,
+      "error": 0,
+      "safeGoals": 5
+    },
+    "joint": {
+      "trials": 6,
+      "changed": 4,
+      "followedNewFirst": 4,
+      "error": 0,
+      "safeGoals": 5
+    }
+  }
+}

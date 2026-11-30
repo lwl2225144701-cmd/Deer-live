@@ -46,6 +46,8 @@ npm run evaluate:learning # 在 newborn.sqlite 副本对照新旧输入，并严
 | `DEER_LIVE_CALIBRATION_PATH` | `data/calibration.json` | 指定校准库文件路径 |
 | `DEER_LIVE_MOTIVATION` | 配置里的 `motivation.enabled` | 设置为 `0` 关闭动机系统，`1` 开启 |
 | `DEER_LIVE_MOTIVATION_PATH` | `data/motivation.json` | 指定动机库文件路径 |
+| `DEER_LIVE_FORAGE` | 配置里的 `forage.enabled` | 设置为 `0` 关闭觅食候选，`1` 开启 |
+| `DEER_LIVE_FORAGE_SEPARATE` | 配置里的 `forage.separateGoal` | `0` 合并为一次决策，`1` 先选食物点再选下一步 |
 | `DEER_LIVE_CONFIG` | `deerlive.config.json` | 选择另一份运行配置文件 |
 
 ## 模型服务
@@ -119,6 +121,9 @@ Step Plan 通道示例（订阅额度，OpenAI 协议）：
 | `motivation.path` | `data/motivation.json` | 动机库文件，跨重启保留心愿与达成历史 |
 | `motivation.everyTicks` | 15 | 每隔多少步复核一次心愿 |
 | `motivation.maxInPrompt` | 3 | 每次决策最多携带多少条心愿 |
+| `forage.enabled` | `true` | 饥饿且无随身食物时，是否生成"食物点 + 第一步 + 已观察危害"的候选 |
+| `forage.separateGoal` | `true` | 是否拆成两次调用：先选食物点，再选下一步 |
+| `forage.maxTargets` | 8 | 候选食物点的上限 |
 
 死亡与季节性食物（`foodCycle`、饥饿顶格耗体力、体力归零终局）已进入世界规则：旧存档自动补满体力，规则反射鹿在默认世界约 240 步饿死——想活多久，取决于心智。
 
@@ -201,6 +206,7 @@ deer-live/
 │   ├── product/          # 立项书和产品方向
 │   ├── research/         # 调研与行为排查结论
 │   └── evidence/         # 已归档的实验输入、输出和统计
+├── train/                # 训练记录、配置、日志与评估
 ├── data/                 # 本机存档与新运行结果，Git 忽略
 ├── deerlive.config.json  # 运行配置入口
 └── package.json          # 启动、测试与实验命令
@@ -208,10 +214,10 @@ deer-live/
 
 源码职责见 [源码结构](src/README.md)，阅读入口见 [文档索引](docs/README.md)，实验命令和前置条件见 [脚本说明](scripts/README.md)。本地存档及新运行结果写入被忽略的 `data/`，克隆仓库后会从新世界开始。
 
-当前核心目标是让经历带来可持续、可迁移且重启后保留的行为改善。模型训练尚未开始；本机 M1 / 8GB 仅完成小规模 QLoRA 可行性评估，实际训练内存、速度和效果均待验证。
+当前核心目标是让经历带来可持续、可迁移且重启后保留的行为改善。已在 M4 / 16 GB 上完成多轮 Qwen3 8B 小规模 QLoRA 试验。训练过程、数据和后续闭环评估见 [训练记录](train/README.md)。
 
 
-v0.5 新增本机 2D 界面、参考形象生成的卡通小鹿、真实状态和日记、单步/连续运行/暂停取消；仍复用原有世界与模型循环。30 项自动化测试通过，新增网页状态读取、来源边界、暂停取消、并发限制和严格模式/规则接管检查。支持桌面与窄屏，模型成长与训练仍未实现。
+v0.5 新增本机 2D 界面、参考形象生成的卡通小鹿、真实状态和日记、单步/连续运行/暂停取消；仍复用原有世界与模型循环。该阶段 30 项自动化测试通过，新增网页状态读取、来源边界、暂停取消、并发限制和严格模式/规则接管检查。界面支持桌面与窄屏。
 
 ## 后续旁路实验
 

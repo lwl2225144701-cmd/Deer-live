@@ -1,0 +1,65 @@
+{
+  "id": "2026-11-30-02-paired-hazard-qlora",
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+    "sha256": "f2d29621aab300336ad645567ff38c42aac755513006ef4e8a579cf7ef5256d8",
+    "localPath": "data/finetune/qwen3-8b-4bit"
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "python": "3.12.13",
+    "mlx": "0.32.5",
+    "mlxLm": "0.32.2",
+    "node": "25.9.0"
+  },
+  "source": {
+    "head": "0649819b6d0d4921b187fff2cd0eb05b86c7f03a",
+    "workingTreeHadChanges": true,
+    "scenarioFiles": [
+      {
+        "path": "src/world/world.ts",
+        "sha256": "676831b68a2d809233e5a28c168d041d0887e2b62ad000a4861cbac4cc44d8e4",
+        "bytes": 14246
+      },
+      {
+        "path": "src/config/settings.ts",
+        "sha256": "8645a8b6e09c1cafaa509f119d160776fdeb6c36173f4ed0c0e5aea8f3cfdff7",
+        "bytes": 16085
+      }
+    ]
+  },
+  "training": {
+    "plannedSteps": 24,
+    "completedSteps": 24,
+    "config": "adapter_config.json",
+    "log": "training-log.txt"
+  },
+  "datasets": {
+    "train": {
+      "path": "data/finetune/paired-pilot/train.jsonl",
+      "sha256": "d40303e4e2495ae0f00db4f93b6bc86bf513f6fb963bead38ea5e0f205761ac1",
+      "bytes": 55246,
+      "count": 48
+    },
+    "valid": {
+      "path": "data/finetune/paired-pilot/valid.jsonl",
+      "sha256": "90abbdecf74a51275a1895addf165a012f1f91244763496b4ad27dba895b1a70",
+      "bytes": 13804,
+      "count": 12
+    },
+    "test": {
+      "path": "data/finetune/paired-pilot/test.jsonl",
+      "sha256": "b24e5712314128486ddd04e6758ca6ed2c45b13a9ca1d91d5852f429f49cb28d",
+      "bytes": 28020,
+      "count": 24
+    }
+  },
+  "adapter": {
+    "path": "data/finetune/paired-pilot/adapter/adapters.safetensors",
+    "sha256": "035560460d4d89ab880fdf6686adc91de75902c6b3062a096db5faaf3399519b",
+    "bytes": 9705317
+  },
+  "evaluation": "report.json"
+}

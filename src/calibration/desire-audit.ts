@@ -1,5 +1,6 @@
 import type { ExperienceFact } from '../experience/types.ts';
 import type { Desire, DesireMeasure } from '../motivation/types.ts';
+import { hasObservedHazardDamage } from './hazard.ts';
 
 // 心愿校准的账本：把"心愿主张什么"和"世界此刻实际如何"机械对账。
 // 零模型调用。与信念校准的区别在于它是**动态的**——世界会枯竭、会恢复，
@@ -37,6 +38,7 @@ export type AuditContext = {
   tick: number;
   observations: Record<string, { tick: number; food: number }[]>;
   facts: ExperienceFact[];
+  knownPlaces?: ReadonlySet<string>;
 };
 
 function median(values: number[]): number | null {
@@ -56,10 +58,6 @@ function refillCadence(timeline: { tick: number; food: number }[]): { every: num
   return { every: median(intervals), count: intervals.length };
 }
 
-function hazardFactsAt(facts: ExperienceFact[], place: string): number {
-  return facts.filter(f => f.situation.place === place && f.effect.outcome.includes('危险')).length;
-}
-
 // 心愿的"目标地点"：visit 型直接给出；food/explore 型没有特定地点（返回 null）。
 function placeOf(measure: DesireMeasure): string | null {
   return measure.kind === 'visit' ? measure.place : null;
@@ -67,16 +65,14 @@ function placeOf(measure: DesireMeasure): string | null {
 
 export function auditDesire(desire: Desire, context: AuditContext): DesireAudit {
   const place = placeOf(desire.measure);
-  const endTick = desire.fulfilledAtTick ?? context.tick;
+  const endTick = Math.min(desire.fulfilledAtTick ?? context.tick, context.tick);
   const windowFacts = context.facts.filter(f => f.tick > desire.createdAtTick && f.tick <= endTick);
   const windowTicks = Math.max(0, endTick - desire.createdAtTick);
   // 代价用"窗口内每步的饥饿增量累计"表示
   const hungerCostSum = windowFacts.reduce((sum, f) => sum + Math.max(0, f.effect.hungerDelta), 0);
-  const healthLoss = windowFacts.reduce((sum, f) => {
-    // 体力不在事实里，用饥饿顶格作为濒死信号
-    return sum + (f.situation.hunger >= 100 ? 4 : 0);
-  }, 0);
-  const hazardHits = windowFacts.filter(f => f.effect.outcome.includes('危险')).length;
+  // 旧经验缺少体力变化，用当时记录的饥饿状态估算。
+  const healthLoss = windowFacts.reduce((sum, f) => sum + Math.max(0, -(f.effect.healthDelta ?? (f.situation.hunger >= 100 ? -4 : 0))), 0);
+  const hazardHits = windowFacts.filter(f => hasObservedHazardDamage(f.effect.outcome)).length;
   const foodGained = windowFacts.reduce((sum, f) => sum + Math.max(0, f.effect.foodDelta), 0);
 
   if (!place) {
@@ -94,10 +90,12 @@ export function auditDesire(desire: Desire, context: AuditContext): DesireAudit 
   }
 
   // 只使用此刻之前（含此刻）的观察：账本不能看见未来
-  const timeline = (context.observations[place] || []).filter(o => o.tick <= context.tick);
-  const placeFacts = context.facts.filter(f => f.situation.place === place);
+  const timeline = (Object.hasOwn(context.observations, place) ? context.observations[place] : []).filter(o => o.tick <= context.tick);
+  const placeFacts = context.facts.filter(f => f.tick <= context.tick && f.situation.place === place);
+  const placeKnown = timeline.length > 0 || placeFacts.length > 0 || context.knownPlaces?.has(place) === true;
   const everHadFood = timeline.some(o => o.food > 0) || placeFacts.some(f => f.effect.foodDelta > 0);
-  const placeHazardHits = hazardFactsAt(context.facts, place);
+  const placeHazardHits = placeFacts.filter(f => hasObservedHazardDamage(f.effect.outcome)).length;
+  const gainedFoodAtPlace = windowFacts.some(f => f.situation.place === place && f.effect.foodDelta > 0);
   const lastObservation = timeline.at(-1);
   const { every, count } = refillCadence(timeline);
   const ticksWaiting = lastObservation && lastObservation.food === 0 && every !== null
@@ -108,11 +106,11 @@ export function auditDesire(desire: Desire, context: AuditContext): DesireAudit 
   if (placeHazardHits > 0) verdict = 'harmful';
   else if (lastObservation && lastObservation.food === 0 && everHadFood) verdict = 'depleted-now';
   else if (!everHadFood && timeline.length > 0) verdict = 'unfruitful';
-  else if (foodGained > 0) verdict = 'productive';
+  else if (gainedFoodAtPlace) verdict = 'productive';
   else verdict = 'unknown';
 
   const parts: string[] = [];
-  if (!timeline.length) parts.push('尚未观察过该地点');
+  if (!timeline.length) parts.push(placeKnown ? '尚未记录该地点的食物存量' : '尚未观察过该地点');
   else {
     parts.push(`最近一次观察：${lastObservation!.food} 份（第 ${lastObservation!.tick} 步）`);
     if (ticksWaiting !== null) parts.push(`已等待 ${ticksWaiting} 步`);
@@ -125,7 +123,7 @@ export function auditDesire(desire: Desire, context: AuditContext): DesireAudit 
 
   return {
     desireId: desire.id, measure: desire.measure,
-    placeKnown: timeline.length > 0, everHadFood, hazardSeen: placeHazardHits > 0,
+    placeKnown, everHadFood, hazardSeen: placeHazardHits > 0,
     lastFood: lastObservation?.food ?? null,
     lastSeenTick: lastObservation?.tick ?? null,
     ticksWaiting,

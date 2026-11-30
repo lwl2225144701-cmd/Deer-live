@@ -16,6 +16,7 @@ export type ObservedEffect = {
   hungerDelta: number;
   energyDelta: number;
   foodDelta: number;
+  healthDelta?: number;
   conditionAfter: Condition;
   outcome: string;
   item?: string;

@@ -1,0 +1,23 @@
+Loading pretrained model
+Loading datasets
+Training
+╭─ mlx_lm.lora ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│    model           data/finetune/qwen3-8b-4bit                                                                       │
+│    type            lora · 4 layers · rank 8                                                                          │
+│    dataset         data/finetune/paired-pilot                                                                        │
+│    optimizer       adam · lr 2.0e-05                                                                                 │
+│    batch · iters   2 · 24                                                                                            │
+│    max seq         768                                                                                               │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Trainable parameters: 0.030% (2.425M/8190.735M)
+  iter   train_loss     tok/s     tokens
+     1    val 5.217    5.17s
+     6    2.798 ▼        6      0.1k
+    12    val 0.085    4.84s
+    12    0.160 ▼        7      0.3k
+  save  0000012_adapters.safetensors
+    18    0.096 ▼        6      0.4k
+    24    val 0.150    4.86s
+    24    0.094 ▼        6      0.6k
+  save  0000024_adapters.safetensors
+train ██████████████████████████████ 100% ·    24/24

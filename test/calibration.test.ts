@@ -64,6 +64,28 @@ test('校准：prefer 判断在拿到食物时确认、空手探索时违反', (
   assert.equal(record.emptyExploresSince, 1); // 但空手探索也留在记录里，供模型复核参考
 });
 
+test('校准：空手探索与地点危害分别计数，进食和休息不会掩盖危害', () => {
+  const { experience, thinking } = setup();
+  const calibration = new CalibrationStore();
+  const basis = experience.record(fact(1, '危险谷', 'rest', { outcome: '休息并恢复精力' }));
+  thinking.syncFactIds([basis.id]);
+  thinking.add({ statement: '避开危险谷', basisFactIds: [basis.id], confidence: 0.8, claim: { kind: 'avoid', place: '危险谷' } });
+  calibration.update(thinking, experience, 1);
+
+  experience.record(fact(2, '危险谷', 'explore', { outcome: '探索危险谷，没有找到食物' }));
+  calibration.update(thinking, experience, 2);
+  assert.equal(calibration.records()[0].emptyExploresSince, 1);
+  assert.equal(calibration.records()[0].hazardDamageEventsSince, 0);
+
+  experience.recordMany([
+    fact(3, '危险谷', 'eat', { hungerDelta: -23, foodDelta: -1, outcome: '吃掉一份食物（危险谷的危险在消耗身体：饥饿+10，精力-0）' }),
+    fact(4, '危险谷', 'rest', { energyDelta: 9, outcome: '休息并恢复精力（危险谷的危险在消耗身体：饥饿+0，精力-6）' }),
+  ]);
+  calibration.update(thinking, experience, 4);
+  assert.equal(calibration.records()[0].hazardDamageEventsSince, 2);
+  assert.equal(calibration.records()[0].emptyExploresSince, 1);
+});
+
 test('校准：没有 claim 的判断不参与对账；文件可持久化', () => {
   const dir = mkdtempSync(join(tmpdir(), 'deerlive-calibration-'));
   try {
@@ -197,6 +219,26 @@ test('心愿账本：窗口内拿到食物判 productive，并记录代价', () 
   assert.equal(audit.foodGained, 2);
   assert.equal(audit.windowTicks, 11);
   assert.match(audit.note, /得食物 2 份/);
+});
+
+test('心愿账本：按当前步和目标地点核验，别处收益与未来危害不会改变判定', () => {
+  const desire = { ...desireAt('危险谷'), status: 'fulfilled' as const, fulfilledAtTick: 7 };
+  const facts = new ExperienceStore().recordMany([
+    fact(2, '危险谷', 'explore', { outcome: '探索危险谷，没有找到食物' }),
+    fact(3, '苹果树', 'explore', { foodDelta: 1, outcome: '在苹果树找到一份食物' }),
+    fact(6, '危险谷', 'explore', { foodDelta: 1, outcome: '在危险谷找到一份食物' }),
+    fact(7, '危险谷', 'rest', { energyDelta: 9, outcome: '休息并恢复精力（危险谷的危险在消耗身体：饥饿+0，精力-6）' }),
+  ]);
+
+  const early = auditDesire(desire, { tick: 4, observations: {}, facts });
+  assert.equal(early.verdict, 'unknown');
+  assert.equal(early.placeKnown, true);
+  assert.equal(early.everHadFood, false);
+  assert.equal(early.foodGained, 1); // 窗口账仍包含别处真实获得的食物
+  assert.equal(early.windowTicks, 3);
+  assert.equal(early.hazardHits, 0);
+  assert.equal(auditDesire(desire, { tick: 6, observations: {}, facts }).verdict, 'productive');
+  assert.equal(auditDesire(desire, { tick: 7, observations: {}, facts }).verdict, 'harmful');
 });
 
 test('心愿账本：补充节律从中位数推断，无地点心愿只报代价', () => {
