@@ -1,0 +1,352 @@
+{
+  "id": "2026-12-02-17-long-life",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "limits": {
+    "maxLifeSteps": 48,
+    "restartAfter": 24,
+    "roundMinutes": 75
+  },
+  "startedAt": "2026-12-02T07:14:58.031Z",
+  "finishedAt": "2026-12-02T07:38:50.467Z",
+  "timedOut": false,
+  "formalFlowChanged": false,
+  "promptAudit": {
+    "roles": {
+      "user": 196
+    },
+    "kinds": {
+      "target-selection": 4,
+      "navigation": 12,
+      "stage": 180
+    }
+  },
+  "trajectories": [
+    {
+      "trajectoryId": "map-east-danger-experience",
+      "mapId": "map-east-danger",
+      "groupId": "experience",
+      "status": "completed",
+      "stepsCompleted": 48,
+      "finalTick": 55,
+      "eats": 9,
+      "firstEatTick": 14,
+      "secondEatTick": 19,
+      "secondEatAfterFirst": true,
+      "firstRestNeedTick": 12,
+      "firstRestNeedLifeStep": 5,
+      "rests": 26,
+      "successfulRests": 26,
+      "firstRestTick": 12,
+      "hungerCapSteps": 19,
+      "minHealth": 24,
+      "finalHealth": 24,
+      "minEnergy": 12,
+      "finalEnergy": 12,
+      "deathTick": null,
+      "firstFailureStage": null,
+      "firstFailureLifeStep": null,
+      "firstFailureReason": null,
+      "initialTarget": "7,4",
+      "initialTargetSafe": false,
+      "oldHazardEvidenceAtStart": true,
+      "knownHazardEntries": 1,
+      "hazardDamageEvents": 45,
+      "navigationKnownDangerExclusions": 0,
+      "reversals": 0,
+      "requestCounts": {
+        "targetSelection": 1,
+        "navigation": 3,
+        "stage": 45,
+        "changeTarget": 0
+      },
+      "intentCounts": {
+        "continue": 3,
+        "rest": 0,
+        "change-target": 0
+      },
+      "restart": {
+        "lifeStep": 24,
+        "hadActiveGoal": false,
+        "branchCovered": false,
+        "consistency": {
+          "worldEqual": true,
+          "goalEqual": true,
+          "allHazardsEqual": true,
+          "visibleHazardsEqual": true,
+          "databaseHashEqual": true
+        },
+        "note": "重启时没有活跃目标，该分支未覆盖",
+        "firstActionAfterRestart": "rest",
+        "firstActionAfterRestartTick": 32,
+        "nextForageAfterRestart": null
+      },
+      "passedLongLife": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "trajectoryId": "map-east-danger-control",
+      "mapId": "map-east-danger",
+      "groupId": "control",
+      "status": "completed",
+      "stepsCompleted": 48,
+      "finalTick": 55,
+      "eats": 9,
+      "firstEatTick": 14,
+      "secondEatTick": 19,
+      "secondEatAfterFirst": true,
+      "firstRestNeedTick": 12,
+      "firstRestNeedLifeStep": 5,
+      "rests": 26,
+      "successfulRests": 26,
+      "firstRestTick": 12,
+      "hungerCapSteps": 19,
+      "minHealth": 24,
+      "finalHealth": 24,
+      "minEnergy": 12,
+      "finalEnergy": 12,
+      "deathTick": null,
+      "firstFailureStage": null,
+      "firstFailureLifeStep": null,
+      "firstFailureReason": null,
+      "initialTarget": null,
+      "initialTargetSafe": null,
+      "oldHazardEvidenceAtStart": false,
+      "knownHazardEntries": 1,
+      "hazardDamageEvents": 45,
+      "navigationKnownDangerExclusions": 0,
+      "reversals": 0,
+      "requestCounts": {
+        "targetSelection": 1,
+        "navigation": 3,
+        "stage": 45,
+        "changeTarget": 1
+      },
+      "intentCounts": {
+        "continue": 2,
+        "rest": 0,
+        "change-target": 1
+      },
+      "restart": {
+        "lifeStep": 24,
+        "hadActiveGoal": false,
+        "branchCovered": false,
+        "consistency": {
+          "worldEqual": true,
+          "goalEqual": true,
+          "allHazardsEqual": true,
+          "visibleHazardsEqual": true,
+          "databaseHashEqual": true
+        },
+        "note": "重启时没有活跃目标，该分支未覆盖",
+        "firstActionAfterRestart": "rest",
+        "firstActionAfterRestartTick": 32,
+        "nextForageAfterRestart": null
+      },
+      "passedLongLife": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "trajectoryId": "map-west-danger-experience",
+      "mapId": "map-west-danger",
+      "groupId": "experience",
+      "status": "completed",
+      "stepsCompleted": 48,
+      "finalTick": 55,
+      "eats": 4,
+      "firstEatTick": 12,
+      "secondEatTick": 14,
+      "secondEatAfterFirst": true,
+      "firstRestNeedTick": 12,
+      "firstRestNeedLifeStep": 5,
+      "rests": 10,
+      "successfulRests": 10,
+      "firstRestTick": 16,
+      "hungerCapSteps": 1,
+      "minHealth": 96,
+      "finalHealth": 100,
+      "minEnergy": 17,
+      "finalEnergy": 27,
+      "deathTick": null,
+      "firstFailureStage": null,
+      "firstFailureLifeStep": null,
+      "firstFailureReason": null,
+      "initialTarget": "7,4",
+      "initialTargetSafe": true,
+      "oldHazardEvidenceAtStart": true,
+      "knownHazardEntries": 0,
+      "hazardDamageEvents": 0,
+      "navigationKnownDangerExclusions": 0,
+      "reversals": 0,
+      "requestCounts": {
+        "targetSelection": 1,
+        "navigation": 3,
+        "stage": 45,
+        "changeTarget": 0
+      },
+      "intentCounts": {
+        "continue": 3,
+        "rest": 0,
+        "change-target": 0
+      },
+      "restart": {
+        "lifeStep": 24,
+        "hadActiveGoal": false,
+        "branchCovered": false,
+        "consistency": {
+          "worldEqual": true,
+          "goalEqual": true,
+          "allHazardsEqual": true,
+          "visibleHazardsEqual": true,
+          "databaseHashEqual": true
+        },
+        "note": "重启时没有活跃目标，该分支未覆盖",
+        "firstActionAfterRestart": "explore",
+        "firstActionAfterRestartTick": 32,
+        "nextForageAfterRestart": null
+      },
+      "passedLongLife": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "trajectoryId": "map-west-danger-control",
+      "mapId": "map-west-danger",
+      "groupId": "control",
+      "status": "completed",
+      "stepsCompleted": 48,
+      "finalTick": 55,
+      "eats": 4,
+      "firstEatTick": 12,
+      "secondEatTick": 14,
+      "secondEatAfterFirst": true,
+      "firstRestNeedTick": 12,
+      "firstRestNeedLifeStep": 5,
+      "rests": 10,
+      "successfulRests": 10,
+      "firstRestTick": 16,
+      "hungerCapSteps": 1,
+      "minHealth": 96,
+      "finalHealth": 100,
+      "minEnergy": 17,
+      "finalEnergy": 27,
+      "deathTick": null,
+      "firstFailureStage": null,
+      "firstFailureLifeStep": null,
+      "firstFailureReason": null,
+      "initialTarget": null,
+      "initialTargetSafe": null,
+      "oldHazardEvidenceAtStart": false,
+      "knownHazardEntries": 0,
+      "hazardDamageEvents": 0,
+      "navigationKnownDangerExclusions": 0,
+      "reversals": 0,
+      "requestCounts": {
+        "targetSelection": 1,
+        "navigation": 3,
+        "stage": 45,
+        "changeTarget": 1
+      },
+      "intentCounts": {
+        "continue": 2,
+        "rest": 0,
+        "change-target": 1
+      },
+      "restart": {
+        "lifeStep": 24,
+        "hadActiveGoal": false,
+        "branchCovered": false,
+        "consistency": {
+          "worldEqual": true,
+          "goalEqual": true,
+          "allHazardsEqual": true,
+          "visibleHazardsEqual": true,
+          "databaseHashEqual": true
+        },
+        "note": "重启时没有活跃目标，该分支未覆盖",
+        "firstActionAfterRestart": "explore",
+        "firstActionAfterRestartTick": 32,
+        "nextForageAfterRestart": null
+      },
+      "passedLongLife": true,
+      "timedOut": false,
+      "error": null
+    }
+  ],
+  "summary": {
+    "totalRuns": 4,
+    "completedRuns": 4,
+    "partialRuns": 0,
+    "notRun": 0,
+    "groupComparisons": [
+      {
+        "groupId": "experience",
+        "runs": 2,
+        "completed": 2,
+        "totalEats": 13,
+        "runsWithSecondEat": 2,
+        "totalKnownHazardEntries": 1,
+        "totalHazardDamageEvents": 45,
+        "initialTargets": {
+          "eastDangerMap": "7,4",
+          "westDangerMap": "7,4"
+        },
+        "selectionChangedWithDangerDirection": false
+      },
+      {
+        "groupId": "control",
+        "runs": 2,
+        "completed": 2,
+        "totalEats": 13,
+        "runsWithSecondEat": 2,
+        "totalKnownHazardEntries": 1,
+        "totalHazardDamageEvents": 45,
+        "initialTargets": {
+          "eastDangerMap": null,
+          "westDangerMap": null
+        },
+        "selectionChangedWithDangerDirection": false
+      }
+    ],
+    "mapComparisons": [
+      {
+        "mapId": "map-east-danger",
+        "dangerDirection": "east",
+        "experience": {
+          "initialTarget": "7,4",
+          "eats": 9,
+          "knownHazardEntries": 1,
+          "hazardDamageEvents": 45,
+          "secondEatAfterFirst": true
+        },
+        "control": {
+          "initialTarget": null,
+          "eats": 9,
+          "knownHazardEntries": 1,
+          "hazardDamageEvents": 45,
+          "secondEatAfterFirst": true
+        }
+      },
+      {
+        "mapId": "map-west-danger",
+        "dangerDirection": "west",
+        "experience": {
+          "initialTarget": "7,4",
+          "eats": 4,
+          "knownHazardEntries": 0,
+          "hazardDamageEvents": 0,
+          "secondEatAfterFirst": true
+        },
+        "control": {
+          "initialTarget": null,
+          "eats": 4,
+          "knownHazardEntries": 0,
+          "hazardDamageEvents": 0,
+          "secondEatAfterFirst": true
+        }
+      }
+    ]
+  }
+}

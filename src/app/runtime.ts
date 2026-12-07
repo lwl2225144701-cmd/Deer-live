@@ -1,4 +1,4 @@
-import { advance, decide, knownPlaceNames, type Cognition, type World } from '../world/world.ts';
+import { advance, decide, knownPlaceNames, perceive, type Cognition, type World } from '../world/world.ts';
 import { Store } from '../storage/store.ts';
 import type { Brain } from '../agent/brain.ts';
 import { updateGoal, goalCandidates } from '../agent/learning.ts';
@@ -35,6 +35,12 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   const experiences = store.experiences(settings.memory.maxExperiences);
   const learning = store.learning(world);
   let goal = learning.goal;
+  // 存档恢复的目标按当前世界校验：觅食目标必须是仍有食物的地点；旧存档没有新字段也照常加载。
+  if (goal?.purpose === 'forage') {
+    const place = world.places.find(candidate => candidate.x === goal!.x && candidate.y === goal!.y);
+    if (!place || place.food <= 0) goal = null;
+  }
+  learning.goal = goal;
   let selected;
   let cognition: Cognition;
   // 经验线索只在模型决策前检索；规则决策不需要，失败接管也不回退线索。
@@ -55,14 +61,23 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   if (options.brain) {
     const started = performance.now();
     try {
+      const observedDamage = experienceEnabled
+        ? store.visibleHazardObservations(world, settings.life.visionRadius)
+        : new Map();
+      // 对照实验开关：只屏蔽预热截止 tick 及更早的危害观察，之后的新伤照常进入。
+      const maskThrough = settings.forage.maskHazardTicksThrough;
+      const damage = maskThrough > 0
+        ? new Map([...observedDamage].filter(([, damage]) => damage.tick > maskThrough))
+        : observedDamage;
       const forage = experienceEnabled && settings.forage.enabled
-        ? forageOptions(world, settings.life, () => store.visibleHazardObservations(world, settings.life.visionRadius), settings.forage.maxTargets)
+        ? forageOptions(world, settings.life, () => damage, settings.forage.maxTargets)
         : [];
-      const decision = await options.brain.decide(world, memories, options.signal, experiences, learning, hints, beliefs, desires, forage);
+      const decision = await options.brain.decide(world, memories, options.signal, experiences, learning, hints, beliefs, desires, forage, damage);
       if (decision.goal && (!goal || decision.goalPurpose === 'forage')) {
         const { x, y } = decision.goal;
+        const visibleFood = perceive(world, settings.life).nearby.some(cell => cell.x === x && cell.y === y && cell.food > 0);
         const eligible = decision.goalPurpose === 'forage'
-          ? forage.some(route => route.goal === `${x},${y}`)
+          ? forage.some(route => route.goal === `${x},${y}`) || visibleFood
           : goalCandidates(world, learning, settings.life).some(candidate => candidate.x === x && candidate.y === y);
         if (!eligible) throw new Error('模型目标不在已观察的地点内');
         if (!goal || goal.x !== x || goal.y !== y || goal.purpose !== decision.goalPurpose) {

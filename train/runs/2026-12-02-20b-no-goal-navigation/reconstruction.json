@@ -1,0 +1,171 @@
+{
+  "checkedAt": "2026-12-02T09:55:12.325Z",
+  "reconstructions": {
+    "east-then-southeast": {
+      "layoutId": "east-then-southeast",
+      "tick": 5,
+      "agent": {
+        "name": "小鹿",
+        "x": 5,
+        "y": 2,
+        "hunger": 30,
+        "energy": 66,
+        "curiosity": 10,
+        "food": 0,
+        "health": 100
+      },
+      "food": {
+        "first": 0,
+        "second": 3
+      },
+      "activeGoal": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "5,2",
+        "lastSeen": {
+          "tick": 4,
+          "from": "5,2",
+          "goal": "5,2"
+        },
+        "targetVisible": false
+      },
+      "tracker": {
+        "lastSeen": {
+          "tick": 4,
+          "from": "5,2",
+          "goal": "5,2"
+        },
+        "lost": null,
+        "reacquired": false,
+        "reacquiredAtTick": null
+      },
+      "world": {
+        "width": 9,
+        "height": 9,
+        "places": [
+          {
+            "x": 5,
+            "y": 2,
+            "name": "东侧浆果",
+            "food": 0,
+            "capacity": 1,
+            "foodRegrowEveryTicks": 0
+          },
+          {
+            "x": 6,
+            "y": 5,
+            "name": "东南坚果",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 0
+          }
+        ],
+        "agent": {
+          "name": "小鹿",
+          "x": 5,
+          "y": 2,
+          "hunger": 30,
+          "energy": 66,
+          "curiosity": 10,
+          "food": 0,
+          "health": 100
+        },
+        "version": 2,
+        "tick": 5,
+        "visits": {
+          "2,2": 1,
+          "3,2": 1,
+          "4,2": 1,
+          "5,2": 1
+        },
+        "seenPlaces": [
+          "5,2",
+          "6,5"
+        ]
+      },
+      "databaseSha256": "4242a4b6442aaf27d458f5927f6a7b6da211aab9508ce7ceea02f1f449681d35"
+    },
+    "north-then-northwest": {
+      "layoutId": "north-then-northwest",
+      "tick": 5,
+      "agent": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 3,
+        "hunger": 30,
+        "energy": 66,
+        "curiosity": 10,
+        "food": 0,
+        "health": 100
+      },
+      "food": {
+        "first": 0,
+        "second": 3
+      },
+      "activeGoal": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,3",
+        "lastSeen": {
+          "tick": 4,
+          "from": "6,3",
+          "goal": "6,3"
+        },
+        "targetVisible": false
+      },
+      "tracker": {
+        "lastSeen": {
+          "tick": 4,
+          "from": "6,3",
+          "goal": "6,3"
+        },
+        "lost": null,
+        "reacquired": false,
+        "reacquiredAtTick": null
+      },
+      "world": {
+        "width": 9,
+        "height": 9,
+        "places": [
+          {
+            "x": 6,
+            "y": 3,
+            "name": "北坡果丛",
+            "food": 0,
+            "capacity": 1,
+            "foodRegrowEveryTicks": 0
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "name": "西北坚果",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 0
+          }
+        ],
+        "agent": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 3,
+          "hunger": 30,
+          "energy": 66,
+          "curiosity": 10,
+          "food": 0,
+          "health": 100
+        },
+        "version": 2,
+        "tick": 5,
+        "visits": {
+          "6,6": 1,
+          "6,5": 1,
+          "6,4": 1,
+          "6,3": 1
+        },
+        "seenPlaces": [
+          "6,3",
+          "3,2"
+        ]
+      },
+      "databaseSha256": "85de6915812ff9194ff4396f5a8f43565718eaed67797e0cffbe257042064ec2"
+    }
+  }
+}

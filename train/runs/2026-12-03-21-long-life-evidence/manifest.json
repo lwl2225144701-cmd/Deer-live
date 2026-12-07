@@ -1,0 +1,103 @@
+{
+  "id": "2026-12-03-21-long-life-evidence",
+  "date": "2026-12-03",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "mlxLm": "0.32.2"
+  },
+  "formalTickUsed": false,
+  "files": {
+    "evaluate.mjs": {
+      "sha256": "dd1b6c9e22bf76cd04e724cf48ae4ef6a05896ed15a4f1a0d56813d199f52a84",
+      "bytes": 63967
+    },
+    "design.json": {
+      "sha256": "8ea01524b99024a858e4fee0f87a795287334da1513b891ac8465c20bbb69a15",
+      "bytes": 6331
+    },
+    "reference-report.json": {
+      "sha256": "ca13f90b6c6f14e774af109c3f1368b6deb23101de15c666234b452d2e62bac7",
+      "bytes": 39282
+    },
+    "preflight.json": {
+      "sha256": "6b1002c647dcc33fe7fdc7d5a4620086aa0a7afa9307f1a17bc4aa5040244918",
+      "bytes": 109404
+    },
+    "report.json": {
+      "sha256": "5c007b13de48ab7aa4966980644703a1d696640c7868778e74d41a6d7e632bf8",
+      "bytes": 14785
+    },
+    "audits.json": {
+      "sha256": "095364c16e5301f33a7787d1241ebe07acb9893c05c0ce3bd3ded1894c3134c4",
+      "bytes": 9524
+    },
+    "comparison.json": {
+      "sha256": "9e01b5193b11fcca3827dd710013a24d713f37d7eaf6f5018d29145365b8ea55",
+      "bytes": 3989
+    },
+    "pair-comparison.json": {
+      "sha256": "b052cf9b22037536b22833d69c38ba7eb9812b55f873ac2139f3338a357077a3",
+      "bytes": 12604
+    },
+    "restart.json": {
+      "sha256": "9f40fa75aa190396aaac52a49be7d0af243a88902db88dfc1e63d600681ace99",
+      "bytes": 14067
+    },
+    "verification.json": {
+      "sha256": "31816b98c5561be5f4f9e5c79614c5c7e0c8c9448d34f71c73331c17f5cce2cb",
+      "bytes": 2159
+    },
+    "prompts.jsonl": {
+      "sha256": "fd31acad5dec9842be12009bfbe263d295000896fe6c726e3eb762e4f2afcef8",
+      "bytes": 1085912
+    },
+    "replies.jsonl": {
+      "sha256": "81185da7eb193ee6d3b5162c8d38b7d7d7ae4c4f016480a7732570f0cfeb53dd",
+      "bytes": 12586
+    },
+    "README.md": {
+      "sha256": "6de043a25ca398bd622e0985805583e2f9d39fb07c7ec0283296370f2cde25f6",
+      "bytes": 9741
+    },
+    "run.log": {
+      "sha256": "fd5d75b5397829c30016face43c0440858f6c25839b42b9433cd0c1724951f82",
+      "bytes": 4643
+    },
+    "self-test.json": {
+      "sha256": "151bfa571b26c7dd4c23acba2a52ac47498105056db9f0de65fef05d09225755",
+      "bytes": 1799
+    },
+    "trajectories/map-east-danger-control.json": {
+      "sha256": "811967c58d2e51b272564d2f30b9686edca930b089deda4989f5e61e7948f313",
+      "bytes": 166427
+    },
+    "trajectories/map-east-danger-experience.json": {
+      "sha256": "2240b4b69ac58a4d8fd4354b213bc125ea074f626f74ec9251b6df2d4a5b6ce2",
+      "bytes": 154962
+    },
+    "trajectories/map-west-danger-control.json": {
+      "sha256": "f958798a96887edee7ca44e8ee782a9865a0689ae3c64aad30de4be7ca55907e",
+      "bytes": 154403
+    },
+    "trajectories/map-west-danger-experience.json": {
+      "sha256": "3697f1d433a588f5f1ed6caac888142b60dbe2e54f29c72837939149c5205358",
+      "bytes": 155015
+    },
+    "base/map-east-danger.sqlite": {
+      "sha256": "8727a4021227d776d74eeffe5fba91dc9d53b7c74231ce1a1a4aba46bbe2053b",
+      "bytes": 24576
+    },
+    "base/map-west-danger.sqlite": {
+      "sha256": "eb145e440ce709ead809b14167f26155e5a3f007c29f840615f906b03e858e1c",
+      "bytes": 24576
+    }
+  }
+}

@@ -38,6 +38,8 @@ export type MotivationSettings = {
 // 拆开时模型只能从菜单里挑目的地，降低"看到食物却走不到"的失败；合并时一次输出目标与动作。
 export type ForageSettings = {
   enabled: boolean; separateGoal: boolean; maxTargets: number;
+  // 对照实验用：0 表示不屏蔽；大于 0 时，tick 不晚于该值的危害观察不进入觅食与导航。
+  maskHazardTicksThrough: number;
 };
 export type RuntimeSettings = {
   worldFile: string; characterFile: string;
@@ -78,7 +80,7 @@ export const DEFAULT_RUNTIME: RuntimeSettings = {
   thinking: { enabled: true, path: 'data/thinking.json', everyTicks: 10, maxActive: 20, maxBeliefsInPrompt: 5 },
   calibration: { enabled: true, path: 'data/calibration.json' },
   motivation: { enabled: true, path: 'data/motivation.json', everyTicks: 15, maxActive: 3, maxInPrompt: 3 },
-  forage: { enabled: true, separateGoal: true, maxTargets: 8 },
+  forage: { enabled: true, separateGoal: true, maxTargets: 8, maskHazardTicksThrough: 0 },
   model: {
     provider: 'ollama', name: 'deepseek-r1:1.5b', timeoutMs: 30000, numPredict: 1024, numCtx: 4096,
     temperature: 0.6, topP: 0.95, seed: 42, baseUrl: '', apiKey: '', reasoningEffort: '',
@@ -170,6 +172,7 @@ export function validateSettings(s: Settings): void {
   if (typeof s.forage.enabled !== 'boolean') throw new Error('forage.enabled 必须为 true 或 false');
   if (typeof s.forage.separateGoal !== 'boolean') throw new Error('forage.separateGoal 必须为 true 或 false');
   number(s.forage.maxTargets, 'forage.maxTargets', 1, 20);
+  number(s.forage.maskHazardTicksThrough, 'forage.maskHazardTicksThrough', 0, 1000000);
   text(s.model.name, 'model.name');
   if (s.model.name.trim() !== s.model.name) throw new Error('model.name 不能包含首尾空格');
   if (!['ollama', 'openai-compatible'].includes(s.model.provider)) throw new Error('model.provider 必须是 ollama 或 openai-compatible');
@@ -199,7 +202,9 @@ export function loadSettings(env: NodeJS.ProcessEnv = process.env, cwd = process
   const path = resolve(cwd, env.DEER_LIVE_CONFIG || 'deerlive.config.json');
   const loaded = env.DEER_LIVE_CONFIG || existsSync(path) ? path : null;
   const runtime = loaded ? readConfig(path, DEFAULT_RUNTIME) : structuredClone(DEFAULT_RUNTIME);
-  const worldPath = runtime.worldFile ? resolve(dirname(path), runtime.worldFile) : null;
+  const worldPath = env.DEER_LIVE_WORLD_FILE
+    ? resolve(cwd, env.DEER_LIVE_WORLD_FILE)
+    : runtime.worldFile ? resolve(dirname(path), runtime.worldFile) : null;
   const characterPath = runtime.characterFile ? resolve(dirname(path), runtime.characterFile) : null;
   const world = worldPath ? readConfig(worldPath, DEFAULT_WORLD) : structuredClone(DEFAULT_WORLD);
   const character = characterPath ? readConfig(characterPath, DEFAULT_CHARACTER) : structuredClone(DEFAULT_CHARACTER);

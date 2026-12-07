@@ -1,0 +1,57 @@
+{
+  "id": "2026-12-01-13-local-plan",
+  "date": "2026-12-01",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "mlxLm": "0.32.2"
+  },
+  "data": {
+    "path": "data/finetune/detour-pilot/test.jsonl",
+    "count": 96
+  },
+  "files": {
+    "planning.ts": {
+      "sha256": "a8a154c5b7e4e1e379256bbf7c4a42ec63a29c2daca211696ee3e8fb61cd7bff",
+      "bytes": 9715
+    },
+    "evaluate.mjs": {
+      "sha256": "6778a0cefc78d2bb62155e957e7cdd1df918510796436a1bbd9c45cd8beb89e3",
+      "bytes": 15140
+    },
+    "analyze-first-step.mjs": {
+      "sha256": "1bf9aaaddcffc169c9cf402e378adcb7755f9262a280b455ff90208d65cb5180",
+      "bytes": 3240
+    },
+    "baseline-leak-audit.mjs": {
+      "sha256": "41503fb070390ea5b2fb167280b9a2278b5f63420500d681afb62db9745beb0c",
+      "bytes": 2479
+    },
+    "first-step-report.json": {
+      "sha256": "86835d9a26c24dfcee98421702d2b982125e4b424cdf9a26e54d82c1482036de",
+      "bytes": 70201
+    },
+    "first-step-salvaged.json": {
+      "sha256": "d7aeb70c54ce20af690258287d58be6616af868fe710e811e393c1546cec7875",
+      "bytes": 22282
+    },
+    "route-report.json": {
+      "sha256": "a73863edaed21704a431747cd050d88cfff5393e423e91440d6750abb3bf3211",
+      "bytes": 30526
+    },
+    "baseline-leak-audit.json": {
+      "sha256": "61651efbbabfb30f41747a6b3324c1891ca12fb021455576662b3d83337383ff",
+      "bytes": 14330
+    }
+  },
+  "formalFlowChanged": false,
+  "decision": "keep-training-paused"
+}

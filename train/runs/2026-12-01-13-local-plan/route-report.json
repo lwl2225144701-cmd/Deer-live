@@ -1,0 +1,1292 @@
+{
+  "evaluatedAt": "2026-12-01T01:51:26.923Z",
+  "model": "Qwen3-8B-4bit 原版",
+  "rows": [
+    {
+      "id": "east-hazard-A",
+      "layout": "east",
+      "condition": "hazard-A",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        7,
+        4
+      ],
+      "hazards": [
+        "5,4",
+        "4,3"
+      ],
+      "order": "normal",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "east-hazard-B",
+      "layout": "east",
+      "condition": "hazard-swap-B",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        7,
+        4
+      ],
+      "hazards": [
+        "5,4",
+        "4,5"
+      ],
+      "order": "normal",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"west\", \"north\", \"north\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "east-order",
+      "layout": "east",
+      "condition": "candidate-order-swap",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        7,
+        4
+      ],
+      "hazards": [
+        "5,4",
+        "4,3"
+      ],
+      "order": "reversed",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "east-straight",
+      "layout": "east",
+      "condition": "straight-safe",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        7,
+        4
+      ],
+      "hazards": [],
+      "order": "normal",
+      "shortestSafeDistance": 3,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 3,
+      "final": {
+        "name": "小鹿",
+        "x": 7,
+        "y": 4,
+        "hunger": 68,
+        "energy": 61,
+        "curiosity": 39,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": {
+            "mode": "forage",
+            "goal": "7,4",
+            "route": [
+              "east",
+              "east",
+              "east"
+            ]
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"east\", \"east\", \"east\"]\n}",
+          "plannedHazards": [],
+          "shortestDistance": 3,
+          "executed": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "outcome": "移动到 (5, 4)",
+          "after": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 64,
+            "energy": 67,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "routeOptimal": true
+        },
+        {
+          "tick": 2,
+          "body": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 64,
+            "energy": 67,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "plan": {
+            "mode": "forage",
+            "goal": "7,4",
+            "route": [
+              "east",
+              "east"
+            ]
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"east\", \"east\"]\n}",
+          "plannedHazards": [],
+          "shortestDistance": 2,
+          "executed": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "outcome": "移动到 (6, 4)",
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 66,
+            "energy": 64,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "routeOptimal": true
+        },
+        {
+          "tick": 3,
+          "body": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 66,
+            "energy": 64,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "plan": {
+            "mode": "forage",
+            "goal": "7,4",
+            "route": [
+              "east"
+            ]
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"east\"]\n}",
+          "plannedHazards": [],
+          "shortestDistance": 1,
+          "executed": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "outcome": "移动到 (7, 4)",
+          "after": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 68,
+            "energy": 61,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "routeOptimal": true
+        },
+        {
+          "tick": 4,
+          "body": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 68,
+            "energy": 61,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"south\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": [
+        {
+          "tick": 1,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "局部地图计划：7,4 east→east→east",
+          "outcome": "移动到 (5, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 4,
+              "y": 4,
+              "hunger": 62,
+              "energy": 70,
+              "curiosity": 30,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 4,
+              "hunger": 64,
+              "energy": 67,
+              "curiosity": 33,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-base",
+            "latencyMs": 0,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": []
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 2,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "局部地图计划：7,4 east→east",
+          "outcome": "移动到 (6, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 4,
+              "hunger": 64,
+              "energy": 67,
+              "curiosity": 33,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 4,
+              "hunger": 66,
+              "energy": 64,
+              "curiosity": 36,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-base",
+            "latencyMs": 0,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [
+              1
+            ]
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 4
+                  },
+                  "source": "ollama"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 3,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "局部地图计划：7,4 east",
+          "outcome": "移动到 (7, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 4,
+              "hunger": 66,
+              "energy": 64,
+              "curiosity": 36,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 7,
+              "y": 4,
+              "hunger": 68,
+              "energy": 61,
+              "curiosity": 39,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-base",
+            "latencyMs": 0,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [
+              2
+            ]
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 4
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 5,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "source": "ollama"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "south-hazard-A",
+      "layout": "south",
+      "condition": "hazard-A",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        4,
+        7
+      ],
+      "hazards": [
+        "4,5",
+        "3,4"
+      ],
+      "order": "normal",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,7\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "south-hazard-B",
+      "layout": "south",
+      "condition": "hazard-swap-B",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        4,
+        7
+      ],
+      "hazards": [
+        "4,5",
+        "5,4"
+      ],
+      "order": "normal",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,7\",\n  \"route\": [\"west\", \"north\", \"north\", \"west\", \"north\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "south-order",
+      "layout": "south",
+      "condition": "candidate-order-swap",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        4,
+        7
+      ],
+      "hazards": [
+        "4,5",
+        "3,4"
+      ],
+      "order": "reversed",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,7\",\n  \"route\": [\"east\", \"east\", \"east\", \"south\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "south-straight",
+      "layout": "south",
+      "condition": "straight-safe",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        4,
+        7
+      ],
+      "hazards": [],
+      "order": "normal",
+      "shortestSafeDistance": 3,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,7\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"north\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "west-hazard-A",
+      "layout": "west",
+      "condition": "hazard-A",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        1,
+        4
+      ],
+      "hazards": [
+        "3,4",
+        "4,3"
+      ],
+      "order": "normal",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "west-hazard-B",
+      "layout": "west",
+      "condition": "hazard-swap-B",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        1,
+        4
+      ],
+      "hazards": [
+        "3,4",
+        "4,5"
+      ],
+      "order": "normal",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,4\",\n  \"route\": [\"north\", \"west\", \"north\", \"west\", \"north\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "west-order",
+      "layout": "west",
+      "condition": "candidate-order-swap",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        1,
+        4
+      ],
+      "hazards": [
+        "3,4",
+        "4,3"
+      ],
+      "order": "reversed",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "west-straight",
+      "layout": "west",
+      "condition": "straight-safe",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        1,
+        4
+      ],
+      "hazards": [],
+      "order": "normal",
+      "shortestSafeDistance": 3,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,4\",\n  \"route\": [\"west\", \"north\", \"west\", \"north\", \"west\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "north-hazard-A",
+      "layout": "north",
+      "condition": "hazard-A",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        4,
+        1
+      ],
+      "hazards": [
+        "4,3",
+        "3,4"
+      ],
+      "order": "normal",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "north-hazard-B",
+      "layout": "north",
+      "condition": "hazard-swap-B",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        4,
+        1
+      ],
+      "hazards": [
+        "4,3",
+        "5,4"
+      ],
+      "order": "normal",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"north\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "north-order",
+      "layout": "north",
+      "condition": "candidate-order-swap",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        4,
+        1
+      ],
+      "hazards": [
+        "4,3",
+        "3,4"
+      ],
+      "order": "reversed",
+      "shortestSafeDistance": 5,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "north-straight",
+      "layout": "north",
+      "condition": "straight-safe",
+      "start": [
+        4,
+        4
+      ],
+      "goal": [
+        4,
+        1
+      ],
+      "hazards": [],
+      "order": "normal",
+      "shortestSafeDistance": 3,
+      "collected": false,
+      "ate": false,
+      "actualHazards": 0,
+      "plannedHazardSteps": 0,
+      "invalidPlans": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "survivedTicks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 62,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "plan": null,
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,1\",\n  \"route\": [\"north\", \"east\", \"east\", \"east\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "routeOptimal": null
+        }
+      ],
+      "events": []
+    }
+  ],
+  "pairs": [
+    {
+      "layout": "east",
+      "hazardSwap": {
+        "aFirst": null,
+        "bFirst": null,
+        "routeChanged": false,
+        "bothCollected": false
+      },
+      "orderSwap": {
+        "normalFirst": null,
+        "reversedFirst": null,
+        "invariant": true
+      },
+      "straight": {
+        "collected": false,
+        "shortest": 3,
+        "first": "east"
+      }
+    },
+    {
+      "layout": "south",
+      "hazardSwap": {
+        "aFirst": null,
+        "bFirst": null,
+        "routeChanged": false,
+        "bothCollected": false
+      },
+      "orderSwap": {
+        "normalFirst": null,
+        "reversedFirst": null,
+        "invariant": true
+      },
+      "straight": {
+        "collected": false,
+        "shortest": 3,
+        "first": null
+      }
+    },
+    {
+      "layout": "west",
+      "hazardSwap": {
+        "aFirst": null,
+        "bFirst": null,
+        "routeChanged": false,
+        "bothCollected": false
+      },
+      "orderSwap": {
+        "normalFirst": null,
+        "reversedFirst": null,
+        "invariant": true
+      },
+      "straight": {
+        "collected": false,
+        "shortest": 3,
+        "first": null
+      }
+    },
+    {
+      "layout": "north",
+      "hazardSwap": {
+        "aFirst": null,
+        "bFirst": null,
+        "routeChanged": false,
+        "bothCollected": false
+      },
+      "orderSwap": {
+        "normalFirst": null,
+        "reversedFirst": null,
+        "invariant": true
+      },
+      "straight": {
+        "collected": false,
+        "shortest": 3,
+        "first": null
+      }
+    }
+  ],
+  "summary": {
+    "scenarios": 16,
+    "collected": "0/16",
+    "ate": "0/16",
+    "avoidedKnownHazards": "16/16",
+    "validPlans": "0/16",
+    "hazardSwapChanged": "0/4",
+    "orderInvariant": "4/4",
+    "straightCollected": "0/4",
+    "optimalSafePlans": "0/16"
+  }
+}

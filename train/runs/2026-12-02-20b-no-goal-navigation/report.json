@@ -1,0 +1,138 @@
+{
+  "id": "2026-12-02-20b-no-goal-navigation",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "decoding": "greedy",
+  "maxTotalLifeSteps": 32,
+  "roundLimitMinutes": 20,
+  "startedAt": "2026-12-02T09:55:16.510Z",
+  "finishedAt": "2026-12-02T09:59:49.436Z",
+  "timedOut": false,
+  "formalFlowChanged": false,
+  "promptAudit": {
+    "roles": {
+      "user": 32
+    },
+    "kinds": {
+      "navigation": 8,
+      "stage": 24
+    }
+  },
+  "scenarios": [
+    {
+      "layoutId": "east-then-southeast",
+      "first": "5,2",
+      "second": "6,5",
+      "status": "second-meal",
+      "firstContinuationStep": {
+        "lifeStep": 6,
+        "tick": 6,
+        "raw": "{\"intent\":\"change-target\",\"goal\":\"6,5\"}",
+        "actualChoice": "east",
+        "worldTickAdvanced": true
+      },
+      "hungerAgainTick": 20,
+      "secondSelection": {
+        "lifeStep": 6,
+        "tick": 5,
+        "raw": "{\"intent\":\"change-target\",\"goal\":\"6,5\"}",
+        "goal": "6,5",
+        "source": "no-goal-change-target"
+      },
+      "secondCollectionTick": 10,
+      "secondMealTick": 21,
+      "selfSelectedSecond": true,
+      "advanceStockpiling": true,
+      "strayCollection": false,
+      "success": true,
+      "safe": true,
+      "changeTargetOpportunitySteps": 1,
+      "postHungerOpportunitySteps": 0,
+      "postHungerRestChoices": 0,
+      "postHungerChangeTargetChoices": 0,
+      "hazardHits": 0,
+      "invalidActions": 0,
+      "fallback": 0,
+      "failureCategory": null,
+      "requestCounts": {
+        "navigation": 4,
+        "stage": 12,
+        "changeTarget": 1
+      },
+      "intentCounts": {
+        "continue": 3,
+        "rest": 0,
+        "change-target": 1
+      },
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "layoutId": "north-then-northwest",
+      "first": "6,3",
+      "second": "3,2",
+      "status": "second-meal",
+      "firstContinuationStep": {
+        "lifeStep": 6,
+        "tick": 6,
+        "raw": "{\"intent\":\"change-target\",\"goal\":\"3,2\"}",
+        "actualChoice": "west",
+        "worldTickAdvanced": true
+      },
+      "hungerAgainTick": 20,
+      "secondSelection": {
+        "lifeStep": 6,
+        "tick": 5,
+        "raw": "{\"intent\":\"change-target\",\"goal\":\"3,2\"}",
+        "goal": "3,2",
+        "source": "no-goal-change-target"
+      },
+      "secondCollectionTick": 10,
+      "secondMealTick": 21,
+      "selfSelectedSecond": true,
+      "advanceStockpiling": true,
+      "strayCollection": false,
+      "success": true,
+      "safe": true,
+      "changeTargetOpportunitySteps": 1,
+      "postHungerOpportunitySteps": 0,
+      "postHungerRestChoices": 0,
+      "postHungerChangeTargetChoices": 0,
+      "hazardHits": 0,
+      "invalidActions": 0,
+      "fallback": 0,
+      "failureCategory": null,
+      "requestCounts": {
+        "navigation": 4,
+        "stage": 12,
+        "changeTarget": 1
+      },
+      "intentCounts": {
+        "continue": 3,
+        "rest": 0,
+        "change-target": 1
+      },
+      "timedOut": false,
+      "error": null
+    }
+  ],
+  "summary": {
+    "totalScenarios": 2,
+    "autonomousSecondMealCount": 2,
+    "advanceStockpilingCount": 2,
+    "strayCollectionCount": 0,
+    "totalHazardHits": 0,
+    "totalInvalidActions": 0,
+    "totalFallback": 0,
+    "failureCategories": [
+      {
+        "layoutId": "east-then-southeast",
+        "category": null
+      },
+      {
+        "layoutId": "north-then-northwest",
+        "category": null
+      }
+    ]
+  }
+}

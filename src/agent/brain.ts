@@ -4,9 +4,10 @@ import { goalCandidates, type LearningContext } from './learning.ts';
 import { DEFAULT_SETTINGS, type LifeSettings, type CharacterSettings, type ModelSettings } from '../config/settings.ts';
 import { chat, resolveBaseUrl } from './client.ts';
 import type { ExperienceHint } from '../experience/types.ts';
-import type { ForageOption } from '../experience/forage.ts';
+import type { ForageOption, PlaceDamage } from '../experience/forage.ts';
 import type { SelfDesire } from '../motivation/types.ts';
-import { forageActionPrompt, forageDestinationPrompt, type DecisionPrompt } from './forage.ts';
+import type { DecisionPrompt } from './forage.ts';
+import { activeGoalPrompt, destinationPrompt, noGoalPrompt, parseActiveGoal, parseDestination, parseNoGoal, progressOption, stagePrompt, visibleFoodTargets } from './navigation.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 
 // 一次性推理失败（超时、偶发 5xx、输出截断）不立即交给规则接管，
@@ -14,9 +15,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 const RETRY_DELAY_MS = 1000;
 
 export type Decision = { action: Action; reason: string; model: string; latencyMs: number; choice: string; goal?: { x: number; y: number } | null; goalPurpose?: 'forage' };
-export type Brain = { readonly model?: string; decide(world: World, memories: Memory[], signal?: AbortSignal, experiences?: Experience[], learning?: LearningContext, hints?: ExperienceHint[], beliefs?: string[], desires?: SelfDesire[], forage?: ForageOption[]): Promise<Decision> };
+export type Brain = { readonly model?: string; decide(world: World, memories: Memory[], signal?: AbortSignal, experiences?: Experience[], learning?: LearningContext, hints?: ExperienceHint[], beliefs?: string[], desires?: SelfDesire[], forage?: ForageOption[], damage?: ReadonlyMap<string, PlaceDamage>): Promise<Decision> };
 
-const forageGuide = 'forage 把当前可见食物点、通向它的第一步和你在这些格子遇到过的危害放在一起。觅食时比较目标和第一步的 observedDamage（额外饥饿、精力损失）。缺少记录表示尚未观察到危害。选定食物点后从它的 firstActions 选一步，到了脚下再 explore 采集。若需要填写 goal，用你要去的食物点坐标。';
+const forageGuide = 'forage 把当前可见食物点、通往它的所有合法移动和你在这些格子遇到过的危害放在一起。firstActions 里 toward=false 表示暂时远离目标（绕路），可以用来避开 observedDamage 记录的危害；缺少记录表示尚未观察到危害。选定食物点后从它的 firstActions 选一步，到了脚下再 explore 采集。若需要填写 goal，用你要去的食物点坐标。';
 
 export function compactDecisionRequest(world: World, memories: Memory[], context: { life?: LifeSettings; character?: CharacterSettings; experiences?: Experience[]; learning?: LearningContext; experienceHints?: ExperienceHint[]; selfBeliefs?: string[]; selfDesires?: SelfDesire[]; forage?: ForageOption[] } = {}) {
   const life = context.life || DEFAULT_SETTINGS.life;
@@ -117,46 +118,84 @@ export class ModelBrain implements Brain {
       keepAlive: '5m', seed: this.modelConfig.seed,
     }, { fetcher: this.fetcher, timeoutMs: this.timeoutMs, signal });
   }
-  private async chooseForageDestination(world: World, forage: ForageOption[], active: LearningContext['goal'] | undefined, signal?: AbortSignal) {
-    const existing = active?.purpose === 'forage'
-      ? forage.find(option => option.goal === `${active.x},${active.y}` && !option.observedDamage)
-      : undefined;
-    if (existing) return existing;
-
-    const menu = forage.map((route, index) => ({ id: String.fromCharCode(65 + index), route }));
-    const reply = await this.requestModel(forageDestinationPrompt(world, menu), signal);
-    const parsed = JSON.parse(reply.content) as { target?: unknown } | null;
-    const option = menu.find(entry => entry.id === parsed?.target);
-    if (!parsed || Object.keys(parsed).length !== 1 || (!option && parsed.target !== 'none')) throw new Error('模型输出了非法觅食目标');
-    return option?.route;
+  private actionDecision(world: World, choiceId: string, reason: string, started: number, goal?: { x: number; y: number }): Decision {
+    const choice = choices(world, this.life).find(candidate => candidate.id === choiceId);
+    if (!choice) throw new Error(`模型输出了非法动作：${choiceId}`);
+    return { action: choice.action, choice: choice.id, reason, model: this.model, latencyMs: Math.round(performance.now() - started),
+      ...(goal ? { goal, goalPurpose: 'forage' as const } : {}) };
   }
-  async decide(world: World, memories: Memory[], signal?: AbortSignal, experiences: Experience[] = [], learning?: LearningContext, hints: ExperienceHint[] = [], beliefs: string[] = [], desires: SelfDesire[] = [], forage: ForageOption[] = []): Promise<Decision> {
+  private startToward(world: World, goal: string, damage: ReadonlyMap<string, PlaceDamage>, reason: string, started: number): Decision {
+    const progress = progressOption(world, this.life, damage, goal);
+    if (!progress.suggestedFirstStep) throw new Error(`目标 ${goal} 没有可执行的安全首步`);
+    const [x, y] = goal.split(',').map(Number);
+    return this.actionDecision(world, progress.suggestedFirstStep, `${reason}，执行 ${progress.suggestedFirstStep}`, started, { x, y });
+  }
+  private restDecision(started: number, reason: string): Decision {
+    return { action: { type: 'rest' }, choice: 'rest', reason, model: this.model, latencyMs: Math.round(performance.now() - started) };
+  }
+  // 有目标：continue/rest/change-target；continue 只执行距离场给出的安全缩短首步。
+  private async continueGoal(world: World, goal: string, targets: ReturnType<typeof visibleFoodTargets>, damage: ReadonlyMap<string, PlaceDamage>, signal: AbortSignal | undefined, started: number): Promise<Decision> {
+    const others = targets.filter(target => target.position !== goal).map(target => target.position);
+    const prompt = activeGoalPrompt(world, this.life, damage, goal, targets);
+    const reply = await this.requestModel(prompt, signal);
+    const intent = parseActiveGoal(reply.content, others);
+    if (intent.intent === 'rest') return this.restDecision(started, '导航意图：rest');
+    if (intent.intent === 'continue') {
+      const progress = progressOption(world, this.life, damage, goal);
+      if (!progress.suggestedFirstStep) throw new Error('当前没有可执行的安全继续首步');
+      return this.actionDecision(world, progress.suggestedFirstStep, `导航意图：continue，系统执行 ${progress.suggestedFirstStep}`, started);
+    }
+    return this.startToward(world, intent.goal, damage, `导航意图：change-target 到 ${intent.goal}`, started);
+  }
+  // 无目标：饿时先按 18B 选点；选 none 后允许 rest/change-target。
+  private async travelDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], damage: ReadonlyMap<string, PlaceDamage>, started: number): Promise<Decision> {
+    const targets = visibleFoodTargets(world, this.life, damage);
+    const active = learning?.goal?.purpose === 'forage' ? `${learning.goal.x},${learning.goal.y}` : null;
+    if (active && targets.some(target => target.position === active)) {
+      return this.continueGoal(world, active, targets, damage, signal, started);
+    }
+    if (forage.length && targets.length) {
+      const reply = await this.requestModel(destinationPrompt(world, targets), signal);
+      const selected = parseDestination(reply.content, targets);
+      if (selected.goal) return this.startToward(world, selected.goal, damage, `选点 ${selected.target}`, started);
+    }
+    if (!targets.length) return this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, started);
+    const reply = await this.requestModel(noGoalPrompt(world, this.life, targets), signal);
+    const intent = parseNoGoal(reply.content, targets);
+    if (intent.intent === 'rest') return this.restDecision(started, '无目标导航：rest');
+    return this.startToward(world, intent.goal, damage, `无目标导航：change-target 到 ${intent.goal}`, started);
+  }
+  private async stageDecision(world: World, signal: AbortSignal | undefined, phaseName: 'at-food' | 'carrying-food', started: number): Promise<Decision> {
+    const reply = await this.requestModel(stagePrompt(world, this.life, phaseName), signal);
+    const parsed = JSON.parse(reply.content) as { choice?: unknown };
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).join(',') !== 'choice') throw new Error('阶段动作必须只含 choice');
+    const choice = choices(world, this.life).find(candidate => candidate.id === parsed.choice);
+    if (!choice) throw new Error(`模型输出了非法动作：${String(parsed.choice)}`);
+    return { action: choice.action, choice: choice.id, reason: `阶段提示：${choice.label}`, model: this.model, latencyMs: Math.round(performance.now() - started) };
+  }
+  private async generalDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], started: number): Promise<Decision> {
+    const request = decisionRequest(world, memories, { life: this.life, character: this.character, experiences, learning, experienceHints: hints, selfBeliefs: beliefs, selfDesires: desires, forage });
+    const reply = await this.requestModel(request, signal);
+    const parsed = JSON.parse(reply.content) as { choice?: unknown; goal?: unknown };
+    const choice = choices(world, this.life).find(c => c.id === parsed?.choice);
+    const candidates = learning && !learning.goal ? goalCandidates(world, learning, this.life) : null;
+    const goal = candidates?.find(c => c.id === parsed?.goal);
+    if (!choice || Object.keys(parsed).length !== (candidates ? 2 : 1) || (candidates && parsed.goal !== 'none' && !goal) || (!candidates && 'goal' in parsed)) throw new Error('模型输出了非法动作、目标或多余字段');
+    return { action: choice.action, choice: choice.id, ...(candidates ? { goal: goal ? { x: goal.x, y: goal.y } : null } : {}), reason: `模型选择：${choice.label}`, model: this.model, latencyMs: Math.round(performance.now() - started) };
+  }
+  async decide(world: World, memories: Memory[], signal?: AbortSignal, experiences: Experience[] = [], learning?: LearningContext, hints: ExperienceHint[] = [], beliefs: string[] = [], desires: SelfDesire[] = [], forage: ForageOption[] = [], damage: ReadonlyMap<string, PlaceDamage> = new Map()): Promise<Decision> {
     const started = performance.now();
-    let request: DecisionPrompt | undefined;
-    let selectedTarget: ForageOption | undefined;
+    const underfoot = world.places.find(place => place.x === world.agent.x && place.y === world.agent.y);
+    const phase = world.agent.food > 0 ? 'carrying-food' : underfoot && underfoot.food > 0 ? 'at-food' : 'travel';
     let lastError: unknown;
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) await delay(RETRY_DELAY_MS, undefined, { signal });
       try {
-        if (!request) {
-          if (this.separateForageGoal && forage.length) selectedTarget = await this.chooseForageDestination(world, forage, learning?.goal, signal);
-          request = selectedTarget ? forageActionPrompt(world, this.life, selectedTarget, beliefs, desires) :
-            decisionRequest(world, memories, { life: this.life, character: this.character, experiences, learning, experienceHints: hints, selfBeliefs: beliefs, selfDesires: desires, forage });
+        if (this.separateForageGoal) {
+          if (phase === 'travel') return await this.travelDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, started);
+          return await this.stageDecision(world, signal, phase as 'at-food' | 'carrying-food', started);
         }
-        const reply = await this.requestModel(request, signal);
-        const parsed = JSON.parse(reply.content) as { choice?: unknown; goal?: unknown };
-        const choice = choices(world, this.life).find(c => c.id === parsed?.choice);
-        const candidates = !selectedTarget && learning && !learning.goal ? goalCandidates(world, learning, this.life) : null;
-        const goal = candidates?.find(c => c.id === parsed?.goal);
-        if (!choice || Object.keys(parsed).length !== (candidates ? 2 : 1) || (candidates && parsed.goal !== 'none' && !goal) || (!candidates && 'goal' in parsed)) throw new Error('模型输出了非法动作、目标或多余字段');
-        // Labels describe the selected action, never a fabricated model rationale.
-        const decision: Decision = { action: choice.action, choice: choice.id, ...(candidates ? { goal: goal ? { x: goal.x, y: goal.y } : null } : {}), reason: `模型选择：${choice.label}`, model: this.model, latencyMs: Math.round(performance.now() - started) };
-        if (selectedTarget) {
-          const [x, y] = selectedTarget.goal.split(',').map(Number);
-          decision.goal = { x, y };
-          decision.goalPurpose = 'forage';
-        }
-        return decision;
+        return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, started);
       } catch (error) {
         if (signal?.aborted) throw error;
         lastError = error;

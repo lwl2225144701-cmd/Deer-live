@@ -1,0 +1,18 @@
+{
+  "controlSha256": "cde245f3d0c951a7a2a4699e66bedc76da443968611db76df86b62b5fe7d09d2",
+  "newSha256": "615819b91bbfd676f243c80e7c2b698c7552f5000f15826fc52f2033651621f0",
+  "onlyProgressOptionAdded": true,
+  "addedField": {
+    "goal": "1,4",
+    "currentRemainingDistance": 3,
+    "firstSteps": [
+      {
+        "choice": "west",
+        "to": "2,3",
+        "remainingDistance": 2,
+        "shortensBy": 1
+      }
+    ],
+    "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+  }
+}

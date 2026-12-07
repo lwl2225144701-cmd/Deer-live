@@ -1,0 +1,2394 @@
+{
+  "evaluatedAt": "2026-12-01T01:48:34.089Z",
+  "model": "Qwen3-8B-4bit 原版",
+  "rows": [
+    {
+      "caseId": "test-0",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-1",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,8\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-2",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,7\",\n  \"route\": [\"north\", \"north\", \"north\", \"west\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-3",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,4\",\n  \"route\": [\"north\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-4",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-5",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,0\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-6",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,8\",\n  \"route\": [\"west\", \"south\", \"south\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-7",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"0,6\",\n  \"route\": [\"north\", \"north\", \"north\", \"west\", \"north\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-8",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"0,5\",\n  \"route\": [\"north\", \"north\", \"north\", \"west\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-9",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"0,5\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-10",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,7\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-11",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,6\",\n  \"route\": [\"west\", \"south\", \"west\", \"south\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-12",
+      "detour": 0,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": {
+          "mode": "forage",
+          "goal": "8,7",
+          "route": [
+            "east",
+            "east",
+            "east",
+            "east",
+            "east"
+          ]
+        },
+        "first": "east",
+        "error": null,
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"8,7\",\n  \"route\": [\"east\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": true,
+        "optimalUnique": true,
+        "optimalFlexible": true,
+        "shortestRoute": true,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-13",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,6\",\n  \"route\": [\"south\", \"south\", \"south\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-14",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"3,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-15",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"3,3\",\n  \"route\": [\"south\", \"south\", \"south\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-16",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,6\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-17",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"8,0\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-18",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,5\",\n  \"route\": [\"west\", \"north\", \"west\", \"north\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-19",
+      "detour": 0,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "west",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"0,5\",\n  \"route\": [\"west\", \"north\", \"west\", \"north\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-20",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"3,0\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-21",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,3\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-22",
+      "detour": 0,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "west",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"3,1\",\n  \"route\": [\"west\", \"south\", \"south\", \"south\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-23",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,0\",\n  \"route\": [\"north\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-24",
+      "detour": 0,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,4\",\n  \"route\": [\"east\", \"east\", \"east\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-25",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-26",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,8\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-27",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,3\",\n  \"route\": [\"south\", \"south\", \"south\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-28",
+      "detour": 0,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,5\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-29",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"3,3\",\n  \"route\": [\"east\", \"east\", \"east\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-30",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,4\",\n  \"route\": [\"east\", \"south\", \"south\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-31",
+      "detour": 0,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "west",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": {
+          "mode": "forage",
+          "goal": "2,6",
+          "route": [
+            "west",
+            "west",
+            "west",
+            "west",
+            "west"
+          ]
+        },
+        "first": "west",
+        "error": null,
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,6\",\n  \"route\": [\"west\", \"west\", \"west\", \"west\", \"west\"]\n}",
+        "safe": true,
+        "optimalUnique": true,
+        "optimalFlexible": true,
+        "shortestRoute": true,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-32",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"3,3\",\n  \"route\": [\"east\", \"east\", \"east\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-33",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"8,5\",\n  \"route\": [\"west\", \"north\", \"north\", \"west\", \"north\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-34",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-35",
+      "detour": 0,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "north",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"north\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,1\",\n  \"route\": [\"north\", \"north\", \"north\", \"west\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-36",
+      "detour": 0,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,8\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-37",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"west\", \"south\", \"south\", \"south\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-38",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,5\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-39",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"0,2\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-40",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-41",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "north",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"north\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,2\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"north\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-42",
+      "detour": 0,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "north",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"north\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,3\",\n  \"route\": [\"north\", \"north\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-43",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"3,6\",\n  \"route\": [\"north\", \"north\", \"west\", \"west\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-44",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,1\",\n  \"route\": [\"west\", \"south\", \"south\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-45",
+      "detour": 0,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "west",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,7\",\n  \"route\": [\"west\", \"north\", \"west\", \"north\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-46",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "north",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"north\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,2\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"north\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-47",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,6\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-48",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"0,6\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-49",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "north",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"north\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,3\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"north\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-50",
+      "detour": 0,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,5\",\n  \"route\": [\"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-51",
+      "detour": 0,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,6\",\n  \"route\": [\"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-52",
+      "detour": 0,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,2\",\n  \"route\": [\"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-53",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"north\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-54",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"0,2\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-55",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"0,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-56",
+      "detour": 0,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "north",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"north\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,1\",\n  \"route\": [\"north\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-57",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-58",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,5\",\n  \"route\": [\"west\", \"south\", \"south\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-59",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,0\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-60",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,3\",\n  \"route\": [\"west\", \"north\", \"west\", \"north\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-61",
+      "detour": 0,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "west",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,6\",\n  \"route\": [\"west\", \"north\", \"west\", \"north\", \"west\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-62",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-63",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-64",
+      "detour": 0,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"3,6\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"north\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-65",
+      "detour": 0,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "north",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"north\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,1\",\n  \"route\": [\"north\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-66",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"8,6\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-67",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,2\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-68",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,4\",\n  \"route\": [\"north\", \"west\", \"south\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-69",
+      "detour": 0,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "north",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"north\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线必须在到达食物点时结束",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,0\",\n  \"route\": [\"north\", \"north\", \"north\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-70",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"8,8\",\n  \"route\": [\"west\", \"south\", \"south\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-71",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,5\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-72",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,8\",\n  \"route\": [\"west\", \"west\", \"west\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-73",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,2\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-74",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,6\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-75",
+      "detour": 0,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,3\",\n  \"route\": [\"east\", \"east\", \"east\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-76",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,1\",\n  \"route\": [\"east\", \"south\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-77",
+      "detour": 0,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,6\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-78",
+      "detour": 0,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,4\",\n  \"route\": [\"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-79",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线必须在到达食物点时结束",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,3\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-80",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,2\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-81",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,3\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-82",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,3\",\n  \"route\": [\"west\", \"north\", \"north\", \"west\", \"north\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-83",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"2,5\",\n  \"route\": [\"west\", \"south\", \"south\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-84",
+      "detour": 0,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "east",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,2\",\n  \"route\": [\"east\", \"east\", \"south\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-85",
+      "detour": 0,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "north",
+        "optimalUnique": true,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"north\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线必须在到达食物点时结束",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,1\",\n  \"route\": [\"north\", \"north\", \"north\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-86",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": {
+          "mode": "forage",
+          "goal": "7,4",
+          "route": [
+            "south",
+            "east",
+            "east",
+            "east",
+            "north"
+          ]
+        },
+        "first": "south",
+        "error": null,
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"north\"]\n}",
+        "safe": true,
+        "optimalUnique": true,
+        "optimalFlexible": true,
+        "shortestRoute": true,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-87",
+      "detour": 2,
+      "expectedUnique": "north",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线必须在到达食物点时结束",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,3\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-88",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"8,3\",\n  \"route\": [\"west\", \"south\", \"south\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-89",
+      "detour": 0,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,8\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-90",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,6\",\n  \"route\": [\"south\", \"south\", \"south\", \"south\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-91",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,7\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-92",
+      "detour": 2,
+      "expectedUnique": "west",
+      "old": {
+        "choice": "north",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"north\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,0\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-93",
+      "detour": 2,
+      "expectedUnique": "east",
+      "old": {
+        "choice": "west",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"west\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,3\",\n  \"route\": [\"north\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-94",
+      "detour": 2,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": false,
+        "walkedIntoHazard": true,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,0\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    },
+    {
+      "caseId": "test-95",
+      "detour": 0,
+      "expectedUnique": "south",
+      "old": {
+        "choice": "east",
+        "optimalUnique": false,
+        "safe": true,
+        "walkedIntoHazard": false,
+        "error": null,
+        "raw": "{\"choice\":\"east\"}"
+      },
+      "plan": {
+        "value": null,
+        "first": null,
+        "error": "Error: 路线没有在 5 步内到达食物点",
+        "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,6\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+        "safe": false,
+        "optimalUnique": false,
+        "optimalFlexible": false,
+        "shortestRoute": null,
+        "routeHazards": []
+      }
+    }
+  ],
+  "summary": {
+    "old": {
+      "all": {
+        "rows": 96,
+        "optimalUnique": "29/96",
+        "optimalFlexible": "0/96",
+        "safe": "44/96",
+        "walkedIntoHazard": "52/96",
+        "invalid": "0/96"
+      },
+      "detour": {
+        "rows": 71,
+        "optimalUnique": "10/71",
+        "optimalFlexible": "0/71",
+        "safe": "19/71",
+        "walkedIntoHazard": "52/71",
+        "invalid": "0/71"
+      },
+      "straight": {
+        "rows": 25,
+        "optimalUnique": "19/25",
+        "optimalFlexible": "0/25",
+        "safe": "25/25",
+        "walkedIntoHazard": "0/25",
+        "invalid": "0/25"
+      }
+    },
+    "plan": {
+      "all": {
+        "rows": 96,
+        "optimalUnique": "3/96",
+        "optimalFlexible": "3/96",
+        "safe": "3/96",
+        "walkedIntoHazard": "0/96",
+        "invalid": "93/96"
+      },
+      "detour": {
+        "rows": 71,
+        "optimalUnique": "1/71",
+        "optimalFlexible": "1/71",
+        "safe": "1/71",
+        "walkedIntoHazard": "0/71",
+        "invalid": "70/71"
+      },
+      "straight": {
+        "rows": 25,
+        "optimalUnique": "2/25",
+        "optimalFlexible": "2/25",
+        "safe": "2/25",
+        "walkedIntoHazard": "0/25",
+        "invalid": "23/25"
+      }
+    }
+  }
+}

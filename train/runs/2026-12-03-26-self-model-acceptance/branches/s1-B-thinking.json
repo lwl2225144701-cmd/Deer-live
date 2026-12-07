@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "beliefs": [
+    {
+      "id": "43daa815-f571-4882-aa30-3a615217d4b3",
+      "statement": "当能量低于50时，我会选择休息以恢复精力。",
+      "basisFactIds": [
+        "ee760f4d-cf32-4bab-a106-407bc7238b5f",
+        "64dd366e-7bb5-4ab0-96f7-dbdcb9a4ad28"
+      ],
+      "confidence": 0.9,
+      "status": "active",
+      "source": "model",
+      "createdAt": "2026-12-03T10:09:02.673Z",
+      "updatedAt": "2026-12-03T10:09:02.673Z",
+      "reviewCount": 0
+    }
+  ]
+}

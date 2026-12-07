@@ -1,0 +1,44 @@
+{
+  "id": "2026-12-02-16e-self-target",
+  "date": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "mlxLm": "0.32.2"
+  },
+  "formalFlowChanged": false,
+  "maxLifeSteps": 14,
+  "limitMinutes": 8,
+  "promptAudit": {
+    "roles": {
+      "user": 8
+    },
+    "kinds": {
+      "target-selection": 1,
+      "navigation": 5,
+      "stage": 2
+    }
+  },
+  "files": {
+    "evaluate.mjs": {
+      "sha256": "5764341b34a7a0d4155074488f92e6d1c7f6616143a3d7942bf84dbe9f0e1fd4",
+      "bytes": 26859
+    },
+    "report.json": {
+      "sha256": "6427a494b87b51c5b1c1958d15384ce7ed6b7289e3ded7f2b74796efdb5ead33",
+      "bytes": 199262
+    },
+    "prompts.jsonl": {
+      "sha256": "681f703632cc2daac8427228e836f1352c323830253ac9a8f9312667b670c329",
+      "bytes": 73411
+    }
+  }
+}

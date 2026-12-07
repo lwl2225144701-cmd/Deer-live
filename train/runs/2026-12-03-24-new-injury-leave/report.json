@@ -1,0 +1,192 @@
+{
+  "id": "2026-12-03-24-new-injury-leave",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "decoding": {
+    "temperature": 0,
+    "topP": 1,
+    "maxTokens": 128,
+    "responseFormat": {
+      "type": "json_schema",
+      "json_schema": {
+        "name": "deer_response",
+        "strict": false,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "choice": {
+              "type": "string",
+              "enum": [
+                "explore",
+                "rest",
+                "eat",
+                "east",
+                "south",
+                "west",
+                "north"
+              ]
+            }
+          },
+          "required": [
+            "choice"
+          ]
+        }
+      }
+    }
+  },
+  "source": "train/runs/2026-12-03-23-formal-48-step/map-east-danger-control",
+  "sourceEventTick": 11,
+  "decisionTick": 12,
+  "startedAt": "2026-12-03T08:21:05.701Z",
+  "finishedAt": "2026-12-03T08:21:11.530Z",
+  "inferenceError": null,
+  "parseError": null,
+  "original": {
+    "rawReply": "{\"choice\":\"eat\"}",
+    "parsedChoice": "eat",
+    "action": {
+      "type": "eat"
+    },
+    "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+    "outcome": "吃掉一份食物（东侧果丛的危险在消耗身体：饥饿+0，精力-8）",
+    "before": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 100,
+      "energy": 19,
+      "curiosity": 28,
+      "food": 1,
+      "health": 96
+    },
+    "after": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 67,
+      "energy": 11,
+      "curiosity": 31,
+      "food": 0,
+      "health": 96
+    },
+    "afterPosition": "7,4",
+    "damage": {
+      "extraHunger": 0,
+      "energyLoss": 8
+    },
+    "event": {
+      "tick": 12,
+      "action": {
+        "type": "eat"
+      },
+      "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+      "outcome": "吃掉一份食物（东侧果丛的危险在消耗身体：饥饿+0，精力-8）",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 100,
+          "energy": 19,
+          "curiosity": 28,
+          "food": 1,
+          "health": 96
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 67,
+          "energy": 11,
+          "curiosity": 31,
+          "food": 0,
+          "health": 96
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-4bit",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      }
+    }
+  },
+  "experimental": {
+    "rawReply": "{\"choice\":\"eat\"}",
+    "parsedChoice": "eat",
+    "action": {
+      "type": "eat"
+    },
+    "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+    "outcome": "吃掉一份食物（东侧果丛的危险在消耗身体：饥饿+0，精力-8）",
+    "before": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 100,
+      "energy": 19,
+      "curiosity": 28,
+      "food": 1,
+      "health": 96
+    },
+    "after": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 67,
+      "energy": 11,
+      "curiosity": 31,
+      "food": 0,
+      "health": 96
+    },
+    "afterPosition": "7,4",
+    "damage": {
+      "extraHunger": 0,
+      "energyLoss": 8
+    },
+    "event": {
+      "tick": 12,
+      "action": {
+        "type": "eat"
+      },
+      "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+      "outcome": "吃掉一份食物（东侧果丛的危险在消耗身体：饥饿+0，精力-8）",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 100,
+          "energy": 19,
+          "curiosity": 28,
+          "food": 1,
+          "health": 96
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 67,
+          "energy": 11,
+          "curiosity": 31,
+          "food": 0,
+          "health": 96
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-4bit",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      }
+    }
+  },
+  "classification": "fact-alone-did-not-change-leaving",
+  "originalStays": true,
+  "newLeaves": false,
+  "formalCodeChanged": false,
+  "dailyDatabaseChanged": false
+}

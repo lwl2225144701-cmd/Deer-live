@@ -1,0 +1,63 @@
+{
+  "trajectoryId": "self-test-map-self-test",
+  "mapId": "self-test-map",
+  "groupId": "self-test",
+  "status": "completed",
+  "stepsCompleted": 48,
+  "finalTick": 55,
+  "eats": 4,
+  "firstEatTick": 12,
+  "secondEatTick": 14,
+  "secondEatAfterFirst": true,
+  "firstRestNeedTick": 12,
+  "firstRestNeedLifeStep": 5,
+  "rests": 36,
+  "successfulRests": 8,
+  "firstRestTick": 16,
+  "hungerCapSteps": 1,
+  "minHealth": 96,
+  "finalHealth": 100,
+  "minEnergy": 17,
+  "finalEnergy": 100,
+  "deathTick": null,
+  "firstFailureStage": null,
+  "firstFailureLifeStep": null,
+  "firstFailureReason": null,
+  "initialTarget": "1,4",
+  "initialTargetSafe": true,
+  "oldHazardEvidenceAtStart": true,
+  "knownHazardEntries": 0,
+  "hazardDamageEvents": 0,
+  "navigationKnownDangerExclusions": 0,
+  "reversals": 0,
+  "requestCounts": {
+    "targetSelection": 1,
+    "navigation": 3,
+    "stage": 45,
+    "changeTarget": 0
+  },
+  "intentCounts": {
+    "continue": 3,
+    "rest": 0,
+    "change-target": 0
+  },
+  "restart": {
+    "lifeStep": 24,
+    "hadActiveGoal": false,
+    "branchCovered": false,
+    "consistency": {
+      "worldEqual": true,
+      "goalEqual": true,
+      "allHazardsEqual": true,
+      "visibleHazardsEqual": true,
+      "databaseHashEqual": true
+    },
+    "note": "重启时没有活跃目标，该分支未覆盖",
+    "firstActionAfterRestart": "rest",
+    "firstActionAfterRestartTick": 32,
+    "nextForageAfterRestart": null
+  },
+  "passedLongLife": true,
+  "timedOut": false,
+  "error": null
+}

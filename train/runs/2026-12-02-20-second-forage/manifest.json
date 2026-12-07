@@ -1,0 +1,64 @@
+{
+  "id": "2026-12-02-20-second-forage",
+  "date": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "mlxLm": "0.32.2"
+  },
+  "formalFlowChanged": false,
+  "maxLifeSteps": 32,
+  "roundLimitMinutes": 20,
+  "promptAudit": {
+    "roles": {
+      "user": 14
+    },
+    "kinds": {
+      "target-selection": 2,
+      "navigation": 8,
+      "stage": 4
+    }
+  },
+  "files": {
+    "evaluate.mjs": {
+      "sha256": "95a831424f01cee81b3ce6fd88dd1b99e638c16556a9c3a4e207d48b083c0563",
+      "bytes": 42991
+    },
+    "design.json": {
+      "sha256": "840e38923f97864df7d404f3df32e23b9490e1f59947f26ce96924d8471d6f64",
+      "bytes": 111211
+    },
+    "reference-report.json": {
+      "sha256": "df25df8f3621fa39c5f50d3b80706c0fde7c0be506a06c6d9865bbbe8bb38001",
+      "bytes": 107249
+    },
+    "prompts.jsonl": {
+      "sha256": "7495830ea9f52caca5d6c7ae69e76e2771589718b4648e906a3ab8e44128c4f5",
+      "bytes": 108704
+    },
+    "replies.jsonl": {
+      "sha256": "52833bff9c2b9f25fbb6adc1232966dfbefdcfb3b900d036e40f89df83cef47e",
+      "bytes": 4065
+    },
+    "report.json": {
+      "sha256": "ab7668be7dd56e122e862e0860ffef941fe8f297faf5c7fc19fec7f55b9a1214",
+      "bytes": 3876
+    },
+    "trajectories/east-then-southeast.json": {
+      "sha256": "b1a9d81888cf77eed28417d4d6385cceadfee8cc8469ac5cbf89533f9d648f92",
+      "bytes": 30803
+    },
+    "trajectories/north-then-northwest.json": {
+      "sha256": "030c0b68a5adb278be741762ef264e80516f5149bd6da39f9dd59806d361b46b",
+      "bytes": 30833
+    }
+  }
+}

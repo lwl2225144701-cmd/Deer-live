@@ -1,0 +1,62 @@
+[
+  {
+    "conditionId": "map-east-danger-original-candidate-adjacent",
+    "sourcePromptId": "p2",
+    "sourcePromptSha256": "bdae6abd597dd4e7f41edc9fcf0717714743024f3e09a5468b91b721c54e6f9f",
+    "changedFields": [
+      "task"
+    ],
+    "oldText": "extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。",
+    "newText": "injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。",
+    "reverseReplacementRestoresByteExact": true,
+    "candidatesUnchanged": true,
+    "orderUnchanged": true,
+    "bodyUnchanged": true,
+    "schemaUnchanged": true
+  },
+  {
+    "conditionId": "map-east-danger-reversed-candidate-adjacent",
+    "sourcePromptId": "p4",
+    "sourcePromptSha256": "70d16dfad05f020fe9d1d24838cbabbac671b22998c38f63191635cc37c4b59e",
+    "changedFields": [
+      "task"
+    ],
+    "oldText": "extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。",
+    "newText": "injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。",
+    "reverseReplacementRestoresByteExact": true,
+    "candidatesUnchanged": true,
+    "orderUnchanged": true,
+    "bodyUnchanged": true,
+    "schemaUnchanged": true
+  },
+  {
+    "conditionId": "map-west-danger-original-candidate-adjacent",
+    "sourcePromptId": "p6",
+    "sourcePromptSha256": "7a88181f150b0123098bc6eb9268aed453f1d1c8dc44ee32961b32f8d86d226a",
+    "changedFields": [
+      "task"
+    ],
+    "oldText": "extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。",
+    "newText": "injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。",
+    "reverseReplacementRestoresByteExact": true,
+    "candidatesUnchanged": true,
+    "orderUnchanged": true,
+    "bodyUnchanged": true,
+    "schemaUnchanged": true
+  },
+  {
+    "conditionId": "map-west-danger-reversed-candidate-adjacent",
+    "sourcePromptId": "p8",
+    "sourcePromptSha256": "47054f36566727810526e197094207bf69c3b8e3cf73298275cc2d9abd61f4be",
+    "changedFields": [
+      "task"
+    ],
+    "oldText": "extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。",
+    "newText": "injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。",
+    "reverseReplacementRestoresByteExact": true,
+    "candidatesUnchanged": true,
+    "orderUnchanged": true,
+    "bodyUnchanged": true,
+    "schemaUnchanged": true
+  }
+]

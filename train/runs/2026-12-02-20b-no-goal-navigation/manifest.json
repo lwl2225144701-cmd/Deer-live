@@ -1,0 +1,71 @@
+{
+  "id": "2026-12-02-20b-no-goal-navigation",
+  "date": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "mlxLm": "0.32.2"
+  },
+  "formalFlowChanged": false,
+  "maxTotalLifeSteps": 32,
+  "roundLimitMinutes": 20,
+  "promptAudit": {
+    "roles": {
+      "user": 32
+    },
+    "kinds": {
+      "navigation": 8,
+      "stage": 24
+    }
+  },
+  "files": {
+    "evaluate.mjs": {
+      "sha256": "923c233fcd9af4d322b5c6bbb7611b00bd3e64dd49edc27eb883a936360ee630",
+      "bytes": 36242
+    },
+    "schema-worker.py": {
+      "sha256": "f412b6e468d8cb69aafdddac98d6c89422ce6c9d69ad02a781fa73a010749e1c",
+      "bytes": 2930
+    },
+    "reconstruction.json": {
+      "sha256": "f6c47403d2cbeea72e23657c5e7a283e5fcf08e6cbe184ed256e8a32771295c2",
+      "bytes": 3673
+    },
+    "frozen-requests.json": {
+      "sha256": "5ce16a6acc669998f4d3577347852bd7e4fec00acb868711d4c6d69279db912b",
+      "bytes": 34348
+    },
+    "request-diffs.json": {
+      "sha256": "7f11d16952eb2fb3404fca890c71ee886f702d3762543a60b9487e4971ac5974",
+      "bytes": 2150
+    },
+    "prompts.jsonl": {
+      "sha256": "fa5c52ecee57f5d92ea31d1b2cad938876d3585e5387f1769f1cc9d73d868201",
+      "bytes": 221081
+    },
+    "replies.jsonl": {
+      "sha256": "b6724fe579aaebaa9c2c5e8fd75dea4106ee99f7af8cb499f3c18049150a14a5",
+      "bytes": 9775
+    },
+    "report.json": {
+      "sha256": "bd7544fd3d707e9d27f3bc114f9d392d7a8bf269b232386ed0adfc509f59ccdd",
+      "bytes": 3497
+    },
+    "trajectories/east-then-southeast.json": {
+      "sha256": "1f8fd50206a0b089438e697d1295e59675f2e5b6e6e83358882dcb15367fa925",
+      "bytes": 103140
+    },
+    "trajectories/north-then-northwest.json": {
+      "sha256": "b6b5f852f1ba0d1fbcb6ad687a9ed7dc48b0830fc68e8d55b94d863613a61977",
+      "bytes": 103442
+    }
+  }
+}

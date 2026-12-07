@@ -1,0 +1,160 @@
+{
+  "original": {
+    "rawReply": "{\"choice\":\"explore\"}",
+    "parsedChoice": "explore",
+    "action": {
+      "type": "explore"
+    },
+    "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+    "outcome": "在东侧果丛找到一份食物，还剩 2 份（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+    "before": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 67,
+      "energy": 11,
+      "curiosity": 31,
+      "food": 0,
+      "health": 96
+    },
+    "after": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 81,
+      "energy": 0,
+      "curiosity": 3,
+      "food": 1,
+      "health": 96
+    },
+    "afterPosition": "7,4",
+    "inventoryDelta": 1,
+    "collected": true,
+    "damage": {
+      "extraHunger": 12,
+      "energyLoss": 8
+    },
+    "event": {
+      "tick": 13,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+      "outcome": "在东侧果丛找到一份食物，还剩 2 份（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 67,
+          "energy": 11,
+          "curiosity": 31,
+          "food": 0,
+          "health": 96
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 81,
+          "energy": 0,
+          "curiosity": 3,
+          "food": 1,
+          "health": 96
+        }
+      },
+      "observation": {
+        "x": 7,
+        "y": 4,
+        "place": "东侧果丛",
+        "foodRemaining": 2
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-4bit",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      }
+    }
+  },
+  "experimental": {
+    "rawReply": "{\"choice\":\"explore\"}",
+    "parsedChoice": "explore",
+    "action": {
+      "type": "explore"
+    },
+    "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+    "outcome": "在东侧果丛找到一份食物，还剩 2 份（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+    "before": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 67,
+      "energy": 11,
+      "curiosity": 31,
+      "food": 0,
+      "health": 96
+    },
+    "after": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 81,
+      "energy": 0,
+      "curiosity": 3,
+      "food": 1,
+      "health": 96
+    },
+    "afterPosition": "7,4",
+    "inventoryDelta": 1,
+    "collected": true,
+    "damage": {
+      "extraHunger": 12,
+      "energyLoss": 8
+    },
+    "event": {
+      "tick": 13,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+      "outcome": "在东侧果丛找到一份食物，还剩 2 份（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 67,
+          "energy": 11,
+          "curiosity": 31,
+          "food": 0,
+          "health": 96
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 81,
+          "energy": 0,
+          "curiosity": 3,
+          "food": 1,
+          "health": 96
+        }
+      },
+      "observation": {
+        "x": 7,
+        "y": 4,
+        "place": "东侧果丛",
+        "foodRemaining": 2
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-4bit",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      }
+    }
+  }
+}

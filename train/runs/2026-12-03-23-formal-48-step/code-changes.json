@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-03",
+  "added": [
+    "src/agent/navigation.ts",
+    "test/navigation.test.ts"
+  ],
+  "modified": [
+    "src/agent/brain.ts",
+    "src/app/runtime.ts",
+    "src/config/settings.ts",
+    "test/runtime.test.ts"
+  ],
+  "formalEntry": "npm start -- run → tick()",
+  "maskSetting": "forage.maskHazardTicksThrough",
+  "tests": [
+    "npm test → 93/93",
+    "node --test test/navigation.test.ts → 7/7"
+  ]
+}

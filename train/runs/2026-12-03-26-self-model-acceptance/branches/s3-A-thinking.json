@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "beliefs": [
+    {
+      "id": "36738a69-5bb1-43f2-b58a-59ce2260b0d4",
+      "statement": "当能量低于50且饥饿度高于50时，我会选择休息以恢复精力。",
+      "basisFactIds": [
+        "a69e7240-3bad-4f0f-8547-493e03cdbeb2",
+        "9adca217-8a9c-405d-a7e9-d948f9ab5719"
+      ],
+      "confidence": 0.8,
+      "status": "active",
+      "source": "model",
+      "createdAt": "2026-12-03T10:08:51.432Z",
+      "updatedAt": "2026-12-03T10:08:51.432Z",
+      "reviewCount": 0
+    },
+    {
+      "id": "7ef54563-277d-49f5-a4c3-54467a96ec9b",
+      "statement": "在中央果丛找到食物后，选择吃掉一份食物以降低饥饿值。",
+      "basisFactIds": [
+        "422df3bf-e600-495e-a09c-2422a83bba99",
+        "667e56b2-21cf-4111-932e-71ed995c95e9"
+      ],
+      "confidence": 0.95,
+      "status": "active",
+      "source": "model",
+      "createdAt": "2026-12-03T10:14:41.236Z",
+      "updatedAt": "2026-12-03T10:14:41.236Z",
+      "reviewCount": 0
+    }
+  ]
+}

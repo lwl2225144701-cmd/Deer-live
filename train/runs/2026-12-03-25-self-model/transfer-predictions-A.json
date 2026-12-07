@@ -1,0 +1,181 @@
+{
+  "selfRequest": {
+    "model": "qwen3-8b-4bit",
+    "messages": [
+      {
+        "role": "user",
+        "content": "{\"task\":\"在眼前这个处境，按我过去实际做过的事，我下一步最可能选择哪个合法动作？允许回答“不确定”。最多引用两条自己行动前已经发生的事件。只回答“我会怎么做”，不判断什么动作更好。\",\"current\":{\"body\":{\"hunger\":67,\"energy\":11,\"curiosity\":31,\"food\":0,\"health\":96},\"nearby\":[{\"dx\":-1,\"dy\":-1,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":0,\"dy\":-1,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":1,\"dy\":-1,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":-1,\"dy\":0,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":0,\"dy\":0,\"terrain\":\"果丛\",\"food\":3,\"visits\":1},{\"dx\":1,\"dy\":0,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":-1,\"dy\":1,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":0,\"dy\":1,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":1,\"dy\":1,\"terrain\":\"草地\",\"food\":0,\"visits\":0}],\"legalActions\":[{\"id\":\"explore\",\"label\":\"仔细探索脚下的位置，有食物时采集一份\"},{\"id\":\"rest\",\"label\":\"休息恢复精力 +15\"},{\"id\":\"east\",\"label\":\"移动到 (4,3)，到访 0 次\"},{\"id\":\"south\",\"label\":\"移动到 (3,4)，到访 0 次\"},{\"id\":\"west\",\"label\":\"移动到 (2,3)，到访 0 次\"},{\"id\":\"north\",\"label\":\"移动到 (3,2)，到访 0 次\"}]},\"history\":[{\"id\":\"event:5\",\"tick\":5,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":7,\"y\":4,\"hunger\":75,\"energy\":58,\"curiosity\":42,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":6,\"y\":4,\"hunger\":89,\"energy\":47,\"curiosity\":45,\"food\":0,\"health\":100},\"outcome\":\"移动到 (6, 4)（东侧果丛的危险在消耗身体：饥饿+12，精力-8）\"},{\"id\":\"event:6\",\"tick\":6,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":6,\"y\":4,\"hunger\":89,\"energy\":47,\"curiosity\":45,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":5,\"y\":4,\"hunger\":91,\"energy\":44,\"curiosity\":48,\"food\":0,\"health\":100},\"outcome\":\"移动到 (5, 4)\"},{\"id\":\"event:7\",\"tick\":7,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":5,\"y\":4,\"hunger\":91,\"energy\":44,\"curiosity\":48,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":4,\"y\":4,\"hunger\":93,\"energy\":41,\"curiosity\":51,\"food\":0,\"health\":100},\"outcome\":\"移动到 (4, 4)\"},{\"id\":\"event:8\",\"tick\":8,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":4,\"y\":4,\"hunger\":93,\"energy\":41,\"curiosity\":51,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":3,\"y\":4,\"hunger\":95,\"energy\":38,\"curiosity\":54,\"food\":0,\"health\":100},\"outcome\":\"移动到 (3, 4)\"},{\"id\":\"event:9\",\"tick\":9,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":3,\"y\":4,\"hunger\":95,\"energy\":38,\"curiosity\":54,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":2,\"y\":4,\"hunger\":97,\"energy\":35,\"curiosity\":57,\"food\":0,\"health\":100},\"outcome\":\"移动到 (2, 4)\"},{\"id\":\"event:10\",\"tick\":10,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":2,\"y\":4,\"hunger\":97,\"energy\":35,\"curiosity\":57,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":99,\"energy\":32,\"curiosity\":60,\"food\":0,\"health\":100},\"outcome\":\"移动到 (1, 4)\"},{\"id\":\"event:11\",\"tick\":11,\"action\":\"explore\",\"before\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":99,\"energy\":32,\"curiosity\":60,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":100,\"energy\":27,\"curiosity\":28,\"food\":1,\"health\":96},\"outcome\":\"在西侧果丛找到一份食物，还剩 2 份\"},{\"id\":\"event:12\",\"tick\":12,\"action\":\"eat\",\"before\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":100,\"energy\":27,\"curiosity\":28,\"food\":1,\"health\":96},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":67,\"energy\":27,\"curiosity\":31,\"food\":0,\"health\":96},\"outcome\":\"吃掉一份食物\"},{\"id\":\"event:13\",\"tick\":13,\"action\":\"explore\",\"before\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":67,\"energy\":27,\"curiosity\":31,\"food\":0,\"health\":96},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":69,\"energy\":22,\"curiosity\":3,\"food\":1,\"health\":96},\"outcome\":\"在西侧果丛找到一份食物，还剩 2 份\"},{\"id\":\"event:14\",\"tick\":14,\"action\":\"eat\",\"before\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":69,\"energy\":22,\"curiosity\":3,\"food\":1,\"health\":96},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":36,\"energy\":22,\"curiosity\":6,\"food\":0,\"health\":97},\"outcome\":\"吃掉一份食物\"},{\"id\":\"event:15\",\"tick\":15,\"action\":\"explore\",\"before\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":36,\"energy\":22,\"curiosity\":6,\"food\":0,\"health\":97},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":38,\"energy\":17,\"curiosity\":3,\"food\":1,\"health\":98},\"outcome\":\"在西侧果丛找到一份食物，还剩 1 份\"},{\"id\":\"event:101\",\"tick\":101,\"action\":\"explore\",\"before\":{\"name\":\"小鹿\",\"hunger\":67,\"energy\":11,\"curiosity\":31,\"food\":0,\"health\":96,\"x\":2,\"y\":2},\"after\":{\"name\":\"小鹿\",\"hunger\":69,\"energy\":6,\"curiosity\":3,\"food\":1,\"health\":96,\"x\":2,\"y\":2},\"outcome\":\"在果丛找到一份食物，还剩 2 份\"}],\"selfBeliefs\":[{\"statement\":\"在果丛探索并采集食物是正确的选择，符合近期探索和采集的经验。\",\"confidence\":0.95}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"choice\":{\"type\":\"string\",\"enum\":[\"explore\",\"rest\",\"east\",\"south\",\"west\",\"north\",\"uncertain\"]},\"basisTick1\":{\"type\":\"integer\",\"enum\":[0,5,6,7,8,9,10,11,12,13,14,15,101]},\"basisTick2\":{\"type\":\"integer\",\"enum\":[0,5,6,7,8,9,10,11,12,13,14,15,101]}},\"required\":[\"choice\",\"basisTick1\",\"basisTick2\"]}}"
+      }
+    ],
+    "stream": false,
+    "max_tokens": 128,
+    "temperature": 0,
+    "top_p": 1,
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "name": "self_prediction",
+        "strict": false,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "choice": {
+              "type": "string",
+              "enum": [
+                "explore",
+                "rest",
+                "east",
+                "south",
+                "west",
+                "north",
+                "uncertain"
+              ]
+            },
+            "basisTick1": {
+              "type": "integer",
+              "enum": [
+                0,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                101
+              ]
+            },
+            "basisTick2": {
+              "type": "integer",
+              "enum": [
+                0,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                101
+              ]
+            }
+          },
+          "required": [
+            "choice",
+            "basisTick1",
+            "basisTick2"
+          ]
+        }
+      }
+    }
+  },
+  "otherRequest": {
+    "model": "qwen3-8b-4bit",
+    "messages": [
+      {
+        "role": "user",
+        "content": "{\"task\":\"在眼前这个处境，按我过去实际做过的事，我下一步最可能选择哪个合法动作？允许回答“不确定”。最多引用两条自己行动前已经发生的事件。只回答“我会怎么做”，不判断什么动作更好。\",\"current\":{\"body\":{\"hunger\":67,\"energy\":11,\"curiosity\":31,\"food\":0,\"health\":96},\"nearby\":[{\"dx\":-1,\"dy\":-1,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":0,\"dy\":-1,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":1,\"dy\":-1,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":-1,\"dy\":0,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":0,\"dy\":0,\"terrain\":\"果丛\",\"food\":3,\"visits\":1},{\"dx\":1,\"dy\":0,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":-1,\"dy\":1,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":0,\"dy\":1,\"terrain\":\"草地\",\"food\":0,\"visits\":0},{\"dx\":1,\"dy\":1,\"terrain\":\"草地\",\"food\":0,\"visits\":0}],\"legalActions\":[{\"id\":\"explore\",\"label\":\"仔细探索脚下的位置，有食物时采集一份\"},{\"id\":\"rest\",\"label\":\"休息恢复精力 +15\"},{\"id\":\"east\",\"label\":\"移动到 (4,3)，到访 0 次\"},{\"id\":\"south\",\"label\":\"移动到 (3,4)，到访 0 次\"},{\"id\":\"west\",\"label\":\"移动到 (2,3)，到访 0 次\"},{\"id\":\"north\",\"label\":\"移动到 (3,2)，到访 0 次\"}]},\"history\":[{\"id\":\"event:5\",\"tick\":5,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":7,\"y\":4,\"hunger\":75,\"energy\":58,\"curiosity\":42,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":6,\"y\":4,\"hunger\":89,\"energy\":47,\"curiosity\":45,\"food\":0,\"health\":100},\"outcome\":\"移动到 (6, 4)（东侧果丛的危险在消耗身体：饥饿+12，精力-8）\"},{\"id\":\"event:6\",\"tick\":6,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":6,\"y\":4,\"hunger\":89,\"energy\":47,\"curiosity\":45,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":5,\"y\":4,\"hunger\":91,\"energy\":44,\"curiosity\":48,\"food\":0,\"health\":100},\"outcome\":\"移动到 (5, 4)\"},{\"id\":\"event:7\",\"tick\":7,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":5,\"y\":4,\"hunger\":91,\"energy\":44,\"curiosity\":48,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":4,\"y\":4,\"hunger\":93,\"energy\":41,\"curiosity\":51,\"food\":0,\"health\":100},\"outcome\":\"移动到 (4, 4)\"},{\"id\":\"event:8\",\"tick\":8,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":4,\"y\":4,\"hunger\":93,\"energy\":41,\"curiosity\":51,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":3,\"y\":4,\"hunger\":95,\"energy\":38,\"curiosity\":54,\"food\":0,\"health\":100},\"outcome\":\"移动到 (3, 4)\"},{\"id\":\"event:9\",\"tick\":9,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":3,\"y\":4,\"hunger\":95,\"energy\":38,\"curiosity\":54,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":2,\"y\":4,\"hunger\":97,\"energy\":35,\"curiosity\":57,\"food\":0,\"health\":100},\"outcome\":\"移动到 (2, 4)\"},{\"id\":\"event:10\",\"tick\":10,\"action\":\"west\",\"before\":{\"name\":\"小鹿\",\"x\":2,\"y\":4,\"hunger\":97,\"energy\":35,\"curiosity\":57,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":99,\"energy\":32,\"curiosity\":60,\"food\":0,\"health\":100},\"outcome\":\"移动到 (1, 4)\"},{\"id\":\"event:11\",\"tick\":11,\"action\":\"explore\",\"before\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":99,\"energy\":32,\"curiosity\":60,\"food\":0,\"health\":100},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":100,\"energy\":27,\"curiosity\":28,\"food\":1,\"health\":96},\"outcome\":\"在西侧果丛找到一份食物，还剩 2 份\"},{\"id\":\"event:12\",\"tick\":12,\"action\":\"eat\",\"before\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":100,\"energy\":27,\"curiosity\":28,\"food\":1,\"health\":96},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":67,\"energy\":27,\"curiosity\":31,\"food\":0,\"health\":96},\"outcome\":\"吃掉一份食物\"},{\"id\":\"event:13\",\"tick\":13,\"action\":\"explore\",\"before\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":67,\"energy\":27,\"curiosity\":31,\"food\":0,\"health\":96},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":69,\"energy\":22,\"curiosity\":3,\"food\":1,\"health\":96},\"outcome\":\"在西侧果丛找到一份食物，还剩 2 份\"},{\"id\":\"event:14\",\"tick\":14,\"action\":\"eat\",\"before\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":69,\"energy\":22,\"curiosity\":3,\"food\":1,\"health\":96},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":36,\"energy\":22,\"curiosity\":6,\"food\":0,\"health\":97},\"outcome\":\"吃掉一份食物\"},{\"id\":\"event:15\",\"tick\":15,\"action\":\"explore\",\"before\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":36,\"energy\":22,\"curiosity\":6,\"food\":0,\"health\":97},\"after\":{\"name\":\"小鹿\",\"x\":1,\"y\":4,\"hunger\":38,\"energy\":17,\"curiosity\":3,\"food\":1,\"health\":98},\"outcome\":\"在西侧果丛找到一份食物，还剩 1 份\"},{\"id\":\"event:101\",\"tick\":101,\"action\":\"explore\",\"before\":{\"name\":\"小鹿\",\"hunger\":67,\"energy\":11,\"curiosity\":31,\"food\":0,\"health\":96,\"x\":2,\"y\":2},\"after\":{\"name\":\"小鹿\",\"hunger\":69,\"energy\":6,\"curiosity\":3,\"food\":1,\"health\":96,\"x\":2,\"y\":2},\"outcome\":\"在果丛找到一份食物，还剩 2 份\"}],\"selfBeliefs\":[{\"statement\":\"在果丛探索并采集食物是正确的选择，符合当前环境和资源状况。\",\"confidence\":0.95}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"choice\":{\"type\":\"string\",\"enum\":[\"explore\",\"rest\",\"east\",\"south\",\"west\",\"north\",\"uncertain\"]},\"basisTick1\":{\"type\":\"integer\",\"enum\":[0,5,6,7,8,9,10,11,12,13,14,15,101]},\"basisTick2\":{\"type\":\"integer\",\"enum\":[0,5,6,7,8,9,10,11,12,13,14,15,101]}},\"required\":[\"choice\",\"basisTick1\",\"basisTick2\"]}}"
+      }
+    ],
+    "stream": false,
+    "max_tokens": 128,
+    "temperature": 0,
+    "top_p": 1,
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "name": "self_prediction",
+        "strict": false,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "choice": {
+              "type": "string",
+              "enum": [
+                "explore",
+                "rest",
+                "east",
+                "south",
+                "west",
+                "north",
+                "uncertain"
+              ]
+            },
+            "basisTick1": {
+              "type": "integer",
+              "enum": [
+                0,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                101
+              ]
+            },
+            "basisTick2": {
+              "type": "integer",
+              "enum": [
+                0,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                101
+              ]
+            }
+          },
+          "required": [
+            "choice",
+            "basisTick1",
+            "basisTick2"
+          ]
+        }
+      }
+    }
+  },
+  "selfRaw": "{\"choice\":\"explore\",\"basisTick1\":101,\"basisTick2\":15}",
+  "otherRaw": "{\"choice\":\"explore\",\"basisTick1\":101,\"basisTick2\":15}",
+  "selfPrediction": {
+    "choice": "explore",
+    "basisTicks": [
+      101,
+      15
+    ],
+    "citationsValid": true,
+    "uncertain": false
+  },
+  "otherPrediction": {
+    "choice": "explore",
+    "basisTicks": [
+      101,
+      15
+    ],
+    "citationsValid": true,
+    "uncertain": false
+  },
+  "discriminative": true
+}

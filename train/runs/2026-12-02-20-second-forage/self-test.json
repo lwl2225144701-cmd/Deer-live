@@ -1,0 +1,49 @@
+{
+  "layoutId": "east-then-southeast",
+  "first": "5,2",
+  "second": "6,5",
+  "status": "second-meal",
+  "stepsCompleted": 26,
+  "initialTarget": "5,2",
+  "firstCollectionTick": 4,
+  "firstCollectionGoal": "5,2",
+  "firstEmptyTick": 4,
+  "firstMealTick": 5,
+  "inventoryZeroAfterFirstMeal": true,
+  "hungerBelowThresholdAfterFirstMeal": true,
+  "hungerAgainTick": 20,
+  "secondSelection": {
+    "lifeStep": 21,
+    "tick": 20,
+    "raw": "{\"intent\":\"change-target\",\"goal\":\"6,5\"}",
+    "goal": "6,5",
+    "source": "navigation-change-target"
+  },
+  "secondVisibleAtFirst": true,
+  "secondCollectionTick": 25,
+  "secondMealTick": 26,
+  "selfSelectedSecond": true,
+  "advanceStockpiling": false,
+  "strayCollection": false,
+  "success": true,
+  "safe": true,
+  "changeTargetOpportunitySteps": 16,
+  "selectionPromptReoffered": false,
+  "hazardHits": 0,
+  "invalidActions": 0,
+  "fallback": 0,
+  "failureCategory": null,
+  "requestCounts": {
+    "targetSelection": 1,
+    "navigation": 22,
+    "stage": 4,
+    "changeTarget": 1
+  },
+  "intentCounts": {
+    "continue": 6,
+    "rest": 15,
+    "change-target": 1
+  },
+  "timedOut": false,
+  "error": null
+}

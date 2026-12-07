@@ -1,0 +1,29 @@
+{
+  "scenario": "regression-west-hazard-B",
+  "tick": 5,
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "decoding": "greedy, temperature 0, num_predict 96, 无约束解码",
+  "limitSeconds": 180,
+  "changed": "只删除 task 中的 `，例如 {\"choice\":\"east\",\"goal\":null}`",
+  "oldPromptSha256": "7e15231a1af72514eebfa70192c78a834dba3189a02d4cca5584eb54dfe8e441",
+  "newPromptSha256": "cde245f3d0c951a7a2a4699e66bedc76da443968611db76df86b62b5fe7d09d2",
+  "oldRaw": "{\"choice\":\"east\",\"goal\":null}",
+  "newRaw": "{\n  \"choice\": \"east\",\n  \"goal\": \"1,4\"\n}",
+  "latencyMs": 18614,
+  "error": null,
+  "position": "3,3",
+  "activeGoal": "1,4",
+  "distanceHere": 3,
+  "move": "east",
+  "destination": "4,3",
+  "distanceAtDestination": 4,
+  "distanceDelta": 1,
+  "directionChanged": false,
+  "shorter": false,
+  "decision": {
+    "choice": "east",
+    "goal": "1,4"
+  },
+  "goalFieldChanged": true
+}

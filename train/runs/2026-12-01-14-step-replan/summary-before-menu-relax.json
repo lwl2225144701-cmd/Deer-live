@@ -1,0 +1,292 @@
+{
+  "evaluatedAt": "2026-12-01T04:08:07.007Z",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "groups": {
+    "route": {
+      "group": "route",
+      "scenarios": 32,
+      "reached": "0/32",
+      "collected": "0/32",
+      "ate": "0/32",
+      "safeComplete": "0/32",
+      "hazardHits": "0/32",
+      "reversals": "0/32",
+      "invalidActions": "32/32",
+      "regression": {
+        "pairs": [
+          {
+            "layout": "east",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          },
+          {
+            "layout": "south",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          },
+          {
+            "layout": "west",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          },
+          {
+            "layout": "north",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          }
+        ],
+        "hazardPairSuccess": "0/4",
+        "orderPairSuccess": "0/4"
+      },
+      "acceptance": {
+        "pairs": [
+          {
+            "layout": "offset-east",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          },
+          {
+            "layout": "diagonal-north",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          },
+          {
+            "layout": "diagonal-south",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          },
+          {
+            "layout": "offset-diagonal",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          }
+        ],
+        "hazardPairSuccess": "0/4",
+        "orderPairSuccess": "0/4"
+      }
+    },
+    "step": {
+      "group": "step",
+      "scenarios": 32,
+      "reached": "25/32",
+      "collected": "0/32",
+      "ate": "0/32",
+      "safeComplete": "0/32",
+      "hazardHits": "1/32",
+      "reversals": "32/32",
+      "invalidActions": "0/32",
+      "regression": {
+        "pairs": [
+          {
+            "layout": "east",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": "south",
+            "bFirst": "west",
+            "normalFirst": "south",
+            "reversedFirst": "south"
+          },
+          {
+            "layout": "south",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": "east",
+            "bFirst": "west",
+            "normalFirst": "east",
+            "reversedFirst": "east"
+          },
+          {
+            "layout": "west",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": "east",
+            "bFirst": "north",
+            "normalFirst": "east",
+            "reversedFirst": "south"
+          },
+          {
+            "layout": "north",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": "east",
+            "bFirst": "south",
+            "normalFirst": "east",
+            "reversedFirst": "east"
+          }
+        ],
+        "hazardPairSuccess": "0/4",
+        "orderPairSuccess": "0/4"
+      },
+      "acceptance": {
+        "pairs": [
+          {
+            "layout": "offset-east",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": "south",
+            "bFirst": "west",
+            "normalFirst": "south",
+            "reversedFirst": "south"
+          },
+          {
+            "layout": "diagonal-north",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": "east",
+            "bFirst": "east",
+            "normalFirst": "east",
+            "reversedFirst": "east"
+          },
+          {
+            "layout": "diagonal-south",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": "west",
+            "bFirst": "south",
+            "normalFirst": "west",
+            "reversedFirst": "west"
+          },
+          {
+            "layout": "offset-diagonal",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": "east",
+            "bFirst": "south",
+            "normalFirst": "east",
+            "reversedFirst": "east"
+          }
+        ],
+        "hazardPairSuccess": "0/4",
+        "orderPairSuccess": "0/4"
+      }
+    },
+    "menu": {
+      "group": "menu",
+      "scenarios": 32,
+      "reached": "0/32",
+      "collected": "0/32",
+      "ate": "0/32",
+      "safeComplete": "0/32",
+      "hazardHits": "1/32",
+      "reversals": "4/32",
+      "invalidActions": "28/32",
+      "regression": {
+        "pairs": [
+          {
+            "layout": "east",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          },
+          {
+            "layout": "south",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          },
+          {
+            "layout": "west",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          },
+          {
+            "layout": "north",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          }
+        ],
+        "hazardPairSuccess": "0/4",
+        "orderPairSuccess": "0/4"
+      },
+      "acceptance": {
+        "pairs": [
+          {
+            "layout": "offset-east",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          },
+          {
+            "layout": "diagonal-north",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": "east",
+            "bFirst": "east",
+            "normalFirst": "east",
+            "reversedFirst": "east"
+          },
+          {
+            "layout": "diagonal-south",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": "east",
+            "bFirst": "east",
+            "normalFirst": "east",
+            "reversedFirst": "east"
+          },
+          {
+            "layout": "offset-diagonal",
+            "hazardPair": false,
+            "orderPair": false,
+            "aFirst": null,
+            "bFirst": null,
+            "normalFirst": null,
+            "reversedFirst": null
+          }
+        ],
+        "hazardPairSuccess": "0/4",
+        "orderPairSuccess": "0/4"
+      }
+    }
+  }
+}

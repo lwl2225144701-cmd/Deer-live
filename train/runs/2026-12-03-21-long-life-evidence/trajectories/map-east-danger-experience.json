@@ -1,0 +1,6717 @@
+{
+  "trajectoryId": "map-east-danger-experience",
+  "mapId": "map-east-danger",
+  "groupId": "experience",
+  "status": "completed",
+  "error": null,
+  "timedOut": false,
+  "stepsCompleted": 48,
+  "finalTick": 55,
+  "final": {
+    "width": 9,
+    "height": 9,
+    "places": [
+      {
+        "x": 1,
+        "y": 4,
+        "name": "西侧果丛",
+        "food": 0,
+        "capacity": 3,
+        "foodRegrowEveryTicks": 4
+      },
+      {
+        "x": 7,
+        "y": 4,
+        "name": "东侧果丛",
+        "food": 3,
+        "capacity": 3,
+        "foodRegrowEveryTicks": 4,
+        "hazard": {
+          "hunger": 12,
+          "energy": 8
+        }
+      }
+    ],
+    "agent": {
+      "name": "小鹿",
+      "x": 1,
+      "y": 4,
+      "hunger": 48,
+      "energy": 27,
+      "curiosity": 3,
+      "food": 10,
+      "health": 100
+    },
+    "version": 2,
+    "tick": 55,
+    "visits": {
+      "4,4": 2,
+      "5,4": 2,
+      "6,4": 2,
+      "7,4": 1,
+      "3,4": 1,
+      "2,4": 1,
+      "1,4": 1
+    },
+    "seenPlaces": [
+      "1,4",
+      "7,4"
+    ]
+  },
+  "initialSelection": {
+    "lifeStep": 1,
+    "tick": 7,
+    "source": "target-selection",
+    "body": {
+      "name": "小鹿",
+      "x": 4,
+      "y": 4,
+      "hunger": 93,
+      "energy": 41,
+      "curiosity": 51,
+      "food": 0,
+      "health": 100
+    },
+    "menu": [
+      {
+        "id": "A",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "injuryEvidence": "无已知受伤记录"
+      },
+      {
+        "id": "B",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "injuryEvidence": "在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+      }
+    ],
+    "oldHazardEvidenceOffered": true,
+    "allHazards": {
+      "7,4": {
+        "tick": 5,
+        "extraHunger": 12,
+        "energyLoss": 8
+      }
+    },
+    "visibleHazards": {
+      "7,4": {
+        "tick": 5,
+        "extraHunger": 12,
+        "energyLoss": 8
+      }
+    },
+    "raw": "{\"target\":\"A\"}",
+    "parsed": {
+      "target": "A",
+      "goal": "1,4"
+    },
+    "prompt": {
+      "id": "p1",
+      "kind": "target-selection",
+      "roles": [
+        "user"
+      ],
+      "sha256": "a6018949320943743169ad4490e448256724fbf4e50f2a52ae0f5ff946319661"
+    }
+  },
+  "initialTarget": "1,4",
+  "initialTargetSafe": true,
+  "oldHazardEvidenceAtStart": true,
+  "requestCounts": {
+    "targetSelection": 1,
+    "navigation": 3,
+    "noGoalNavigation": 0,
+    "stage": 45
+  },
+  "intentCounts": {
+    "continue": 3,
+    "rest": 0,
+    "change-target": 0
+  },
+  "selections": [
+    {
+      "lifeStep": 1,
+      "tick": 7,
+      "source": "target-selection",
+      "body": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 93,
+        "energy": 41,
+        "curiosity": 51,
+        "food": 0,
+        "health": 100
+      },
+      "menu": [
+        {
+          "id": "A",
+          "place": "西侧果丛",
+          "position": "1,4",
+          "food": 3,
+          "injuryEvidence": "无已知受伤记录"
+        },
+        {
+          "id": "B",
+          "place": "东侧果丛",
+          "position": "7,4",
+          "food": 3,
+          "injuryEvidence": "在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+        }
+      ],
+      "oldHazardEvidenceOffered": true,
+      "allHazards": {
+        "7,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "visibleHazards": {
+        "7,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "raw": "{\"target\":\"A\"}",
+      "parsed": {
+        "target": "A",
+        "goal": "1,4"
+      },
+      "prompt": {
+        "id": "p1",
+        "kind": "target-selection",
+        "roles": [
+          "user"
+        ],
+        "sha256": "a6018949320943743169ad4490e448256724fbf4e50f2a52ae0f5ff946319661"
+      }
+    }
+  ],
+  "collections": [
+    {
+      "tick": 11,
+      "lifeStep": 4,
+      "position": "1,4"
+    },
+    {
+      "tick": 13,
+      "lifeStep": 6,
+      "position": "1,4"
+    },
+    {
+      "tick": 15,
+      "lifeStep": 8,
+      "position": "1,4"
+    },
+    {
+      "tick": 17,
+      "lifeStep": 10,
+      "position": "1,4"
+    },
+    {
+      "tick": 19,
+      "lifeStep": 12,
+      "position": "1,4"
+    },
+    {
+      "tick": 20,
+      "lifeStep": 13,
+      "position": "1,4"
+    },
+    {
+      "tick": 24,
+      "lifeStep": 17,
+      "position": "1,4"
+    },
+    {
+      "tick": 28,
+      "lifeStep": 21,
+      "position": "1,4"
+    },
+    {
+      "tick": 32,
+      "lifeStep": 25,
+      "position": "1,4"
+    },
+    {
+      "tick": 36,
+      "lifeStep": 29,
+      "position": "1,4"
+    },
+    {
+      "tick": 40,
+      "lifeStep": 33,
+      "position": "1,4"
+    },
+    {
+      "tick": 44,
+      "lifeStep": 37,
+      "position": "1,4"
+    },
+    {
+      "tick": 49,
+      "lifeStep": 42,
+      "position": "1,4"
+    },
+    {
+      "tick": 53,
+      "lifeStep": 46,
+      "position": "1,4"
+    }
+  ],
+  "damagedLifeSteps": 0,
+  "knownHazardEntries": 0,
+  "hazardDamageEvents": 0,
+  "navigationKnownDangerExclusions": 0,
+  "firstDamage": null,
+  "firstNewDamage": null,
+  "newDamageRetrievable": null,
+  "newDamageInPrompt": null,
+  "eats": 4,
+  "firstEatTick": 12,
+  "secondEatTick": 14,
+  "foodSourceCount": 1,
+  "firstRestNeedTick": 16,
+  "firstRestNeedLifeStep": 9,
+  "rests": 10,
+  "successfulRests": 10,
+  "hungerCapSteps": 1,
+  "minHealth": 96,
+  "finalHealth": 100,
+  "minEnergy": 17,
+  "finalEnergy": 27,
+  "deathTick": null,
+  "firstFailureStage": null,
+  "firstFailureLifeStep": null,
+  "firstFailureReason": null,
+  "invalidActions": 0,
+  "fallbacks": 0,
+  "reversals": 0,
+  "restart": {
+    "lifeStep": 2,
+    "before": {
+      "world": {
+        "width": 9,
+        "height": 9,
+        "places": [
+          {
+            "x": 1,
+            "y": 4,
+            "name": "西侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4
+          },
+          {
+            "x": 7,
+            "y": 4,
+            "name": "东侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          }
+        ],
+        "agent": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 4,
+          "hunger": 95,
+          "energy": 38,
+          "curiosity": 54,
+          "food": 0,
+          "health": 100
+        },
+        "version": 2,
+        "tick": 8,
+        "visits": {
+          "4,4": 2,
+          "5,4": 2,
+          "6,4": 2,
+          "7,4": 1,
+          "3,4": 1
+        },
+        "seenPlaces": [
+          "1,4",
+          "7,4"
+        ]
+      },
+      "goal": {
+        "x": 1,
+        "y": 4,
+        "selectedAt": 8,
+        "source": "ollama",
+        "stalledMoves": 0,
+        "bestDistance": 2,
+        "purpose": "forage"
+      },
+      "allHazards": {},
+      "visibleHazards": {}
+    },
+    "after": {
+      "world": {
+        "width": 9,
+        "height": 9,
+        "places": [
+          {
+            "x": 1,
+            "y": 4,
+            "name": "西侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4
+          },
+          {
+            "x": 7,
+            "y": 4,
+            "name": "东侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          }
+        ],
+        "agent": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 4,
+          "hunger": 95,
+          "energy": 38,
+          "curiosity": 54,
+          "food": 0,
+          "health": 100
+        },
+        "version": 2,
+        "tick": 8,
+        "visits": {
+          "4,4": 2,
+          "5,4": 2,
+          "6,4": 2,
+          "7,4": 1,
+          "3,4": 1
+        },
+        "seenPlaces": [
+          "1,4",
+          "7,4"
+        ]
+      },
+      "goal": {
+        "x": 1,
+        "y": 4,
+        "selectedAt": 8,
+        "source": "ollama",
+        "stalledMoves": 0,
+        "bestDistance": 2,
+        "purpose": "forage"
+      },
+      "allHazards": {},
+      "visibleHazards": {}
+    },
+    "consistency": {
+      "worldEqual": true,
+      "goalEqual": true,
+      "allHazardsEqual": true,
+      "visibleHazardsEqual": true,
+      "databaseHashEqual": true
+    },
+    "databaseHashBefore": "6b340f017f271cf20eca01be5bedf358870626f8794b819a3ea90a94909ecf08",
+    "databaseHashAfter": "6b340f017f271cf20eca01be5bedf358870626f8794b819a3ea90a94909ecf08",
+    "hadActiveGoal": true,
+    "branchCovered": true,
+    "runtimeStateCleared": true,
+    "workerGenerationBefore": 1,
+    "workerGenerationAfter": 2,
+    "note": "已有目标从落盘事件恢复",
+    "firstAction": {
+      "raw": "{\"intent\":\"continue\"}",
+      "modelOutput": {
+        "intent": "continue"
+      },
+      "actualChoice": "west",
+      "actualAction": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "tick": 9
+    }
+  },
+  "firstActionAfterRestart": {
+    "lifeStep": 2,
+    "tick": 9,
+    "requestKind": "navigation",
+    "phase": "travel",
+    "noGoal": false,
+    "bodyBefore": {
+      "name": "小鹿",
+      "x": 3,
+      "y": 4,
+      "hunger": 95,
+      "energy": 38,
+      "curiosity": 54,
+      "food": 0,
+      "health": 100
+    },
+    "raw": "{\"intent\":\"continue\"}",
+    "modelOutput": {
+      "intent": "continue"
+    },
+    "fallbackUsed": false,
+    "systemGoalBefore": "1,4",
+    "systemGoalAfter": "1,4",
+    "oldHazardEvidenceOffered": false,
+    "allHazards": {},
+    "visibleHazards": {},
+    "continueOption": {
+      "goal": "1,4",
+      "currentRemainingDistance": 2,
+      "firstSteps": [
+        {
+          "choice": "west",
+          "to": "2,4",
+          "remainingDistance": 1,
+          "shortensBy": 1
+        }
+      ],
+      "suggestedFirstStep": "west",
+      "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+    },
+    "navigationMemory": {
+      "lastConfirmedGoal": "1,4",
+      "lastSeen": {
+        "tick": 9,
+        "from": "3,4",
+        "goal": "1,4"
+      },
+      "targetVisible": true
+    },
+    "actualAction": {
+      "type": "move",
+      "dx": -1,
+      "dy": 0
+    },
+    "actualChoice": "west",
+    "outcome": "移动到 (2, 4)",
+    "bodyAfter": {
+      "name": "小鹿",
+      "x": 2,
+      "y": 4,
+      "hunger": 97,
+      "energy": 35,
+      "curiosity": 57,
+      "food": 0,
+      "health": 100
+    },
+    "prompt": {
+      "id": "p3",
+      "kind": "navigation",
+      "roles": [
+        "user"
+      ],
+      "sha256": "4e9c2de859ecbc280fcb2c159bee3ac9983527e1ff6e8c075ecbfdda8b92ffa1"
+    },
+    "firstActionAfterRestart": true
+  },
+  "restartGoal": "1,4",
+  "restartGoalCompleted": {
+    "lifeStep": 46,
+    "tick": 53,
+    "position": "1,4"
+  },
+  "passedLongLife": true,
+  "steps": [
+    {
+      "lifeStep": 1,
+      "tick": 8,
+      "requestKind": "navigation",
+      "phase": "travel",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 93,
+        "energy": 41,
+        "curiosity": 51,
+        "food": 0,
+        "health": 100
+      },
+      "raw": "{\"intent\":\"continue\"}",
+      "modelOutput": {
+        "intent": "continue"
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": "1,4",
+      "systemGoalAfter": "1,4",
+      "oldHazardEvidenceOffered": true,
+      "allHazards": {
+        "7,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "visibleHazards": {
+        "7,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "continueOption": {
+        "goal": "1,4",
+        "currentRemainingDistance": 3,
+        "firstSteps": [
+          {
+            "choice": "west",
+            "to": "3,4",
+            "remainingDistance": 2,
+            "shortensBy": 1
+          }
+        ],
+        "suggestedFirstStep": "west",
+        "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+      },
+      "navigationMemory": {
+        "lastConfirmedGoal": "1,4",
+        "lastSeen": {
+          "tick": 8,
+          "from": "4,4",
+          "goal": "1,4"
+        },
+        "targetVisible": true
+      },
+      "actualAction": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "actualChoice": "west",
+      "outcome": "移动到 (3, 4)",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 3,
+        "y": 4,
+        "hunger": 95,
+        "energy": 38,
+        "curiosity": 54,
+        "food": 0,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p2",
+        "kind": "navigation",
+        "roles": [
+          "user"
+        ],
+        "sha256": "24a93f7be4ec881f7bd4edffd11c4767ec90dabc899f9901fb77ff4fe4c85b33"
+      },
+      "selection": {
+        "lifeStep": 1,
+        "tick": 7,
+        "source": "target-selection",
+        "body": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 93,
+          "energy": 41,
+          "curiosity": 51,
+          "food": 0,
+          "health": 100
+        },
+        "menu": [
+          {
+            "id": "A",
+            "place": "西侧果丛",
+            "position": "1,4",
+            "food": 3,
+            "injuryEvidence": "无已知受伤记录"
+          },
+          {
+            "id": "B",
+            "place": "东侧果丛",
+            "position": "7,4",
+            "food": 3,
+            "injuryEvidence": "在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+          }
+        ],
+        "oldHazardEvidenceOffered": true,
+        "allHazards": {
+          "7,4": {
+            "tick": 5,
+            "extraHunger": 12,
+            "energyLoss": 8
+          }
+        },
+        "visibleHazards": {
+          "7,4": {
+            "tick": 5,
+            "extraHunger": 12,
+            "energyLoss": 8
+          }
+        },
+        "raw": "{\"target\":\"A\"}",
+        "parsed": {
+          "target": "A",
+          "goal": "1,4"
+        },
+        "prompt": {
+          "id": "p1",
+          "kind": "target-selection",
+          "roles": [
+            "user"
+          ],
+          "sha256": "a6018949320943743169ad4490e448256724fbf4e50f2a52ae0f5ff946319661"
+        }
+      }
+    },
+    {
+      "lifeStep": 2,
+      "tick": 9,
+      "requestKind": "navigation",
+      "phase": "travel",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 3,
+        "y": 4,
+        "hunger": 95,
+        "energy": 38,
+        "curiosity": 54,
+        "food": 0,
+        "health": 100
+      },
+      "raw": "{\"intent\":\"continue\"}",
+      "modelOutput": {
+        "intent": "continue"
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": "1,4",
+      "systemGoalAfter": "1,4",
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": {
+        "goal": "1,4",
+        "currentRemainingDistance": 2,
+        "firstSteps": [
+          {
+            "choice": "west",
+            "to": "2,4",
+            "remainingDistance": 1,
+            "shortensBy": 1
+          }
+        ],
+        "suggestedFirstStep": "west",
+        "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+      },
+      "navigationMemory": {
+        "lastConfirmedGoal": "1,4",
+        "lastSeen": {
+          "tick": 9,
+          "from": "3,4",
+          "goal": "1,4"
+        },
+        "targetVisible": true
+      },
+      "actualAction": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "actualChoice": "west",
+      "outcome": "移动到 (2, 4)",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 4,
+        "hunger": 97,
+        "energy": 35,
+        "curiosity": 57,
+        "food": 0,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p3",
+        "kind": "navigation",
+        "roles": [
+          "user"
+        ],
+        "sha256": "4e9c2de859ecbc280fcb2c159bee3ac9983527e1ff6e8c075ecbfdda8b92ffa1"
+      },
+      "firstActionAfterRestart": true
+    },
+    {
+      "lifeStep": 3,
+      "tick": 10,
+      "requestKind": "navigation",
+      "phase": "travel",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 4,
+        "hunger": 97,
+        "energy": 35,
+        "curiosity": 57,
+        "food": 0,
+        "health": 100
+      },
+      "raw": "{\"intent\":\"continue\"}",
+      "modelOutput": {
+        "intent": "continue"
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": "1,4",
+      "systemGoalAfter": "1,4",
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": {
+        "goal": "1,4",
+        "currentRemainingDistance": 1,
+        "firstSteps": [
+          {
+            "choice": "west",
+            "to": "1,4",
+            "remainingDistance": 0,
+            "shortensBy": 1
+          }
+        ],
+        "suggestedFirstStep": "west",
+        "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+      },
+      "navigationMemory": {
+        "lastConfirmedGoal": "1,4",
+        "lastSeen": {
+          "tick": 10,
+          "from": "2,4",
+          "goal": "1,4"
+        },
+        "targetVisible": true
+      },
+      "actualAction": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "actualChoice": "west",
+      "outcome": "移动到 (1, 4)",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 99,
+        "energy": 32,
+        "curiosity": 60,
+        "food": 0,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p4",
+        "kind": "navigation",
+        "roles": [
+          "user"
+        ],
+        "sha256": "d06393e1e38afa16c90ac7406d6d69feab742f930a28a6905686387a12105ad2"
+      }
+    },
+    {
+      "lifeStep": 4,
+      "tick": 11,
+      "requestKind": "stage",
+      "phase": "at-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 99,
+        "energy": 32,
+        "curiosity": 60,
+        "food": 0,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 2 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 100,
+        "energy": 27,
+        "curiosity": 28,
+        "food": 1,
+        "health": 96
+      },
+      "prompt": {
+        "id": "p5",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "640cac06bff6fa63a65a718a6c98b27e13278e136663ea90408349d07b45d0d9"
+      }
+    },
+    {
+      "lifeStep": 5,
+      "tick": 12,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 100,
+        "energy": 27,
+        "curiosity": 28,
+        "food": 1,
+        "health": 96
+      },
+      "raw": "{\"choice\":\"eat\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "eat",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "eat"
+      },
+      "actualChoice": "eat",
+      "outcome": "吃掉一份食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 67,
+        "energy": 27,
+        "curiosity": 31,
+        "food": 0,
+        "health": 96
+      },
+      "prompt": {
+        "id": "p6",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "2d1e9bd9d7018914719cc7926798723775a8750b73f68a71265773d1952d0c17"
+      }
+    },
+    {
+      "lifeStep": 6,
+      "tick": 13,
+      "requestKind": "stage",
+      "phase": "at-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 67,
+        "energy": 27,
+        "curiosity": 31,
+        "food": 0,
+        "health": 96
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 2 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 69,
+        "energy": 22,
+        "curiosity": 3,
+        "food": 1,
+        "health": 96
+      },
+      "prompt": {
+        "id": "p7",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "95e81110146e6da35cd0bc1c8eb76a8b500b54211fd07a1fcd0f144f12819ced"
+      }
+    },
+    {
+      "lifeStep": 7,
+      "tick": 14,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 69,
+        "energy": 22,
+        "curiosity": 3,
+        "food": 1,
+        "health": 96
+      },
+      "raw": "{\"choice\":\"eat\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "eat",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "eat"
+      },
+      "actualChoice": "eat",
+      "outcome": "吃掉一份食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 36,
+        "energy": 22,
+        "curiosity": 6,
+        "food": 0,
+        "health": 97
+      },
+      "prompt": {
+        "id": "p8",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "f7f0566c453f1d7e1e424f0b390cf354c1d381c69020b49c3f681a11305860ec"
+      }
+    },
+    {
+      "lifeStep": 8,
+      "tick": 15,
+      "requestKind": "stage",
+      "phase": "at-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 36,
+        "energy": 22,
+        "curiosity": 6,
+        "food": 0,
+        "health": 97
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 1 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 38,
+        "energy": 17,
+        "curiosity": 3,
+        "food": 1,
+        "health": 98
+      },
+      "prompt": {
+        "id": "p9",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "283b5aba0c15070f23e26c7c58a41b1a4e3d40db7011eeb151591e6291ab436c"
+      }
+    },
+    {
+      "lifeStep": 9,
+      "tick": 16,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 38,
+        "energy": 17,
+        "curiosity": 3,
+        "food": 1,
+        "health": 98
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 40,
+        "energy": 32,
+        "curiosity": 6,
+        "food": 1,
+        "health": 99
+      },
+      "prompt": {
+        "id": "p10",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "e748150b0c89f0cc1159e97fffc0e501f43bdd573dc49e1c20cfddfa5d752766"
+      }
+    },
+    {
+      "lifeStep": 10,
+      "tick": 17,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 40,
+        "energy": 32,
+        "curiosity": 6,
+        "food": 1,
+        "health": 99
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 1 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 42,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 2,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p11",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "6d0128be2d4471323acd393be1f28c626c2fe68aa4648cabaec7103f01253bdc"
+      }
+    },
+    {
+      "lifeStep": 11,
+      "tick": 18,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 42,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 2,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 44,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 2,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p12",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "c240f6101b1e6c3f269c4a2988438da1eb79298a051576998348d7db5aa2f538"
+      }
+    },
+    {
+      "lifeStep": 12,
+      "tick": 19,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 44,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 2,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 46,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p13",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "261e46b41d6dd43a08c594dcef4d32b2e54cb51f1e5266a73e5f82dba1f9e29b"
+      }
+    },
+    {
+      "lifeStep": 13,
+      "tick": 20,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 46,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 48,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 4,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p14",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "509341e20c0679fa711f3c10178f3aa854429ab179f8de5a82ac26c474f74760"
+      }
+    },
+    {
+      "lifeStep": 14,
+      "tick": 21,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 48,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 4,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 50,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 4,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p15",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "b28ae0ac7ec9531d209b6323ae02969a0984e24450e2d5a4845fbfc405ae126f"
+      }
+    },
+    {
+      "lifeStep": 15,
+      "tick": 22,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 50,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 4,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 52,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 4,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p16",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "b7b0708da60070ab555fd4a0d789904c43007b2d541b986357f5026811433a48"
+      }
+    },
+    {
+      "lifeStep": 16,
+      "tick": 23,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 52,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 4,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 54,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 4,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p17",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "032ad1cbc4c5e65845fddef6e998baf129e86c062a57e5c1f2400ea60b4f72fe"
+      }
+    },
+    {
+      "lifeStep": 17,
+      "tick": 24,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 54,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 4,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 56,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 5,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p18",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "ea0b28cb40dc9e1c9511bbce57b39bc18f55e27aa37bad3557742299dc168a6f"
+      }
+    },
+    {
+      "lifeStep": 18,
+      "tick": 25,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 56,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 5,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 58,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 5,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p19",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "f5300ba513be7fc31ea1874553ad3b1d80bdd068276c779b1c2fd72492fbf3c0"
+      }
+    },
+    {
+      "lifeStep": 19,
+      "tick": 26,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 58,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 5,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 60,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 5,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p20",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "3c85a173a5deb9f54974122393c357f977431201d369bae042a8c325806c8389"
+      }
+    },
+    {
+      "lifeStep": 20,
+      "tick": 27,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 60,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 5,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"eat\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "eat",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "eat"
+      },
+      "actualChoice": "eat",
+      "outcome": "吃掉一份食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 27,
+        "energy": 42,
+        "curiosity": 9,
+        "food": 4,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p21",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "0c28898bb03b25349694b3ce3242ee3a7e9d94227a16e2afbde18bb2df3666d3"
+      }
+    },
+    {
+      "lifeStep": 21,
+      "tick": 28,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 27,
+        "energy": 42,
+        "curiosity": 9,
+        "food": 4,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 29,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 5,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p22",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "d0adc754cba5170675078da63831b645f5845a8388867c79f173863f276492d3"
+      }
+    },
+    {
+      "lifeStep": 22,
+      "tick": 29,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 29,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 5,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 31,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 5,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p23",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "826f26bb8130cd08abcb409298f17f579d22a1908a2d01a420393b096072d844"
+      }
+    },
+    {
+      "lifeStep": 23,
+      "tick": 30,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 31,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 5,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 33,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 5,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p24",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "b7c65b933d10267d28ab0ebdfc15f1794ec087ba76ea8336abfadc46aeb5760e"
+      }
+    },
+    {
+      "lifeStep": 24,
+      "tick": 31,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 33,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 5,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 35,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 5,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p25",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "31b00e2ee9bf785d270b2a41a30801a2842b9169181be392dbb381387f60394d"
+      }
+    },
+    {
+      "lifeStep": 25,
+      "tick": 32,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 35,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 5,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 37,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 6,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p26",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "a85662b65b5bcad39a5f31332f3712b20933def1c046d7234c2b62e91d22c9bb"
+      }
+    },
+    {
+      "lifeStep": 26,
+      "tick": 33,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 37,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 6,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 39,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 6,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p27",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "07dee50f2d2a30a200ed8076bc7410c1ada32e625c6753814806f2a22f650ff4"
+      }
+    },
+    {
+      "lifeStep": 27,
+      "tick": 34,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 39,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 6,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 41,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 6,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p28",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "28164bf18ba15e852aeb0d15edb2063ba74474776072c9bc14cc467a92d1132d"
+      }
+    },
+    {
+      "lifeStep": 28,
+      "tick": 35,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 41,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 6,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 43,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 6,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p29",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "d7222c341ea189e07d500c2b968d98ef8bce30d35e2636af44df7cc04e2c006f"
+      }
+    },
+    {
+      "lifeStep": 29,
+      "tick": 36,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 43,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 6,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 45,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 7,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p30",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "3a18b3df900724ca94d85bdba8278fd80e840cfc7abbb63b5eb3106a3bb54c0f"
+      }
+    },
+    {
+      "lifeStep": 30,
+      "tick": 37,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 45,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 7,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 47,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 7,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p31",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "523a1110262db0aee1cbddffdcc1a1cf8bbc72a891bdb56d14dae14b11bb02ff"
+      }
+    },
+    {
+      "lifeStep": 31,
+      "tick": 38,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 47,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 7,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 49,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 7,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p32",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "d6b470556acf80589274052a690ca3509feda7c4aaa993f2032c6b9595a3512f"
+      }
+    },
+    {
+      "lifeStep": 32,
+      "tick": 39,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 49,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 7,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 51,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 7,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p33",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "c3e56659b3d28732e9444db419bab318a70fb061ac9823202136dd987531a521"
+      }
+    },
+    {
+      "lifeStep": 33,
+      "tick": 40,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 51,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 7,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 53,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 8,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p34",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "e152fde9a22453d34c509f9e8da7745d689e1f1354215fd89608b136cac7aa1a"
+      }
+    },
+    {
+      "lifeStep": 34,
+      "tick": 41,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 53,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 8,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 55,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 8,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p35",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "9e44dfd5875110efed66d4b90372c1482ca425391d5476a3ed7029390e6f2880"
+      }
+    },
+    {
+      "lifeStep": 35,
+      "tick": 42,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 55,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 8,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 57,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 8,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p36",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "22678fa22c4456c373d287969d3e2e6e5c79f03a430e03887ac207069bc78786"
+      }
+    },
+    {
+      "lifeStep": 36,
+      "tick": 43,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 57,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 8,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 59,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 8,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p37",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "4347583941d2310d92151132b62c99ff84da76f55f54b15d20b72c379a713060"
+      }
+    },
+    {
+      "lifeStep": 37,
+      "tick": 44,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 59,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 8,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 61,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 9,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p38",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "621ffd93151b30590250a7415d208916003bd145f3521b21954419a92b3c2d62"
+      }
+    },
+    {
+      "lifeStep": 38,
+      "tick": 45,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 61,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 9,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"eat\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "eat",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "eat"
+      },
+      "actualChoice": "eat",
+      "outcome": "吃掉一份食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 28,
+        "energy": 37,
+        "curiosity": 6,
+        "food": 8,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p39",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "bf60691b4baafcc0b0514139a045ca71e8102736652158fc9e5ffc63fb40709a"
+      }
+    },
+    {
+      "lifeStep": 39,
+      "tick": 46,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 28,
+        "energy": 37,
+        "curiosity": 6,
+        "food": 8,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 30,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 8,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p40",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "9f79d58c89cc5989ae225c910be7006f03f7b16b4a97df19431e15849e091275"
+      }
+    },
+    {
+      "lifeStep": 40,
+      "tick": 47,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 30,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 8,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 32,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 8,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p41",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "290788e4df9050b1db24562c0e5ca6124ca57e3840f9084f9bd796315ef3af2e"
+      }
+    },
+    {
+      "lifeStep": 41,
+      "tick": 48,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 32,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 8,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 34,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 8,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p42",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "9d997bde104ee77a77338d01c85f1e797b79ae61848b97cd4c323722f91c2772"
+      }
+    },
+    {
+      "lifeStep": 42,
+      "tick": 49,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 34,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 8,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 36,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 9,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p43",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "643bbec7b69aee889ea1aff4d6efd1ed0b27c9030ca4a84e23a739f5c96d5222"
+      }
+    },
+    {
+      "lifeStep": 43,
+      "tick": 50,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 36,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 9,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 38,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 9,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p44",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "00e96c0bbf3d47292b40cbc3d361c6663d00bed0774bef18d8cc15d5557c17fd"
+      }
+    },
+    {
+      "lifeStep": 44,
+      "tick": 51,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 38,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 9,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 40,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 9,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p45",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "f71c0fc4830026fe77957aa1e1a219080862bf5b8ae0c6220241190f4d59e566"
+      }
+    },
+    {
+      "lifeStep": 45,
+      "tick": 52,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 40,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 9,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 42,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 9,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p46",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "89930fb720d4687b3e2cf478897385f7b5d013c50e3dd6fe5fc2ff8350350035"
+      }
+    },
+    {
+      "lifeStep": 46,
+      "tick": 53,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 42,
+        "energy": 42,
+        "curiosity": 6,
+        "food": 9,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 44,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 10,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p47",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "31c9e9b05c858962911423f8313eb0f433195c673315d3f5de40b9dbceb3ffcd"
+      }
+    },
+    {
+      "lifeStep": 47,
+      "tick": 54,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 44,
+        "energy": 37,
+        "curiosity": 3,
+        "food": 10,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 46,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 10,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p48",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "3420716473d21bc05d9dd423484cdacecc7e3de9f7a8d301dc815b02b9e8acfe"
+      }
+    },
+    {
+      "lifeStep": 48,
+      "tick": 55,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoal": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 46,
+        "energy": 32,
+        "curiosity": 3,
+        "food": 10,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "fallbackUsed": false,
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "oldHazardEvidenceOffered": false,
+      "allHazards": {},
+      "visibleHazards": {},
+      "continueOption": null,
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 48,
+        "energy": 27,
+        "curiosity": 3,
+        "food": 10,
+        "health": 100
+      },
+      "prompt": {
+        "id": "p49",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "d33dabb31e51af9500798349ac97850049c6f9ab5c69eb4a012785df8a48094e"
+      }
+    }
+  ],
+  "events": [
+    {
+      "tick": 8,
+      "action": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "reason": "导航意图：continue，系统执行 west",
+      "outcome": "移动到 (3, 4)",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 93,
+          "energy": 41,
+          "curiosity": 51,
+          "food": 0,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 4,
+          "hunger": 95,
+          "energy": 38,
+          "curiosity": 54,
+          "food": 0,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [],
+          "recentMoves": [
+            {
+              "tick": 2,
+              "from": {
+                "x": 5,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 3,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 7,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 5,
+              "from": {
+                "x": 7,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 6,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 5,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 7,
+              "from": {
+                "x": 5,
+                "y": 4
+              },
+              "to": {
+                "x": 4,
+                "y": 4
+              },
+              "source": "rule"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": {
+          "x": 1,
+          "y": 4,
+          "selectedAt": 8,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 3,
+          "purpose": "forage"
+        },
+        "goalAfter": {
+          "x": 1,
+          "y": 4,
+          "selectedAt": 8,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 2,
+          "purpose": "forage"
+        }
+      }
+    },
+    {
+      "tick": 9,
+      "action": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "reason": "导航意图：continue，系统执行 west",
+      "outcome": "移动到 (2, 4)",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 4,
+          "hunger": 95,
+          "energy": 38,
+          "curiosity": 54,
+          "food": 0,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 2,
+          "y": 4,
+          "hunger": 97,
+          "energy": 35,
+          "curiosity": 57,
+          "food": 0,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [],
+          "recentMoves": [
+            {
+              "tick": 3,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 7,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 5,
+              "from": {
+                "x": 7,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 6,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 5,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 7,
+              "from": {
+                "x": 5,
+                "y": 4
+              },
+              "to": {
+                "x": 4,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 8,
+              "from": {
+                "x": 4,
+                "y": 4
+              },
+              "to": {
+                "x": 3,
+                "y": 4
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": {
+            "x": 1,
+            "y": 4,
+            "selectedAt": 8,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 2,
+            "purpose": "forage"
+          }
+        },
+        "goalBeforeAction": {
+          "x": 1,
+          "y": 4,
+          "selectedAt": 8,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 2,
+          "purpose": "forage"
+        },
+        "goalAfter": {
+          "x": 1,
+          "y": 4,
+          "selectedAt": 8,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 1,
+          "purpose": "forage"
+        }
+      }
+    },
+    {
+      "tick": 10,
+      "action": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "reason": "导航意图：continue，系统执行 west",
+      "outcome": "移动到 (1, 4)",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 2,
+          "y": 4,
+          "hunger": 97,
+          "energy": 35,
+          "curiosity": 57,
+          "food": 0,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 99,
+          "energy": 32,
+          "curiosity": 60,
+          "food": 0,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [],
+          "recentMoves": [
+            {
+              "tick": 5,
+              "from": {
+                "x": 7,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 6,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 5,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 7,
+              "from": {
+                "x": 5,
+                "y": 4
+              },
+              "to": {
+                "x": 4,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 8,
+              "from": {
+                "x": 4,
+                "y": 4
+              },
+              "to": {
+                "x": 3,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 9,
+              "from": {
+                "x": 3,
+                "y": 4
+              },
+              "to": {
+                "x": 2,
+                "y": 4
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": {
+            "x": 1,
+            "y": 4,
+            "selectedAt": 8,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 1,
+            "purpose": "forage"
+          }
+        },
+        "goalBeforeAction": {
+          "x": 1,
+          "y": 4,
+          "selectedAt": 8,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 1,
+          "purpose": "forage"
+        },
+        "goalAfter": {
+          "x": 1,
+          "y": 4,
+          "selectedAt": 8,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 0,
+          "purpose": "forage"
+        }
+      }
+    },
+    {
+      "tick": 11,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 2 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 99,
+          "energy": 32,
+          "curiosity": 60,
+          "food": 0,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 100,
+          "energy": 27,
+          "curiosity": 28,
+          "food": 1,
+          "health": 96
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 2
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [],
+          "recentMoves": [
+            {
+              "tick": 5,
+              "from": {
+                "x": 7,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 6,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 5,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 7,
+              "from": {
+                "x": 5,
+                "y": 4
+              },
+              "to": {
+                "x": 4,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 8,
+              "from": {
+                "x": 4,
+                "y": 4
+              },
+              "to": {
+                "x": 3,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 9,
+              "from": {
+                "x": 3,
+                "y": 4
+              },
+              "to": {
+                "x": 2,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 10,
+              "from": {
+                "x": 2,
+                "y": 4
+              },
+              "to": {
+                "x": 1,
+                "y": 4
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": {
+            "x": 1,
+            "y": 4,
+            "selectedAt": 8,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 0,
+            "purpose": "forage"
+          }
+        },
+        "goalBeforeAction": {
+          "x": 1,
+          "y": 4,
+          "selectedAt": 8,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 0,
+          "purpose": "forage"
+        },
+        "goalAfter": null,
+        "goalEnd": "explored"
+      }
+    },
+    {
+      "tick": 12,
+      "action": {
+        "type": "eat"
+      },
+      "reason": "阶段提示：eat",
+      "outcome": "吃掉一份食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 100,
+          "energy": 27,
+          "curiosity": 28,
+          "food": 1,
+          "health": 96
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 67,
+          "energy": 27,
+          "curiosity": 31,
+          "food": 0,
+          "health": 96
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 11,
+              "lastTick": 11,
+              "lastFoodRemaining": 2
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 6,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 5,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 7,
+              "from": {
+                "x": 5,
+                "y": 4
+              },
+              "to": {
+                "x": 4,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 8,
+              "from": {
+                "x": 4,
+                "y": 4
+              },
+              "to": {
+                "x": 3,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 9,
+              "from": {
+                "x": 3,
+                "y": 4
+              },
+              "to": {
+                "x": 2,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 10,
+              "from": {
+                "x": 2,
+                "y": 4
+              },
+              "to": {
+                "x": 1,
+                "y": 4
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 13,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 2 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 67,
+          "energy": 27,
+          "curiosity": 31,
+          "food": 0,
+          "health": 96
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 69,
+          "energy": 22,
+          "curiosity": 3,
+          "food": 1,
+          "health": 96
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 2
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 11,
+              "lastTick": 11,
+              "lastFoodRemaining": 2
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 7,
+              "from": {
+                "x": 5,
+                "y": 4
+              },
+              "to": {
+                "x": 4,
+                "y": 4
+              },
+              "source": "rule"
+            },
+            {
+              "tick": 8,
+              "from": {
+                "x": 4,
+                "y": 4
+              },
+              "to": {
+                "x": 3,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 9,
+              "from": {
+                "x": 3,
+                "y": 4
+              },
+              "to": {
+                "x": 2,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 10,
+              "from": {
+                "x": 2,
+                "y": 4
+              },
+              "to": {
+                "x": 1,
+                "y": 4
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 14,
+      "action": {
+        "type": "eat"
+      },
+      "reason": "阶段提示：eat",
+      "outcome": "吃掉一份食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 69,
+          "energy": 22,
+          "curiosity": 3,
+          "food": 1,
+          "health": 96
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 36,
+          "energy": 22,
+          "curiosity": 6,
+          "food": 0,
+          "health": 97
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 2,
+              "emptyAttempts": 0,
+              "foodCollected": 2,
+              "energySpent": 10,
+              "firstTick": 11,
+              "lastTick": 13,
+              "lastFoodRemaining": 2
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 8,
+              "from": {
+                "x": 4,
+                "y": 4
+              },
+              "to": {
+                "x": 3,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 9,
+              "from": {
+                "x": 3,
+                "y": 4
+              },
+              "to": {
+                "x": 2,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 10,
+              "from": {
+                "x": 2,
+                "y": 4
+              },
+              "to": {
+                "x": 1,
+                "y": 4
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 15,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 1 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 36,
+          "energy": 22,
+          "curiosity": 6,
+          "food": 0,
+          "health": 97
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 38,
+          "energy": 17,
+          "curiosity": 3,
+          "food": 1,
+          "health": 98
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 1
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 2,
+              "emptyAttempts": 0,
+              "foodCollected": 2,
+              "energySpent": 10,
+              "firstTick": 11,
+              "lastTick": 13,
+              "lastFoodRemaining": 2
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 9,
+              "from": {
+                "x": 3,
+                "y": 4
+              },
+              "to": {
+                "x": 2,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 10,
+              "from": {
+                "x": 2,
+                "y": 4
+              },
+              "to": {
+                "x": 1,
+                "y": 4
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 16,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 38,
+          "energy": 17,
+          "curiosity": 3,
+          "food": 1,
+          "health": 98
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 40,
+          "energy": 32,
+          "curiosity": 6,
+          "food": 1,
+          "health": 99
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 3,
+              "emptyAttempts": 0,
+              "foodCollected": 3,
+              "energySpent": 15,
+              "firstTick": 11,
+              "lastTick": 15,
+              "lastFoodRemaining": 1
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 10,
+              "from": {
+                "x": 2,
+                "y": 4
+              },
+              "to": {
+                "x": 1,
+                "y": 4
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 17,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 1 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 40,
+          "energy": 32,
+          "curiosity": 6,
+          "food": 1,
+          "health": 99
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 42,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 2,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 1
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 3,
+              "emptyAttempts": 0,
+              "foodCollected": 3,
+              "energySpent": 15,
+              "firstTick": 11,
+              "lastTick": 15,
+              "lastFoodRemaining": 1
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 18,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 42,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 2,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 44,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 2,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 4,
+              "emptyAttempts": 0,
+              "foodCollected": 4,
+              "energySpent": 20,
+              "firstTick": 11,
+              "lastTick": 17,
+              "lastFoodRemaining": 1
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 19,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 44,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 2,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 46,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 4,
+              "emptyAttempts": 0,
+              "foodCollected": 4,
+              "energySpent": 20,
+              "firstTick": 11,
+              "lastTick": 17,
+              "lastFoodRemaining": 1
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 20,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 46,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 48,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 4,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 5,
+              "emptyAttempts": 0,
+              "foodCollected": 5,
+              "energySpent": 25,
+              "firstTick": 11,
+              "lastTick": 19,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 21,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 48,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 4,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 50,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 4,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 6,
+              "emptyAttempts": 0,
+              "foodCollected": 6,
+              "energySpent": 30,
+              "firstTick": 11,
+              "lastTick": 20,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 22,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 50,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 4,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 52,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 4,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 7,
+              "emptyAttempts": 1,
+              "foodCollected": 6,
+              "energySpent": 35,
+              "firstTick": 11,
+              "lastTick": 21,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 23,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 52,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 4,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 54,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 4,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 7,
+              "emptyAttempts": 1,
+              "foodCollected": 6,
+              "energySpent": 35,
+              "firstTick": 11,
+              "lastTick": 21,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 24,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 54,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 4,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 56,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 5,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 8,
+              "emptyAttempts": 2,
+              "foodCollected": 6,
+              "energySpent": 40,
+              "firstTick": 11,
+              "lastTick": 23,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 25,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 56,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 5,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 58,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 5,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 9,
+              "emptyAttempts": 2,
+              "foodCollected": 7,
+              "energySpent": 45,
+              "firstTick": 11,
+              "lastTick": 24,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 26,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 58,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 5,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 60,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 5,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 10,
+              "emptyAttempts": 3,
+              "foodCollected": 7,
+              "energySpent": 50,
+              "firstTick": 11,
+              "lastTick": 25,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 27,
+      "action": {
+        "type": "eat"
+      },
+      "reason": "阶段提示：eat",
+      "outcome": "吃掉一份食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 60,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 5,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 27,
+          "energy": 42,
+          "curiosity": 9,
+          "food": 4,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 10,
+              "emptyAttempts": 3,
+              "foodCollected": 7,
+              "energySpent": 50,
+              "firstTick": 11,
+              "lastTick": 25,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 28,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 27,
+          "energy": 42,
+          "curiosity": 9,
+          "food": 4,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 29,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 5,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 10,
+              "emptyAttempts": 3,
+              "foodCollected": 7,
+              "energySpent": 50,
+              "firstTick": 11,
+              "lastTick": 25,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 29,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 29,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 5,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 31,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 5,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 11,
+              "emptyAttempts": 3,
+              "foodCollected": 8,
+              "energySpent": 55,
+              "firstTick": 11,
+              "lastTick": 28,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 30,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 31,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 5,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 33,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 5,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 12,
+              "emptyAttempts": 4,
+              "foodCollected": 8,
+              "energySpent": 60,
+              "firstTick": 11,
+              "lastTick": 29,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 31,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 33,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 5,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 35,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 5,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 13,
+              "emptyAttempts": 5,
+              "foodCollected": 8,
+              "energySpent": 65,
+              "firstTick": 11,
+              "lastTick": 30,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 32,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 35,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 5,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 37,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 6,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 13,
+              "emptyAttempts": 5,
+              "foodCollected": 8,
+              "energySpent": 65,
+              "firstTick": 11,
+              "lastTick": 30,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 33,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 37,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 6,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 39,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 6,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 14,
+              "emptyAttempts": 5,
+              "foodCollected": 9,
+              "energySpent": 70,
+              "firstTick": 11,
+              "lastTick": 32,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 34,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 39,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 6,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 41,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 6,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 15,
+              "emptyAttempts": 6,
+              "foodCollected": 9,
+              "energySpent": 75,
+              "firstTick": 11,
+              "lastTick": 33,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 35,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 41,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 6,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 43,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 6,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 16,
+              "emptyAttempts": 7,
+              "foodCollected": 9,
+              "energySpent": 80,
+              "firstTick": 11,
+              "lastTick": 34,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 36,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 43,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 6,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 45,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 7,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 16,
+              "emptyAttempts": 7,
+              "foodCollected": 9,
+              "energySpent": 80,
+              "firstTick": 11,
+              "lastTick": 34,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 37,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 45,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 7,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 47,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 7,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 17,
+              "emptyAttempts": 7,
+              "foodCollected": 10,
+              "energySpent": 85,
+              "firstTick": 11,
+              "lastTick": 36,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 38,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 47,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 7,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 49,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 7,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 18,
+              "emptyAttempts": 8,
+              "foodCollected": 10,
+              "energySpent": 90,
+              "firstTick": 11,
+              "lastTick": 37,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 39,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 49,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 7,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 51,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 7,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 19,
+              "emptyAttempts": 9,
+              "foodCollected": 10,
+              "energySpent": 95,
+              "firstTick": 11,
+              "lastTick": 38,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 40,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 51,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 7,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 53,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 8,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 19,
+              "emptyAttempts": 9,
+              "foodCollected": 10,
+              "energySpent": 95,
+              "firstTick": 11,
+              "lastTick": 38,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 41,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 53,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 8,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 55,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 8,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 20,
+              "emptyAttempts": 9,
+              "foodCollected": 11,
+              "energySpent": 100,
+              "firstTick": 11,
+              "lastTick": 40,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 42,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 55,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 8,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 57,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 8,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 21,
+              "emptyAttempts": 10,
+              "foodCollected": 11,
+              "energySpent": 105,
+              "firstTick": 11,
+              "lastTick": 41,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 43,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 57,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 8,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 59,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 8,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 22,
+              "emptyAttempts": 11,
+              "foodCollected": 11,
+              "energySpent": 110,
+              "firstTick": 11,
+              "lastTick": 42,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 44,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 59,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 8,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 61,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 9,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 22,
+              "emptyAttempts": 11,
+              "foodCollected": 11,
+              "energySpent": 110,
+              "firstTick": 11,
+              "lastTick": 42,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 45,
+      "action": {
+        "type": "eat"
+      },
+      "reason": "阶段提示：eat",
+      "outcome": "吃掉一份食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 61,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 9,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 28,
+          "energy": 37,
+          "curiosity": 6,
+          "food": 8,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 23,
+              "emptyAttempts": 11,
+              "foodCollected": 12,
+              "energySpent": 115,
+              "firstTick": 11,
+              "lastTick": 44,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 46,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 28,
+          "energy": 37,
+          "curiosity": 6,
+          "food": 8,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 30,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 8,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 23,
+              "emptyAttempts": 11,
+              "foodCollected": 12,
+              "energySpent": 115,
+              "firstTick": 11,
+              "lastTick": 44,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 47,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 30,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 8,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 32,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 8,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 24,
+              "emptyAttempts": 12,
+              "foodCollected": 12,
+              "energySpent": 120,
+              "firstTick": 11,
+              "lastTick": 46,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 48,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 32,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 8,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 34,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 8,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 25,
+              "emptyAttempts": 13,
+              "foodCollected": 12,
+              "energySpent": 125,
+              "firstTick": 11,
+              "lastTick": 47,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 49,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 34,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 8,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 36,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 9,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 25,
+              "emptyAttempts": 13,
+              "foodCollected": 12,
+              "energySpent": 125,
+              "firstTick": 11,
+              "lastTick": 47,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 50,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 36,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 9,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 38,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 9,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 26,
+              "emptyAttempts": 13,
+              "foodCollected": 13,
+              "energySpent": 130,
+              "firstTick": 11,
+              "lastTick": 49,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 51,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 38,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 9,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 40,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 9,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 27,
+              "emptyAttempts": 14,
+              "foodCollected": 13,
+              "energySpent": 135,
+              "firstTick": 11,
+              "lastTick": 50,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 52,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 40,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 9,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 42,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 9,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 28,
+              "emptyAttempts": 15,
+              "foodCollected": 13,
+              "energySpent": 140,
+              "firstTick": 11,
+              "lastTick": 51,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 53,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "在西侧果丛找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 42,
+          "energy": 42,
+          "curiosity": 6,
+          "food": 9,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 44,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 10,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 28,
+              "emptyAttempts": 15,
+              "foodCollected": 13,
+              "energySpent": 140,
+              "firstTick": 11,
+              "lastTick": 51,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 54,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 44,
+          "energy": 37,
+          "curiosity": 3,
+          "food": 10,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 46,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 10,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 29,
+              "emptyAttempts": 15,
+              "foodCollected": 14,
+              "energySpent": 145,
+              "firstTick": 11,
+              "lastTick": 53,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 55,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：explore",
+      "outcome": "探索西侧果丛，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 46,
+          "energy": 32,
+          "curiosity": 3,
+          "food": 10,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 1,
+          "y": 4,
+          "hunger": 48,
+          "energy": 27,
+          "curiosity": 3,
+          "food": 10,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 1,
+        "y": 4,
+        "place": "西侧果丛",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 1,
+              "y": 4,
+              "attempts": 30,
+              "emptyAttempts": 16,
+              "foodCollected": 14,
+              "energySpent": 150,
+              "firstTick": 11,
+              "lastTick": 54,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    }
+  ]
+}

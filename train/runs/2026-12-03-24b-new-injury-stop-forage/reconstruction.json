@@ -1,0 +1,74 @@
+{
+  "base": "/Users/luweiliang/Downloads/myProject/Deer-live/train/runs/2026-12-03-21-long-life-evidence/base/map-east-danger.sqlite",
+  "baseSha256": "8727a4021227d776d74eeffe5fba91dc9d53b7c74231ce1a1a4aba46bbe2053b",
+  "reconstructedTick": 12,
+  "snapshot": {
+    "world": {
+      "width": 9,
+      "height": 9,
+      "places": [
+        {
+          "x": 1,
+          "y": 4,
+          "name": "西侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "name": "东侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4,
+          "hazard": {
+            "hunger": 12,
+            "energy": 8
+          }
+        }
+      ],
+      "agent": {
+        "name": "小鹿",
+        "x": 7,
+        "y": 4,
+        "hunger": 67,
+        "energy": 11,
+        "curiosity": 31,
+        "food": 0,
+        "health": 96
+      },
+      "version": 2,
+      "tick": 12,
+      "visits": {
+        "4,4": 2,
+        "5,4": 3,
+        "6,4": 3,
+        "7,4": 2
+      },
+      "seenPlaces": [
+        "1,4",
+        "7,4"
+      ]
+    },
+    "allHazards": {
+      "7,4": {
+        "tick": 12,
+        "extraHunger": 0,
+        "energyLoss": 8
+      }
+    },
+    "visibleHazards": {
+      "7,4": {
+        "tick": 12,
+        "extraHunger": 0,
+        "energyLoss": 8
+      }
+    },
+    "damage": {
+      "tick": 12,
+      "extraHunger": 0,
+      "energyLoss": 8
+    }
+  }
+}

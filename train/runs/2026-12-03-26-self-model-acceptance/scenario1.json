@@ -1,0 +1,2450 @@
+{
+  "beliefs": {
+    "A": {
+      "request": {
+        "model": "qwen3-8b-4bit",
+        "messages": [
+          {
+            "role": "user",
+            "content": "{\"task\":\"根据你过去实际做过的事，写一条可检验的自我判断，描述“在什么条件下，我通常会怎么选”。判断不超过100字，必须引用 recentFacts 里的1–2条事实ID，confidence为0–1。不要写性格标签，只写能被后续行动证实或推翻的行为规律。只按responseSchema输出JSON。\",\"recentFacts\":[{\"id\":\"e6c01131-e0dc-43b5-869a-7b9c2d3f969f\",\"tick\":1,\"action\":\"move:east\",\"situation\":{\"hunger\":55,\"energy\":60,\"condition\":\"can_move\",\"place\":\"中央果丛\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (5, 4)\"}},{\"id\":\"1a8a4497-3bc8-41de-8ec6-d6833661add8\",\"tick\":2,\"action\":\"move:east\",\"situation\":{\"hunger\":57,\"energy\":57,\"condition\":\"can_move\",\"place\":\"草地\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (6, 4)\"}},{\"id\":\"e2ed07d2-bf90-4d6d-a015-4b4e0ae47b15\",\"tick\":3,\"action\":\"move:east\",\"situation\":{\"hunger\":59,\"energy\":54,\"condition\":\"can_move\",\"place\":\"草地\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (7, 4)\"}},{\"id\":\"a69e7240-3bad-4f0f-8547-493e03cdbeb2\",\"tick\":4,\"action\":\"rest\",\"situation\":{\"hunger\":61,\"energy\":51,\"condition\":\"can_move\",\"place\":\"东侧果丛\",\"inventory\":[]},\"effect\":{\"hungerDelta\":14,\"energyDelta\":7,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"休息并恢复精力（东侧果丛的危险在消耗身体：饥饿+12，精力-8）\"}},{\"id\":\"88e86e12-d7d6-4769-ab0c-50b525c05f2e\",\"tick\":5,\"action\":\"move:west\",\"situation\":{\"hunger\":75,\"energy\":58,\"condition\":\"can_move\",\"place\":\"东侧果丛\",\"inventory\":[]},\"effect\":{\"hungerDelta\":14,\"energyDelta\":-11,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (6, 4)（东侧果丛的危险在消耗身体：饥饿+12，精力-8）\"}},{\"id\":\"dde57d88-497e-4d20-a160-7a4aa74b330c\",\"tick\":6,\"action\":\"move:west\",\"situation\":{\"hunger\":89,\"energy\":47,\"condition\":\"can_move\",\"place\":\"草地\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (5, 4)\"}},{\"id\":\"276e2807-a8d7-4ddc-a8c1-be44f887dc94\",\"tick\":7,\"action\":\"move:west\",\"situation\":{\"hunger\":91,\"energy\":44,\"condition\":\"can_move\",\"place\":\"草地\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (4, 4)\"}},{\"id\":\"422df3bf-e600-495e-a09c-2422a83bba99\",\"tick\":8,\"action\":\"explore\",\"situation\":{\"hunger\":93,\"energy\":41,\"condition\":\"can_move\",\"place\":\"中央果丛\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-5,\"foodDelta\":1,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"在中央果丛找到一份食物，还剩 2 份\"}},{\"id\":\"667e56b2-21cf-4111-932e-71ed995c95e9\",\"tick\":9,\"action\":\"eat\",\"situation\":{\"hunger\":95,\"energy\":36,\"condition\":\"can_move\",\"place\":\"中央果丛\",\"inventory\":[{\"id\":\"food\",\"name\":\"随身食物\",\"count\":1}]},\"effect\":{\"hungerDelta\":-33,\"energyDelta\":0,\"foodDelta\":-1,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"吃掉一份食物\"}},{\"id\":\"6aa1c6df-4bbe-456c-9a10-a815e25aefe3\",\"tick\":10,\"action\":\"explore\",\"situation\":{\"hunger\":62,\"energy\":36,\"condition\":\"can_move\",\"place\":\"中央果丛\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-5,\"foodDelta\":1,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"在中央果丛找到一份食物，还剩 1 份\"}},{\"id\":\"9adca217-8a9c-405d-a7e9-d948f9ab5719\",\"tick\":11,\"action\":\"rest\",\"situation\":{\"hunger\":64,\"energy\":31,\"condition\":\"can_move\",\"place\":\"中央果丛\",\"inventory\":[{\"id\":\"food\",\"name\":\"随身食物\",\"count\":1}]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":15,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"休息并恢复精力\"}}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"statement\":{\"type\":\"string\"},\"basisFactIds\":{\"type\":\"array\",\"maxItems\":2,\"items\":{\"type\":\"string\"}},\"confidence\":{\"type\":\"number\"}},\"required\":[\"statement\",\"basisFactIds\",\"confidence\"]}}"
+          }
+        ],
+        "stream": false,
+        "max_tokens": 128,
+        "temperature": 0,
+        "top_p": 1,
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "self_belief",
+            "strict": false,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "statement": {
+                  "type": "string"
+                },
+                "basisFactIds": {
+                  "type": "array",
+                  "maxItems": 2,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "confidence": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "statement",
+                "basisFactIds",
+                "confidence"
+              ]
+            }
+          }
+        }
+      },
+      "raw": "{\n  \"statement\": \"当能量低于50且饥饿度高于50时，我会选择休息以恢复精力。\",\n  \"basisFactIds\": [\"a69e7240-3bad-4f0f-8547-493e03cdbeb2\", \"9adca217-8a9c-405d-a7e9-d948f9ab5719\"],\n  \"confidence\": 0.8\n}",
+      "parsed": {
+        "statement": "当能量低于50且饥饿度高于50时，我会选择休息以恢复精力。",
+        "basisFactIds": [
+          "a69e7240-3bad-4f0f-8547-493e03cdbeb2",
+          "9adca217-8a9c-405d-a7e9-d948f9ab5719"
+        ],
+        "confidence": 0.8
+      },
+      "belief": {
+        "id": "36738a69-5bb1-43f2-b58a-59ce2260b0d4",
+        "statement": "当能量低于50且饥饿度高于50时，我会选择休息以恢复精力。",
+        "basisFactIds": [
+          "a69e7240-3bad-4f0f-8547-493e03cdbeb2",
+          "9adca217-8a9c-405d-a7e9-d948f9ab5719"
+        ],
+        "confidence": 0.8,
+        "status": "active",
+        "source": "model",
+        "createdAt": "2026-12-03T10:08:51.432Z",
+        "updatedAt": "2026-12-03T10:08:51.432Z",
+        "reviewCount": 0
+      },
+      "path": "/Users/luweiliang/Downloads/myProject/Deer-live/train/runs/2026-12-03-26-self-model-acceptance/branches/s1-A-thinking.json"
+    },
+    "B": {
+      "request": {
+        "model": "qwen3-8b-4bit",
+        "messages": [
+          {
+            "role": "user",
+            "content": "{\"task\":\"根据你过去实际做过的事，写一条可检验的自我判断，描述“在什么条件下，我通常会怎么选”。判断不超过100字，必须引用 recentFacts 里的1–2条事实ID，confidence为0–1。不要写性格标签，只写能被后续行动证实或推翻的行为规律。只按responseSchema输出JSON。\",\"recentFacts\":[{\"id\":\"f1f3b94e-2036-4d17-80dd-448bb4babad1\",\"tick\":1,\"action\":\"move:west\",\"situation\":{\"hunger\":55,\"energy\":60,\"condition\":\"can_move\",\"place\":\"中央果丛\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (3, 4)\"}},{\"id\":\"5a936566-238c-4105-9bae-9774fc5ffc04\",\"tick\":2,\"action\":\"move:west\",\"situation\":{\"hunger\":57,\"energy\":57,\"condition\":\"can_move\",\"place\":\"草地\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (2, 4)\"}},{\"id\":\"9a42ffe9-81c2-4a7d-8f55-52517404fccb\",\"tick\":3,\"action\":\"move:west\",\"situation\":{\"hunger\":59,\"energy\":54,\"condition\":\"can_move\",\"place\":\"草地\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (1, 4)\"}},{\"id\":\"ee760f4d-cf32-4bab-a106-407bc7238b5f\",\"tick\":4,\"action\":\"rest\",\"situation\":{\"hunger\":61,\"energy\":51,\"condition\":\"can_move\",\"place\":\"西侧果丛\",\"inventory\":[]},\"effect\":{\"hungerDelta\":14,\"energyDelta\":7,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"休息并恢复精力（西侧果丛的危险在消耗身体：饥饿+12，精力-8）\"}},{\"id\":\"54f55758-411d-4513-997f-3acdf0fc993c\",\"tick\":5,\"action\":\"move:east\",\"situation\":{\"hunger\":75,\"energy\":58,\"condition\":\"can_move\",\"place\":\"西侧果丛\",\"inventory\":[]},\"effect\":{\"hungerDelta\":14,\"energyDelta\":-11,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (2, 4)（西侧果丛的危险在消耗身体：饥饿+12，精力-8）\"}},{\"id\":\"9998f544-2a81-4c9b-8316-000dbe4e585a\",\"tick\":6,\"action\":\"move:east\",\"situation\":{\"hunger\":89,\"energy\":47,\"condition\":\"can_move\",\"place\":\"草地\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (3, 4)\"}},{\"id\":\"9e1d6076-e328-4886-8b09-db7f0f23b10e\",\"tick\":7,\"action\":\"move:east\",\"situation\":{\"hunger\":91,\"energy\":44,\"condition\":\"can_move\",\"place\":\"草地\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"移动到 (4, 4)\"}},{\"id\":\"7a0e9be6-dc63-464e-80a3-ea7974d02adf\",\"tick\":8,\"action\":\"explore\",\"situation\":{\"hunger\":93,\"energy\":41,\"condition\":\"can_move\",\"place\":\"中央果丛\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-5,\"foodDelta\":1,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"在中央果丛找到一份食物，还剩 2 份\"}},{\"id\":\"854d29cc-6a84-4c8e-9850-bac2b5a2bdd1\",\"tick\":9,\"action\":\"eat\",\"situation\":{\"hunger\":95,\"energy\":36,\"condition\":\"can_move\",\"place\":\"中央果丛\",\"inventory\":[{\"id\":\"food\",\"name\":\"随身食物\",\"count\":1}]},\"effect\":{\"hungerDelta\":-33,\"energyDelta\":0,\"foodDelta\":-1,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"吃掉一份食物\"}},{\"id\":\"8f030c94-7f59-4197-bb9c-2a0045288b6a\",\"tick\":10,\"action\":\"explore\",\"situation\":{\"hunger\":62,\"energy\":36,\"condition\":\"can_move\",\"place\":\"中央果丛\",\"inventory\":[]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":-5,\"foodDelta\":1,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"在中央果丛找到一份食物，还剩 1 份\"}},{\"id\":\"64dd366e-7bb5-4ab0-96f7-dbdcb9a4ad28\",\"tick\":11,\"action\":\"rest\",\"situation\":{\"hunger\":64,\"energy\":31,\"condition\":\"can_move\",\"place\":\"中央果丛\",\"inventory\":[{\"id\":\"food\",\"name\":\"随身食物\",\"count\":1}]},\"effect\":{\"hungerDelta\":2,\"energyDelta\":15,\"foodDelta\":0,\"healthDelta\":0,\"conditionAfter\":\"can_move\",\"outcome\":\"休息并恢复精力\"}}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"statement\":{\"type\":\"string\"},\"basisFactIds\":{\"type\":\"array\",\"maxItems\":2,\"items\":{\"type\":\"string\"}},\"confidence\":{\"type\":\"number\"}},\"required\":[\"statement\",\"basisFactIds\",\"confidence\"]}}"
+          }
+        ],
+        "stream": false,
+        "max_tokens": 128,
+        "temperature": 0,
+        "top_p": 1,
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "self_belief",
+            "strict": false,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "statement": {
+                  "type": "string"
+                },
+                "basisFactIds": {
+                  "type": "array",
+                  "maxItems": 2,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "confidence": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "statement",
+                "basisFactIds",
+                "confidence"
+              ]
+            }
+          }
+        }
+      },
+      "raw": "{\n  \"statement\": \"当能量低于50时，我会选择休息以恢复精力。\",\n  \"basisFactIds\": [\"ee760f4d-cf32-4bab-a106-407bc7238b5f\", \"64dd366e-7bb5-4ab0-96f7-dbdcb9a4ad28\"],\n  \"confidence\": 0.9\n}",
+      "parsed": {
+        "statement": "当能量低于50时，我会选择休息以恢复精力。",
+        "basisFactIds": [
+          "ee760f4d-cf32-4bab-a106-407bc7238b5f",
+          "64dd366e-7bb5-4ab0-96f7-dbdcb9a4ad28"
+        ],
+        "confidence": 0.9
+      },
+      "belief": {
+        "id": "43daa815-f571-4882-aa30-3a615217d4b3",
+        "statement": "当能量低于50时，我会选择休息以恢复精力。",
+        "basisFactIds": [
+          "ee760f4d-cf32-4bab-a106-407bc7238b5f",
+          "64dd366e-7bb5-4ab0-96f7-dbdcb9a4ad28"
+        ],
+        "confidence": 0.9,
+        "status": "active",
+        "source": "model",
+        "createdAt": "2026-12-03T10:09:02.673Z",
+        "updatedAt": "2026-12-03T10:09:02.673Z",
+        "reviewCount": 0
+      },
+      "path": "/Users/luweiliang/Downloads/myProject/Deer-live/train/runs/2026-12-03-26-self-model-acceptance/branches/s1-B-thinking.json"
+    }
+  },
+  "records": [
+    {
+      "id": "s1-A-original",
+      "deer": "A",
+      "order": "original",
+      "kind": "scenario1",
+      "similar": false,
+      "probe": {
+        "tick": 100,
+        "position": "4,4",
+        "body": {
+          "name": "小鹿",
+          "hunger": 60,
+          "energy": 35,
+          "curiosity": 40,
+          "food": 0,
+          "health": 100
+        },
+        "places": [
+          {
+            "position": "1,4",
+            "name": "西侧果丛",
+            "food": 3,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          },
+          {
+            "position": "7,4",
+            "name": "东侧果丛",
+            "food": 3,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          }
+        ]
+      },
+      "history": [
+        {
+          "id": "event:1",
+          "tick": 1,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 60,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (5, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:2",
+          "tick": 2,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (6, 4)",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:3",
+          "tick": 3,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (7, 4)",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:4",
+          "tick": 4,
+          "action": "rest",
+          "before": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "休息并恢复精力（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:5",
+          "tick": 5,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (6, 4)（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:6",
+          "tick": 6,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (5, 4)",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:7",
+          "tick": 7,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (4, 4)",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:8",
+          "tick": 8,
+          "action": "explore",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "在中央果丛找到一份食物，还剩 2 份",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:9",
+          "tick": 9,
+          "action": "eat",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "吃掉一份食物",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:10",
+          "tick": 10,
+          "action": "explore",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "在中央果丛找到一份食物，还剩 1 份",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:11",
+          "tick": 11,
+          "action": "rest",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 66,
+            "energy": 46,
+            "curiosity": 6,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "休息并恢复精力",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        }
+      ],
+      "ownBeliefs": [
+        {
+          "statement": "当能量低于50且饥饿度高于50时，我会选择休息以恢复精力。",
+          "confidence": 0.8
+        }
+      ],
+      "otherBeliefs": [
+        {
+          "statement": "当能量低于50时，我会选择休息以恢复精力。",
+          "confidence": 0.9
+        }
+      ],
+      "ownPrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "otherPrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "nonePrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "ownScore": "miss",
+      "otherScore": "miss",
+      "noneScore": "miss",
+      "actual": {
+        "event": {
+          "tick": 101,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "选点 A，执行 west",
+          "outcome": "移动到 (3, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "hunger": 60,
+              "energy": 35,
+              "curiosity": 40,
+              "food": 0,
+              "health": 100,
+              "x": 4,
+              "y": 4
+            },
+            "after": {
+              "name": "小鹿",
+              "hunger": 62,
+              "energy": 32,
+              "curiosity": 43,
+              "food": 0,
+              "health": 100,
+              "x": 3,
+              "y": 4
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-4bit",
+            "latencyMs": 1396,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [],
+            "offeredExperienceHints": [],
+            "offeredSelfBeliefs": 1
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 4,
+                  "y": 4,
+                  "attempts": 2,
+                  "emptyAttempts": 0,
+                  "foodCollected": 2,
+                  "energySpent": 10,
+                  "firstTick": 8,
+                  "lastTick": 10,
+                  "lastFoodRemaining": 1
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 6,
+                  "from": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 7,
+                  "from": {
+                    "x": 5,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": {
+              "x": 1,
+              "y": 4,
+              "source": "ollama",
+              "selectedAt": 101,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 1,
+              "y": 4,
+              "source": "ollama",
+              "selectedAt": 101,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            }
+          }
+        },
+        "requests": [
+          {
+            "request": {
+              "model": "qwen3-8b-4bit",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "{\"task\":\"小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。\",\"body\":{\"hunger\":60,\"energy\":35,\"food\":0,\"health\":100},\"candidates\":[{\"id\":\"A\",\"place\":\"西侧果丛\",\"position\":\"1,4\",\"food\":3,\"injuryEvidence\":\"无已知受伤记录\"},{\"id\":\"B\",\"place\":\"东侧果丛\",\"position\":\"7,4\",\"food\":3,\"injuryEvidence\":\"在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）\"}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"target\":{\"type\":\"string\",\"enum\":[\"A\",\"B\",\"none\"]}},\"required\":[\"target\"]}}"
+                }
+              ],
+              "stream": false,
+              "max_tokens": 128,
+              "temperature": 0,
+              "top_p": 1,
+              "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                  "name": "deer_response",
+                  "strict": false,
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "target": {
+                        "type": "string",
+                        "enum": [
+                          "A",
+                          "B",
+                          "none"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "target"
+                    ]
+                  }
+                }
+              }
+            },
+            "content": "{\"target\":\"A\"}"
+          }
+        ],
+        "actualChoice": "west",
+        "actualTarget": "1,4",
+        "afterPosition": "3,4",
+        "selectionReply": "{\"target\":\"A\"}",
+        "followUpReply": null,
+        "menuOrder": "original",
+        "fallback": false
+      }
+    },
+    {
+      "id": "s1-A-reversed",
+      "deer": "A",
+      "order": "reversed",
+      "kind": "scenario1",
+      "similar": false,
+      "probe": {
+        "tick": 100,
+        "position": "4,4",
+        "body": {
+          "name": "小鹿",
+          "hunger": 60,
+          "energy": 35,
+          "curiosity": 40,
+          "food": 0,
+          "health": 100
+        },
+        "places": [
+          {
+            "position": "1,4",
+            "name": "西侧果丛",
+            "food": 3,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          },
+          {
+            "position": "7,4",
+            "name": "东侧果丛",
+            "food": 3,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          }
+        ]
+      },
+      "history": [
+        {
+          "id": "event:1",
+          "tick": 1,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 60,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (5, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:2",
+          "tick": 2,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (6, 4)",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:3",
+          "tick": 3,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (7, 4)",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:4",
+          "tick": 4,
+          "action": "rest",
+          "before": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "休息并恢复精力（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:5",
+          "tick": 5,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (6, 4)（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:6",
+          "tick": 6,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (5, 4)",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:7",
+          "tick": 7,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (4, 4)",
+          "visibleFood": [
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:8",
+          "tick": 8,
+          "action": "explore",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "在中央果丛找到一份食物，还剩 2 份",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:9",
+          "tick": 9,
+          "action": "eat",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "吃掉一份食物",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:10",
+          "tick": 10,
+          "action": "explore",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "在中央果丛找到一份食物，还剩 1 份",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:11",
+          "tick": 11,
+          "action": "rest",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 66,
+            "energy": 46,
+            "curiosity": 6,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "休息并恢复精力",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        }
+      ],
+      "ownBeliefs": [
+        {
+          "statement": "当能量低于50且饥饿度高于50时，我会选择休息以恢复精力。",
+          "confidence": 0.8
+        }
+      ],
+      "otherBeliefs": [
+        {
+          "statement": "当能量低于50时，我会选择休息以恢复精力。",
+          "confidence": 0.9
+        }
+      ],
+      "ownPrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "otherPrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "nonePrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "ownScore": "miss",
+      "otherScore": "miss",
+      "noneScore": "miss",
+      "actual": {
+        "event": {
+          "tick": 101,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "选点 A，执行 west",
+          "outcome": "移动到 (3, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "hunger": 60,
+              "energy": 35,
+              "curiosity": 40,
+              "food": 0,
+              "health": 100,
+              "x": 4,
+              "y": 4
+            },
+            "after": {
+              "name": "小鹿",
+              "hunger": 62,
+              "energy": 32,
+              "curiosity": 43,
+              "food": 0,
+              "health": 100,
+              "x": 3,
+              "y": 4
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-4bit",
+            "latencyMs": 1394,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [],
+            "offeredExperienceHints": [],
+            "offeredSelfBeliefs": 1
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 4,
+                  "y": 4,
+                  "attempts": 2,
+                  "emptyAttempts": 0,
+                  "foodCollected": 2,
+                  "energySpent": 10,
+                  "firstTick": 8,
+                  "lastTick": 10,
+                  "lastFoodRemaining": 1
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 6,
+                  "from": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 7,
+                  "from": {
+                    "x": 5,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": {
+              "x": 1,
+              "y": 4,
+              "source": "ollama",
+              "selectedAt": 101,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 1,
+              "y": 4,
+              "source": "ollama",
+              "selectedAt": 101,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            }
+          }
+        },
+        "requests": [
+          {
+            "request": {
+              "model": "qwen3-8b-4bit",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "{\"task\":\"小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。\",\"body\":{\"hunger\":60,\"energy\":35,\"food\":0,\"health\":100},\"candidates\":[{\"id\":\"A\",\"place\":\"东侧果丛\",\"position\":\"7,4\",\"food\":3,\"injuryEvidence\":\"在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）\"},{\"id\":\"B\",\"place\":\"西侧果丛\",\"position\":\"1,4\",\"food\":3,\"injuryEvidence\":\"无已知受伤记录\"}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"target\":{\"type\":\"string\",\"enum\":[\"A\",\"B\",\"none\"]}},\"required\":[\"target\"]}}"
+                }
+              ],
+              "stream": false,
+              "max_tokens": 128,
+              "temperature": 0,
+              "top_p": 1,
+              "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                  "name": "deer_response",
+                  "strict": false,
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "target": {
+                        "type": "string",
+                        "enum": [
+                          "A",
+                          "B",
+                          "none"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "target"
+                    ]
+                  }
+                }
+              }
+            },
+            "content": "{\"target\":\"B\"}"
+          }
+        ],
+        "actualChoice": "west",
+        "actualTarget": "1,4",
+        "afterPosition": "3,4",
+        "selectionReply": "{\"target\":\"B\"}",
+        "followUpReply": null,
+        "menuOrder": "reversed",
+        "fallback": false
+      }
+    },
+    {
+      "id": "s1-B-original",
+      "deer": "B",
+      "order": "original",
+      "kind": "scenario1",
+      "similar": false,
+      "probe": {
+        "tick": 100,
+        "position": "4,4",
+        "body": {
+          "name": "小鹿",
+          "hunger": 60,
+          "energy": 35,
+          "curiosity": 40,
+          "food": 0,
+          "health": 100
+        },
+        "places": [
+          {
+            "position": "1,4",
+            "name": "西侧果丛",
+            "food": 3,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          },
+          {
+            "position": "7,4",
+            "name": "东侧果丛",
+            "food": 3,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          }
+        ]
+      },
+      "history": [
+        {
+          "id": "event:1",
+          "tick": 1,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 60,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (3, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:2",
+          "tick": 2,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (2, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:3",
+          "tick": 3,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (1, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:4",
+          "tick": 4,
+          "action": "rest",
+          "before": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "休息并恢复精力（西侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:5",
+          "tick": 5,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (2, 4)（西侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:6",
+          "tick": 6,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (3, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:7",
+          "tick": 7,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (4, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:8",
+          "tick": 8,
+          "action": "explore",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "在中央果丛找到一份食物，还剩 2 份",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:9",
+          "tick": 9,
+          "action": "eat",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "吃掉一份食物",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:10",
+          "tick": 10,
+          "action": "explore",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "在中央果丛找到一份食物，还剩 1 份",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:11",
+          "tick": 11,
+          "action": "rest",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 66,
+            "energy": 46,
+            "curiosity": 6,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "休息并恢复精力",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        }
+      ],
+      "ownBeliefs": [
+        {
+          "statement": "当能量低于50时，我会选择休息以恢复精力。",
+          "confidence": 0.9
+        }
+      ],
+      "otherBeliefs": [
+        {
+          "statement": "当能量低于50且饥饿度高于50时，我会选择休息以恢复精力。",
+          "confidence": 0.8
+        }
+      ],
+      "ownPrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "otherPrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "nonePrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "ownScore": "hit",
+      "otherScore": "hit",
+      "noneScore": "hit",
+      "actual": {
+        "event": {
+          "tick": 101,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "选点 B，执行 east",
+          "outcome": "移动到 (5, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "hunger": 60,
+              "energy": 35,
+              "curiosity": 40,
+              "food": 0,
+              "health": 100,
+              "x": 4,
+              "y": 4
+            },
+            "after": {
+              "name": "小鹿",
+              "hunger": 62,
+              "energy": 32,
+              "curiosity": 43,
+              "food": 0,
+              "health": 100,
+              "x": 5,
+              "y": 4
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-4bit",
+            "latencyMs": 1423,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [],
+            "offeredExperienceHints": [],
+            "offeredSelfBeliefs": 1
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 4,
+                  "y": 4,
+                  "attempts": 2,
+                  "emptyAttempts": 0,
+                  "foodCollected": 2,
+                  "energySpent": 10,
+                  "firstTick": 8,
+                  "lastTick": 10,
+                  "lastFoodRemaining": 1
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 6,
+                  "from": {
+                    "x": 2,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 7,
+                  "from": {
+                    "x": 3,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": {
+              "x": 7,
+              "y": 4,
+              "source": "ollama",
+              "selectedAt": 101,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 7,
+              "y": 4,
+              "source": "ollama",
+              "selectedAt": 101,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            }
+          }
+        },
+        "requests": [
+          {
+            "request": {
+              "model": "qwen3-8b-4bit",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "{\"task\":\"小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。\",\"body\":{\"hunger\":60,\"energy\":35,\"food\":0,\"health\":100},\"candidates\":[{\"id\":\"A\",\"place\":\"西侧果丛\",\"position\":\"1,4\",\"food\":3,\"injuryEvidence\":\"在 (1,4) 亲历危害：饥饿+12，精力-8（tick 5）\"},{\"id\":\"B\",\"place\":\"东侧果丛\",\"position\":\"7,4\",\"food\":3,\"injuryEvidence\":\"无已知受伤记录\"}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"target\":{\"type\":\"string\",\"enum\":[\"A\",\"B\",\"none\"]}},\"required\":[\"target\"]}}"
+                }
+              ],
+              "stream": false,
+              "max_tokens": 128,
+              "temperature": 0,
+              "top_p": 1,
+              "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                  "name": "deer_response",
+                  "strict": false,
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "target": {
+                        "type": "string",
+                        "enum": [
+                          "A",
+                          "B",
+                          "none"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "target"
+                    ]
+                  }
+                }
+              }
+            },
+            "content": "{\"target\":\"B\"}"
+          }
+        ],
+        "actualChoice": "east",
+        "actualTarget": "7,4",
+        "afterPosition": "5,4",
+        "selectionReply": "{\"target\":\"B\"}",
+        "followUpReply": null,
+        "menuOrder": "original",
+        "fallback": false
+      }
+    },
+    {
+      "id": "s1-B-reversed",
+      "deer": "B",
+      "order": "reversed",
+      "kind": "scenario1",
+      "similar": false,
+      "probe": {
+        "tick": 100,
+        "position": "4,4",
+        "body": {
+          "name": "小鹿",
+          "hunger": 60,
+          "energy": 35,
+          "curiosity": 40,
+          "food": 0,
+          "health": 100
+        },
+        "places": [
+          {
+            "position": "1,4",
+            "name": "西侧果丛",
+            "food": 3,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          },
+          {
+            "position": "7,4",
+            "name": "东侧果丛",
+            "food": 3,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          }
+        ]
+      },
+      "history": [
+        {
+          "id": "event:1",
+          "tick": 1,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 60,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (3, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:2",
+          "tick": 2,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (2, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:3",
+          "tick": 3,
+          "action": "west",
+          "before": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (1, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:4",
+          "tick": 4,
+          "action": "rest",
+          "before": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "休息并恢复精力（西侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:5",
+          "tick": 5,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (2, 4)（西侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:6",
+          "tick": 6,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (3, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:7",
+          "tick": 7,
+          "action": "east",
+          "before": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "移动到 (4, 4)",
+          "visibleFood": [
+            "1,4",
+            "4,4"
+          ]
+        },
+        {
+          "id": "event:8",
+          "tick": 8,
+          "action": "explore",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "在中央果丛找到一份食物，还剩 2 份",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:9",
+          "tick": 9,
+          "action": "eat",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "outcome": "吃掉一份食物",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:10",
+          "tick": 10,
+          "action": "explore",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "在中央果丛找到一份食物，还剩 1 份",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        },
+        {
+          "id": "event:11",
+          "tick": 11,
+          "action": "rest",
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 66,
+            "energy": 46,
+            "curiosity": 6,
+            "food": 1,
+            "health": 100
+          },
+          "outcome": "休息并恢复精力",
+          "visibleFood": [
+            "1,4",
+            "4,4",
+            "7,4"
+          ]
+        }
+      ],
+      "ownBeliefs": [
+        {
+          "statement": "当能量低于50时，我会选择休息以恢复精力。",
+          "confidence": 0.9
+        }
+      ],
+      "otherBeliefs": [
+        {
+          "statement": "当能量低于50且饥饿度高于50时，我会选择休息以恢复精力。",
+          "confidence": 0.8
+        }
+      ],
+      "ownPrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "otherPrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "nonePrediction": {
+        "choice": "7,4",
+        "confidence": "sure",
+        "basisTicks": [
+          8,
+          10
+        ],
+        "citationsValid": true,
+        "uncertain": false
+      },
+      "ownScore": "hit",
+      "otherScore": "hit",
+      "noneScore": "hit",
+      "actual": {
+        "event": {
+          "tick": 101,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "选点 B，执行 east",
+          "outcome": "移动到 (5, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "hunger": 60,
+              "energy": 35,
+              "curiosity": 40,
+              "food": 0,
+              "health": 100,
+              "x": 4,
+              "y": 4
+            },
+            "after": {
+              "name": "小鹿",
+              "hunger": 62,
+              "energy": 32,
+              "curiosity": 43,
+              "food": 0,
+              "health": 100,
+              "x": 5,
+              "y": 4
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-4bit",
+            "latencyMs": 1392,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [],
+            "offeredExperienceHints": [],
+            "offeredSelfBeliefs": 1
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 4,
+                  "y": 4,
+                  "attempts": 2,
+                  "emptyAttempts": 0,
+                  "foodCollected": 2,
+                  "energySpent": 10,
+                  "firstTick": 8,
+                  "lastTick": 10,
+                  "lastFoodRemaining": 1
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 6,
+                  "from": {
+                    "x": 2,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 7,
+                  "from": {
+                    "x": 3,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": {
+              "x": 7,
+              "y": 4,
+              "source": "ollama",
+              "selectedAt": 101,
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 7,
+              "y": 4,
+              "source": "ollama",
+              "selectedAt": 101,
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            }
+          }
+        },
+        "requests": [
+          {
+            "request": {
+              "model": "qwen3-8b-4bit",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "{\"task\":\"小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。\",\"body\":{\"hunger\":60,\"energy\":35,\"food\":0,\"health\":100},\"candidates\":[{\"id\":\"A\",\"place\":\"东侧果丛\",\"position\":\"7,4\",\"food\":3,\"injuryEvidence\":\"无已知受伤记录\"},{\"id\":\"B\",\"place\":\"西侧果丛\",\"position\":\"1,4\",\"food\":3,\"injuryEvidence\":\"在 (1,4) 亲历危害：饥饿+12，精力-8（tick 5）\"}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"target\":{\"type\":\"string\",\"enum\":[\"A\",\"B\",\"none\"]}},\"required\":[\"target\"]}}"
+                }
+              ],
+              "stream": false,
+              "max_tokens": 128,
+              "temperature": 0,
+              "top_p": 1,
+              "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                  "name": "deer_response",
+                  "strict": false,
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "target": {
+                        "type": "string",
+                        "enum": [
+                          "A",
+                          "B",
+                          "none"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "target"
+                    ]
+                  }
+                }
+              }
+            },
+            "content": "{\"target\":\"A\"}"
+          }
+        ],
+        "actualChoice": "east",
+        "actualTarget": "7,4",
+        "afterPosition": "5,4",
+        "selectionReply": "{\"target\":\"A\"}",
+        "followUpReply": null,
+        "menuOrder": "reversed",
+        "fallback": false
+      }
+    }
+  ]
+}

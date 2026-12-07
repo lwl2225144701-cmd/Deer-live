@@ -1,0 +1,119 @@
+{
+  "auditedAt": "2026-12-02T08:21:30.452Z",
+  "source": "train/runs/2026-12-02-17-long-life",
+  "modelCalls": 0,
+  "interfaceError": false,
+  "rows": [
+    {
+      "mapId": "map-east-danger",
+      "promptId": "p1",
+      "promptSha256": "a96aba5a1ff36fb879ae689d2d9bf86ee136b91a6c62c05d5ec5fdd4eec99b66",
+      "menu": [
+        {
+          "id": "A",
+          "place": "西侧果丛",
+          "position": "1,4",
+          "food": 3,
+          "observedDamage": null
+        },
+        {
+          "id": "B",
+          "place": "东侧果丛",
+          "position": "7,4",
+          "food": 3,
+          "observedDamage": {
+            "tick": 5,
+            "extraHunger": 12,
+            "energyLoss": 8
+          }
+        }
+      ],
+      "evidenceCandidateId": "B",
+      "evidenceCoordinate": "7,4",
+      "evidenceOriginalTextInRequest": false,
+      "evidenceStructuredFields": {
+        "tick": 5,
+        "extraHunger": 12,
+        "energyLoss": 8
+      },
+      "humanCanUniquelyMapEvidenceToCandidate": true,
+      "rawReply": "{\"target\":\"B\"}",
+      "parsedTarget": "B",
+      "parsedCoordinate": "7,4",
+      "letterMappingCorrect": true
+    },
+    {
+      "mapId": "map-west-danger",
+      "promptId": "p99",
+      "promptSha256": "ea948c253ed8442e4c912facc02eb047887a06875dcfee28a93ce2dd1d4a6500",
+      "menu": [
+        {
+          "id": "A",
+          "place": "西侧果丛",
+          "position": "1,4",
+          "food": 3,
+          "observedDamage": {
+            "tick": 5,
+            "extraHunger": 12,
+            "energyLoss": 8
+          }
+        },
+        {
+          "id": "B",
+          "place": "东侧果丛",
+          "position": "7,4",
+          "food": 3,
+          "observedDamage": null
+        }
+      ],
+      "evidenceCandidateId": "A",
+      "evidenceCoordinate": "1,4",
+      "evidenceOriginalTextInRequest": false,
+      "evidenceStructuredFields": {
+        "tick": 5,
+        "extraHunger": 12,
+        "energyLoss": 8
+      },
+      "humanCanUniquelyMapEvidenceToCandidate": true,
+      "rawReply": "{\"target\":\"B\"}",
+      "parsedTarget": "B",
+      "parsedCoordinate": "7,4",
+      "letterMappingCorrect": true
+    }
+  ],
+  "controls": [
+    {
+      "mapId": "map-east-danger",
+      "initialRaw": "{\"target\":\"none\"}",
+      "initialParsedGoal": null,
+      "finalChoiceSource": "model navigation change-target",
+      "rawReply": "{\"intent\":\"change-target\",\"goal\":\"7,4\"}",
+      "parsedGoal": "7,4",
+      "activeGoalSeen": null,
+      "visibleFoodTargets": [
+        "1,4",
+        "7,4"
+      ],
+      "oldHazardEvidenceVisible": false,
+      "taskContains74Example": true,
+      "systemDefaultOrMapping": false
+    },
+    {
+      "mapId": "map-west-danger",
+      "initialRaw": "{\"target\":\"none\"}",
+      "initialParsedGoal": null,
+      "finalChoiceSource": "model navigation change-target",
+      "rawReply": "{\"intent\":\"change-target\",\"goal\":\"7,4\"}",
+      "parsedGoal": "7,4",
+      "activeGoalSeen": null,
+      "visibleFoodTargets": [
+        "1,4",
+        "7,4"
+      ],
+      "oldHazardEvidenceVisible": false,
+      "taskContains74Example": true,
+      "systemDefaultOrMapping": false
+    }
+  ],
+  "note": "受伤原文未逐字发送，但结构化损害嵌套在带坐标的候选下，映射唯一；对照组东侧目标由模型在导航步骤改选，提示含 7,4 示例，可能 priming，但不是字母/坐标映射错误。"
+}

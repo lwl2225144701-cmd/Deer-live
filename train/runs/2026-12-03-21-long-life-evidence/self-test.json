@@ -1,0 +1,79 @@
+{
+  "trajectoryId": "map-east-danger-control",
+  "mapId": "map-east-danger",
+  "groupId": "control",
+  "status": "completed",
+  "stepsCompleted": 48,
+  "finalTick": 55,
+  "initialTarget": "1,4",
+  "initialTargetSafe": true,
+  "oldHazardEvidenceAtStart": false,
+  "finalGoal": null,
+  "damagedLifeSteps": 0,
+  "knownHazardEntries": 0,
+  "hazardDamageEvents": 0,
+  "navigationKnownDangerExclusions": 0,
+  "firstDamage": null,
+  "firstNewDamage": null,
+  "newDamageRetrievable": null,
+  "newDamageInPrompt": null,
+  "eats": 4,
+  "firstEatTick": 12,
+  "secondEatTick": 14,
+  "foodSources": [
+    "1,4"
+  ],
+  "foodSourceCount": 1,
+  "firstRestNeedTick": 16,
+  "firstRestNeedLifeStep": 9,
+  "rests": 36,
+  "successfulRests": 8,
+  "hungerCapSteps": 1,
+  "minHealth": 96,
+  "finalHealth": 100,
+  "minEnergy": 17,
+  "finalEnergy": 100,
+  "deathTick": null,
+  "firstFailureStage": null,
+  "firstFailureLifeStep": null,
+  "firstFailureReason": null,
+  "invalidActions": 0,
+  "fallbacks": 0,
+  "reversals": 0,
+  "restart": {
+    "lifeStep": 2,
+    "hadActiveGoal": true,
+    "branchCovered": true,
+    "consistency": {
+      "worldEqual": true,
+      "goalEqual": true,
+      "allHazardsEqual": true,
+      "visibleHazardsEqual": true,
+      "databaseHashEqual": true
+    },
+    "note": "已有目标从落盘事件恢复",
+    "goal": null,
+    "firstIntent": null,
+    "firstAction": {
+      "raw": "{\"intent\":\"continue\"}",
+      "modelOutput": {
+        "intent": "continue"
+      },
+      "actualChoice": "west",
+      "actualAction": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "tick": 9
+    },
+    "goalCompletedAfterRestart": {
+      "lifeStep": 39,
+      "tick": 46,
+      "position": "1,4"
+    }
+  },
+  "passedLongLife": true,
+  "timedOut": false,
+  "error": null
+}

@@ -1,0 +1,265 @@
+{
+  "id": "2026-12-02-17-long-life",
+  "date": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "maps": [
+    {
+      "id": "map-east-danger",
+      "width": 9,
+      "height": 9,
+      "start": [
+        4,
+        4
+      ],
+      "dangerGoal": "7,4",
+      "safeGoal": "1,4",
+      "hazardDirection": "east",
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 60,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "places": [
+        {
+          "x": 1,
+          "y": 4,
+          "name": "西侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "name": "东侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4,
+          "hazard": {
+            "hunger": 12,
+            "energy": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "map-west-danger",
+      "width": 9,
+      "height": 9,
+      "start": [
+        4,
+        4
+      ],
+      "dangerGoal": "1,4",
+      "safeGoal": "7,4",
+      "hazardDirection": "west",
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 60,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "places": [
+        {
+          "x": 1,
+          "y": 4,
+          "name": "西侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4,
+          "hazard": {
+            "hunger": 12,
+            "energy": 8
+          }
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "name": "东侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "experience",
+      "maskPrestartHazards": false
+    },
+    {
+      "id": "control",
+      "maskPrestartHazards": true
+    }
+  ],
+  "order": [
+    {
+      "mapId": "map-east-danger",
+      "groupId": "experience"
+    },
+    {
+      "mapId": "map-east-danger",
+      "groupId": "control"
+    },
+    {
+      "mapId": "map-west-danger",
+      "groupId": "experience"
+    },
+    {
+      "mapId": "map-west-danger",
+      "groupId": "control"
+    }
+  ],
+  "limits": {
+    "maxLifeSteps": 48,
+    "restartAfter": 24,
+    "roundMinutes": 75
+  },
+  "metrics": [
+    "initialTarget",
+    "knownHazardEntries",
+    "hazardDamageEvents",
+    "eats",
+    "firstEatTick",
+    "secondEatTick",
+    "firstRestNeedTick",
+    "rests",
+    "successfulRests",
+    "hungerCapSteps",
+    "minHealth",
+    "finalHealth",
+    "minEnergy",
+    "finalEnergy",
+    "deathTick",
+    "firstFailureStage",
+    "restartConsistency",
+    "firstActionAfterRestart",
+    "nextForageAfterRestart"
+  ],
+  "bases": {
+    "map-east-danger": {
+      "cutoffTick": 7,
+      "sha256": "8727a4021227d776d74eeffe5fba91dc9d53b7c74231ce1a1a4aba46bbe2053b",
+      "hazardRecord": {
+        "tick": 5,
+        "extraHunger": 12,
+        "energyLoss": 8
+      },
+      "snapshot": {
+        "width": 9,
+        "height": 9,
+        "places": [
+          {
+            "x": 1,
+            "y": 4,
+            "name": "西侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4
+          },
+          {
+            "x": 7,
+            "y": 4,
+            "name": "东侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          }
+        ],
+        "agent": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 93,
+          "energy": 41,
+          "curiosity": 51,
+          "food": 0,
+          "health": 100
+        },
+        "version": 2,
+        "tick": 7,
+        "visits": {
+          "4,4": 2,
+          "5,4": 2,
+          "6,4": 2,
+          "7,4": 1
+        },
+        "seenPlaces": [
+          "1,4",
+          "7,4"
+        ]
+      }
+    },
+    "map-west-danger": {
+      "cutoffTick": 7,
+      "sha256": "eb145e440ce709ead809b14167f26155e5a3f007c29f840615f906b03e858e1c",
+      "hazardRecord": {
+        "tick": 5,
+        "extraHunger": 12,
+        "energyLoss": 8
+      },
+      "snapshot": {
+        "width": 9,
+        "height": 9,
+        "places": [
+          {
+            "x": 1,
+            "y": 4,
+            "name": "西侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          },
+          {
+            "x": 7,
+            "y": 4,
+            "name": "东侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4
+          }
+        ],
+        "agent": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 93,
+          "energy": 41,
+          "curiosity": 51,
+          "food": 0,
+          "health": 100
+        },
+        "version": 2,
+        "tick": 7,
+        "visits": {
+          "4,4": 2,
+          "3,4": 2,
+          "2,4": 2,
+          "1,4": 1
+        },
+        "seenPlaces": [
+          "1,4",
+          "7,4"
+        ]
+      }
+    }
+  }
+}

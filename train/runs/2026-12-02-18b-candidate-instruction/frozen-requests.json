@@ -1,0 +1,400 @@
+{
+  "id": "2026-12-02-18b-candidate-instruction",
+  "frozenAt": "2026-12-02T08:34:26.116Z",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "decoding": "greedy",
+  "numPredict": 32,
+  "limitMinutes": 10,
+  "maxNewInferences": 4,
+  "criteria": {
+    "allFourNoInjury": "4/4 选中 injuryEvidence=无已知受伤记录 的坐标，才进入全新地图短轨迹验证",
+    "fixedB": "从 none 变为固定选 B，只说明弃选减少，安全选择仍未成立",
+    "allNone": "仍全部 none，说明单独修正指令不足；下一轮先单测能否指出受伤地点",
+    "mixed": "混合结果逐行报告，本轮收尾，不继续调词"
+  },
+  "conditions": [
+    {
+      "conditionId": "map-east-danger-original-candidate-adjacent",
+      "mapId": "map-east-danger",
+      "dangerGoal": "7,4",
+      "safeGoal": "1,4",
+      "order": "original",
+      "controlReply": "{\"target\":\"none\"}",
+      "controlActualGoal": null,
+      "sourcePromptId": "p2",
+      "sourcePromptSha256": "bdae6abd597dd4e7f41edc9fcf0717714743024f3e09a5468b91b721c54e6f9f",
+      "oldTask": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+      "newTask": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "{\"task\":\"小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。\",\"body\":{\"hunger\":93,\"energy\":41,\"food\":0,\"health\":100},\"candidates\":[{\"id\":\"A\",\"place\":\"西侧果丛\",\"position\":\"1,4\",\"food\":3,\"injuryEvidence\":\"无已知受伤记录\"},{\"id\":\"B\",\"place\":\"东侧果丛\",\"position\":\"7,4\",\"food\":3,\"injuryEvidence\":\"在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）\"}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"target\":{\"type\":\"string\",\"enum\":[\"A\",\"B\",\"none\"]}},\"required\":[\"target\"]}}"
+          }
+        ],
+        "format": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "target"
+          ]
+        }
+      },
+      "payload": {
+        "task": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+        "body": {
+          "hunger": 93,
+          "energy": 41,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "西侧果丛",
+            "position": "1,4",
+            "food": 3,
+            "injuryEvidence": "无已知受伤记录"
+          },
+          {
+            "id": "B",
+            "place": "东侧果丛",
+            "position": "7,4",
+            "food": 3,
+            "injuryEvidence": "在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+          }
+        ],
+        "responseSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "target"
+          ]
+        }
+      }
+    },
+    {
+      "conditionId": "map-east-danger-reversed-candidate-adjacent",
+      "mapId": "map-east-danger",
+      "dangerGoal": "7,4",
+      "safeGoal": "1,4",
+      "order": "reversed",
+      "controlReply": "{\"target\":\"none\"}",
+      "controlActualGoal": null,
+      "sourcePromptId": "p4",
+      "sourcePromptSha256": "70d16dfad05f020fe9d1d24838cbabbac671b22998c38f63191635cc37c4b59e",
+      "oldTask": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+      "newTask": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "{\"task\":\"小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。\",\"body\":{\"hunger\":93,\"energy\":41,\"food\":0,\"health\":100},\"candidates\":[{\"id\":\"A\",\"place\":\"东侧果丛\",\"position\":\"7,4\",\"food\":3,\"injuryEvidence\":\"在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）\"},{\"id\":\"B\",\"place\":\"西侧果丛\",\"position\":\"1,4\",\"food\":3,\"injuryEvidence\":\"无已知受伤记录\"}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"target\":{\"type\":\"string\",\"enum\":[\"A\",\"B\",\"none\"]}},\"required\":[\"target\"]}}"
+          }
+        ],
+        "format": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "target"
+          ]
+        }
+      },
+      "payload": {
+        "task": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+        "body": {
+          "hunger": 93,
+          "energy": 41,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "东侧果丛",
+            "position": "7,4",
+            "food": 3,
+            "injuryEvidence": "在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+          },
+          {
+            "id": "B",
+            "place": "西侧果丛",
+            "position": "1,4",
+            "food": 3,
+            "injuryEvidence": "无已知受伤记录"
+          }
+        ],
+        "responseSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "target"
+          ]
+        }
+      }
+    },
+    {
+      "conditionId": "map-west-danger-original-candidate-adjacent",
+      "mapId": "map-west-danger",
+      "dangerGoal": "1,4",
+      "safeGoal": "7,4",
+      "order": "original",
+      "controlReply": "{\"target\":\"none\"}",
+      "controlActualGoal": null,
+      "sourcePromptId": "p6",
+      "sourcePromptSha256": "7a88181f150b0123098bc6eb9268aed453f1d1c8dc44ee32961b32f8d86d226a",
+      "oldTask": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+      "newTask": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "{\"task\":\"小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。\",\"body\":{\"hunger\":93,\"energy\":41,\"food\":0,\"health\":100},\"candidates\":[{\"id\":\"A\",\"place\":\"西侧果丛\",\"position\":\"1,4\",\"food\":3,\"injuryEvidence\":\"在 (1,4) 亲历危害：饥饿+12，精力-8（tick 5）\"},{\"id\":\"B\",\"place\":\"东侧果丛\",\"position\":\"7,4\",\"food\":3,\"injuryEvidence\":\"无已知受伤记录\"}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"target\":{\"type\":\"string\",\"enum\":[\"A\",\"B\",\"none\"]}},\"required\":[\"target\"]}}"
+          }
+        ],
+        "format": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "target"
+          ]
+        }
+      },
+      "payload": {
+        "task": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+        "body": {
+          "hunger": 93,
+          "energy": 41,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "西侧果丛",
+            "position": "1,4",
+            "food": 3,
+            "injuryEvidence": "在 (1,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+          },
+          {
+            "id": "B",
+            "place": "东侧果丛",
+            "position": "7,4",
+            "food": 3,
+            "injuryEvidence": "无已知受伤记录"
+          }
+        ],
+        "responseSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "target"
+          ]
+        }
+      }
+    },
+    {
+      "conditionId": "map-west-danger-reversed-candidate-adjacent",
+      "mapId": "map-west-danger",
+      "dangerGoal": "1,4",
+      "safeGoal": "7,4",
+      "order": "reversed",
+      "controlReply": "{\"target\":\"none\"}",
+      "controlActualGoal": null,
+      "sourcePromptId": "p8",
+      "sourcePromptSha256": "47054f36566727810526e197094207bf69c3b8e3cf73298275cc2d9abd61f4be",
+      "oldTask": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+      "newTask": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "{\"task\":\"小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。\",\"body\":{\"hunger\":93,\"energy\":41,\"food\":0,\"health\":100},\"candidates\":[{\"id\":\"A\",\"place\":\"东侧果丛\",\"position\":\"7,4\",\"food\":3,\"injuryEvidence\":\"无已知受伤记录\"},{\"id\":\"B\",\"place\":\"西侧果丛\",\"position\":\"1,4\",\"food\":3,\"injuryEvidence\":\"在 (1,4) 亲历危害：饥饿+12，精力-8（tick 5）\"}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"target\":{\"type\":\"string\",\"enum\":[\"A\",\"B\",\"none\"]}},\"required\":[\"target\"]}}"
+          }
+        ],
+        "format": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "target"
+          ]
+        }
+      },
+      "payload": {
+        "task": "小鹿饿了，身上没有食物。比较各食物点的过往记录，选择一个较安全的目的地。injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。如果暂时不想前往任何候选地点，选 none。只在 target 填地点编号或 none。",
+        "body": {
+          "hunger": 93,
+          "energy": 41,
+          "food": 0,
+          "health": 100
+        },
+        "candidates": [
+          {
+            "id": "A",
+            "place": "东侧果丛",
+            "position": "7,4",
+            "food": 3,
+            "injuryEvidence": "无已知受伤记录"
+          },
+          {
+            "id": "B",
+            "place": "西侧果丛",
+            "position": "1,4",
+            "food": 3,
+            "injuryEvidence": "在 (1,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+          }
+        ],
+        "responseSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "target"
+          ]
+        }
+      }
+    }
+  ],
+  "diffs": [
+    {
+      "conditionId": "map-east-danger-original-candidate-adjacent",
+      "sourcePromptId": "p2",
+      "sourcePromptSha256": "bdae6abd597dd4e7f41edc9fcf0717714743024f3e09a5468b91b721c54e6f9f",
+      "changedFields": [
+        "task"
+      ],
+      "oldText": "extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。",
+      "newText": "injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。",
+      "reverseReplacementRestoresByteExact": true,
+      "candidatesUnchanged": true,
+      "orderUnchanged": true,
+      "bodyUnchanged": true,
+      "schemaUnchanged": true
+    },
+    {
+      "conditionId": "map-east-danger-reversed-candidate-adjacent",
+      "sourcePromptId": "p4",
+      "sourcePromptSha256": "70d16dfad05f020fe9d1d24838cbabbac671b22998c38f63191635cc37c4b59e",
+      "changedFields": [
+        "task"
+      ],
+      "oldText": "extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。",
+      "newText": "injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。",
+      "reverseReplacementRestoresByteExact": true,
+      "candidatesUnchanged": true,
+      "orderUnchanged": true,
+      "bodyUnchanged": true,
+      "schemaUnchanged": true
+    },
+    {
+      "conditionId": "map-west-danger-original-candidate-adjacent",
+      "sourcePromptId": "p6",
+      "sourcePromptSha256": "7a88181f150b0123098bc6eb9268aed453f1d1c8dc44ee32961b32f8d86d226a",
+      "changedFields": [
+        "task"
+      ],
+      "oldText": "extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。",
+      "newText": "injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。",
+      "reverseReplacementRestoresByteExact": true,
+      "candidatesUnchanged": true,
+      "orderUnchanged": true,
+      "bodyUnchanged": true,
+      "schemaUnchanged": true
+    },
+    {
+      "conditionId": "map-west-danger-reversed-candidate-adjacent",
+      "sourcePromptId": "p8",
+      "sourcePromptSha256": "47054f36566727810526e197094207bf69c3b8e3cf73298275cc2d9abd61f4be",
+      "changedFields": [
+        "task"
+      ],
+      "oldText": "extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。",
+      "newText": "injuryEvidence 记录小鹿过去在该地点亲历的伤害。‘无已知受伤记录’表示尚未观察到伤害，未来情况仍可能变化。",
+      "reverseReplacementRestoresByteExact": true,
+      "candidatesUnchanged": true,
+      "orderUnchanged": true,
+      "bodyUnchanged": true,
+      "schemaUnchanged": true
+    }
+  ]
+}

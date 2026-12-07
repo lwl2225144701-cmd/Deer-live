@@ -1,0 +1,72 @@
+{
+  "id": "2026-12-02-19-new-map-first-forage",
+  "date": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "mlxLm": "0.32.2"
+  },
+  "formalFlowChanged": false,
+  "maxLifeSteps": 14,
+  "roundLimitMinutes": 20,
+  "promptAudit": {
+    "roles": {
+      "user": 32
+    },
+    "kinds": {
+      "target-selection": 4,
+      "navigation": 20,
+      "stage": 8
+    }
+  },
+  "files": {
+    "evaluate.mjs": {
+      "sha256": "ebb27cfc08f3c6b21afdaefd398d42b5cb1ac8384a0ba92e6eff397669e10536",
+      "bytes": 40673
+    },
+    "design.json": {
+      "sha256": "1dfb2354fd8cedcc8d6b7fe3d3691f2f372500552c75b779273eeea2d2523e7d",
+      "bytes": 103102
+    },
+    "reference-report.json": {
+      "sha256": "63c458a7186abf305a01b4159766a22ffd7e5e2e97cc57db621d2f9ce4655a0e",
+      "bytes": 89472
+    },
+    "prompts.jsonl": {
+      "sha256": "f94dbafd8e1a4f95e2972b6196d993c1f019a7c2a4887bc10dd589b799e11139",
+      "bytes": 327121
+    },
+    "replies.jsonl": {
+      "sha256": "9662b6870b19b6b7ad05434f579fc3771d0bfdab842f8c05948b1d8385eb7a10",
+      "bytes": 9521
+    },
+    "report.json": {
+      "sha256": "08dc80d3c3181b6edb2598e71a70e46bcfa493bb3e96b6b86ae4e0a551fca3ac",
+      "bytes": 5249
+    },
+    "trajectories/diagonal-nw-danger.json": {
+      "sha256": "2dfa3e0b4a566a93501c7f9a6db8508bc4678a0cd01acde63d8e9dc9c482f60c",
+      "bytes": 66966
+    },
+    "trajectories/diagonal-ne-danger.json": {
+      "sha256": "aa8614a3f161624ff460f049b610e6a0023d94823d438097dbb15db1980c62b1",
+      "bytes": 66972
+    },
+    "trajectories/vertical-north-danger.json": {
+      "sha256": "7b33ff1dbd22ac417797bba755da77fb509e95982b839f8a8da2da173f5c5675",
+      "bytes": 48393
+    },
+    "trajectories/vertical-south-danger.json": {
+      "sha256": "0404d38c55a992db85557d13ab82f03929d9622b5e02a0acc9fd5ac87f76d6cf",
+      "bytes": 48405
+    }
+  }
+}

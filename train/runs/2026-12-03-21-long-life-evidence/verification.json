@@ -1,0 +1,91 @@
+{
+  "generatedAt": "2026-12-03T03:32:28.828Z",
+  "maps": {
+    "map-east-danger": {
+      "firstSelectionReplies": {
+        "experience": "{\"target\":\"A\"}",
+        "control": "{\"target\":\"none\"}"
+      },
+      "firstActualGoals": {
+        "experience": "1,4",
+        "control": "7,4"
+      },
+      "startBodyEqual": true,
+      "startBody": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 93,
+        "energy": 41,
+        "curiosity": 51,
+        "food": 0,
+        "health": 100
+      },
+      "baseSha256": "8727a4021227d776d74eeffe5fba91dc9d53b7c74231ce1a1a4aba46bbe2053b",
+      "controlOldTickVisibleSteps": 0,
+      "experienceOldTickVisibleSteps": 1,
+      "controlNewDamageVisibleAt": {
+        "tick": 12,
+        "prompt": {
+          "id": "p55",
+          "kind": "stage",
+          "roles": [
+            "user"
+          ],
+          "sha256": "e30366766188f5a6ef0386b061f1d8d00febea96261fa2f84612fc1639426feb"
+        }
+      },
+      "restartVisibleHazards": {
+        "experience": {
+          "before": {},
+          "after": {}
+        },
+        "control": {
+          "before": {},
+          "after": {}
+        }
+      }
+    },
+    "map-west-danger": {
+      "firstSelectionReplies": {
+        "experience": "{\"target\":\"B\"}",
+        "control": "{\"target\":\"none\"}"
+      },
+      "firstActualGoals": {
+        "experience": "7,4",
+        "control": "7,4"
+      },
+      "startBodyEqual": true,
+      "startBody": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 93,
+        "energy": 41,
+        "curiosity": 51,
+        "food": 0,
+        "health": 100
+      },
+      "baseSha256": "eb145e440ce709ead809b14167f26155e5a3f007c29f840615f906b03e858e1c",
+      "controlOldTickVisibleSteps": 0,
+      "experienceOldTickVisibleSteps": 1,
+      "controlNewDamageVisibleAt": null,
+      "restartVisibleHazards": {
+        "experience": {
+          "before": {},
+          "after": {}
+        },
+        "control": {
+          "before": {},
+          "after": {}
+        }
+      }
+    }
+  },
+  "prompts": {
+    "total": 196,
+    "roles": [
+      "user"
+    ]
+  }
+}

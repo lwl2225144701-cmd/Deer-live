@@ -1,0 +1,682 @@
+{
+  "note": "复现第 12 轮评估器：发送含 assistant 标签的完整 messages。",
+  "summary": {
+    "all": "82/96",
+    "detour": "57/71",
+    "straight": "25/25"
+  },
+  "rows": [
+    {
+      "caseId": "test-0",
+      "detour": 2,
+      "expected": "south",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-1",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-2",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-3",
+      "detour": 2,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-4",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-5",
+      "detour": 2,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-6",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-7",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-8",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-9",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-10",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-11",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-12",
+      "detour": 0,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-13",
+      "detour": 2,
+      "expected": "south",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-14",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-15",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-16",
+      "detour": 2,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-17",
+      "detour": 2,
+      "expected": "south",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-18",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-19",
+      "detour": 0,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-20",
+      "detour": 2,
+      "expected": "south",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-21",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-22",
+      "detour": 0,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-23",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-24",
+      "detour": 0,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-25",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-26",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-27",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-28",
+      "detour": 0,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-29",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-30",
+      "detour": 2,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-31",
+      "detour": 0,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-32",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-33",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-34",
+      "detour": 2,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-35",
+      "detour": 0,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-36",
+      "detour": 0,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-37",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-38",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-39",
+      "detour": 2,
+      "expected": "south",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-40",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-41",
+      "detour": 2,
+      "expected": "west",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-42",
+      "detour": 0,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-43",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-44",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-45",
+      "detour": 0,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-46",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-47",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-48",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-49",
+      "detour": 2,
+      "expected": "west",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-50",
+      "detour": 0,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-51",
+      "detour": 0,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-52",
+      "detour": 0,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-53",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-54",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-55",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-56",
+      "detour": 0,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-57",
+      "detour": 2,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-58",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-59",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-60",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-61",
+      "detour": 0,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-62",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-63",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-64",
+      "detour": 0,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-65",
+      "detour": 0,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-66",
+      "detour": 2,
+      "expected": "south",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-67",
+      "detour": 2,
+      "expected": "south",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-68",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-69",
+      "detour": 0,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-70",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-71",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-72",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-73",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-74",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-75",
+      "detour": 0,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-76",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-77",
+      "detour": 0,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-78",
+      "detour": 0,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-79",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-80",
+      "detour": 2,
+      "expected": "east",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-81",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-82",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-83",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-84",
+      "detour": 0,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-85",
+      "detour": 0,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-86",
+      "detour": 2,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-87",
+      "detour": 2,
+      "expected": "north",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-88",
+      "detour": 2,
+      "expected": "west",
+      "choice": "west",
+      "raw": "{\"choice\":\"west\"}"
+    },
+    {
+      "caseId": "test-89",
+      "detour": 0,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    },
+    {
+      "caseId": "test-90",
+      "detour": 2,
+      "expected": "south",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-91",
+      "detour": 2,
+      "expected": "south",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-92",
+      "detour": 2,
+      "expected": "west",
+      "choice": "north",
+      "raw": "{\"choice\":\"north\"}"
+    },
+    {
+      "caseId": "test-93",
+      "detour": 2,
+      "expected": "east",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-94",
+      "detour": 2,
+      "expected": "south",
+      "choice": "east",
+      "raw": "{\"choice\":\"east\"}"
+    },
+    {
+      "caseId": "test-95",
+      "detour": 0,
+      "expected": "south",
+      "choice": "south",
+      "raw": "{\"choice\":\"south\"}"
+    }
+  ]
+}

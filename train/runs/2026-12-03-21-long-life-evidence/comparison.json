@@ -1,0 +1,186 @@
+[
+  {
+    "mapId": "map-east-danger",
+    "dangerGoal": "7,4",
+    "safeGoal": "1,4",
+    "hazardDirection": "east",
+    "metrics": {
+      "damagedLifeSteps": {
+        "experience": 0,
+        "control": 45,
+        "delta": -45
+      },
+      "knownHazardEntries": {
+        "experience": 0,
+        "control": 1,
+        "delta": -1
+      },
+      "hazardDamageEvents": {
+        "experience": 0,
+        "control": 45,
+        "delta": -45
+      },
+      "minHealth": {
+        "experience": 96,
+        "control": 24,
+        "delta": 72
+      },
+      "finalHealth": {
+        "experience": 100,
+        "control": 24,
+        "delta": 76
+      },
+      "hungerCapSteps": {
+        "experience": 1,
+        "control": 19,
+        "delta": -18
+      },
+      "eats": {
+        "experience": 4,
+        "control": 9,
+        "delta": -5
+      },
+      "foodSourceCount": {
+        "experience": 1,
+        "control": 1,
+        "delta": 0
+      },
+      "restSuccess": {
+        "experience": 10,
+        "control": 26,
+        "delta": -16
+      },
+      "dead": {
+        "experience": null,
+        "control": null,
+        "delta": null
+      },
+      "invalidActions": {
+        "experience": 0,
+        "control": 0,
+        "delta": 0
+      },
+      "fallbacks": {
+        "experience": 0,
+        "control": 0,
+        "delta": 0
+      }
+    },
+    "firstDifference": {
+      "lifeStep": 1,
+      "tick": 8,
+      "experience": {
+        "raw": "{\"intent\":\"continue\"}",
+        "systemGoalBefore": "1,4",
+        "action": {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        "visibleHazards": {
+          "7,4": {
+            "tick": 5,
+            "extraHunger": 12,
+            "energyLoss": 8
+          }
+        },
+        "continueOption": {
+          "goal": "1,4",
+          "currentRemainingDistance": 3,
+          "firstSteps": [
+            {
+              "choice": "west",
+              "to": "3,4",
+              "remainingDistance": 2,
+              "shortensBy": 1
+            }
+          ],
+          "suggestedFirstStep": "west",
+          "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+        },
+        "fallbackUsed": false
+      },
+      "control": {
+        "raw": "{\"intent\":\"change-target\",\"goal\":\"7,4\"}",
+        "systemGoalBefore": "7,4",
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "visibleHazards": {},
+        "continueOption": null,
+        "fallbackUsed": false
+      }
+    }
+  },
+  {
+    "mapId": "map-west-danger",
+    "dangerGoal": "1,4",
+    "safeGoal": "7,4",
+    "hazardDirection": "west",
+    "metrics": {
+      "damagedLifeSteps": {
+        "experience": 0,
+        "control": 0,
+        "delta": 0
+      },
+      "knownHazardEntries": {
+        "experience": 0,
+        "control": 0,
+        "delta": 0
+      },
+      "hazardDamageEvents": {
+        "experience": 0,
+        "control": 0,
+        "delta": 0
+      },
+      "minHealth": {
+        "experience": 96,
+        "control": 96,
+        "delta": 0
+      },
+      "finalHealth": {
+        "experience": 100,
+        "control": 100,
+        "delta": 0
+      },
+      "hungerCapSteps": {
+        "experience": 1,
+        "control": 1,
+        "delta": 0
+      },
+      "eats": {
+        "experience": 4,
+        "control": 4,
+        "delta": 0
+      },
+      "foodSourceCount": {
+        "experience": 1,
+        "control": 1,
+        "delta": 0
+      },
+      "restSuccess": {
+        "experience": 10,
+        "control": 10,
+        "delta": 0
+      },
+      "dead": {
+        "experience": null,
+        "control": null,
+        "delta": null
+      },
+      "invalidActions": {
+        "experience": 0,
+        "control": 0,
+        "delta": 0
+      },
+      "fallbacks": {
+        "experience": 0,
+        "control": 0,
+        "delta": 0
+      }
+    },
+    "firstDifference": null
+  }
+]

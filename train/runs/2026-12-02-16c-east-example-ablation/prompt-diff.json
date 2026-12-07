@@ -1,0 +1,11 @@
+{
+  "note": "删除片段只出现在 task 中，位置与长度如下；前后缀逐字节一致",
+  "needleInSerializedContent": "，例如 {\\\"choice\\\":\\\"east\\\",\\\"goal\\\":null}",
+  "needleForHumans": "，例如 {\"choice\":\"east\",\"goal\":null}",
+  "oldContentLength": 8411,
+  "newContentLength": 8372,
+  "removedCharacters": 39,
+  "commonPrefix": 156,
+  "commonSuffix": 8216,
+  "otherFieldsChanged": false
+}

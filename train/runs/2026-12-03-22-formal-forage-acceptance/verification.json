@@ -1,0 +1,59 @@
+{
+  "generatedAt": "2026-12-03T03:57:03.526Z",
+  "maps": {
+    "map-east-danger": {
+      "beforeTick": 8,
+      "firstAfterRestartTick": 9,
+      "goalBefore": "1,4",
+      "goalOfferedAfterRestart": "1,4",
+      "bodyEqual": true,
+      "inventoryEqual": true,
+      "positionEqual": true,
+      "preheatInjuryStillStored": true,
+      "preheatInjuryTick": 5,
+      "firstAction": {
+        "tick": 9,
+        "action": {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        "choice": "导航意图：continue，系统执行 west",
+        "outcome": "移动到 (2, 4)",
+        "cognition": "ollama"
+      },
+      "collectedAt": "1,4",
+      "ateAtTick": 12,
+      "damageCount": 0,
+      "fallbackCount": 0,
+      "steps": 5
+    },
+    "map-west-danger": {
+      "beforeTick": 8,
+      "firstAfterRestartTick": 9,
+      "goalBefore": "7,4",
+      "goalOfferedAfterRestart": "7,4",
+      "bodyEqual": true,
+      "inventoryEqual": true,
+      "positionEqual": true,
+      "preheatInjuryStillStored": true,
+      "preheatInjuryTick": 5,
+      "firstAction": {
+        "tick": 9,
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "choice": "导航意图：continue，系统执行 east",
+        "outcome": "移动到 (6, 4)",
+        "cognition": "ollama"
+      },
+      "collectedAt": "7,4",
+      "ateAtTick": 12,
+      "damageCount": 0,
+      "fallbackCount": 0,
+      "steps": 5
+    }
+  }
+}

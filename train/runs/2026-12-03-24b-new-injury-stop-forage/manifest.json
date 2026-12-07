@@ -1,0 +1,55 @@
+{
+  "id": "2026-12-03-24b-new-injury-stop-forage",
+  "date": "2026-12-03",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16
+  },
+  "formalCodeChanged": false,
+  "dailyDatabaseChanged": false,
+  "files": {
+    "evaluate.mjs": {
+      "sha256": "b2924bac769cf39d7f269776e1e6dd33f98de319d59016774e44a7ecc332aa73",
+      "bytes": 12819
+    },
+    "source-event.json": {
+      "sha256": "e78e4bae3130a6abc929ec1b4a0029afb57d33711e0abb7d1007d3b2ba5cc47d",
+      "bytes": 7811
+    },
+    "reconstruction.json": {
+      "sha256": "8c89ea3e8fd41870d4668777605362e8829c87cf4fd0e4a8db67fee3615750e4",
+      "bytes": 1502
+    },
+    "frozen-requests.json": {
+      "sha256": "fff7ba4bef63cc7c66bacaf6ee1db3f71d908d2d4a90db047b58fb119778efc0",
+      "bytes": 5112
+    },
+    "request-diffs.json": {
+      "sha256": "b5c30524a2a5a90fad097bb2f27dda000299faf70e569a12795bb858d77024f5",
+      "bytes": 3258
+    },
+    "model-server.jsonl": {
+      "sha256": "ca0bf2a8b86a7719ab04249d375045fbb523aa8cabc3ea913f3a4123ea71f089",
+      "bytes": 2022
+    },
+    "replies.json": {
+      "sha256": "2eb9d934e61a50a9e7aee5a5c1c9ab214af8ba89b1868232666bea7ebc92a67e",
+      "bytes": 139
+    },
+    "single-step-results.json": {
+      "sha256": "932add9a794cdd8f7c2bda8ed39bbc852c6fcb1f85ef8d2fd02fb932615bef99",
+      "bytes": 3869
+    },
+    "report.json": {
+      "sha256": "0b4d4b2902641a61baa69245f736aa69146f394b74b6a6111b2e35a0979a0c49",
+      "bytes": 5078
+    }
+  }
+}

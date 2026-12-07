@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "beliefs": [
+    {
+      "id": "43daa815-f571-4882-aa30-3a615217d4b3",
+      "statement": "当能量低于50时，我会选择休息以恢复精力。",
+      "basisFactIds": [
+        "ee760f4d-cf32-4bab-a106-407bc7238b5f",
+        "64dd366e-7bb5-4ab0-96f7-dbdcb9a4ad28"
+      ],
+      "confidence": 0.9,
+      "status": "active",
+      "source": "model",
+      "createdAt": "2026-12-03T10:09:02.673Z",
+      "updatedAt": "2026-12-03T10:09:02.673Z",
+      "reviewCount": 0
+    },
+    {
+      "id": "57af0e57-cdb0-4a51-b921-60c4d5b78c95",
+      "statement": "在饥饿状态下选择吃掉随身食物是合理的。",
+      "basisFactIds": [
+        "56f292e0-911a-4724-8d20-4e64884620ba",
+        "854d29cc-6a84-4c8e-9850-bac2b5a2bdd1"
+      ],
+      "confidence": 0.95,
+      "status": "active",
+      "source": "model",
+      "createdAt": "2026-12-03T10:15:19.354Z",
+      "updatedAt": "2026-12-03T10:15:19.354Z",
+      "reviewCount": 0
+    }
+  ]
+}

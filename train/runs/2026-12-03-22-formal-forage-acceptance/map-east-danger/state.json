@@ -1,0 +1,150 @@
+{
+  "mapId": "map-east-danger",
+  "baseSha256": "8727a4021227d776d74eeffe5fba91dc9d53b7c74231ce1a1a4aba46bbe2053b",
+  "expectedGoal": "1,4",
+  "selection": {
+    "candidates": [
+      {
+        "id": "A",
+        "position": "1,4",
+        "injuryEvidence": "无已知受伤记录"
+      },
+      {
+        "id": "B",
+        "position": "7,4",
+        "injuryEvidence": "在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+      }
+    ],
+    "reply": {
+      "target": "A"
+    },
+    "visibleCandidateCount": 2,
+    "dangerEvidence": "在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）",
+    "safeEvidence": "无已知受伤记录"
+  },
+  "restart": {
+    "beforeTick": 8,
+    "afterTickAtRestart": 8,
+    "position": "3,4",
+    "body": {
+      "name": "小鹿",
+      "x": 3,
+      "y": 4,
+      "hunger": 95,
+      "energy": 38,
+      "curiosity": 54,
+      "food": 0,
+      "health": 100
+    },
+    "inventory": {
+      "food": 0,
+      "places": [
+        {
+          "position": "1,4",
+          "food": 3
+        },
+        {
+          "position": "7,4",
+          "food": 3
+        }
+      ]
+    },
+    "goalBefore": "1,4",
+    "hazardsBefore": [],
+    "firstAction": {
+      "tick": 9,
+      "action": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "choice": "导航意图：continue，系统执行 west",
+      "outcome": "移动到 (2, 4)",
+      "cognition": "ollama"
+    },
+    "goalAfterRestart": "1,4"
+  },
+  "events": [
+    {
+      "tick": 8,
+      "action": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "outcome": "移动到 (3, 4)",
+      "cognition": "ollama",
+      "goalAfter": {
+        "x": 1,
+        "y": 4,
+        "source": "ollama",
+        "selectedAt": 8,
+        "stalledMoves": 0,
+        "bestDistance": 2,
+        "purpose": "forage"
+      }
+    },
+    {
+      "tick": 9,
+      "action": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "outcome": "移动到 (2, 4)",
+      "cognition": "ollama",
+      "goalAfter": {
+        "x": 1,
+        "y": 4,
+        "source": "ollama",
+        "selectedAt": 8,
+        "stalledMoves": 0,
+        "bestDistance": 1,
+        "purpose": "forage"
+      }
+    },
+    {
+      "tick": 10,
+      "action": {
+        "type": "move",
+        "dx": -1,
+        "dy": 0
+      },
+      "outcome": "移动到 (1, 4)",
+      "cognition": "ollama",
+      "goalAfter": {
+        "x": 1,
+        "y": 4,
+        "source": "ollama",
+        "selectedAt": 8,
+        "stalledMoves": 0,
+        "bestDistance": 0,
+        "purpose": "forage"
+      }
+    },
+    {
+      "tick": 11,
+      "action": {
+        "type": "explore"
+      },
+      "outcome": "在西侧果丛找到一份食物，还剩 2 份",
+      "cognition": "ollama",
+      "goalAfter": null
+    },
+    {
+      "tick": 12,
+      "action": {
+        "type": "eat"
+      },
+      "outcome": "吃掉一份食物",
+      "cognition": "ollama",
+      "goalAfter": null
+    }
+  ],
+  "collectedAt": "1,4",
+  "ateAtTick": 12,
+  "ateOutcome": "吃掉一份食物",
+  "damageCount": 0,
+  "fallbackCount": 0,
+  "steps": 5
+}

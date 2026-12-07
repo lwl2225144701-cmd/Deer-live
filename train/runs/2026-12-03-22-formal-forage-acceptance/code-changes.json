@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-03",
+  "entry": "src/app/cli.ts → src/app/runtime.ts tick() → src/agent/brain.ts ModelBrain.decide()",
+  "added": [
+    "src/agent/navigation.ts",
+    "test/navigation.test.ts"
+  ],
+  "modified": [
+    "src/agent/brain.ts",
+    "src/app/runtime.ts",
+    "test/runtime.test.ts"
+  ],
+  "behaviors": {
+    "selection": "18B injuryEvidence 菜单，按可见食物点与本存档危害坐标对应，保留 none",
+    "activeNavigation": "continue/rest/change-target；continue 只执行距离场安全缩短首步",
+    "noGoalNavigation": "rest/change-target；schema、提示与执行器同源，无 continue",
+    "stage": "采集/持粮/饥饿进食/休息沿用阶段提示",
+    "restart": "目标写入事件 learning.goalAfter；启动时按当前世界校验无食物目标并清除"
+  },
+  "tests": [
+    "npm test → 92/92",
+    "node --test test/navigation.test.ts → 6/6"
+  ]
+}

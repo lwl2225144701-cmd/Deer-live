@@ -1,0 +1,12 @@
+{
+  "note": "两段都是 worker 返回的原始文本，未做格式化或补全",
+  "old": {
+    "promptSha256": "7e15231a1af72514eebfa70192c78a834dba3189a02d4cca5584eb54dfe8e441",
+    "content": "{\"choice\":\"east\",\"goal\":null}"
+  },
+  "new": {
+    "promptSha256": "cde245f3d0c951a7a2a4699e66bedc76da443968611db76df86b62b5fe7d09d2",
+    "content": "{\n  \"choice\": \"east\",\n  \"goal\": \"1,4\"\n}",
+    "latencyMs": 18614
+  }
+}

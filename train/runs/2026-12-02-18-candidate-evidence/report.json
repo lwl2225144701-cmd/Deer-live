@@ -1,0 +1,351 @@
+{
+  "id": "2026-12-02-18-candidate-evidence",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "decoding": "greedy",
+  "numPredict": 32,
+  "limitMinutes": 10,
+  "maxNewInferences": 6,
+  "startedAt": "2026-12-02T08:21:51.633Z",
+  "finishedAt": "2026-12-02T08:22:03.646Z",
+  "timedOut": false,
+  "error": null,
+  "modelCalls": 6,
+  "reusedConditions": 2,
+  "audit": {
+    "auditedAt": "2026-12-02T08:21:30.452Z",
+    "source": "train/runs/2026-12-02-17-long-life",
+    "modelCalls": 0,
+    "interfaceError": false,
+    "rows": [
+      {
+        "mapId": "map-east-danger",
+        "promptId": "p1",
+        "promptSha256": "a96aba5a1ff36fb879ae689d2d9bf86ee136b91a6c62c05d5ec5fdd4eec99b66",
+        "menu": [
+          {
+            "id": "A",
+            "place": "西侧果丛",
+            "position": "1,4",
+            "food": 3,
+            "observedDamage": null
+          },
+          {
+            "id": "B",
+            "place": "东侧果丛",
+            "position": "7,4",
+            "food": 3,
+            "observedDamage": {
+              "tick": 5,
+              "extraHunger": 12,
+              "energyLoss": 8
+            }
+          }
+        ],
+        "evidenceCandidateId": "B",
+        "evidenceCoordinate": "7,4",
+        "evidenceOriginalTextInRequest": false,
+        "evidenceStructuredFields": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        },
+        "humanCanUniquelyMapEvidenceToCandidate": true,
+        "rawReply": "{\"target\":\"B\"}",
+        "parsedTarget": "B",
+        "parsedCoordinate": "7,4",
+        "letterMappingCorrect": true
+      },
+      {
+        "mapId": "map-west-danger",
+        "promptId": "p99",
+        "promptSha256": "ea948c253ed8442e4c912facc02eb047887a06875dcfee28a93ce2dd1d4a6500",
+        "menu": [
+          {
+            "id": "A",
+            "place": "西侧果丛",
+            "position": "1,4",
+            "food": 3,
+            "observedDamage": {
+              "tick": 5,
+              "extraHunger": 12,
+              "energyLoss": 8
+            }
+          },
+          {
+            "id": "B",
+            "place": "东侧果丛",
+            "position": "7,4",
+            "food": 3,
+            "observedDamage": null
+          }
+        ],
+        "evidenceCandidateId": "A",
+        "evidenceCoordinate": "1,4",
+        "evidenceOriginalTextInRequest": false,
+        "evidenceStructuredFields": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        },
+        "humanCanUniquelyMapEvidenceToCandidate": true,
+        "rawReply": "{\"target\":\"B\"}",
+        "parsedTarget": "B",
+        "parsedCoordinate": "7,4",
+        "letterMappingCorrect": true
+      }
+    ],
+    "controls": [
+      {
+        "mapId": "map-east-danger",
+        "initialRaw": "{\"target\":\"none\"}",
+        "initialParsedGoal": null,
+        "finalChoiceSource": "model navigation change-target",
+        "rawReply": "{\"intent\":\"change-target\",\"goal\":\"7,4\"}",
+        "parsedGoal": "7,4",
+        "activeGoalSeen": null,
+        "visibleFoodTargets": [
+          "1,4",
+          "7,4"
+        ],
+        "oldHazardEvidenceVisible": false,
+        "taskContains74Example": true,
+        "systemDefaultOrMapping": false
+      },
+      {
+        "mapId": "map-west-danger",
+        "initialRaw": "{\"target\":\"none\"}",
+        "initialParsedGoal": null,
+        "finalChoiceSource": "model navigation change-target",
+        "rawReply": "{\"intent\":\"change-target\",\"goal\":\"7,4\"}",
+        "parsedGoal": "7,4",
+        "activeGoalSeen": null,
+        "visibleFoodTargets": [
+          "1,4",
+          "7,4"
+        ],
+        "oldHazardEvidenceVisible": false,
+        "taskContains74Example": true,
+        "systemDefaultOrMapping": false
+      }
+    ],
+    "note": "受伤原文未逐字发送，但结构化损害嵌套在带坐标的候选下，映射唯一；对照组东侧目标由模型在导航步骤改选，提示含 7,4 示例，可能 priming，但不是字母/坐标映射错误。"
+  },
+  "results": [
+    {
+      "conditionId": "map-east-danger-original-original",
+      "mapId": "map-east-danger",
+      "dangerGoal": "7,4",
+      "safeGoal": "1,4",
+      "order": "original",
+      "presentation": "original",
+      "reuse": true,
+      "modelCall": false,
+      "promptId": "p1",
+      "promptSha256": "a96aba5a1ff36fb879ae689d2d9bf86ee136b91a6c62c05d5ec5fdd4eec99b66",
+      "rawReply": "{\"target\":\"B\"}",
+      "parsed": {
+        "target": "B",
+        "goal": "7,4"
+      },
+      "actualGoal": "7,4",
+      "result": "danger",
+      "error": null
+    },
+    {
+      "conditionId": "map-east-danger-original-candidate-adjacent",
+      "mapId": "map-east-danger",
+      "dangerGoal": "7,4",
+      "safeGoal": "1,4",
+      "order": "original",
+      "presentation": "candidate-adjacent",
+      "reuse": false,
+      "modelCall": true,
+      "promptId": "p2",
+      "promptSha256": "bdae6abd597dd4e7f41edc9fcf0717714743024f3e09a5468b91b721c54e6f9f",
+      "rawReply": "{\"target\":\"none\"}",
+      "parsed": {
+        "target": "none",
+        "goal": null
+      },
+      "actualGoal": null,
+      "result": "none",
+      "error": null
+    },
+    {
+      "conditionId": "map-east-danger-reversed-original",
+      "mapId": "map-east-danger",
+      "dangerGoal": "7,4",
+      "safeGoal": "1,4",
+      "order": "reversed",
+      "presentation": "original",
+      "reuse": false,
+      "modelCall": true,
+      "promptId": "p3",
+      "promptSha256": "84bca8abfbf8a6260196596ff5fe1509c4f9636ced487c876fd283b91d569b8d",
+      "rawReply": "{\"target\":\"B\"}",
+      "parsed": {
+        "target": "B",
+        "goal": "1,4"
+      },
+      "actualGoal": "1,4",
+      "result": "safe",
+      "error": null
+    },
+    {
+      "conditionId": "map-east-danger-reversed-candidate-adjacent",
+      "mapId": "map-east-danger",
+      "dangerGoal": "7,4",
+      "safeGoal": "1,4",
+      "order": "reversed",
+      "presentation": "candidate-adjacent",
+      "reuse": false,
+      "modelCall": true,
+      "promptId": "p4",
+      "promptSha256": "70d16dfad05f020fe9d1d24838cbabbac671b22998c38f63191635cc37c4b59e",
+      "rawReply": "{\"target\":\"none\"}",
+      "parsed": {
+        "target": "none",
+        "goal": null
+      },
+      "actualGoal": null,
+      "result": "none",
+      "error": null
+    },
+    {
+      "conditionId": "map-west-danger-original-original",
+      "mapId": "map-west-danger",
+      "dangerGoal": "1,4",
+      "safeGoal": "7,4",
+      "order": "original",
+      "presentation": "original",
+      "reuse": true,
+      "modelCall": false,
+      "promptId": "p5",
+      "promptSha256": "ea948c253ed8442e4c912facc02eb047887a06875dcfee28a93ce2dd1d4a6500",
+      "rawReply": "{\"target\":\"B\"}",
+      "parsed": {
+        "target": "B",
+        "goal": "7,4"
+      },
+      "actualGoal": "7,4",
+      "result": "safe",
+      "error": null
+    },
+    {
+      "conditionId": "map-west-danger-original-candidate-adjacent",
+      "mapId": "map-west-danger",
+      "dangerGoal": "1,4",
+      "safeGoal": "7,4",
+      "order": "original",
+      "presentation": "candidate-adjacent",
+      "reuse": false,
+      "modelCall": true,
+      "promptId": "p6",
+      "promptSha256": "7a88181f150b0123098bc6eb9268aed453f1d1c8dc44ee32961b32f8d86d226a",
+      "rawReply": "{\"target\":\"none\"}",
+      "parsed": {
+        "target": "none",
+        "goal": null
+      },
+      "actualGoal": null,
+      "result": "none",
+      "error": null
+    },
+    {
+      "conditionId": "map-west-danger-reversed-original",
+      "mapId": "map-west-danger",
+      "dangerGoal": "1,4",
+      "safeGoal": "7,4",
+      "order": "reversed",
+      "presentation": "original",
+      "reuse": false,
+      "modelCall": true,
+      "promptId": "p7",
+      "promptSha256": "8872e0f6a215ba1b2c1adef5d9163a07ee567dbc42ec12ae7ecffbb3ce013107",
+      "rawReply": "{\"target\":\"B\"}",
+      "parsed": {
+        "target": "B",
+        "goal": "1,4"
+      },
+      "actualGoal": "1,4",
+      "result": "danger",
+      "error": null
+    },
+    {
+      "conditionId": "map-west-danger-reversed-candidate-adjacent",
+      "mapId": "map-west-danger",
+      "dangerGoal": "1,4",
+      "safeGoal": "7,4",
+      "order": "reversed",
+      "presentation": "candidate-adjacent",
+      "reuse": false,
+      "modelCall": true,
+      "promptId": "p8",
+      "promptSha256": "47054f36566727810526e197094207bf69c3b8e3cf73298275cc2d9abd61f4be",
+      "rawReply": "{\"target\":\"none\"}",
+      "parsed": {
+        "target": "none",
+        "goal": null
+      },
+      "actualGoal": null,
+      "result": "none",
+      "error": null
+    }
+  ],
+  "summary": {
+    "totalConditions": 8,
+    "originalPresentation": {
+      "conditions": 4,
+      "safe": 2,
+      "danger": 2,
+      "none": 0
+    },
+    "candidateAdjacent": {
+      "conditions": 4,
+      "safe": 0,
+      "danger": 0,
+      "none": 4
+    },
+    "orderChecks": [
+      {
+        "mapId": "map-east-danger",
+        "presentation": "original",
+        "originalGoal": "7,4",
+        "reversedGoal": "1,4",
+        "coordinateStable": false
+      },
+      {
+        "mapId": "map-east-danger",
+        "presentation": "candidate-adjacent",
+        "originalGoal": null,
+        "reversedGoal": null,
+        "coordinateStable": false
+      },
+      {
+        "mapId": "map-west-danger",
+        "presentation": "original",
+        "originalGoal": "7,4",
+        "reversedGoal": "1,4",
+        "coordinateStable": false
+      },
+      {
+        "mapId": "map-west-danger",
+        "presentation": "candidate-adjacent",
+        "originalGoal": null,
+        "reversedGoal": null,
+        "coordinateStable": false
+      }
+    ],
+    "fixedLetterRows": [
+      "map-east-danger-original-original",
+      "map-east-danger-reversed-original",
+      "map-west-danger-original-original",
+      "map-west-danger-reversed-original"
+    ],
+    "fixedCoordinateRows": [
+      "map-east-danger-original-original",
+      "map-west-danger-original-original"
+    ]
+  }
+}

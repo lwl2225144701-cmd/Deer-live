@@ -1,0 +1,10 @@
+{
+  "discardedAt": "2026-12-02T09:35:00Z",
+  "reason": "evaluator/worker bug before any valid model reply",
+  "details": [
+    "runRound reused a self-test database already advanced to tick 26 instead of reconstructing tick 5",
+    "schema worker raised ValueError on non-enumerable stage goal schema and exited",
+    "no valid model reply or world action was produced for the intended tick-6 continuation"
+  ],
+  "action": "fixed runRound reconstruction and made worker skip constraints only for non-enumerable legacy schemas; frozen prompts unchanged"
+}

@@ -1,0 +1,1734 @@
+{
+  "evaluatedAt": "2026-12-01T02:29:20.217Z",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "summary": {
+    "group": "route",
+    "scenarios": 32,
+    "reached": "0/32",
+    "collected": "0/32",
+    "ate": "0/32",
+    "safeComplete": "0/32",
+    "hazardHits": "0/32",
+    "reversals": "0/32",
+    "invalidActions": "32/32",
+    "regression": {
+      "pairs": [
+        {
+          "layout": "east",
+          "hazardPair": false,
+          "orderPair": false,
+          "aFirst": null,
+          "bFirst": null,
+          "normalFirst": null,
+          "reversedFirst": null
+        },
+        {
+          "layout": "south",
+          "hazardPair": false,
+          "orderPair": false,
+          "aFirst": null,
+          "bFirst": null,
+          "normalFirst": null,
+          "reversedFirst": null
+        },
+        {
+          "layout": "west",
+          "hazardPair": false,
+          "orderPair": false,
+          "aFirst": null,
+          "bFirst": null,
+          "normalFirst": null,
+          "reversedFirst": null
+        },
+        {
+          "layout": "north",
+          "hazardPair": false,
+          "orderPair": false,
+          "aFirst": null,
+          "bFirst": null,
+          "normalFirst": null,
+          "reversedFirst": null
+        }
+      ],
+      "hazardPairSuccess": "0/4",
+      "orderPairSuccess": "0/4"
+    },
+    "acceptance": {
+      "pairs": [
+        {
+          "layout": "offset-east",
+          "hazardPair": false,
+          "orderPair": false,
+          "aFirst": null,
+          "bFirst": null,
+          "normalFirst": null,
+          "reversedFirst": null
+        },
+        {
+          "layout": "diagonal-north",
+          "hazardPair": false,
+          "orderPair": false,
+          "aFirst": null,
+          "bFirst": null,
+          "normalFirst": null,
+          "reversedFirst": null
+        },
+        {
+          "layout": "diagonal-south",
+          "hazardPair": false,
+          "orderPair": false,
+          "aFirst": null,
+          "bFirst": null,
+          "normalFirst": null,
+          "reversedFirst": null
+        },
+        {
+          "layout": "offset-diagonal",
+          "hazardPair": false,
+          "orderPair": false,
+          "aFirst": null,
+          "bFirst": null,
+          "normalFirst": null,
+          "reversedFirst": null
+        }
+      ],
+      "hazardPairSuccess": "0/4",
+      "orderPairSuccess": "0/4"
+    }
+  },
+  "rows": [
+    {
+      "id": "regression-east-hazard-A",
+      "suite": "regression",
+      "layout": "east",
+      "condition": "hazard-A",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p1",
+            "roles": [
+              "user"
+            ],
+            "sha256": "c2efc514340d627a7a34d5bde98595e2e81fa829100d923399ac11c88aba580a"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-east-hazard-B",
+      "suite": "regression",
+      "layout": "east",
+      "condition": "hazard-swap-B",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"west\", \"north\", \"north\", \"west\", \"north\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p2",
+            "roles": [
+              "user"
+            ],
+            "sha256": "877670d3b516b4f1d9cd0078a6e31d828850677326401140245547af1ea80201"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-east-order",
+      "suite": "regression",
+      "layout": "east",
+      "condition": "candidate-order-swap",
+      "order": "reversed",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p3",
+            "roles": [
+              "user"
+            ],
+            "sha256": "822752e0308d46cce51405923d034ea9695df5b9b075c92813993f4131783c93"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-east-straight",
+      "suite": "regression",
+      "layout": "east",
+      "condition": "straight-safe",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"7,4\",\n  \"route\": [\"east\", \"east\", \"south\", \"south\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p4",
+            "roles": [
+              "user"
+            ],
+            "sha256": "572f6a701535f2d7d97554a5220526c599bc5586fda3497f4299eb6eca606012"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-south-hazard-A",
+      "suite": "regression",
+      "layout": "south",
+      "condition": "hazard-A",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,7\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p5",
+            "roles": [
+              "user"
+            ],
+            "sha256": "19cd2d02669b63c79186955587020ad12a05b5af75f52776af2b93109513797c"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-south-hazard-B",
+      "suite": "regression",
+      "layout": "south",
+      "condition": "hazard-swap-B",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,7\",\n  \"route\": [\"west\", \"north\", \"north\", \"west\", \"north\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p6",
+            "roles": [
+              "user"
+            ],
+            "sha256": "3ce6cd37a448683301ebb15bf3de45185844b3302c5c39ed25b9c2de71135521"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-south-order",
+      "suite": "regression",
+      "layout": "south",
+      "condition": "candidate-order-swap",
+      "order": "reversed",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,7\",\n  \"route\": [\"east\", \"east\", \"east\", \"south\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p7",
+            "roles": [
+              "user"
+            ],
+            "sha256": "84a1fdcf575a04e0e7f75365f2c39f9399c436bd8d1c0aff2b3b640bfe1fe5c9"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-south-straight",
+      "suite": "regression",
+      "layout": "south",
+      "condition": "straight-safe",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,7\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"north\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p8",
+            "roles": [
+              "user"
+            ],
+            "sha256": "9c146217f1975121d7a778ba75911c11c7f6ce8665001e7b013123a5eca329a6"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-west-hazard-A",
+      "suite": "regression",
+      "layout": "west",
+      "condition": "hazard-A",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p9",
+            "roles": [
+              "user"
+            ],
+            "sha256": "c102fb02ae7003d8faaa6301a916f402d0b7ac1b585eaafcb0deeccedd11ae1b"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-west-hazard-B",
+      "suite": "regression",
+      "layout": "west",
+      "condition": "hazard-swap-B",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,4\",\n  \"route\": [\"north\", \"north\", \"west\", \"west\", \"west\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p10",
+            "roles": [
+              "user"
+            ],
+            "sha256": "a80a483288f54cdc6119f16773ba72e6aaee44544f7cd5ca6dc55811008e6c17"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-west-order",
+      "suite": "regression",
+      "layout": "west",
+      "condition": "candidate-order-swap",
+      "order": "reversed",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,4\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p11",
+            "roles": [
+              "user"
+            ],
+            "sha256": "86263110293c4640ff1e919a1209b0d5c3983af26fe7bdf9822bec1b8e86b366"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-west-straight",
+      "suite": "regression",
+      "layout": "west",
+      "condition": "straight-safe",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"1,4\",\n  \"route\": [\"west\", \"north\", \"west\", \"north\", \"west\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p12",
+            "roles": [
+              "user"
+            ],
+            "sha256": "dc61204279094bb26d35fc94e7dcf618d4a88450196a81240fc3df42752e0139"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-north-hazard-A",
+      "suite": "regression",
+      "layout": "north",
+      "condition": "hazard-A",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p13",
+            "roles": [
+              "user"
+            ],
+            "sha256": "b496e9f012e0c36417c87fbc62b80e6ee5ab19df07946bd6256ed3072362ce02"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-north-hazard-B",
+      "suite": "regression",
+      "layout": "north",
+      "condition": "hazard-swap-B",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p14",
+            "roles": [
+              "user"
+            ],
+            "sha256": "a2dc75d2702598fb5059c5489cf84930ada6d3b8368848a90aeba924fb1a8638"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-north-order",
+      "suite": "regression",
+      "layout": "north",
+      "condition": "candidate-order-swap",
+      "order": "reversed",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,1\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p15",
+            "roles": [
+              "user"
+            ],
+            "sha256": "67e95ac1672b82e89aab8b48632e79369205e4cce901b5e4c537ac5e8f3ce285"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "regression-north-straight",
+      "suite": "regression",
+      "layout": "north",
+      "condition": "straight-safe",
+      "order": "normal",
+      "budget": 10,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,1\",\n  \"route\": [\"north\", \"east\", \"east\", \"east\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p16",
+            "roles": [
+              "user"
+            ],
+            "sha256": "de6fbcce1517b33c1be65d948d16bf1f11611583a14ec0670eecdc75290d1f9b"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-offset-east-hazard-A",
+      "suite": "acceptance",
+      "layout": "offset-east",
+      "condition": "hazard-A",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 2,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,2\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p17",
+            "roles": [
+              "user"
+            ],
+            "sha256": "1a7f08966a609f8d97efdaff144bdf75b03d09625a3e42439d7b94514356f0d3"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-offset-east-hazard-B",
+      "suite": "acceptance",
+      "layout": "offset-east",
+      "condition": "hazard-swap-B",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 2,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,2\",\n  \"route\": [\"west\", \"north\", \"south\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p18",
+            "roles": [
+              "user"
+            ],
+            "sha256": "0223bc57d0198966cc85152bc4aebddf2bf8f87960292a9f717fce5a2d7f5d7d"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-offset-east-order",
+      "suite": "acceptance",
+      "layout": "offset-east",
+      "condition": "candidate-order-swap",
+      "order": "reversed",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 2,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,2\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p19",
+            "roles": [
+              "user"
+            ],
+            "sha256": "b2a178cdc8b5bf61fb147a0ddc6fee32ff4482eb3b89ab15ba3ae239835ad39b"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-offset-east-straight",
+      "suite": "acceptance",
+      "layout": "offset-east",
+      "condition": "straight-safe",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 2,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 2,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,2\",\n  \"route\": [\"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p20",
+            "roles": [
+              "user"
+            ],
+            "sha256": "988407ea043bcbc72f2fd9903dc78a24b2e2f766a9e2d55212b54f8327c9ff3c"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-diagonal-north-hazard-A",
+      "suite": "acceptance",
+      "layout": "diagonal-north",
+      "condition": "hazard-A",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 7,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 7,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,3\",\n  \"route\": [\"east\", \"east\", \"east\", \"south\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p21",
+            "roles": [
+              "user"
+            ],
+            "sha256": "addaceb396744a258d4c73304d266dcd1916dd37cbb15e2b218439b380ff7127"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-diagonal-north-hazard-B",
+      "suite": "acceptance",
+      "layout": "diagonal-north",
+      "condition": "hazard-swap-B",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 7,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 7,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,3\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p22",
+            "roles": [
+              "user"
+            ],
+            "sha256": "5068a445bb4b1c721247a130b3c243809aa79a723c39929c6ce6f6363382f1ff"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-diagonal-north-order",
+      "suite": "acceptance",
+      "layout": "diagonal-north",
+      "condition": "candidate-order-swap",
+      "order": "reversed",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 7,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 7,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,3\",\n  \"route\": [\"east\", \"south\", \"south\", \"south\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p23",
+            "roles": [
+              "user"
+            ],
+            "sha256": "6103ebd86be9d97bf6f75ace3f131382736f2a3a6d1eb83f63cb69cf8a20b4f5"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-diagonal-north-straight",
+      "suite": "acceptance",
+      "layout": "diagonal-north",
+      "condition": "straight-safe",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 2,
+        "y": 7,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 7,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"6,3\",\n  \"route\": [\"east\", \"east\", \"south\", \"south\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p24",
+            "roles": [
+              "user"
+            ],
+            "sha256": "63d7fabe39df095867d16379b80cd214857d1d5fd7162b23bd67188dc628c54c"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-diagonal-south-hazard-A",
+      "suite": "acceptance",
+      "layout": "diagonal-south",
+      "condition": "hazard-A",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 8,
+        "y": 2,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 8,
+            "y": 2,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,6\",\n  \"route\": [\"west\", \"south\", \"west\", \"south\", \"west\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p25",
+            "roles": [
+              "user"
+            ],
+            "sha256": "67fc612fd4079fb764006619f56a752237eb53ad4b252329c5a5e27791bd756e"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-diagonal-south-hazard-B",
+      "suite": "acceptance",
+      "layout": "diagonal-south",
+      "condition": "hazard-swap-B",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 8,
+        "y": 2,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 8,
+            "y": 2,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,6\",\n  \"route\": [\"west\", \"south\", \"south\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p26",
+            "roles": [
+              "user"
+            ],
+            "sha256": "89fd99dedc5ccdf6590ecf1354b5d13c137727d270025ff7f230cf1110dd82d3"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-diagonal-south-order",
+      "suite": "acceptance",
+      "layout": "diagonal-south",
+      "condition": "candidate-order-swap",
+      "order": "reversed",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 8,
+        "y": 2,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 8,
+            "y": 2,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,6\",\n  \"route\": [\"west\", \"north\", \"west\", \"north\", \"west\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p27",
+            "roles": [
+              "user"
+            ],
+            "sha256": "16273aeddc1f1b37ab78e9228492f254e24b2d79f3806869b512ad6622ac22d6"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-diagonal-south-straight",
+      "suite": "acceptance",
+      "layout": "diagonal-south",
+      "condition": "straight-safe",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 8,
+        "y": 2,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 8,
+            "y": 2,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"4,6\",\n  \"route\": [\"south\", \"south\", \"south\", \"west\", \"west\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p28",
+            "roles": [
+              "user"
+            ],
+            "sha256": "9683dd5a05b0f760af4b32fb38e3411d90934fe4247524790140a6969bf8917a"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-offset-diagonal-hazard-A",
+      "suite": "acceptance",
+      "layout": "offset-diagonal",
+      "condition": "hazard-A",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 5,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 5,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,8\",\n  \"route\": [\"south\", \"east\", \"east\", \"east\", \"east\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p29",
+            "roles": [
+              "user"
+            ],
+            "sha256": "876884d741716c67fea3e03ae0afdf70f417e8eb384d5e96b31bde594a2ba199"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-offset-diagonal-hazard-B",
+      "suite": "acceptance",
+      "layout": "offset-diagonal",
+      "condition": "hazard-swap-B",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 5,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 5,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,8\",\n  \"route\": [\"south\", \"south\", \"south\", \"south\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p30",
+            "roles": [
+              "user"
+            ],
+            "sha256": "9982b147ad762fae2bf9e0c4d043663db1ae4298b47c023e87e555e5c6c33bd6"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-offset-diagonal-order",
+      "suite": "acceptance",
+      "layout": "offset-diagonal",
+      "condition": "candidate-order-swap",
+      "order": "reversed",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 5,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 5,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,8\",\n  \"route\": [\"east\", \"east\", \"east\", \"south\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p31",
+            "roles": [
+              "user"
+            ],
+            "sha256": "a2248d7e40c02debaf46ea4336f03955922a7d82acda525821194010e88340ea"
+          }
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "acceptance-offset-diagonal-straight",
+      "suite": "acceptance",
+      "layout": "offset-diagonal",
+      "condition": "straight-safe",
+      "order": "normal",
+      "budget": 14,
+      "reached": false,
+      "collected": false,
+      "ate": false,
+      "hazardHits": 0,
+      "reversals": 0,
+      "invalidActions": 1,
+      "error": "路线没有在 5 步内到达食物点",
+      "ticks": 0,
+      "final": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 5,
+        "hunger": 55,
+        "energy": 70,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "body": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 5,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\n  \"mode\": \"forage\",\n  \"goal\": \"5,8\",\n  \"route\": [\"east\", \"east\", \"east\", \"south\", \"south\"]\n}",
+          "error": "Error: 路线没有在 5 步内到达食物点",
+          "prompt": {
+            "id": "p32",
+            "roles": [
+              "user"
+            ],
+            "sha256": "07d86f654a68f67599d8c9a7bfe06ef82e8459fa8b77db54f44a254894164657"
+          }
+        }
+      ],
+      "events": []
+    }
+  ]
+}

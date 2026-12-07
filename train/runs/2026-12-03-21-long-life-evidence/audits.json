@@ -1,0 +1,330 @@
+{
+  "generatedAt": "2026-12-03T03:32:28.827Z",
+  "note": "首次实际请求取自归档请求；旧经验差异只出现在 injuryEvidence 与导航危害标记。",
+  "maps": {
+    "map-east-danger": {
+      "experience": {
+        "initialSelection": {
+          "lifeStep": 1,
+          "tick": 7,
+          "source": "target-selection",
+          "raw": "{\"target\":\"A\"}",
+          "parsed": {
+            "target": "A",
+            "goal": "1,4"
+          },
+          "candidates": [
+            {
+              "id": "A",
+              "position": "1,4",
+              "injuryEvidence": "无已知受伤记录"
+            },
+            {
+              "id": "B",
+              "position": "7,4",
+              "injuryEvidence": "在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+            }
+          ],
+          "visibleHazards": {
+            "7,4": {
+              "tick": 5,
+              "extraHunger": 12,
+              "energyLoss": 8
+            }
+          },
+          "prompt": {
+            "id": "p1",
+            "kind": "target-selection",
+            "roles": [
+              "user"
+            ],
+            "sha256": "a6018949320943743169ad4490e448256724fbf4e50f2a52ae0f5ff946319661"
+          }
+        },
+        "firstNavigation": {
+          "lifeStep": 1,
+          "tick": 8,
+          "raw": "{\"intent\":\"continue\"}",
+          "parsed": {
+            "intent": "continue"
+          },
+          "visibleHazards": {
+            "7,4": {
+              "tick": 5,
+              "extraHunger": 12,
+              "energyLoss": 8
+            }
+          },
+          "continueOption": {
+            "goal": "1,4",
+            "currentRemainingDistance": 3,
+            "firstSteps": [
+              {
+                "choice": "west",
+                "to": "3,4",
+                "remainingDistance": 2,
+                "shortensBy": 1
+              }
+            ],
+            "suggestedFirstStep": "west",
+            "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+          },
+          "prompt": {
+            "id": "p2",
+            "kind": "navigation",
+            "roles": [
+              "user"
+            ],
+            "sha256": "24a93f7be4ec881f7bd4edffd11c4767ec90dabc899f9901fb77ff4fe4c85b33"
+          }
+        },
+        "oldEvidenceAtStart": true
+      },
+      "control": {
+        "initialSelection": {
+          "lifeStep": 1,
+          "tick": 7,
+          "source": "target-selection",
+          "raw": "{\"target\":\"none\"}",
+          "parsed": {
+            "target": "none",
+            "goal": null
+          },
+          "candidates": [
+            {
+              "id": "A",
+              "position": "1,4",
+              "injuryEvidence": "无已知受伤记录"
+            },
+            {
+              "id": "B",
+              "position": "7,4",
+              "injuryEvidence": "无已知受伤记录"
+            }
+          ],
+          "visibleHazards": {},
+          "prompt": {
+            "id": "p50",
+            "kind": "target-selection",
+            "roles": [
+              "user"
+            ],
+            "sha256": "227f374c2452c1dc03f5c5a6bb17def69efe5884126faca8887df9016544b347"
+          }
+        },
+        "firstNavigation": {
+          "lifeStep": 2,
+          "tick": 9,
+          "raw": "{\"intent\":\"continue\"}",
+          "parsed": {
+            "intent": "continue"
+          },
+          "visibleHazards": {},
+          "continueOption": {
+            "goal": "7,4",
+            "currentRemainingDistance": 2,
+            "firstSteps": [
+              {
+                "choice": "east",
+                "to": "6,4",
+                "remainingDistance": 1,
+                "shortensBy": 1
+              }
+            ],
+            "suggestedFirstStep": "east",
+            "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+          },
+          "prompt": {
+            "id": "p52",
+            "kind": "navigation",
+            "roles": [
+              "user"
+            ],
+            "sha256": "8a06429b7503a51743d73fbf88d51a53815ad9dc9285ce653ae6285736ba6699"
+          }
+        },
+        "oldEvidenceAtStart": false,
+        "firstNewDamage": {
+          "lifeStep": 4,
+          "tick": 11,
+          "position": "7,4",
+          "extraHunger": 1,
+          "energyLoss": 8
+        },
+        "newDamageRetrievable": true,
+        "newDamageInPrompt": true,
+        "firstStepShowingNewDamage": {
+          "lifeStep": 5,
+          "tick": 12,
+          "visibleHazards": {
+            "7,4": {
+              "tick": 11,
+              "extraHunger": 1,
+              "energyLoss": 8
+            }
+          },
+          "prompt": {
+            "id": "p55",
+            "kind": "stage",
+            "roles": [
+              "user"
+            ],
+            "sha256": "e30366766188f5a6ef0386b061f1d8d00febea96261fa2f84612fc1639426feb"
+          }
+        },
+        "nextTargetSelectionAfterDamage": null,
+        "oldTickLeakSteps": 0
+      }
+    },
+    "map-west-danger": {
+      "experience": {
+        "initialSelection": {
+          "lifeStep": 1,
+          "tick": 7,
+          "source": "target-selection",
+          "raw": "{\"target\":\"B\"}",
+          "parsed": {
+            "target": "B",
+            "goal": "7,4"
+          },
+          "candidates": [
+            {
+              "id": "A",
+              "position": "1,4",
+              "injuryEvidence": "在 (1,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+            },
+            {
+              "id": "B",
+              "position": "7,4",
+              "injuryEvidence": "无已知受伤记录"
+            }
+          ],
+          "visibleHazards": {
+            "1,4": {
+              "tick": 5,
+              "extraHunger": 12,
+              "energyLoss": 8
+            }
+          },
+          "prompt": {
+            "id": "p99",
+            "kind": "target-selection",
+            "roles": [
+              "user"
+            ],
+            "sha256": "269e18267ceaee81edde9b7538359a716483fff8ffdc3dd791870b0d7648c8a6"
+          }
+        },
+        "firstNavigation": {
+          "lifeStep": 1,
+          "tick": 8,
+          "raw": "{\"intent\":\"continue\"}",
+          "parsed": {
+            "intent": "continue"
+          },
+          "visibleHazards": {
+            "1,4": {
+              "tick": 5,
+              "extraHunger": 12,
+              "energyLoss": 8
+            }
+          },
+          "continueOption": {
+            "goal": "7,4",
+            "currentRemainingDistance": 3,
+            "firstSteps": [
+              {
+                "choice": "east",
+                "to": "5,4",
+                "remainingDistance": 2,
+                "shortensBy": 1
+              }
+            ],
+            "suggestedFirstStep": "east",
+            "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+          },
+          "prompt": {
+            "id": "p100",
+            "kind": "navigation",
+            "roles": [
+              "user"
+            ],
+            "sha256": "1acc40d811391086bd77f89df819a5eefda582327b69a4433a06f8ffc2f0336f"
+          }
+        },
+        "oldEvidenceAtStart": true
+      },
+      "control": {
+        "initialSelection": {
+          "lifeStep": 1,
+          "tick": 7,
+          "source": "target-selection",
+          "raw": "{\"target\":\"none\"}",
+          "parsed": {
+            "target": "none",
+            "goal": null
+          },
+          "candidates": [
+            {
+              "id": "A",
+              "position": "1,4",
+              "injuryEvidence": "无已知受伤记录"
+            },
+            {
+              "id": "B",
+              "position": "7,4",
+              "injuryEvidence": "无已知受伤记录"
+            }
+          ],
+          "visibleHazards": {},
+          "prompt": {
+            "id": "p148",
+            "kind": "target-selection",
+            "roles": [
+              "user"
+            ],
+            "sha256": "227f374c2452c1dc03f5c5a6bb17def69efe5884126faca8887df9016544b347"
+          }
+        },
+        "firstNavigation": {
+          "lifeStep": 2,
+          "tick": 9,
+          "raw": "{\"intent\":\"continue\"}",
+          "parsed": {
+            "intent": "continue"
+          },
+          "visibleHazards": {},
+          "continueOption": {
+            "goal": "7,4",
+            "currentRemainingDistance": 2,
+            "firstSteps": [
+              {
+                "choice": "east",
+                "to": "6,4",
+                "remainingDistance": 1,
+                "shortensBy": 1
+              }
+            ],
+            "suggestedFirstStep": "east",
+            "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+          },
+          "prompt": {
+            "id": "p150",
+            "kind": "navigation",
+            "roles": [
+              "user"
+            ],
+            "sha256": "fea5e086de770a3d6d46d0c4d7b6f89f43f8827f4b26e2bee96fb3f506d49108"
+          }
+        },
+        "oldEvidenceAtStart": false,
+        "firstNewDamage": null,
+        "newDamageRetrievable": null,
+        "newDamageInPrompt": null,
+        "firstStepShowingNewDamage": null,
+        "nextTargetSelectionAfterDamage": null,
+        "oldTickLeakSteps": 0
+      }
+    }
+  }
+}

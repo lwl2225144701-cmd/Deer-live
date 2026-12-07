@@ -1,0 +1,36 @@
+Loading configuration file train/runs/2026-11-30-12-detour-qlora/adapter_config.json
+Loading pretrained model
+Loading datasets
+Training
+╭─ mlx_lm.lora ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│    model           data/finetune/qwen3-8b-4bit                                                                       │
+│    type            lora · 8 layers · rank 16                                                                         │
+│    dataset         data/finetune/detour-pilot                                                                        │
+│    optimizer       adam · lr 1.0e-04                                                                                 │
+│    batch · iters   2 · 240                                                                                           │
+│    max seq         512                                                                                               │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Trainable parameters: 0.118% (9.699M/8190.735M)
+  iter   train_loss     tok/s     tokens
+     1    val 9.771    13.46s
+    20    0.836 ▼        4      0.6k
+    40    0.219 ▼        4      1.1k
+    60    val 0.066    13.08s
+    60    0.135 ▼        4      1.7k
+  save  0000060_adapters.safetensors
+    80    0.119 ▼        4      2.2k
+   100    0.112 ▼        4      2.8k
+   120    val 0.107    13.41s
+   120    0.111 ▼        4      3.4k
+  save  0000120_adapters.safetensors
+   140    0.105 ▼        4      3.9k
+   160    0.122 ▲        4      4.5k
+   180    val 0.135    13.09s
+   180    0.684 ▲        4      5.0k
+  save  0000180_adapters.safetensors
+   200    0.133 ▼        4      5.6k
+   220    0.111 ▼        4      6.2k
+   240    val 0.118    13.08s
+   240    0.102 ▼        4      6.7k
+  save  0000240_adapters.safetensors
+train ██████████████████████████████ 100% ·   240/240

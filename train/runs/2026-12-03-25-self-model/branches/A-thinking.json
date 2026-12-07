@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "beliefs": [
+    {
+      "id": "16a797d1-da09-41d2-86f7-b12890b727fa",
+      "statement": "在果丛探索并采集食物是正确的选择，符合近期探索和采集的经验。",
+      "basisFactIds": [
+        "747f5b64-0540-486e-89ad-237d8676a1e9",
+        "84a3a4b8-6d57-4626-bcc2-2aac8b814a7e"
+      ],
+      "confidence": 0.95,
+      "status": "active",
+      "source": "model",
+      "createdAt": "2026-12-03T09:42:54.516Z",
+      "updatedAt": "2026-12-03T09:42:54.516Z",
+      "reviewCount": 0
+    }
+  ]
+}

@@ -1,0 +1,492 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createInterface } from 'node:readline';
+import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { advance, initialWorld } from '../../../src/world/world.ts';
+import { DEFAULT_SETTINGS } from '../../../src/config/settings.ts';
+import { Store } from '../../../src/storage/store.ts';
+import { tick } from '../../../src/app/runtime.ts';
+import { updateGoal } from '../../../src/agent/learning.ts';
+import { observedHazardDamage } from '../../../src/calibration/hazard.ts';
+import { buildLocalMap, observeHazards } from '../2026-12-01-13-local-plan/planning.ts';
+import { parseStepDecision, stepRequest } from '../2026-12-01-14-step-replan/step-planning.ts';
+import { actionForChoice, navigationRequest, parseNavigationIntent, progressOption, returnOption } from './navigation-intent.ts';
+
+// 第 16D 轮：只把导航接口改成意图选择，系统负责执行安全缩短首步。
+// 单场景回放，从归档 east-B 第 3 步之前开始；训练 0 步，最多 8 个新生命步、6 分钟。
+const root = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
+const OUT = join(root, 'train/runs/2026-12-02-16d-navigation-intent');
+const MODEL = join(root, 'data/finetune/qwen3-8b-4bit');
+const WORKER = join(root, 'train/runs/2026-11-30-09-hazard-detour/mlx-worker.py');
+const HAZARD = { hunger: 12, energy: 8 };
+const DIRS = [['east', 1, 0], ['south', 0, 1], ['west', -1, 0], ['north', 0, -1]];
+const OPPOSITE = { east: 'west', west: 'east', north: 'south', south: 'north' };
+const key = (a, b) => b === undefined ? `${a.x},${a.y}` : `${a},${b}`;
+const LIMIT_MS = 6 * 60 * 1000;
+const MAX_NEW_STEPS = 8;
+const startedAt = Date.now();
+const baselineReport = JSON.parse(readFileSync(join(root, 'train/runs/2026-12-02-16c-east-hazard-b/report.json'), 'utf8'));
+const baselineRow = baselineReport.results.find(row => row.id === 'regression-east-hazard-B');
+assert.ok(baselineRow, '缺少 east-B 归档基线');
+
+const SPEC = {
+  id: 'regression-east-hazard-B',
+  start: [4, 4],
+  goal: [7, 4],
+  hazards: ['5,4', '4,5'],
+};
+
+const AT_FOOD = '你已经站在有食物的目标格上。现在决定是否采集。explore 会在原地采集一份；移动会离开脚下的食物。如果饥饿、没有随身食物、所在格没有已观察的危害，优先采集。身体需要休息或当前位置有危害时，也可选其他合法动作。';
+
+class TimeLimitError extends Error {
+  constructor() { super('6 分钟限制'); this.name = 'TimeLimitError'; }
+}
+
+function makeWorld(spec) {
+  const places = [{ x: spec.goal[0], y: spec.goal[1], name: '食物点', food: 2, capacity: 2 }];
+  for (const [index, position] of spec.hazards.entries()) {
+    const [x, y] = position.split(',').map(Number);
+    places.push({ x, y, name: `雾泽${index + 1}`, food: 0, capacity: 0, hazard: { ...HAZARD } });
+  }
+  const life = { ...DEFAULT_SETTINGS.life, visionRadius: 3 };
+  const world = initialWorld({ width: 10, height: 10, places, agent: { name: '小鹿', x: spec.start[0], y: spec.start[1], hunger: 55, energy: 70, curiosity: 30, food: 0, health: 100 } });
+  return { world, life };
+}
+
+function settingsFor(life) {
+  const settings = structuredClone(DEFAULT_SETTINGS);
+  settings.life = life;
+  settings.memory.experience.enabled = false;
+  settings.thinking.enabled = false;
+  settings.calibration.enabled = false;
+  settings.motivation.enabled = false;
+  settings.forage.enabled = false;
+  settings.run.strict = true;
+  return settings;
+}
+
+function reconstructStart() {
+  const { world: startWorld, life } = makeWorld(SPEC);
+  const store = new Store(':memory:');
+  store.initialize(startWorld);
+  let world = startWorld;
+  let goal = null;
+  const replay = [];
+  for (const archived of baselineRow.events.slice(0, 2)) {
+    const result = advance(world, archived.action, '归档 east-B 前两步回放', life);
+    assert.equal(result.event.tick, archived.tick);
+    assert.deepEqual(result.event.action, archived.action);
+    assert.deepEqual(result.event.experience, archived.experience);
+    assert.equal(result.event.outcome, archived.outcome);
+    result.event.cognition = { source: 'ollama', model: 'qwen3-8b-base', latencyMs: 0, offeredMemoryIds: [], offeredExperienceTicks: [] };
+    const offered = store.learning(world);
+    const goalBeforeAction = goal;
+    if (archived.tick === 1) {
+      assert.equal(baselineRow.steps[0].decision.goal, '7,4');
+      goal = { x: 7, y: 4, selectedAt: 1, source: 'ollama', stalledMoves: 0, bestDistance: 4, purpose: 'forage' };
+      result.event.learning = { offered, goalBeforeAction: null, goalAfter: goal };
+    } else {
+      const updated = updateGoal(goal, result.event);
+      goal = updated.goalAfter;
+      result.event.learning = { offered, goalBeforeAction, ...updated };
+    }
+    store.save(result.world, result.event);
+    world = result.world;
+    replay.push(result.event);
+  }
+  assert.deepEqual(world.agent, baselineRow.steps[2].body);
+  const learned = store.learning(world);
+  assert.ok(learned.goal);
+  assert.equal(`${learned.goal.x},${learned.goal.y}`, '7,4');
+  assert.equal(learned.goal.bestDistance, 3);
+  return { store, world, life, goal, replay };
+}
+
+function moveChoice(action) {
+  if (action.type !== 'move') return null;
+  return DIRS.find(([, dx, dy]) => dx === action.dx && dy === action.dy)?.[0] ?? null;
+}
+
+function recentMoves(store) {
+  return store.recentEvents(8).filter(event => event.action.type === 'move').slice(-6)
+    .map(event => ({ tick: event.tick, choice: moveChoice(event.action), from: key(event.experience.before), to: key(event.experience.after) }));
+}
+
+function reversalCount(events) {
+  let reversals = 0;
+  for (let index = 1; index < events.length; index++) {
+    const previous = moveChoice(events[index - 1].action);
+    const current = moveChoice(events[index].action);
+    if (previous && current && OPPOSITE[previous] === current) reversals++;
+  }
+  return reversals;
+}
+
+function bearing(from, to) {
+  const dx = to[0] - from[0]; const dy = to[1] - from[1];
+  const vertical = dy < 0 ? 'north' : dy > 0 ? 'south' : null;
+  const horizontal = dx < 0 ? 'west' : dx > 0 ? 'east' : null;
+  return [horizontal, vertical].filter(Boolean).join('+') || 'here';
+}
+
+function buildRequest(store, world, life, activeGoal, observed, tracker) {
+  const recent = recentMoves(store);
+  const immediateReversals = recent.slice(1).filter((step, i) => step.tick === recent[i].tick + 1 && OPPOSITE[recent[i].choice] === step.choice).length;
+  const localMap = buildLocalMap(world, life, () => observed);
+  const current = key(world.agent);
+  const targetVisible = activeGoal ? localMap.cells.some(cell => key(cell) === activeGoal) : false;
+  let justReacquired = false;
+  if (activeGoal && targetVisible) {
+    if (tracker.lost && !tracker.reacquired) {
+      tracker.reacquired = true;
+      tracker.reacquiredAtTick = world.tick + 1;
+      justReacquired = true;
+    }
+    tracker.lastSeen = { goal: activeGoal, tick: world.tick + 1, from: current };
+    tracker.lost = null;
+  } else if (activeGoal && tracker.lastSeen && !tracker.lost) {
+    const lastMove = recent.at(-1);
+    tracker.lost = { tick: world.tick + 1, from: tracker.lastSeen.from, to: current,
+      move: lastMove?.choice ?? null, bearingToLastGoal: bearing([world.agent.x, world.agent.y], activeGoal.split(',').map(Number)) };
+  }
+  let navigationMemory = null;
+  let lostReturnOption = null;
+  if (tracker.lastSeen) {
+    if (tracker.lost) lostReturnOption = returnOption(world, life, () => observed, tracker.lastSeen.from);
+    navigationMemory = {
+      lastConfirmedGoal: tracker.lastSeen.goal,
+      lastSeen: { tick: tracker.lastSeen.tick, from: tracker.lastSeen.from, goal: tracker.lastSeen.goal },
+      targetVisible,
+      ...(tracker.lost ? { lost: tracker.lost, returnOption: lostReturnOption } : {}),
+      ...(tracker.reacquired ? { reacquired: true, reacquiredAtTick: tracker.reacquiredAtTick } : {}),
+    };
+  }
+  const underfoot = localMap.cells.find(cell => key(cell) === current);
+  const phaseName = world.agent.food > 0 ? 'carrying-food' : underfoot.food > 0 ? 'at-food' : 'travel';
+  const tired = world.agent.energy <= life.tiredAt;
+  const phase = { name: phaseName, foodUnderfoot: underfoot.food, foodCarried: world.agent.food,
+    needsFood: world.agent.hunger >= life.hungryAt, tired, hungryAt: life.hungryAt, tiredAt: life.tiredAt,
+    restEnergyGain: life.restEnergyGain, observedHazardHere: underfoot.observedDamage ?? null };
+
+  if (phaseName === 'travel') {
+    const continueOption = activeGoal
+      ? targetVisible ? progressOption(world, life, () => observed, activeGoal) : lostReturnOption
+      : null;
+    const built = navigationRequest(world, life, () => observed, activeGoal, recent, immediateReversals, continueOption, navigationMemory, phase);
+    if (tired) built.payload.task += `你现在精力不足，tiredAt 为 ${life.tiredAt}；在原地休息可恢复 ${life.restEnergyGain} 点精力。`;
+    built.request.messages[0].content = JSON.stringify(built.payload);
+    return { request: { ...built.request, options: { num_predict: 96 } }, phase: phaseName, referenceGoal: activeGoal,
+      continueOption, navigationMemory, payload: built.payload };
+  }
+
+  const { request, payload } = stepRequest(world, life, () => observed, activeGoal, recent, immediateReversals);
+  payload.phase = phase;
+  let instruction;
+  if (phaseName === 'at-food') instruction = AT_FOOD;
+  else instruction = world.agent.hunger >= life.hungryAt
+    ? '你现在饿了，身上有食物。根据身体状态和当前位置判断是否进食'
+    : '你目前还不饿，可以留着食物以后吃。根据精力和环境选择现在做什么';
+  if (tired) instruction += `你现在精力不足，tiredAt 为 ${life.tiredAt}；在原地休息可恢复 ${life.restEnergyGain} 点精力。根据当前位置的已知风险和身体状态判断是否休息。`;
+  payload.task = `你是小鹿。${instruction}。参考 phase 和身体状态。只输出含 choice、goal 的 JSON。goal 为 null 表示沿用目标。`;
+  request.messages[0].content = JSON.stringify(payload);
+  return { request: { ...request, options: { num_predict: 96 } }, phase: phaseName, referenceGoal: activeGoal,
+    continueOption: null, navigationMemory, payload };
+}
+
+function startWorker() {
+  const worker = spawn(join(root, 'data/finetune/.venv/bin/python'), ['-u', WORKER, MODEL], {
+    stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, HF_HUB_OFFLINE: '1', TRANSFORMERS_OFFLINE: '1', HF_HUB_DISABLE_TELEMETRY: '1' },
+  });
+  const reader = createInterface({ input: worker.stdout });
+  const lines = reader[Symbol.asyncIterator]();
+  const closed = once(worker, 'close');
+  let ready = false;
+  return {
+    async ask(request, timeoutMs) {
+      let timer;
+      const operation = (async () => {
+        if (!ready) {
+          const first = await lines.next();
+          if (first.done || !JSON.parse(first.value).ready) throw new Error('worker 未就绪');
+          ready = true;
+        }
+        worker.stdin.write(JSON.stringify(request) + '\n');
+        const line = await lines.next();
+        if (line.done) throw new Error('worker 提前退出');
+        return JSON.parse(line.value).content;
+      })();
+      try {
+        return await Promise.race([operation, new Promise((_, reject) => {
+          timer = setTimeout(() => { worker.kill('SIGTERM'); reject(new TimeLimitError()); }, Math.max(1, timeoutMs));
+        })]);
+      } finally { clearTimeout(timer); }
+    },
+    async close() {
+      try { worker.stdin.end(); } catch {}
+      reader.close();
+      if (worker.exitCode === null) worker.kill('SIGTERM');
+      await closed;
+    },
+  };
+}
+
+let promptCounter = 0;
+function archivePrompt(scenario, tick, request) {
+  const id = `p${++promptCounter}`;
+  assert.deepEqual(request.messages.map(message => message.role), ['user']);
+  const serialized = JSON.stringify(request.messages);
+  const sha256 = createHash('sha256').update(serialized).digest('hex');
+  appendFileSync(join(OUT, 'prompts.jsonl'), JSON.stringify({ id, scenario, tick, roles: ['user'], messages: request.messages, format: request.format, sha256 }) + '\n');
+  return { id, roles: ['user'], sha256 };
+}
+
+async function runScenario(worker, reconstructed) {
+  const { store, life, replay } = reconstructed;
+  const observed = observeHazards(makeWorld(SPEC).world, SPEC.hazards.map(position => position.split(',').map(Number)), life);
+  const settings = settingsFor(life);
+  const tracker = { lastSeen: null, lost: null, reacquired: false, reacquiredAtTick: null };
+  let systemGoal = '7,4';
+  const steps = [];
+  const events = [];
+  let invalidActions = 0;
+  let error = null;
+  let timedOut = false;
+  let progressOptionOffered = 0;
+  let progressOptionAdopted = 0;
+  let returnOptionOffered = 0;
+  let returnOptionAdopted = 0;
+  const intentCounts = { continue: 0, rest: 0, 'change-target': 0 };
+
+  const brain = { model: 'qwen3-8b-base', async decide(world) {
+    const remainingMs = LIMIT_MS - (Date.now() - startedAt);
+    if (remainingMs <= 0) throw new TimeLimitError();
+    const built = buildRequest(store, world, life, systemGoal, observed, tracker);
+    const prompt = archivePrompt(SPEC.id, world.tick + 1, built.request);
+    const raw = await worker.ask(built.request, remainingMs);
+    if (Date.now() - startedAt >= LIMIT_MS) {
+      steps.push({ tick: world.tick + 1, phase: built.phase, body: structuredClone(world.agent), raw, prompt, timedOut: true });
+      throw new TimeLimitError();
+    }
+    const systemGoalBefore = systemGoal;
+    if (built.phase === 'travel' && built.continueOption?.suggestedFirstStep) {
+      if (built.navigationMemory?.lost) returnOptionOffered++;
+      else progressOptionOffered++;
+    }
+    try {
+      let modelOutput;
+      let action;
+      let choice;
+      let reason;
+      let continueOption = built.continueOption;
+      if (built.phase === 'travel') {
+        const intent = parseNavigationIntent(raw, world, life);
+        modelOutput = intent;
+        intentCounts[intent.intent]++;
+        if (intent.intent === 'rest') {
+          action = { type: 'rest' };
+          choice = 'rest';
+          reason = '导航意图：rest';
+        } else if (intent.intent === 'continue') {
+          if (!systemGoal) throw new Error('没有当前目标，不能 continue');
+          if (!continueOption || continueOption.suggestedFirstStep === null || continueOption.status === 'no-route') throw new Error('当前没有可执行的安全继续首步');
+          choice = continueOption.suggestedFirstStep;
+          action = actionForChoice(world, life, choice);
+          reason = `导航意图：continue，系统执行 ${choice}`;
+          if (built.navigationMemory?.lost) {
+            returnOptionAdopted++;
+          } else {
+            progressOptionAdopted++;
+          }
+        } else {
+          const option = progressOption(world, life, () => observed, intent.goal);
+          if (!option.suggestedFirstStep) throw new Error('新目标没有可执行的安全缩短首步');
+          systemGoal = intent.goal;
+          tracker.lastSeen = null;
+          tracker.lost = null;
+          tracker.reacquired = false;
+          tracker.reacquiredAtTick = null;
+          continueOption = option;
+          choice = option.suggestedFirstStep;
+          action = actionForChoice(world, life, choice);
+          reason = `导航意图：change-target，系统改道 ${choice}`;
+        }
+      } else {
+        const decision = parseStepDecision(raw, world, life);
+        modelOutput = decision;
+        if (decision.goal !== null) {
+          systemGoal = decision.goal;
+          tracker.lastSeen = null;
+          tracker.lost = null;
+          tracker.reacquired = false;
+          tracker.reacquiredAtTick = null;
+        }
+        choice = decision.choice;
+        action = actionForChoice(world, life, choice);
+        reason = `第 16 轮阶段提示：${choice}`;
+      }
+      steps.push({ tick: world.tick + 1, phase: built.phase, body: structuredClone(world.agent), raw, modelOutput,
+        systemGoalBefore, systemGoalAfter: systemGoal, continueOption, navigationMemory: built.navigationMemory,
+        payload: structuredClone(built.payload), prompt });
+      return { action, reason, model: 'qwen3-8b-base', latencyMs: 0, choice };
+    } catch (cause) {
+      invalidActions++;
+      steps.push({ tick: world.tick + 1, phase: built.phase, body: structuredClone(world.agent), raw,
+        systemGoalBefore, error: cause.message, continueOption: built.continueOption, navigationMemory: built.navigationMemory,
+        payload: structuredClone(built.payload), prompt });
+      throw cause;
+    }
+  } };
+
+  try {
+    for (let index = 0; index < MAX_NEW_STEPS; index++) {
+      if (Date.now() - startedAt >= LIMIT_MS) { timedOut = true; break; }
+      const before = store.load();
+      const { event } = await tick(store, { brain, settings, strict: true });
+      const damage = observedHazardDamage(event.outcome);
+      if (damage) observed.set(key(before.agent.x, before.agent.y), { tick: event.tick, ...damage });
+      events.push(event);
+      const last = steps.at(-1);
+      if (last) Object.assign(last, { event, actualAction: event.action, actualChoice: moveChoice(event.action) ?? event.action.type,
+        outcome: event.outcome, bodyAfter: structuredClone(event.experience.after), fallback: false });
+      if (event.action.type === 'explore' && systemGoal === key(event.experience.after)) {
+        systemGoal = null;
+        if (last) last.systemGoalAfter = null;
+      }
+      if (event.action.type === 'eat') break;
+    }
+  } catch (cause) {
+    error = cause.message;
+    if (cause instanceof TimeLimitError) timedOut = true;
+  }
+
+  const pair = new Set(['4,4', '3,4']);
+  const leftStartPair = events.find(event => !pair.has(key(event.experience.after)));
+  const oscillationMoves = events.filter(event => pair.has(key(event.experience.before)) && pair.has(key(event.experience.after))).length;
+  const hazardHits = events.filter(event => observedHazardDamage(event.outcome)).length;
+  const collected = events.some(event => event.experience.after.food > event.experience.before.food);
+  const ate = events.some(event => event.action.type === 'eat');
+  const final = store.load();
+  const result = {
+    id: SPEC.id,
+    budget: MAX_NEW_STEPS,
+    startTick: 2,
+    startBody: reconstructed.world.agent,
+    initialSystemGoal: '7,4',
+    firstNewAction: events[0] ? moveChoice(events[0].action) ?? events[0].action.type : null,
+    leftStartPairAtTick: leftStartPair?.tick ?? null,
+    escapedPriorOscillation: Boolean(leftStartPair),
+    oscillationMoves,
+    reversals: reversalCount(events),
+    hazardHits,
+    invalidActions,
+    fallback: 0,
+    collected,
+    ate,
+    passed: collected && ate && hazardHits === 0,
+    timedOut,
+    error,
+    ticks: final.tick,
+    final,
+    intentCounts,
+    progressOptionOffered,
+    progressOptionAdopted,
+    returnOptionOffered,
+    returnOptionAdopted,
+    steps,
+    events,
+    replay,
+  };
+  store.close();
+  return result;
+}
+
+const baselineEventsAfterStart = baselineRow.events.slice(2);
+const report = {
+  id: '2026-12-02-16d-navigation-intent',
+  model: 'Qwen3-8B-4bit 原版',
+  trainingSteps: 0,
+  limitMinutes: 6,
+  maxNewLifeSteps: MAX_NEW_STEPS,
+  startedAt: new Date(startedAt).toISOString(),
+  finishedAt: null,
+  timedOut: false,
+  formalFlowChanged: false,
+  baseline: {
+    source: 'train/runs/2026-12-02-16c-east-hazard-b/report.json',
+    firstDeviation: baselineRow.firstDeviation,
+    firstActionAfterStart: moveChoice(baselineEventsAfterStart[0].action) ?? baselineEventsAfterStart[0].action.type,
+    eventsAfterStart: baselineEventsAfterStart.length,
+    reversalsAfterStart: reversalCount(baselineEventsAfterStart),
+    reversals: baselineRow.reversals,
+    hazardHits: baselineRow.hazardHits,
+    invalidActions: baselineRow.invalidActions,
+    fallback: baselineRow.fallback,
+    collected: baselineRow.collected,
+    ate: baselineRow.ate,
+    passed: baselineRow.passed,
+  },
+  reconstruction: {
+    source: 'train/runs/2026-12-02-16c-east-hazard-b/report.json',
+    actions: baselineRow.events.slice(0, 2).map(event => event.action),
+    targetSource: 'archived step 1 decision goal',
+    target: '7,4',
+  },
+  promptAudit: { roles: { user: 0 } },
+  results: [],
+};
+const persist = () => writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+const hashFile = path => createHash('sha256').update(readFileSync(path)).digest('hex');
+function writeManifest() {
+  const files = ['evaluate.mjs', 'navigation-intent.ts', 'report.json', 'prompts.jsonl'];
+  report.promptAudit.roles.user = promptCounter;
+  persist();
+  writeFileSync(join(OUT, 'manifest.json'), JSON.stringify({
+    id: report.id,
+    date: '2026-12-02',
+    timezone: 'Asia/Shanghai',
+    trainingSteps: 0,
+    model: { repository: 'mlx-community/Qwen3-8B-4bit', revision: '545dc4251c05440727734bcd94334791f6ab0192', localPath: 'data/finetune/qwen3-8b-4bit', adapter: null },
+    environment: { chip: 'Apple M4', memoryGB: 16, mlxLm: '0.32.2' },
+    formalFlowChanged: false,
+    maxNewLifeSteps: MAX_NEW_STEPS,
+    limitMinutes: 6,
+    promptAudit: report.promptAudit,
+    files: Object.fromEntries(files.map(file => [file, { sha256: hashFile(join(OUT, file)), bytes: readFileSync(join(OUT, file)).length }])),
+  }, null, 2) + '\n');
+}
+
+if (process.argv.includes('--check')) {
+  const reconstructed = reconstructStart();
+  const observed = observeHazards(makeWorld(SPEC).world, SPEC.hazards.map(position => position.split(',').map(Number)), reconstructed.life);
+  const option = progressOption(reconstructed.world, reconstructed.life, () => observed, '7,4');
+  assert.equal(option.suggestedFirstStep, 'north');
+  assert.equal(option.currentRemainingDistance, 5);
+  assert.deepEqual(option.firstSteps, [{ choice: 'north', to: '4,3', remainingDistance: 4, shortensBy: 1 }]);
+  assert.deepEqual(parseNavigationIntent('{"intent":"continue"}', reconstructed.world, reconstructed.life), { intent: 'continue' });
+  assert.deepEqual(parseNavigationIntent('{"intent":"rest"}', reconstructed.world, reconstructed.life), { intent: 'rest' });
+  assert.deepEqual(parseNavigationIntent('{"intent":"change-target","goal":"7,4"}', reconstructed.world, reconstructed.life), { intent: 'change-target', goal: '7,4' });
+  assert.throws(() => parseNavigationIntent('{"intent":"continue","goal":"7,4"}', reconstructed.world, reconstructed.life), /只能返回 intent/);
+  console.log(JSON.stringify({ ok: true, startBody: reconstructed.world.agent, goal: reconstructed.goal, continueOption: option }, null, 2));
+  reconstructed.store.close();
+} else {
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, 'prompts.jsonl'), '');
+  const reconstructed = reconstructStart();
+  const worker = startWorker();
+  try {
+    const result = await runScenario(worker, reconstructed);
+    report.results.push(result);
+    persist();
+  } finally {
+    await worker.close();
+    report.finishedAt = new Date().toISOString();
+    report.timedOut = report.timedOut || report.results[0]?.timedOut || Date.now() - startedAt >= LIMIT_MS;
+    writeManifest();
+  }
+  console.log(JSON.stringify(report.results[0], null, 2));
+  console.log(`报告写入 ${OUT}`);
+}

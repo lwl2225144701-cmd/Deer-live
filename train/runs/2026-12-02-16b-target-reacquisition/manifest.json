@@ -1,0 +1,42 @@
+{
+  "id": "2026-12-02-16b-target-reacquisition",
+  "date": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "mlxLm": "0.32.2"
+  },
+  "formalFlowChanged": false,
+  "promptAudit": {
+    "roles": {
+      "user": 28
+    },
+    "scenarios": {
+      "regression-east-hazard-B": 14,
+      "regression-west-hazard-B": 14
+    }
+  },
+  "decision": "navigation-memory-insufficient",
+  "files": {
+    "evaluate.mjs": {
+      "sha256": "9dd0f21ca44aa1930e102305a8518ce060c4209cc9d4a65ba0eb6cdc945872ce",
+      "bytes": 15366
+    },
+    "report.json": {
+      "sha256": "8db2ec47589999ab5f7f1c7c885848429d648c9edad1264b1c584be529532b75",
+      "bytes": 188653
+    },
+    "prompts.jsonl": {
+      "sha256": "2ba035fec35bb1b597919239c4ff9c03fa8ef33bfa4af0983312cee34f4787b0",
+      "bytes": 287371
+    }
+  }
+}

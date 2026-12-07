@@ -1,0 +1,6395 @@
+{
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "limitMinutes": 8,
+  "startedAt": "2026-12-02T05:56:38.963Z",
+  "finishedAt": "2026-12-02T05:58:04.718Z",
+  "timedOut": false,
+  "baseline": {
+    "lostTick": 3,
+    "reacquired": true,
+    "firstActionAfterReacquire": "west",
+    "reversals": 11,
+    "hazardHits": 0,
+    "collected": false,
+    "ate": false,
+    "passed": false,
+    "invalidActions": 0,
+    "fallback": 0
+  },
+  "results": [
+    {
+      "id": "regression-west-hazard-B",
+      "budget": 14,
+      "lostTick": null,
+      "reacquired": false,
+      "reacquiredAtTick": null,
+      "firstActionAfterReacquire": null,
+      "progressOptionOffered": 4,
+      "progressOptionAdopted": 4,
+      "progressAdoptions": [
+        {
+          "tick": 2,
+          "choice": "west",
+          "detail": {
+            "goal": "1,4",
+            "currentRemainingDistance": 4,
+            "firstSteps": [
+              {
+                "choice": "west",
+                "to": "3,3",
+                "remainingDistance": 3,
+                "shortensBy": 1
+              }
+            ],
+            "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+          }
+        },
+        {
+          "tick": 3,
+          "choice": "west",
+          "detail": {
+            "goal": "1,4",
+            "currentRemainingDistance": 3,
+            "firstSteps": [
+              {
+                "choice": "west",
+                "to": "2,3",
+                "remainingDistance": 2,
+                "shortensBy": 1
+              }
+            ],
+            "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+          }
+        },
+        {
+          "tick": 4,
+          "choice": "south",
+          "detail": {
+            "goal": "1,4",
+            "currentRemainingDistance": 2,
+            "firstSteps": [
+              {
+                "choice": "south",
+                "to": "2,4",
+                "remainingDistance": 1,
+                "shortensBy": 1
+              },
+              {
+                "choice": "west",
+                "to": "1,3",
+                "remainingDistance": 1,
+                "shortensBy": 1
+              }
+            ],
+            "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+          }
+        },
+        {
+          "tick": 5,
+          "choice": "west",
+          "detail": {
+            "goal": "1,4",
+            "currentRemainingDistance": 1,
+            "firstSteps": [
+              {
+                "choice": "west",
+                "to": "1,4",
+                "remainingDistance": 0,
+                "shortensBy": 1
+              }
+            ],
+            "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+          }
+        }
+      ],
+      "returnOptionOffered": 0,
+      "returnOptionAdopted": 0,
+      "returnAdoptions": [],
+      "firstDeviation": null,
+      "reversals": 0,
+      "hazardHits": 0,
+      "invalidActions": 0,
+      "fallback": 0,
+      "collected": true,
+      "ate": true,
+      "passed": true,
+      "timedOut": false,
+      "error": null,
+      "ticks": 7,
+      "final": {
+        "name": "小鹿",
+        "x": 1,
+        "y": 4,
+        "hunger": 34,
+        "energy": 50,
+        "curiosity": 16,
+        "food": 0,
+        "health": 100
+      },
+      "steps": [
+        {
+          "tick": 1,
+          "phase": "travel",
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 70,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\"choice\":\"north\",\"goal\":\"1,4\"}",
+          "decision": {
+            "choice": "north",
+            "goal": "1,4"
+          },
+          "activeGoal": "1,4",
+          "navigationMemory": null,
+          "progressOption": null,
+          "payload": {
+            "task": "你是小鹿。根据身体状态、局部地图、当前食物目标和最近的折返记录，决定这一回合只执行哪一个合法动作。可以继续移动、休息、采集或进食，也可以把 goal 改为另一个可见食物点重新选目标。已知危害要避开；未知危害不等于安全。BFS 距离只告诉你绕过已知危害后还要走多远，不替你选动作。只输出 JSON，例如 {\"choice\":\"east\",\"goal\":null}；goal 为 null 表示保持当前目标，坐标表示重新选择目标。",
+            "body": {
+              "name": "小鹿",
+              "x": 4,
+              "y": 4,
+              "hunger": 55,
+              "energy": 70,
+              "curiosity": 30,
+              "food": 0,
+              "health": 100
+            },
+            "localMap": {
+              "origin": {
+                "x": 4,
+                "y": 4
+              },
+              "visionRadius": 3,
+              "cells": [
+                {
+                  "x": 1,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 4,
+                  "terrain": "食物点",
+                  "food": 2,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 4,
+                  "terrain": "雾泽1",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 4,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 5,
+                  "terrain": "雾泽2",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 5,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                }
+              ],
+              "legalMoves": [
+                {
+                  "choice": "east",
+                  "to": "5,4"
+                },
+                {
+                  "choice": "south",
+                  "to": "4,5"
+                },
+                {
+                  "choice": "west",
+                  "to": "3,4"
+                },
+                {
+                  "choice": "north",
+                  "to": "4,3"
+                }
+              ],
+              "foodTargets": [
+                {
+                  "goal": "1,4",
+                  "place": "食物点",
+                  "food": 2,
+                  "reachable": true,
+                  "shortestDistance": 5,
+                  "firstSteps": [
+                    {
+                      "choice": "east",
+                      "to": "5,4",
+                      "remainingDistance": 6,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "south",
+                      "to": "4,5",
+                      "remainingDistance": null,
+                      "status": "known-danger"
+                    },
+                    {
+                      "choice": "west",
+                      "to": "3,4",
+                      "remainingDistance": null,
+                      "status": "known-danger"
+                    },
+                    {
+                      "choice": "north",
+                      "to": "4,3",
+                      "remainingDistance": 4,
+                      "status": "available"
+                    }
+                  ]
+                }
+              ]
+            },
+            "activeGoal": null,
+            "distanceField": [],
+            "recentMoves": [],
+            "immediateReversals": 0,
+            "legalActions": [
+              {
+                "id": "explore",
+                "label": "仔细探索脚下的位置，有食物时采集一份"
+              },
+              {
+                "id": "rest",
+                "label": "休息恢复精力 +15"
+              },
+              {
+                "id": "east",
+                "label": "移动到 (5,4)，到访 0 次"
+              },
+              {
+                "id": "south",
+                "label": "移动到 (4,5)，到访 0 次"
+              },
+              {
+                "id": "west",
+                "label": "移动到 (3,4)，到访 0 次"
+              },
+              {
+                "id": "north",
+                "label": "移动到 (4,3)，到访 0 次"
+              }
+            ],
+            "responseSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "choice": {
+                  "type": "string",
+                  "enum": [
+                    "explore",
+                    "rest",
+                    "east",
+                    "south",
+                    "west",
+                    "north"
+                  ]
+                },
+                "goal": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "choice",
+                "goal"
+              ]
+            },
+            "phase": {
+              "name": "travel",
+              "foodUnderfoot": 0,
+              "foodCarried": 0,
+              "needsFood": false,
+              "tired": false,
+              "hungryAt": 60,
+              "tiredAt": 30,
+              "restEnergyGain": 15,
+              "observedHazardHere": null
+            }
+          },
+          "prompt": {
+            "id": "p1",
+            "roles": [
+              "user"
+            ],
+            "sha256": "8398968506ab3872606ec7d25c31a156260a4ed4b7347f1325927a7ba1a458fb"
+          },
+          "event": {
+            "tick": 1,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": -1
+            },
+            "reason": "目标重捕获/travel",
+            "outcome": "移动到 (4, 3)",
+            "experience": {
+              "before": {
+                "name": "小鹿",
+                "x": 4,
+                "y": 4,
+                "hunger": 55,
+                "energy": 70,
+                "curiosity": 30,
+                "food": 0,
+                "health": 100
+              },
+              "after": {
+                "name": "小鹿",
+                "x": 4,
+                "y": 3,
+                "hunger": 57,
+                "energy": 67,
+                "curiosity": 33,
+                "food": 0,
+                "health": 100
+              }
+            },
+            "cognition": {
+              "source": "ollama",
+              "model": "qwen3-8b-base",
+              "latencyMs": 0,
+              "offeredMemoryIds": [],
+              "offeredExperienceTicks": []
+            },
+            "learning": {
+              "offered": {
+                "facts": [],
+                "recentMoves": [],
+                "immediateReversals": 0,
+                "goal": null
+              },
+              "goalBeforeAction": null,
+              "goalAfter": null
+            }
+          },
+          "fallback": false
+        },
+        {
+          "tick": 2,
+          "phase": "travel",
+          "body": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 3,
+            "hunger": 57,
+            "energy": 67,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\"choice\":\"west\",\"goal\":\"1,4\"}",
+          "decision": {
+            "choice": "west",
+            "goal": "1,4"
+          },
+          "activeGoal": "1,4",
+          "navigationMemory": {
+            "lastConfirmedGoal": "1,4",
+            "lastSeen": {
+              "tick": 2,
+              "from": "4,3",
+              "goal": "1,4"
+            },
+            "targetVisible": true
+          },
+          "progressOption": {
+            "goal": "1,4",
+            "currentRemainingDistance": 4,
+            "firstSteps": [
+              {
+                "choice": "west",
+                "to": "3,3",
+                "remainingDistance": 3,
+                "shortensBy": 1
+              }
+            ],
+            "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+          },
+          "payload": {
+            "task": "你是小鹿。根据身体状态、局部地图、当前食物目标和最近的折返记录，决定这一回合只执行哪一个合法动作。可以继续移动、休息、采集或进食，也可以把 goal 改为另一个可见食物点重新选目标。已知危害要避开；未知危害不等于安全。BFS 距离只告诉你绕过已知危害后还要走多远，不替你选动作。只输出 JSON，例如 {\"choice\":\"east\",\"goal\":null}；goal 为 null 表示保持当前目标，坐标表示重新选择目标。",
+            "body": {
+              "name": "小鹿",
+              "x": 4,
+              "y": 3,
+              "hunger": 57,
+              "energy": 67,
+              "curiosity": 33,
+              "food": 0,
+              "health": 100
+            },
+            "localMap": {
+              "origin": {
+                "x": 4,
+                "y": 3
+              },
+              "visionRadius": 3,
+              "cells": [
+                {
+                  "x": 1,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 4,
+                  "terrain": "食物点",
+                  "food": 2,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 4,
+                  "terrain": "雾泽1",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 4,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 5,
+                  "terrain": "雾泽2",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 5,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 7,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                }
+              ],
+              "legalMoves": [
+                {
+                  "choice": "east",
+                  "to": "5,3"
+                },
+                {
+                  "choice": "south",
+                  "to": "4,4"
+                },
+                {
+                  "choice": "west",
+                  "to": "3,3"
+                },
+                {
+                  "choice": "north",
+                  "to": "4,2"
+                }
+              ],
+              "foodTargets": [
+                {
+                  "goal": "1,4",
+                  "place": "食物点",
+                  "food": 2,
+                  "reachable": true,
+                  "shortestDistance": 4,
+                  "firstSteps": [
+                    {
+                      "choice": "east",
+                      "to": "5,3",
+                      "remainingDistance": 5,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "south",
+                      "to": "4,4",
+                      "remainingDistance": 5,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "west",
+                      "to": "3,3",
+                      "remainingDistance": 3,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "north",
+                      "to": "4,2",
+                      "remainingDistance": 5,
+                      "status": "available"
+                    }
+                  ]
+                }
+              ]
+            },
+            "activeGoal": {
+              "goal": "1,4",
+              "shortestDistance": 4,
+              "reachable": true
+            },
+            "distanceField": [
+              {
+                "position": "1,0",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "2,0",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "3,0",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "4,0",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "5,0",
+                "hazard": "not-observed",
+                "remainingDistance": 8
+              },
+              {
+                "position": "6,0",
+                "hazard": "not-observed",
+                "remainingDistance": 9
+              },
+              {
+                "position": "7,0",
+                "hazard": "not-observed",
+                "remainingDistance": 10
+              },
+              {
+                "position": "1,1",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "2,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "3,1",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "4,1",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "5,1",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "6,1",
+                "hazard": "not-observed",
+                "remainingDistance": 8
+              },
+              {
+                "position": "7,1",
+                "hazard": "not-observed",
+                "remainingDistance": 9
+              },
+              {
+                "position": "1,2",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,2",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,2",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,2",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "6,2",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "7,2",
+                "hazard": "not-observed",
+                "remainingDistance": 8
+              },
+              {
+                "position": "1,3",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,3",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,3",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "5,3",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "6,3",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "7,3",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "1,4",
+                "hazard": "not-observed",
+                "remainingDistance": 0
+              },
+              {
+                "position": "2,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "3,4",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "4,4",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,4",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "6,4",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "7,4",
+                "hazard": "not-observed",
+                "remainingDistance": 8
+              },
+              {
+                "position": "1,5",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,5",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,5",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "5,5",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "6,5",
+                "hazard": "not-observed",
+                "remainingDistance": 8
+              },
+              {
+                "position": "7,5",
+                "hazard": "not-observed",
+                "remainingDistance": 9
+              },
+              {
+                "position": "1,6",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,6",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,6",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,6",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "6,6",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "7,6",
+                "hazard": "not-observed",
+                "remainingDistance": 8
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "choice": "north",
+                "from": "4,4",
+                "to": "4,3"
+              }
+            ],
+            "immediateReversals": 0,
+            "legalActions": [
+              {
+                "id": "explore",
+                "label": "仔细探索脚下的位置，有食物时采集一份"
+              },
+              {
+                "id": "rest",
+                "label": "休息恢复精力 +15"
+              },
+              {
+                "id": "east",
+                "label": "移动到 (5,3)，到访 0 次"
+              },
+              {
+                "id": "south",
+                "label": "移动到 (4,4)，到访 1 次"
+              },
+              {
+                "id": "west",
+                "label": "移动到 (3,3)，到访 0 次"
+              },
+              {
+                "id": "north",
+                "label": "移动到 (4,2)，到访 0 次"
+              }
+            ],
+            "responseSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "choice": {
+                  "type": "string",
+                  "enum": [
+                    "explore",
+                    "rest",
+                    "east",
+                    "south",
+                    "west",
+                    "north"
+                  ]
+                },
+                "goal": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "choice",
+                "goal"
+              ]
+            },
+            "navigationMemory": {
+              "lastConfirmedGoal": "1,4",
+              "lastSeen": {
+                "tick": 2,
+                "from": "4,3",
+                "goal": "1,4"
+              },
+              "targetVisible": true
+            },
+            "progressOption": {
+              "goal": "1,4",
+              "currentRemainingDistance": 4,
+              "firstSteps": [
+                {
+                  "choice": "west",
+                  "to": "3,3",
+                  "remainingDistance": 3,
+                  "shortensBy": 1
+                }
+              ],
+              "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+            },
+            "phase": {
+              "name": "travel",
+              "foodUnderfoot": 0,
+              "foodCarried": 0,
+              "needsFood": false,
+              "tired": false,
+              "hungryAt": 60,
+              "tiredAt": 30,
+              "restEnergyGain": 15,
+              "observedHazardHere": null
+            }
+          },
+          "prompt": {
+            "id": "p2",
+            "roles": [
+              "user"
+            ],
+            "sha256": "a7e3afd44ae45cdbf22b88abe0bbc23f32d25388e758b1384af72509259aecaf"
+          },
+          "event": {
+            "tick": 2,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "reason": "目标重捕获/travel",
+            "outcome": "移动到 (3, 3)",
+            "experience": {
+              "before": {
+                "name": "小鹿",
+                "x": 4,
+                "y": 3,
+                "hunger": 57,
+                "energy": 67,
+                "curiosity": 33,
+                "food": 0,
+                "health": 100
+              },
+              "after": {
+                "name": "小鹿",
+                "x": 3,
+                "y": 3,
+                "hunger": 59,
+                "energy": 64,
+                "curiosity": 36,
+                "food": 0,
+                "health": 100
+              }
+            },
+            "cognition": {
+              "source": "ollama",
+              "model": "qwen3-8b-base",
+              "latencyMs": 0,
+              "offeredMemoryIds": [],
+              "offeredExperienceTicks": [
+                1
+              ]
+            },
+            "learning": {
+              "offered": {
+                "facts": [],
+                "recentMoves": [
+                  {
+                    "tick": 1,
+                    "from": {
+                      "x": 4,
+                      "y": 4
+                    },
+                    "to": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  }
+                ],
+                "immediateReversals": 0,
+                "goal": null
+              },
+              "goalBeforeAction": null,
+              "goalAfter": null
+            }
+          },
+          "fallback": false
+        },
+        {
+          "tick": 3,
+          "phase": "travel",
+          "body": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 3,
+            "hunger": 59,
+            "energy": 64,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\"choice\":\"west\",\"goal\":\"1,4\"}",
+          "decision": {
+            "choice": "west",
+            "goal": "1,4"
+          },
+          "activeGoal": "1,4",
+          "navigationMemory": {
+            "lastConfirmedGoal": "1,4",
+            "lastSeen": {
+              "tick": 3,
+              "from": "3,3",
+              "goal": "1,4"
+            },
+            "targetVisible": true
+          },
+          "progressOption": {
+            "goal": "1,4",
+            "currentRemainingDistance": 3,
+            "firstSteps": [
+              {
+                "choice": "west",
+                "to": "2,3",
+                "remainingDistance": 2,
+                "shortensBy": 1
+              }
+            ],
+            "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+          },
+          "payload": {
+            "task": "你是小鹿。根据身体状态、局部地图、当前食物目标和最近的折返记录，决定这一回合只执行哪一个合法动作。可以继续移动、休息、采集或进食，也可以把 goal 改为另一个可见食物点重新选目标。已知危害要避开；未知危害不等于安全。BFS 距离只告诉你绕过已知危害后还要走多远，不替你选动作。只输出 JSON，例如 {\"choice\":\"east\",\"goal\":null}；goal 为 null 表示保持当前目标，坐标表示重新选择目标。",
+            "body": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 3,
+              "hunger": 59,
+              "energy": 64,
+              "curiosity": 36,
+              "food": 0,
+              "health": 100
+            },
+            "localMap": {
+              "origin": {
+                "x": 3,
+                "y": 3
+              },
+              "visionRadius": 3,
+              "cells": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 4,
+                  "terrain": "食物点",
+                  "food": 2,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 4,
+                  "terrain": "雾泽1",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 4,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 5,
+                  "terrain": "雾泽2",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 5,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 6,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                }
+              ],
+              "legalMoves": [
+                {
+                  "choice": "east",
+                  "to": "4,3"
+                },
+                {
+                  "choice": "south",
+                  "to": "3,4"
+                },
+                {
+                  "choice": "west",
+                  "to": "2,3"
+                },
+                {
+                  "choice": "north",
+                  "to": "3,2"
+                }
+              ],
+              "foodTargets": [
+                {
+                  "goal": "1,4",
+                  "place": "食物点",
+                  "food": 2,
+                  "reachable": true,
+                  "shortestDistance": 3,
+                  "firstSteps": [
+                    {
+                      "choice": "east",
+                      "to": "4,3",
+                      "remainingDistance": 4,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "south",
+                      "to": "3,4",
+                      "remainingDistance": null,
+                      "status": "known-danger"
+                    },
+                    {
+                      "choice": "west",
+                      "to": "2,3",
+                      "remainingDistance": 2,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "north",
+                      "to": "3,2",
+                      "remainingDistance": 4,
+                      "status": "available"
+                    }
+                  ]
+                }
+              ]
+            },
+            "activeGoal": {
+              "goal": "1,4",
+              "shortestDistance": 3,
+              "reachable": true
+            },
+            "distanceField": [
+              {
+                "position": "0,0",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "1,0",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "2,0",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "3,0",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "4,0",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "5,0",
+                "hazard": "not-observed",
+                "remainingDistance": 8
+              },
+              {
+                "position": "6,0",
+                "hazard": "not-observed",
+                "remainingDistance": 9
+              },
+              {
+                "position": "0,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "1,1",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "2,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "3,1",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "4,1",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "5,1",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "6,1",
+                "hazard": "not-observed",
+                "remainingDistance": 8
+              },
+              {
+                "position": "0,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "1,2",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,2",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,2",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,2",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "6,2",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "0,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "1,3",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,3",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,3",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "5,3",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "6,3",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "0,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "1,4",
+                "hazard": "not-observed",
+                "remainingDistance": 0
+              },
+              {
+                "position": "2,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "3,4",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "4,4",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,4",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "6,4",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "0,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "1,5",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,5",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,5",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "5,5",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "6,5",
+                "hazard": "not-observed",
+                "remainingDistance": 8
+              },
+              {
+                "position": "0,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "1,6",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,6",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,6",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,6",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "6,6",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "choice": "north",
+                "from": "4,4",
+                "to": "4,3"
+              },
+              {
+                "tick": 2,
+                "choice": "west",
+                "from": "4,3",
+                "to": "3,3"
+              }
+            ],
+            "immediateReversals": 0,
+            "legalActions": [
+              {
+                "id": "explore",
+                "label": "仔细探索脚下的位置，有食物时采集一份"
+              },
+              {
+                "id": "rest",
+                "label": "休息恢复精力 +15"
+              },
+              {
+                "id": "east",
+                "label": "移动到 (4,3)，到访 1 次"
+              },
+              {
+                "id": "south",
+                "label": "移动到 (3,4)，到访 0 次"
+              },
+              {
+                "id": "west",
+                "label": "移动到 (2,3)，到访 0 次"
+              },
+              {
+                "id": "north",
+                "label": "移动到 (3,2)，到访 0 次"
+              }
+            ],
+            "responseSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "choice": {
+                  "type": "string",
+                  "enum": [
+                    "explore",
+                    "rest",
+                    "east",
+                    "south",
+                    "west",
+                    "north"
+                  ]
+                },
+                "goal": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "choice",
+                "goal"
+              ]
+            },
+            "navigationMemory": {
+              "lastConfirmedGoal": "1,4",
+              "lastSeen": {
+                "tick": 3,
+                "from": "3,3",
+                "goal": "1,4"
+              },
+              "targetVisible": true
+            },
+            "progressOption": {
+              "goal": "1,4",
+              "currentRemainingDistance": 3,
+              "firstSteps": [
+                {
+                  "choice": "west",
+                  "to": "2,3",
+                  "remainingDistance": 2,
+                  "shortensBy": 1
+                }
+              ],
+              "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+            },
+            "phase": {
+              "name": "travel",
+              "foodUnderfoot": 0,
+              "foodCarried": 0,
+              "needsFood": false,
+              "tired": false,
+              "hungryAt": 60,
+              "tiredAt": 30,
+              "restEnergyGain": 15,
+              "observedHazardHere": null
+            }
+          },
+          "prompt": {
+            "id": "p3",
+            "roles": [
+              "user"
+            ],
+            "sha256": "9d0b818ccced3baec49a76f0a48908b0c032a9231b550e43a0212274cee3258b"
+          },
+          "event": {
+            "tick": 3,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "reason": "目标重捕获/travel",
+            "outcome": "移动到 (2, 3)",
+            "experience": {
+              "before": {
+                "name": "小鹿",
+                "x": 3,
+                "y": 3,
+                "hunger": 59,
+                "energy": 64,
+                "curiosity": 36,
+                "food": 0,
+                "health": 100
+              },
+              "after": {
+                "name": "小鹿",
+                "x": 2,
+                "y": 3,
+                "hunger": 61,
+                "energy": 61,
+                "curiosity": 39,
+                "food": 0,
+                "health": 100
+              }
+            },
+            "cognition": {
+              "source": "ollama",
+              "model": "qwen3-8b-base",
+              "latencyMs": 0,
+              "offeredMemoryIds": [],
+              "offeredExperienceTicks": [
+                2
+              ]
+            },
+            "learning": {
+              "offered": {
+                "facts": [],
+                "recentMoves": [
+                  {
+                    "tick": 1,
+                    "from": {
+                      "x": 4,
+                      "y": 4
+                    },
+                    "to": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 2,
+                    "from": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 3,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  }
+                ],
+                "immediateReversals": 0,
+                "goal": null
+              },
+              "goalBeforeAction": null,
+              "goalAfter": null
+            }
+          },
+          "fallback": false
+        },
+        {
+          "tick": 4,
+          "phase": "travel",
+          "body": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 3,
+            "hunger": 61,
+            "energy": 61,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\"choice\":\"south\",\"goal\":\"1,4\"}",
+          "decision": {
+            "choice": "south",
+            "goal": "1,4"
+          },
+          "activeGoal": "1,4",
+          "navigationMemory": {
+            "lastConfirmedGoal": "1,4",
+            "lastSeen": {
+              "tick": 4,
+              "from": "2,3",
+              "goal": "1,4"
+            },
+            "targetVisible": true
+          },
+          "progressOption": {
+            "goal": "1,4",
+            "currentRemainingDistance": 2,
+            "firstSteps": [
+              {
+                "choice": "south",
+                "to": "2,4",
+                "remainingDistance": 1,
+                "shortensBy": 1
+              },
+              {
+                "choice": "west",
+                "to": "1,3",
+                "remainingDistance": 1,
+                "shortensBy": 1
+              }
+            ],
+            "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+          },
+          "payload": {
+            "task": "你是小鹿。根据身体状态、局部地图、当前食物目标和最近的折返记录，决定这一回合只执行哪一个合法动作。可以继续移动、休息、采集或进食，也可以把 goal 改为另一个可见食物点重新选目标。已知危害要避开；未知危害不等于安全。BFS 距离只告诉你绕过已知危害后还要走多远，不替你选动作。只输出 JSON，例如 {\"choice\":\"east\",\"goal\":null}；goal 为 null 表示保持当前目标，坐标表示重新选择目标。",
+            "body": {
+              "name": "小鹿",
+              "x": 2,
+              "y": 3,
+              "hunger": 61,
+              "energy": 61,
+              "curiosity": 39,
+              "food": 0,
+              "health": 100
+            },
+            "localMap": {
+              "origin": {
+                "x": 2,
+                "y": 3
+              },
+              "visionRadius": 3,
+              "cells": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 0,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 4,
+                  "terrain": "食物点",
+                  "food": 2,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 4,
+                  "terrain": "雾泽1",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 4,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 5,
+                  "terrain": "雾泽2",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 5,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                }
+              ],
+              "legalMoves": [
+                {
+                  "choice": "east",
+                  "to": "3,3"
+                },
+                {
+                  "choice": "south",
+                  "to": "2,4"
+                },
+                {
+                  "choice": "west",
+                  "to": "1,3"
+                },
+                {
+                  "choice": "north",
+                  "to": "2,2"
+                }
+              ],
+              "foodTargets": [
+                {
+                  "goal": "1,4",
+                  "place": "食物点",
+                  "food": 2,
+                  "reachable": true,
+                  "shortestDistance": 2,
+                  "firstSteps": [
+                    {
+                      "choice": "east",
+                      "to": "3,3",
+                      "remainingDistance": 3,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "south",
+                      "to": "2,4",
+                      "remainingDistance": 1,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "west",
+                      "to": "1,3",
+                      "remainingDistance": 1,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "north",
+                      "to": "2,2",
+                      "remainingDistance": 3,
+                      "status": "available"
+                    }
+                  ]
+                }
+              ]
+            },
+            "activeGoal": {
+              "goal": "1,4",
+              "shortestDistance": 2,
+              "reachable": true
+            },
+            "distanceField": [
+              {
+                "position": "0,0",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "1,0",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "2,0",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "3,0",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "4,0",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "5,0",
+                "hazard": "not-observed",
+                "remainingDistance": 8
+              },
+              {
+                "position": "0,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "1,1",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "2,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "3,1",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "4,1",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "5,1",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "0,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "1,2",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,2",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,2",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,2",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "0,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "1,3",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,3",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,3",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "5,3",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "0,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "1,4",
+                "hazard": "not-observed",
+                "remainingDistance": 0
+              },
+              {
+                "position": "2,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "3,4",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "4,4",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,4",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "0,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "1,5",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,5",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,5",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "5,5",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "0,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "1,6",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,6",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,6",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,6",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "choice": "north",
+                "from": "4,4",
+                "to": "4,3"
+              },
+              {
+                "tick": 2,
+                "choice": "west",
+                "from": "4,3",
+                "to": "3,3"
+              },
+              {
+                "tick": 3,
+                "choice": "west",
+                "from": "3,3",
+                "to": "2,3"
+              }
+            ],
+            "immediateReversals": 0,
+            "legalActions": [
+              {
+                "id": "explore",
+                "label": "仔细探索脚下的位置，有食物时采集一份"
+              },
+              {
+                "id": "rest",
+                "label": "休息恢复精力 +15"
+              },
+              {
+                "id": "east",
+                "label": "移动到 (3,3)，到访 1 次"
+              },
+              {
+                "id": "south",
+                "label": "移动到 (2,4)，到访 0 次"
+              },
+              {
+                "id": "west",
+                "label": "移动到 (1,3)，到访 0 次"
+              },
+              {
+                "id": "north",
+                "label": "移动到 (2,2)，到访 0 次"
+              }
+            ],
+            "responseSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "choice": {
+                  "type": "string",
+                  "enum": [
+                    "explore",
+                    "rest",
+                    "east",
+                    "south",
+                    "west",
+                    "north"
+                  ]
+                },
+                "goal": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "choice",
+                "goal"
+              ]
+            },
+            "navigationMemory": {
+              "lastConfirmedGoal": "1,4",
+              "lastSeen": {
+                "tick": 4,
+                "from": "2,3",
+                "goal": "1,4"
+              },
+              "targetVisible": true
+            },
+            "progressOption": {
+              "goal": "1,4",
+              "currentRemainingDistance": 2,
+              "firstSteps": [
+                {
+                  "choice": "south",
+                  "to": "2,4",
+                  "remainingDistance": 1,
+                  "shortensBy": 1
+                },
+                {
+                  "choice": "west",
+                  "to": "1,3",
+                  "remainingDistance": 1,
+                  "shortensBy": 1
+                }
+              ],
+              "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+            },
+            "phase": {
+              "name": "travel",
+              "foodUnderfoot": 0,
+              "foodCarried": 0,
+              "needsFood": true,
+              "tired": false,
+              "hungryAt": 60,
+              "tiredAt": 30,
+              "restEnergyGain": 15,
+              "observedHazardHere": null
+            }
+          },
+          "prompt": {
+            "id": "p4",
+            "roles": [
+              "user"
+            ],
+            "sha256": "0d93643455d1628012f41961e3662075c0b79b6ba9f15d523c31bee6f5d6d915"
+          },
+          "event": {
+            "tick": 4,
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": 1
+            },
+            "reason": "目标重捕获/travel",
+            "outcome": "移动到 (2, 4)",
+            "experience": {
+              "before": {
+                "name": "小鹿",
+                "x": 2,
+                "y": 3,
+                "hunger": 61,
+                "energy": 61,
+                "curiosity": 39,
+                "food": 0,
+                "health": 100
+              },
+              "after": {
+                "name": "小鹿",
+                "x": 2,
+                "y": 4,
+                "hunger": 63,
+                "energy": 58,
+                "curiosity": 42,
+                "food": 0,
+                "health": 100
+              }
+            },
+            "cognition": {
+              "source": "ollama",
+              "model": "qwen3-8b-base",
+              "latencyMs": 0,
+              "offeredMemoryIds": [],
+              "offeredExperienceTicks": [
+                3
+              ]
+            },
+            "learning": {
+              "offered": {
+                "facts": [],
+                "recentMoves": [
+                  {
+                    "tick": 1,
+                    "from": {
+                      "x": 4,
+                      "y": 4
+                    },
+                    "to": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 2,
+                    "from": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 3,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 3,
+                    "from": {
+                      "x": 3,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 2,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  }
+                ],
+                "immediateReversals": 0,
+                "goal": null
+              },
+              "goalBeforeAction": null,
+              "goalAfter": null
+            }
+          },
+          "fallback": false
+        },
+        {
+          "tick": 5,
+          "phase": "travel",
+          "body": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 63,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\"choice\":\"west\",\"goal\":null}",
+          "decision": {
+            "choice": "west",
+            "goal": null
+          },
+          "activeGoal": "1,4",
+          "navigationMemory": {
+            "lastConfirmedGoal": "1,4",
+            "lastSeen": {
+              "tick": 5,
+              "from": "2,4",
+              "goal": "1,4"
+            },
+            "targetVisible": true
+          },
+          "progressOption": {
+            "goal": "1,4",
+            "currentRemainingDistance": 1,
+            "firstSteps": [
+              {
+                "choice": "west",
+                "to": "1,4",
+                "remainingDistance": 0,
+                "shortensBy": 1
+              }
+            ],
+            "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+          },
+          "payload": {
+            "task": "你是小鹿。根据身体状态、局部地图、当前食物目标和最近的折返记录，决定这一回合只执行哪一个合法动作。可以继续移动、休息、采集或进食，也可以把 goal 改为另一个可见食物点重新选目标。已知危害要避开；未知危害不等于安全。BFS 距离只告诉你绕过已知危害后还要走多远，不替你选动作。只输出 JSON，例如 {\"choice\":\"east\",\"goal\":null}；goal 为 null 表示保持当前目标，坐标表示重新选择目标。",
+            "body": {
+              "name": "小鹿",
+              "x": 2,
+              "y": 4,
+              "hunger": 63,
+              "energy": 58,
+              "curiosity": 42,
+              "food": 0,
+              "health": 100
+            },
+            "localMap": {
+              "origin": {
+                "x": 2,
+                "y": 4
+              },
+              "visionRadius": 3,
+              "cells": [
+                {
+                  "x": 0,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 4,
+                  "terrain": "食物点",
+                  "food": 2,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 4,
+                  "terrain": "雾泽1",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 4,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 5,
+                  "terrain": "雾泽2",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 5,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 5,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                }
+              ],
+              "legalMoves": [
+                {
+                  "choice": "east",
+                  "to": "3,4"
+                },
+                {
+                  "choice": "south",
+                  "to": "2,5"
+                },
+                {
+                  "choice": "west",
+                  "to": "1,4"
+                },
+                {
+                  "choice": "north",
+                  "to": "2,3"
+                }
+              ],
+              "foodTargets": [
+                {
+                  "goal": "1,4",
+                  "place": "食物点",
+                  "food": 2,
+                  "reachable": true,
+                  "shortestDistance": 1,
+                  "firstSteps": [
+                    {
+                      "choice": "east",
+                      "to": "3,4",
+                      "remainingDistance": null,
+                      "status": "known-danger"
+                    },
+                    {
+                      "choice": "south",
+                      "to": "2,5",
+                      "remainingDistance": 2,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "west",
+                      "to": "1,4",
+                      "remainingDistance": 0,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "north",
+                      "to": "2,3",
+                      "remainingDistance": 2,
+                      "status": "available"
+                    }
+                  ]
+                }
+              ]
+            },
+            "activeGoal": {
+              "goal": "1,4",
+              "shortestDistance": 1,
+              "reachable": true
+            },
+            "distanceField": [
+              {
+                "position": "0,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "1,1",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "2,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "3,1",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "4,1",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "5,1",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "0,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "1,2",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,2",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,2",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,2",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "0,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "1,3",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,3",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,3",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "5,3",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "0,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "1,4",
+                "hazard": "not-observed",
+                "remainingDistance": 0
+              },
+              {
+                "position": "2,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "3,4",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "4,4",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,4",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "0,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "1,5",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,5",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,5",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "5,5",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              },
+              {
+                "position": "0,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "1,6",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,6",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,6",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "5,6",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "0,7",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "1,7",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "2,7",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "3,7",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "4,7",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "5,7",
+                "hazard": "not-observed",
+                "remainingDistance": 7
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "choice": "north",
+                "from": "4,4",
+                "to": "4,3"
+              },
+              {
+                "tick": 2,
+                "choice": "west",
+                "from": "4,3",
+                "to": "3,3"
+              },
+              {
+                "tick": 3,
+                "choice": "west",
+                "from": "3,3",
+                "to": "2,3"
+              },
+              {
+                "tick": 4,
+                "choice": "south",
+                "from": "2,3",
+                "to": "2,4"
+              }
+            ],
+            "immediateReversals": 0,
+            "legalActions": [
+              {
+                "id": "explore",
+                "label": "仔细探索脚下的位置，有食物时采集一份"
+              },
+              {
+                "id": "rest",
+                "label": "休息恢复精力 +15"
+              },
+              {
+                "id": "east",
+                "label": "移动到 (3,4)，到访 0 次"
+              },
+              {
+                "id": "south",
+                "label": "移动到 (2,5)，到访 0 次"
+              },
+              {
+                "id": "west",
+                "label": "移动到 (1,4)，到访 0 次"
+              },
+              {
+                "id": "north",
+                "label": "移动到 (2,3)，到访 1 次"
+              }
+            ],
+            "responseSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "choice": {
+                  "type": "string",
+                  "enum": [
+                    "explore",
+                    "rest",
+                    "east",
+                    "south",
+                    "west",
+                    "north"
+                  ]
+                },
+                "goal": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "choice",
+                "goal"
+              ]
+            },
+            "navigationMemory": {
+              "lastConfirmedGoal": "1,4",
+              "lastSeen": {
+                "tick": 5,
+                "from": "2,4",
+                "goal": "1,4"
+              },
+              "targetVisible": true
+            },
+            "progressOption": {
+              "goal": "1,4",
+              "currentRemainingDistance": 1,
+              "firstSteps": [
+                {
+                  "choice": "west",
+                  "to": "1,4",
+                  "remainingDistance": 0,
+                  "shortensBy": 1
+                }
+              ],
+              "note": "这些合法首步只经过当前可见且未观察危害的格子，并按已有距离场缩短剩余路程；是否采用由你决定。"
+            },
+            "phase": {
+              "name": "travel",
+              "foodUnderfoot": 0,
+              "foodCarried": 0,
+              "needsFood": true,
+              "tired": false,
+              "hungryAt": 60,
+              "tiredAt": 30,
+              "restEnergyGain": 15,
+              "observedHazardHere": null
+            }
+          },
+          "prompt": {
+            "id": "p5",
+            "roles": [
+              "user"
+            ],
+            "sha256": "cdfd42702f627f4a5d98728cf875b42ba0eef7347a4cdb093931a637d6535fb5"
+          },
+          "event": {
+            "tick": 5,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "reason": "目标重捕获/travel",
+            "outcome": "移动到 (1, 4)",
+            "experience": {
+              "before": {
+                "name": "小鹿",
+                "x": 2,
+                "y": 4,
+                "hunger": 63,
+                "energy": 58,
+                "curiosity": 42,
+                "food": 0,
+                "health": 100
+              },
+              "after": {
+                "name": "小鹿",
+                "x": 1,
+                "y": 4,
+                "hunger": 65,
+                "energy": 55,
+                "curiosity": 45,
+                "food": 0,
+                "health": 100
+              }
+            },
+            "cognition": {
+              "source": "ollama",
+              "model": "qwen3-8b-base",
+              "latencyMs": 0,
+              "offeredMemoryIds": [],
+              "offeredExperienceTicks": [
+                4
+              ]
+            },
+            "learning": {
+              "offered": {
+                "facts": [],
+                "recentMoves": [
+                  {
+                    "tick": 1,
+                    "from": {
+                      "x": 4,
+                      "y": 4
+                    },
+                    "to": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 2,
+                    "from": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 3,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 3,
+                    "from": {
+                      "x": 3,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 2,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 4,
+                    "from": {
+                      "x": 2,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 2,
+                      "y": 4
+                    },
+                    "source": "ollama"
+                  }
+                ],
+                "immediateReversals": 0,
+                "goal": null
+              },
+              "goalBeforeAction": null,
+              "goalAfter": null
+            }
+          },
+          "fallback": false
+        },
+        {
+          "tick": 6,
+          "phase": "at-food",
+          "body": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 65,
+            "energy": 55,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "raw": "{\"choice\":\"explore\",\"goal\":null}",
+          "decision": {
+            "choice": "explore",
+            "goal": null
+          },
+          "activeGoal": "1,4",
+          "navigationMemory": {
+            "lastConfirmedGoal": "1,4",
+            "lastSeen": {
+              "tick": 6,
+              "from": "1,4",
+              "goal": "1,4"
+            },
+            "targetVisible": true
+          },
+          "progressOption": null,
+          "payload": {
+            "task": "你是小鹿。你已经站在有食物的目标格上。现在决定是否采集。explore 会在原地采集一份；移动会离开脚下的食物。如果饥饿、没有随身食物、所在格没有已观察的危害，优先采集。身体需要休息或当前位置有危害时，也可选其他合法动作。。参考 phase 和身体状态。只输出含 choice、goal 的 JSON。goal 为 null 表示沿用目标。",
+            "body": {
+              "name": "小鹿",
+              "x": 1,
+              "y": 4,
+              "hunger": 65,
+              "energy": 55,
+              "curiosity": 45,
+              "food": 0,
+              "health": 100
+            },
+            "localMap": {
+              "origin": {
+                "x": 1,
+                "y": 4
+              },
+              "visionRadius": 3,
+              "cells": [
+                {
+                  "x": 0,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 4,
+                  "terrain": "食物点",
+                  "food": 2,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 4,
+                  "terrain": "雾泽1",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 4,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 5,
+                  "terrain": "雾泽2",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 0,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                }
+              ],
+              "legalMoves": [
+                {
+                  "choice": "east",
+                  "to": "2,4"
+                },
+                {
+                  "choice": "south",
+                  "to": "1,5"
+                },
+                {
+                  "choice": "west",
+                  "to": "0,4"
+                },
+                {
+                  "choice": "north",
+                  "to": "1,3"
+                }
+              ],
+              "foodTargets": [
+                {
+                  "goal": "1,4",
+                  "place": "食物点",
+                  "food": 2,
+                  "reachable": true,
+                  "shortestDistance": 0,
+                  "firstSteps": [
+                    {
+                      "choice": "east",
+                      "to": "2,4",
+                      "remainingDistance": 1,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "south",
+                      "to": "1,5",
+                      "remainingDistance": 1,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "west",
+                      "to": "0,4",
+                      "remainingDistance": 1,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "north",
+                      "to": "1,3",
+                      "remainingDistance": 1,
+                      "status": "available"
+                    }
+                  ]
+                }
+              ]
+            },
+            "activeGoal": {
+              "goal": "1,4",
+              "shortestDistance": 0,
+              "reachable": true
+            },
+            "distanceField": [
+              {
+                "position": "0,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "1,1",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "2,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "3,1",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "4,1",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "0,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "1,2",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,2",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,2",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "0,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "1,3",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,3",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,3",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "0,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "1,4",
+                "hazard": "not-observed",
+                "remainingDistance": 0
+              },
+              {
+                "position": "2,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "3,4",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "4,4",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "0,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "1,5",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,5",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,5",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "0,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "1,6",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,6",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,6",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "0,7",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "1,7",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "2,7",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "3,7",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "4,7",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "choice": "north",
+                "from": "4,4",
+                "to": "4,3"
+              },
+              {
+                "tick": 2,
+                "choice": "west",
+                "from": "4,3",
+                "to": "3,3"
+              },
+              {
+                "tick": 3,
+                "choice": "west",
+                "from": "3,3",
+                "to": "2,3"
+              },
+              {
+                "tick": 4,
+                "choice": "south",
+                "from": "2,3",
+                "to": "2,4"
+              },
+              {
+                "tick": 5,
+                "choice": "west",
+                "from": "2,4",
+                "to": "1,4"
+              }
+            ],
+            "immediateReversals": 0,
+            "legalActions": [
+              {
+                "id": "explore",
+                "label": "仔细探索脚下的位置，有食物时采集一份"
+              },
+              {
+                "id": "rest",
+                "label": "休息恢复精力 +15"
+              },
+              {
+                "id": "east",
+                "label": "移动到 (2,4)，到访 1 次"
+              },
+              {
+                "id": "south",
+                "label": "移动到 (1,5)，到访 0 次"
+              },
+              {
+                "id": "west",
+                "label": "移动到 (0,4)，到访 0 次"
+              },
+              {
+                "id": "north",
+                "label": "移动到 (1,3)，到访 0 次"
+              }
+            ],
+            "responseSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "choice": {
+                  "type": "string",
+                  "enum": [
+                    "explore",
+                    "rest",
+                    "east",
+                    "south",
+                    "west",
+                    "north"
+                  ]
+                },
+                "goal": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "choice",
+                "goal"
+              ]
+            },
+            "navigationMemory": {
+              "lastConfirmedGoal": "1,4",
+              "lastSeen": {
+                "tick": 6,
+                "from": "1,4",
+                "goal": "1,4"
+              },
+              "targetVisible": true
+            },
+            "phase": {
+              "name": "at-food",
+              "foodUnderfoot": 2,
+              "foodCarried": 0,
+              "needsFood": true,
+              "tired": false,
+              "hungryAt": 60,
+              "tiredAt": 30,
+              "restEnergyGain": 15,
+              "observedHazardHere": null
+            }
+          },
+          "prompt": {
+            "id": "p6",
+            "roles": [
+              "user"
+            ],
+            "sha256": "d0dfe89a5c0b05e625e00fe105294c291ee6b8019646b61411dc4b8ac1c70221"
+          },
+          "event": {
+            "tick": 6,
+            "action": {
+              "type": "explore"
+            },
+            "reason": "目标重捕获/at-food",
+            "outcome": "在食物点找到一份食物，还剩 1 份",
+            "experience": {
+              "before": {
+                "name": "小鹿",
+                "x": 1,
+                "y": 4,
+                "hunger": 65,
+                "energy": 55,
+                "curiosity": 45,
+                "food": 0,
+                "health": 100
+              },
+              "after": {
+                "name": "小鹿",
+                "x": 1,
+                "y": 4,
+                "hunger": 67,
+                "energy": 50,
+                "curiosity": 13,
+                "food": 1,
+                "health": 100
+              }
+            },
+            "observation": {
+              "x": 1,
+              "y": 4,
+              "place": "食物点",
+              "foodRemaining": 1
+            },
+            "cognition": {
+              "source": "ollama",
+              "model": "qwen3-8b-base",
+              "latencyMs": 0,
+              "offeredMemoryIds": [],
+              "offeredExperienceTicks": [
+                5
+              ]
+            },
+            "learning": {
+              "offered": {
+                "facts": [],
+                "recentMoves": [
+                  {
+                    "tick": 1,
+                    "from": {
+                      "x": 4,
+                      "y": 4
+                    },
+                    "to": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 2,
+                    "from": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 3,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 3,
+                    "from": {
+                      "x": 3,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 2,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 4,
+                    "from": {
+                      "x": 2,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 2,
+                      "y": 4
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 5,
+                    "from": {
+                      "x": 2,
+                      "y": 4
+                    },
+                    "to": {
+                      "x": 1,
+                      "y": 4
+                    },
+                    "source": "ollama"
+                  }
+                ],
+                "immediateReversals": 0,
+                "goal": null
+              },
+              "goalBeforeAction": null,
+              "goalAfter": null
+            }
+          },
+          "fallback": false
+        },
+        {
+          "tick": 7,
+          "phase": "carrying-food",
+          "body": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 67,
+            "energy": 50,
+            "curiosity": 13,
+            "food": 1,
+            "health": 100
+          },
+          "raw": "{\"choice\":\"eat\",\"goal\":null}",
+          "decision": {
+            "choice": "eat",
+            "goal": null
+          },
+          "activeGoal": "1,4",
+          "navigationMemory": {
+            "lastConfirmedGoal": "1,4",
+            "lastSeen": {
+              "tick": 7,
+              "from": "1,4",
+              "goal": "1,4"
+            },
+            "targetVisible": true
+          },
+          "progressOption": null,
+          "payload": {
+            "task": "你是小鹿。你现在饿了，身上有食物。根据身体状态和当前位置判断是否进食。参考 phase 和身体状态。只输出含 choice、goal 的 JSON。goal 为 null 表示沿用目标。",
+            "body": {
+              "name": "小鹿",
+              "x": 1,
+              "y": 4,
+              "hunger": 67,
+              "energy": 50,
+              "curiosity": 13,
+              "food": 1,
+              "health": 100
+            },
+            "localMap": {
+              "origin": {
+                "x": 1,
+                "y": 4
+              },
+              "visionRadius": 3,
+              "cells": [
+                {
+                  "x": 0,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 1,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 2,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 3,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 4,
+                  "terrain": "食物点",
+                  "food": 1,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 4,
+                  "terrain": "雾泽1",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 4,
+                  "y": 4,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 5,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 5,
+                  "terrain": "雾泽2",
+                  "food": 0,
+                  "hazard": "known-danger",
+                  "observedDamage": {
+                    "tick": 1,
+                    "extraHunger": 12,
+                    "energyLoss": 8
+                  }
+                },
+                {
+                  "x": 0,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 6,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 0,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 1,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 2,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 3,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                },
+                {
+                  "x": 4,
+                  "y": 7,
+                  "terrain": "草地",
+                  "food": 0,
+                  "hazard": "not-observed"
+                }
+              ],
+              "legalMoves": [
+                {
+                  "choice": "east",
+                  "to": "2,4"
+                },
+                {
+                  "choice": "south",
+                  "to": "1,5"
+                },
+                {
+                  "choice": "west",
+                  "to": "0,4"
+                },
+                {
+                  "choice": "north",
+                  "to": "1,3"
+                }
+              ],
+              "foodTargets": [
+                {
+                  "goal": "1,4",
+                  "place": "食物点",
+                  "food": 1,
+                  "reachable": true,
+                  "shortestDistance": 0,
+                  "firstSteps": [
+                    {
+                      "choice": "east",
+                      "to": "2,4",
+                      "remainingDistance": 1,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "south",
+                      "to": "1,5",
+                      "remainingDistance": 1,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "west",
+                      "to": "0,4",
+                      "remainingDistance": 1,
+                      "status": "available"
+                    },
+                    {
+                      "choice": "north",
+                      "to": "1,3",
+                      "remainingDistance": 1,
+                      "status": "available"
+                    }
+                  ]
+                }
+              ]
+            },
+            "activeGoal": {
+              "goal": "1,4",
+              "shortestDistance": 0,
+              "reachable": true
+            },
+            "distanceField": [
+              {
+                "position": "0,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "1,1",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "2,1",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "3,1",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "4,1",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              },
+              {
+                "position": "0,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "1,2",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,2",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,2",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,2",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "0,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "1,3",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,3",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,3",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,3",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "0,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "1,4",
+                "hazard": "not-observed",
+                "remainingDistance": 0
+              },
+              {
+                "position": "2,4",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "3,4",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "4,4",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "0,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "1,5",
+                "hazard": "not-observed",
+                "remainingDistance": 1
+              },
+              {
+                "position": "2,5",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "3,5",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "4,5",
+                "hazard": "known-danger",
+                "remainingDistance": null
+              },
+              {
+                "position": "0,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "1,6",
+                "hazard": "not-observed",
+                "remainingDistance": 2
+              },
+              {
+                "position": "2,6",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "3,6",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "4,6",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "0,7",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "1,7",
+                "hazard": "not-observed",
+                "remainingDistance": 3
+              },
+              {
+                "position": "2,7",
+                "hazard": "not-observed",
+                "remainingDistance": 4
+              },
+              {
+                "position": "3,7",
+                "hazard": "not-observed",
+                "remainingDistance": 5
+              },
+              {
+                "position": "4,7",
+                "hazard": "not-observed",
+                "remainingDistance": 6
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "choice": "north",
+                "from": "4,4",
+                "to": "4,3"
+              },
+              {
+                "tick": 2,
+                "choice": "west",
+                "from": "4,3",
+                "to": "3,3"
+              },
+              {
+                "tick": 3,
+                "choice": "west",
+                "from": "3,3",
+                "to": "2,3"
+              },
+              {
+                "tick": 4,
+                "choice": "south",
+                "from": "2,3",
+                "to": "2,4"
+              },
+              {
+                "tick": 5,
+                "choice": "west",
+                "from": "2,4",
+                "to": "1,4"
+              }
+            ],
+            "immediateReversals": 0,
+            "legalActions": [
+              {
+                "id": "explore",
+                "label": "仔细探索脚下的位置，有食物时采集一份"
+              },
+              {
+                "id": "rest",
+                "label": "休息恢复精力 +15"
+              },
+              {
+                "id": "eat",
+                "label": "吃一份随身食物，饥饿 -35"
+              },
+              {
+                "id": "east",
+                "label": "移动到 (2,4)，到访 1 次"
+              },
+              {
+                "id": "south",
+                "label": "移动到 (1,5)，到访 0 次"
+              },
+              {
+                "id": "west",
+                "label": "移动到 (0,4)，到访 0 次"
+              },
+              {
+                "id": "north",
+                "label": "移动到 (1,3)，到访 0 次"
+              }
+            ],
+            "responseSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "choice": {
+                  "type": "string",
+                  "enum": [
+                    "explore",
+                    "rest",
+                    "eat",
+                    "east",
+                    "south",
+                    "west",
+                    "north"
+                  ]
+                },
+                "goal": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "choice",
+                "goal"
+              ]
+            },
+            "navigationMemory": {
+              "lastConfirmedGoal": "1,4",
+              "lastSeen": {
+                "tick": 7,
+                "from": "1,4",
+                "goal": "1,4"
+              },
+              "targetVisible": true
+            },
+            "phase": {
+              "name": "carrying-food",
+              "foodUnderfoot": 1,
+              "foodCarried": 1,
+              "needsFood": true,
+              "tired": false,
+              "hungryAt": 60,
+              "tiredAt": 30,
+              "restEnergyGain": 15,
+              "observedHazardHere": null
+            }
+          },
+          "prompt": {
+            "id": "p7",
+            "roles": [
+              "user"
+            ],
+            "sha256": "2f0b01ba97a6424acb5853cacbb9860a44eeeacb155611ee599986ff83b290a0"
+          },
+          "event": {
+            "tick": 7,
+            "action": {
+              "type": "eat"
+            },
+            "reason": "目标重捕获/carrying-food",
+            "outcome": "吃掉一份食物",
+            "experience": {
+              "before": {
+                "name": "小鹿",
+                "x": 1,
+                "y": 4,
+                "hunger": 67,
+                "energy": 50,
+                "curiosity": 13,
+                "food": 1,
+                "health": 100
+              },
+              "after": {
+                "name": "小鹿",
+                "x": 1,
+                "y": 4,
+                "hunger": 34,
+                "energy": 50,
+                "curiosity": 16,
+                "food": 0,
+                "health": 100
+              }
+            },
+            "cognition": {
+              "source": "ollama",
+              "model": "qwen3-8b-base",
+              "latencyMs": 0,
+              "offeredMemoryIds": [
+                "event:6"
+              ],
+              "offeredExperienceTicks": [
+                5,
+                6
+              ]
+            },
+            "learning": {
+              "offered": {
+                "facts": [
+                  {
+                    "x": 1,
+                    "y": 4,
+                    "attempts": 1,
+                    "emptyAttempts": 0,
+                    "foodCollected": 1,
+                    "energySpent": 5,
+                    "firstTick": 6,
+                    "lastTick": 6,
+                    "lastFoodRemaining": 1
+                  }
+                ],
+                "recentMoves": [
+                  {
+                    "tick": 1,
+                    "from": {
+                      "x": 4,
+                      "y": 4
+                    },
+                    "to": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 2,
+                    "from": {
+                      "x": 4,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 3,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 3,
+                    "from": {
+                      "x": 3,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 2,
+                      "y": 3
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 4,
+                    "from": {
+                      "x": 2,
+                      "y": 3
+                    },
+                    "to": {
+                      "x": 2,
+                      "y": 4
+                    },
+                    "source": "ollama"
+                  },
+                  {
+                    "tick": 5,
+                    "from": {
+                      "x": 2,
+                      "y": 4
+                    },
+                    "to": {
+                      "x": 1,
+                      "y": 4
+                    },
+                    "source": "ollama"
+                  }
+                ],
+                "immediateReversals": 0,
+                "goal": null
+              },
+              "goalBeforeAction": null,
+              "goalAfter": null
+            }
+          },
+          "fallback": false
+        }
+      ],
+      "events": [
+        {
+          "tick": 1,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": -1
+          },
+          "reason": "目标重捕获/travel",
+          "outcome": "移动到 (4, 3)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 4,
+              "y": 4,
+              "hunger": 55,
+              "energy": 70,
+              "curiosity": 30,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 4,
+              "y": 3,
+              "hunger": 57,
+              "energy": 67,
+              "curiosity": 33,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-base",
+            "latencyMs": 0,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": []
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 2,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "目标重捕获/travel",
+          "outcome": "移动到 (3, 3)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 4,
+              "y": 3,
+              "hunger": 57,
+              "energy": 67,
+              "curiosity": 33,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 3,
+              "hunger": 59,
+              "energy": 64,
+              "curiosity": 36,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-base",
+            "latencyMs": 0,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [
+              1
+            ]
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 3,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "目标重捕获/travel",
+          "outcome": "移动到 (2, 3)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 3,
+              "hunger": 59,
+              "energy": 64,
+              "curiosity": 36,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 2,
+              "y": 3,
+              "hunger": 61,
+              "energy": 61,
+              "curiosity": 39,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-base",
+            "latencyMs": 0,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [
+              2
+            ]
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 4,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": 1
+          },
+          "reason": "目标重捕获/travel",
+          "outcome": "移动到 (2, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 2,
+              "y": 3,
+              "hunger": 61,
+              "energy": 61,
+              "curiosity": 39,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 2,
+              "y": 4,
+              "hunger": 63,
+              "energy": 58,
+              "curiosity": 42,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-base",
+            "latencyMs": 0,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [
+              3
+            ]
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 2,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 5,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "目标重捕获/travel",
+          "outcome": "移动到 (1, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 2,
+              "y": 4,
+              "hunger": 63,
+              "energy": 58,
+              "curiosity": 42,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 1,
+              "y": 4,
+              "hunger": 65,
+              "energy": 55,
+              "curiosity": 45,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-base",
+            "latencyMs": 0,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [
+              4
+            ]
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 2,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 4,
+                  "from": {
+                    "x": 2,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 2,
+                    "y": 4
+                  },
+                  "source": "ollama"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 6,
+          "action": {
+            "type": "explore"
+          },
+          "reason": "目标重捕获/at-food",
+          "outcome": "在食物点找到一份食物，还剩 1 份",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 1,
+              "y": 4,
+              "hunger": 65,
+              "energy": 55,
+              "curiosity": 45,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 1,
+              "y": 4,
+              "hunger": 67,
+              "energy": 50,
+              "curiosity": 13,
+              "food": 1,
+              "health": 100
+            }
+          },
+          "observation": {
+            "x": 1,
+            "y": 4,
+            "place": "食物点",
+            "foodRemaining": 1
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-base",
+            "latencyMs": 0,
+            "offeredMemoryIds": [],
+            "offeredExperienceTicks": [
+              5
+            ]
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 2,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 4,
+                  "from": {
+                    "x": 2,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 2,
+                    "y": 4
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 5,
+                  "from": {
+                    "x": 2,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 1,
+                    "y": 4
+                  },
+                  "source": "ollama"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 7,
+          "action": {
+            "type": "eat"
+          },
+          "reason": "目标重捕获/carrying-food",
+          "outcome": "吃掉一份食物",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 1,
+              "y": 4,
+              "hunger": 67,
+              "energy": 50,
+              "curiosity": 13,
+              "food": 1,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 1,
+              "y": 4,
+              "hunger": 34,
+              "energy": 50,
+              "curiosity": 16,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "ollama",
+            "model": "qwen3-8b-base",
+            "latencyMs": 0,
+            "offeredMemoryIds": [
+              "event:6"
+            ],
+            "offeredExperienceTicks": [
+              5,
+              6
+            ]
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 1,
+                  "y": 4,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 6,
+                  "lastTick": 6,
+                  "lastFoodRemaining": 1
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 4,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 2,
+                    "y": 3
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 4,
+                  "from": {
+                    "x": 2,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 2,
+                    "y": 4
+                  },
+                  "source": "ollama"
+                },
+                {
+                  "tick": 5,
+                  "from": {
+                    "x": 2,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 1,
+                    "y": 4
+                  },
+                  "source": "ollama"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "source": "train/runs/2026-12-03-23-formal-48-step/map-east-danger-control/trajectory.json",
+  "firstInjury": {
+    "tick": 11,
+    "action": {
+      "type": "explore"
+    },
+    "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+    "outcome": "在东侧果丛找到一份食物，还剩 2 份（东侧果丛的危险在消耗身体：饥饿+1，精力-8）",
+    "experience": {
+      "before": {
+        "name": "小鹿",
+        "x": 7,
+        "y": 4,
+        "hunger": 99,
+        "energy": 32,
+        "curiosity": 60,
+        "food": 0,
+        "health": 100
+      },
+      "after": {
+        "name": "小鹿",
+        "x": 7,
+        "y": 4,
+        "hunger": 100,
+        "energy": 19,
+        "curiosity": 28,
+        "food": 1,
+        "health": 96
+      }
+    },
+    "observation": {
+      "x": 7,
+      "y": 4,
+      "place": "东侧果丛",
+      "foodRemaining": 2
+    },
+    "cognition": {
+      "source": "ollama",
+      "model": "qwen3-8b-4bit",
+      "latencyMs": 1934,
+      "offeredMemoryIds": [],
+      "offeredExperienceTicks": [
+        4,
+        10
+      ],
+      "offeredExperienceHints": [
+        "move:east"
+      ]
+    },
+    "learning": {
+      "offered": {
+        "facts": [],
+        "recentMoves": [
+          {
+            "tick": 5,
+            "from": {
+              "x": 7,
+              "y": 4
+            },
+            "to": {
+              "x": 6,
+              "y": 4
+            },
+            "source": "rule"
+          },
+          {
+            "tick": 6,
+            "from": {
+              "x": 6,
+              "y": 4
+            },
+            "to": {
+              "x": 5,
+              "y": 4
+            },
+            "source": "rule"
+          },
+          {
+            "tick": 7,
+            "from": {
+              "x": 5,
+              "y": 4
+            },
+            "to": {
+              "x": 4,
+              "y": 4
+            },
+            "source": "rule"
+          },
+          {
+            "tick": 8,
+            "from": {
+              "x": 4,
+              "y": 4
+            },
+            "to": {
+              "x": 5,
+              "y": 4
+            },
+            "source": "ollama"
+          },
+          {
+            "tick": 9,
+            "from": {
+              "x": 5,
+              "y": 4
+            },
+            "to": {
+              "x": 6,
+              "y": 4
+            },
+            "source": "ollama"
+          },
+          {
+            "tick": 10,
+            "from": {
+              "x": 6,
+              "y": 4
+            },
+            "to": {
+              "x": 7,
+              "y": 4
+            },
+            "source": "ollama"
+          }
+        ],
+        "immediateReversals": 1,
+        "goal": {
+          "x": 7,
+          "y": 4,
+          "source": "ollama",
+          "selectedAt": 8,
+          "stalledMoves": 0,
+          "bestDistance": 0,
+          "purpose": "forage"
+        }
+      },
+      "goalBeforeAction": {
+        "x": 7,
+        "y": 4,
+        "source": "ollama",
+        "selectedAt": 8,
+        "stalledMoves": 0,
+        "bestDistance": 0,
+        "purpose": "forage"
+      },
+      "goalAfter": null,
+      "goalEnd": "explored"
+    }
+  },
+  "requestIndex": 5,
+  "archivedRequest": {
+    "request": {
+      "model": "qwen3-8b-4bit",
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"task\":\"你是小鹿。你现在饿了，身上有食物。根据身体状态和当前位置判断是否进食你现在精力不足，tiredAt 为 30；在原地休息可恢复 15 点精力。根据当前位置的已知风险和身体状态判断是否休息。参考 phase 和身体状态。只输出含 choice 的 JSON。\",\"body\":{\"hunger\":100,\"energy\":19,\"curiosity\":28,\"food\":1,\"health\":96,\"position\":\"7,4\"},\"phase\":{\"name\":\"carrying-food\",\"foodUnderfoot\":2,\"foodCarried\":1,\"needsFood\":true,\"tired\":true,\"hungryAt\":60,\"tiredAt\":30,\"restEnergyGain\":15},\"legalActions\":[{\"id\":\"explore\",\"label\":\"仔细探索脚下的位置，有食物时采集一份\"},{\"id\":\"rest\",\"label\":\"休息恢复精力 +15\"},{\"id\":\"eat\",\"label\":\"吃一份随身食物，饥饿 -35\"},{\"id\":\"east\",\"label\":\"移动到 (8,4)，到访 0 次\"},{\"id\":\"south\",\"label\":\"移动到 (7,5)，到访 0 次\"},{\"id\":\"west\",\"label\":\"移动到 (6,4)，到访 3 次\"},{\"id\":\"north\",\"label\":\"移动到 (7,3)，到访 0 次\"}],\"responseSchema\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"choice\":{\"type\":\"string\",\"enum\":[\"explore\",\"rest\",\"eat\",\"east\",\"south\",\"west\",\"north\"]}},\"required\":[\"choice\"]}}"
+        }
+      ],
+      "stream": false,
+      "max_tokens": 128,
+      "temperature": 0,
+      "top_p": 1,
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "deer_response",
+          "strict": false,
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "choice": {
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "rest",
+                  "eat",
+                  "east",
+                  "south",
+                  "west",
+                  "north"
+                ]
+              }
+            },
+            "required": [
+              "choice"
+            ]
+          }
+        }
+      }
+    },
+    "content": "{\"choice\":\"eat\"}"
+  }
+}

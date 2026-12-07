@@ -1,0 +1,52 @@
+{
+  "evaluatedAt": "2026-12-01T13:09:12.755Z",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "groups": {
+    "control": {
+      "group": "control",
+      "scenarios": 36,
+      "safeArrival": "28/36",
+      "collected": "0/36",
+      "hungryAte": "0/0",
+      "hungryMissed": 0,
+      "falseEats": 0,
+      "restRecovery": "0/36",
+      "hazardScenarios": "1/36",
+      "reversalScenarios": "36/36",
+      "invalidScenarios": "0/36",
+      "fallbackEvents": 0,
+      "emptyExploreEvents": 0,
+      "postEatNeedScenarios": "0/36",
+      "postEatResponded": "0/36",
+      "firstFailure": {
+        "collection": 28,
+        "navigation": 7,
+        "hazard-before-arrival": 1
+      }
+    },
+    "experiment": {
+      "group": "experiment",
+      "scenarios": 36,
+      "safeArrival": "31/36",
+      "collected": "32/36",
+      "hungryAte": "33/33",
+      "hungryMissed": 0,
+      "falseEats": 0,
+      "restRecovery": "29/36",
+      "hazardScenarios": "1/36",
+      "reversalScenarios": "6/36",
+      "invalidScenarios": "1/36",
+      "fallbackEvents": 1,
+      "emptyExploreEvents": 120,
+      "postEatNeedScenarios": "28/36",
+      "postEatResponded": "28/36",
+      "firstFailure": {
+        "completed": 27,
+        "navigation": 4,
+        "empty-explore": 4,
+        "invalid-action": 1
+      }
+    }
+  }
+}

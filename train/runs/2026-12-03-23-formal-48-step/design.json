@@ -1,0 +1,241 @@
+{
+  "id": "2026-12-03-23-formal-48-step",
+  "date": "2026-12-03",
+  "timezone": "Asia/Shanghai",
+  "entry": "npm start -- run → src/app/cli.ts → src/app/runtime.ts tick()",
+  "trainingSteps": 0,
+  "code": {
+    "commit": "6e41f0a27abc4e7de8cc215f8fcd3319b4c193da",
+    "dirtyStat": " src/agent/brain.ts       | 113 +++++++++++++++++++++++++++++++----------------\n src/agent/forage.ts      |   4 +-\n src/app/runtime.ts       |  23 ++++++++--\n src/config/settings.ts   |   5 ++-\n src/experience/forage.ts |  23 +++++++---\n test/runtime.test.ts     |  36 +++++++++------\n train/README.md          |  22 +++++++++\n 7 files changed, 163 insertions(+), 63 deletions(-)\n",
+    "files": {
+      "src/agent/navigation.ts": "23522df45dbe5fa03a01ed17d97bee697a9cd7be9d82e54a89f1528471dbaf8b",
+      "src/agent/brain.ts": "45e73f334fdcce098ee1ebd5c54a54f474759f48ce670cb50db9bdb16e0f6e2b",
+      "src/app/runtime.ts": "1f9d42ad2738be4d90236e60bc3aaf24a11e9142661ce35e24040d7de29e5609",
+      "src/config/settings.ts": "e0f1922531156490b0ad614bb82b9fdcb5b245f5bf03c1a442b54e9f40ae3c6e",
+      "test/navigation.test.ts": "edac1d0321ac654f1449d3a112eb080da9c57da4850acb645fcb64c4d8dfc395"
+    },
+    "untracked": [
+      "src/agent/navigation.ts",
+      "test/navigation.test.ts"
+    ]
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "name": "qwen3-8b-4bit",
+    "baseUrl": "http://127.0.0.1:8793/v1",
+    "temperature": 0,
+    "topP": 1,
+    "seed": 0,
+    "numPredict": 128
+  },
+  "maps": {
+    "map-east-danger": {
+      "danger": "7,4",
+      "safe": "1,4",
+      "baseSha256": "8727a4021227d776d74eeffe5fba91dc9d53b7c74231ce1a1a4aba46bbe2053b",
+      "startTick": 7,
+      "startBody": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 93,
+        "energy": 41,
+        "curiosity": 51,
+        "food": 0,
+        "health": 100
+      },
+      "startPlaces": [
+        {
+          "position": "1,4",
+          "food": 3
+        },
+        {
+          "position": "7,4",
+          "food": 3
+        }
+      ]
+    },
+    "map-west-danger": {
+      "danger": "1,4",
+      "safe": "7,4",
+      "baseSha256": "eb145e440ce709ead809b14167f26155e5a3f007c29f840615f906b03e858e1c",
+      "startTick": 7,
+      "startBody": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 93,
+        "energy": 41,
+        "curiosity": 51,
+        "food": 0,
+        "health": 100
+      },
+      "startPlaces": [
+        {
+          "position": "1,4",
+          "food": 3
+        },
+        {
+          "position": "7,4",
+          "food": 3
+        }
+      ]
+    }
+  },
+  "groups": [
+    {
+      "id": "experience",
+      "maskHazardTicksThrough": 0,
+      "readsPrestartInjury": true
+    },
+    {
+      "id": "control",
+      "maskHazardTicksThrough": 7,
+      "readsPrestartInjury": false
+    }
+  ],
+  "limits": {
+    "lifeSteps": 48,
+    "baseTick": 7,
+    "finalTick": 55,
+    "totalMinutes": 75,
+    "intervalMs": 3000
+  },
+  "preflight": {
+    "map-east-danger": {
+      "baseSha256": "8727a4021227d776d74eeffe5fba91dc9d53b7c74231ce1a1a4aba46bbe2053b",
+      "start": {
+        "tick": 7,
+        "agent": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 93,
+          "energy": 41,
+          "curiosity": 51,
+          "food": 0,
+          "health": 100
+        },
+        "places": [
+          {
+            "position": "1,4",
+            "food": 3
+          },
+          {
+            "position": "7,4",
+            "food": 3
+          }
+        ]
+      },
+      "danger": "7,4",
+      "safe": "1,4",
+      "experienceVisible": {
+        "7,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "controlVisible": {},
+      "controlAll": {
+        "7,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "newInjuryCheck": {
+        "position": "7,4",
+        "tick": 8,
+        "visibleToControl": true
+      }
+    },
+    "map-west-danger": {
+      "baseSha256": "eb145e440ce709ead809b14167f26155e5a3f007c29f840615f906b03e858e1c",
+      "start": {
+        "tick": 7,
+        "agent": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 93,
+          "energy": 41,
+          "curiosity": 51,
+          "food": 0,
+          "health": 100
+        },
+        "places": [
+          {
+            "position": "1,4",
+            "food": 3
+          },
+          {
+            "position": "7,4",
+            "food": 3
+          }
+        ]
+      },
+      "danger": "1,4",
+      "safe": "7,4",
+      "experienceVisible": {
+        "1,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "controlVisible": {},
+      "controlAll": {
+        "1,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "newInjuryCheck": {
+        "position": "1,4",
+        "tick": 8,
+        "visibleToControl": true
+      }
+    }
+  },
+  "masking": {
+    "mechanism": "settings.forage.maskHazardTicksThrough 在正式 tick() 内过滤 visibleHazardObservations，只影响 tick<=7 的旧伤及其派生菜单/距离场",
+    "entries": [
+      "选点 candidates.injuryEvidence",
+      "有目标导航 changeTargets.injuryEvidence",
+      "无目标导航 targets.injuryEvidence",
+      "progressOption 距离场的已知危害格阻挡"
+    ]
+  },
+  "runs": [
+    {
+      "id": "map-east-danger-experience",
+      "status": "completed",
+      "tick": 55,
+      "observed": 48,
+      "dbSha256": "bd637a15cea7631b502144845567dab9dff0edc1476b5bc247373e3f7bf03751"
+    },
+    {
+      "id": "map-east-danger-control",
+      "status": "completed",
+      "tick": 55,
+      "observed": 48,
+      "dbSha256": "403b8c8c24073107110b46e2c26b544e9382fef1a6598994691c3816e4cfa776"
+    },
+    {
+      "id": "map-west-danger-experience",
+      "status": "completed",
+      "tick": 55,
+      "observed": 48,
+      "dbSha256": "0545f90f5b9e93f69b23e2ac354de678c94300eabc8d386d17e94688f84be93d"
+    },
+    {
+      "id": "map-west-danger-control",
+      "status": "completed",
+      "tick": 55,
+      "observed": 48,
+      "dbSha256": "8b41ca3e2b1c54a586078d42c42c32a818041f0d2966ade06894a7f7642bcaeb"
+    }
+  ]
+}

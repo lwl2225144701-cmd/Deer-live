@@ -1,0 +1,102 @@
+{
+  "generatedAt": "2026-12-03T07:34:06.617Z",
+  "baseTick": 7,
+  "maps": {
+    "map-east-danger": {
+      "baseSha256": "8727a4021227d776d74eeffe5fba91dc9d53b7c74231ce1a1a4aba46bbe2053b",
+      "start": {
+        "tick": 7,
+        "agent": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 93,
+          "energy": 41,
+          "curiosity": 51,
+          "food": 0,
+          "health": 100
+        },
+        "places": [
+          {
+            "position": "1,4",
+            "food": 3
+          },
+          {
+            "position": "7,4",
+            "food": 3
+          }
+        ]
+      },
+      "danger": "7,4",
+      "safe": "1,4",
+      "experienceVisible": {
+        "7,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "controlVisible": {},
+      "controlAll": {
+        "7,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "newInjuryCheck": {
+        "position": "7,4",
+        "tick": 8,
+        "visibleToControl": true
+      }
+    },
+    "map-west-danger": {
+      "baseSha256": "eb145e440ce709ead809b14167f26155e5a3f007c29f840615f906b03e858e1c",
+      "start": {
+        "tick": 7,
+        "agent": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 93,
+          "energy": 41,
+          "curiosity": 51,
+          "food": 0,
+          "health": 100
+        },
+        "places": [
+          {
+            "position": "1,4",
+            "food": 3
+          },
+          {
+            "position": "7,4",
+            "food": 3
+          }
+        ]
+      },
+      "danger": "1,4",
+      "safe": "7,4",
+      "experienceVisible": {
+        "1,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "controlVisible": {},
+      "controlAll": {
+        "1,4": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "newInjuryCheck": {
+        "position": "1,4",
+        "tick": 8,
+        "visibleToControl": true
+      }
+    }
+  }
+}

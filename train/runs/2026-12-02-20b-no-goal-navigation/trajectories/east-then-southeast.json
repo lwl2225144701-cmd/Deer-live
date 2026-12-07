@@ -1,0 +1,4301 @@
+{
+  "layoutId": "east-then-southeast",
+  "status": "second-meal",
+  "error": null,
+  "timedOut": false,
+  "startTick": 5,
+  "steps": [
+    {
+      "lifeStep": 6,
+      "tick": 6,
+      "requestKind": "navigation",
+      "phase": "travel",
+      "noGoalRequest": true,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 5,
+        "y": 2,
+        "hunger": 30,
+        "energy": 66,
+        "curiosity": 10,
+        "food": 0,
+        "health": 100
+      },
+      "raw": "{\"intent\":\"change-target\",\"goal\":\"6,5\"}",
+      "modelOutput": {
+        "intent": "change-target",
+        "goal": "6,5"
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": "6,5",
+      "legalTargets": [
+        "6,5"
+      ],
+      "continueOption": {
+        "goal": "6,5",
+        "currentRemainingDistance": 4,
+        "firstSteps": [
+          {
+            "choice": "east",
+            "to": "6,2",
+            "remainingDistance": 3,
+            "shortensBy": 1
+          },
+          {
+            "choice": "south",
+            "to": "5,3",
+            "remainingDistance": 3,
+            "shortensBy": 1
+          }
+        ],
+        "suggestedFirstStep": "east",
+        "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+      },
+      "navigationMemory": null,
+      "actualAction": {
+        "type": "move",
+        "dx": 1,
+        "dy": 0
+      },
+      "actualChoice": "east",
+      "outcome": "移动到 (6, 2)",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 2,
+        "hunger": 32,
+        "energy": 63,
+        "curiosity": 13,
+        "food": 0,
+        "health": 100
+      },
+      "event": {
+        "tick": 6,
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "reason": "无目标导航：change-target，系统改道 east",
+        "outcome": "移动到 (6, 2)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 2,
+            "hunger": 30,
+            "energy": 66,
+            "curiosity": 10,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 2,
+            "hunger": 32,
+            "energy": 63,
+            "curiosity": 13,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 2,
+                  "y": 2
+                },
+                "to": {
+                  "x": 3,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 3,
+                  "y": 2
+                },
+                "to": {
+                  "x": 4,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 4,
+                  "y": 2
+                },
+                "to": {
+                  "x": 5,
+                  "y": 2
+                },
+                "source": "ollama"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 4,
+            "purpose": "forage"
+          },
+          "goalAfter": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 3,
+            "purpose": "forage"
+          }
+        }
+      },
+      "prompt": {
+        "id": "p1",
+        "kind": "navigation",
+        "roles": [
+          "user"
+        ],
+        "sha256": "f417b7b07b58a51f9dad2771937d7a37c9bc95330c34df2dd282be2645e81036"
+      }
+    },
+    {
+      "lifeStep": 7,
+      "tick": 7,
+      "requestKind": "navigation",
+      "phase": "travel",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 2,
+        "hunger": 32,
+        "energy": 63,
+        "curiosity": 13,
+        "food": 0,
+        "health": 100
+      },
+      "raw": "{\"intent\":\"continue\"}",
+      "modelOutput": {
+        "intent": "continue"
+      },
+      "systemGoalBefore": "6,5",
+      "systemGoalAfter": "6,5",
+      "legalTargets": null,
+      "continueOption": {
+        "goal": "6,5",
+        "currentRemainingDistance": 3,
+        "firstSteps": [
+          {
+            "choice": "south",
+            "to": "6,3",
+            "remainingDistance": 2,
+            "shortensBy": 1
+          }
+        ],
+        "suggestedFirstStep": "south",
+        "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+      },
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 7,
+          "from": "6,2",
+          "goal": "6,5"
+        },
+        "targetVisible": true
+      },
+      "actualAction": {
+        "type": "move",
+        "dx": 0,
+        "dy": 1
+      },
+      "actualChoice": "south",
+      "outcome": "移动到 (6, 3)",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 3,
+        "hunger": 34,
+        "energy": 60,
+        "curiosity": 16,
+        "food": 0,
+        "health": 100
+      },
+      "event": {
+        "tick": 7,
+        "action": {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        "reason": "导航意图：continue，系统执行 south",
+        "outcome": "移动到 (6, 3)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 2,
+            "hunger": 32,
+            "energy": 63,
+            "curiosity": 13,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 3,
+            "hunger": 34,
+            "energy": 60,
+            "curiosity": 16,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 2,
+                  "y": 2
+                },
+                "to": {
+                  "x": 3,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 3,
+                  "y": 2
+                },
+                "to": {
+                  "x": 4,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 4,
+                  "y": 2
+                },
+                "to": {
+                  "x": 5,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 5,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 2
+                },
+                "source": "ollama"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 6,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            }
+          },
+          "goalBeforeAction": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 3,
+            "purpose": "forage"
+          },
+          "goalAfter": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 2,
+            "purpose": "forage"
+          }
+        }
+      },
+      "prompt": {
+        "id": "p2",
+        "kind": "navigation",
+        "roles": [
+          "user"
+        ],
+        "sha256": "6c60cdccc3a40a9e29328af63632927c4d10f3871a0d08d4ee64f14bf83e8d58"
+      }
+    },
+    {
+      "lifeStep": 8,
+      "tick": 8,
+      "requestKind": "navigation",
+      "phase": "travel",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 3,
+        "hunger": 34,
+        "energy": 60,
+        "curiosity": 16,
+        "food": 0,
+        "health": 100
+      },
+      "raw": "{\"intent\":\"continue\"}",
+      "modelOutput": {
+        "intent": "continue"
+      },
+      "systemGoalBefore": "6,5",
+      "systemGoalAfter": "6,5",
+      "legalTargets": null,
+      "continueOption": {
+        "goal": "6,5",
+        "currentRemainingDistance": 2,
+        "firstSteps": [
+          {
+            "choice": "south",
+            "to": "6,4",
+            "remainingDistance": 1,
+            "shortensBy": 1
+          }
+        ],
+        "suggestedFirstStep": "south",
+        "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+      },
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 8,
+          "from": "6,3",
+          "goal": "6,5"
+        },
+        "targetVisible": true
+      },
+      "actualAction": {
+        "type": "move",
+        "dx": 0,
+        "dy": 1
+      },
+      "actualChoice": "south",
+      "outcome": "移动到 (6, 4)",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 4,
+        "hunger": 36,
+        "energy": 57,
+        "curiosity": 19,
+        "food": 0,
+        "health": 100
+      },
+      "event": {
+        "tick": 8,
+        "action": {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        "reason": "导航意图：continue，系统执行 south",
+        "outcome": "移动到 (6, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 3,
+            "hunger": 34,
+            "energy": 60,
+            "curiosity": 16,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 36,
+            "energy": 57,
+            "curiosity": 19,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 2,
+                "from": {
+                  "x": 3,
+                  "y": 2
+                },
+                "to": {
+                  "x": 4,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 4,
+                  "y": 2
+                },
+                "to": {
+                  "x": 5,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 5,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 6,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 3
+                },
+                "source": "ollama"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 6,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            }
+          },
+          "goalBeforeAction": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 2,
+            "purpose": "forage"
+          },
+          "goalAfter": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 1,
+            "purpose": "forage"
+          }
+        }
+      },
+      "prompt": {
+        "id": "p3",
+        "kind": "navigation",
+        "roles": [
+          "user"
+        ],
+        "sha256": "9bd5a6e20a524f90b1fa4b9af8532ef353fffa136706443716c12a4bb481a68f"
+      }
+    },
+    {
+      "lifeStep": 9,
+      "tick": 9,
+      "requestKind": "navigation",
+      "phase": "travel",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 4,
+        "hunger": 36,
+        "energy": 57,
+        "curiosity": 19,
+        "food": 0,
+        "health": 100
+      },
+      "raw": "{\"intent\":\"continue\"}",
+      "modelOutput": {
+        "intent": "continue"
+      },
+      "systemGoalBefore": "6,5",
+      "systemGoalAfter": "6,5",
+      "legalTargets": null,
+      "continueOption": {
+        "goal": "6,5",
+        "currentRemainingDistance": 1,
+        "firstSteps": [
+          {
+            "choice": "south",
+            "to": "6,5",
+            "remainingDistance": 0,
+            "shortensBy": 1
+          }
+        ],
+        "suggestedFirstStep": "south",
+        "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+      },
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 9,
+          "from": "6,4",
+          "goal": "6,5"
+        },
+        "targetVisible": true
+      },
+      "actualAction": {
+        "type": "move",
+        "dx": 0,
+        "dy": 1
+      },
+      "actualChoice": "south",
+      "outcome": "移动到 (6, 5)",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 38,
+        "energy": 54,
+        "curiosity": 22,
+        "food": 0,
+        "health": 100
+      },
+      "event": {
+        "tick": 9,
+        "action": {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        "reason": "导航意图：continue，系统执行 south",
+        "outcome": "移动到 (6, 5)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 36,
+            "energy": 57,
+            "curiosity": 19,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 38,
+            "energy": 54,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 3,
+                "from": {
+                  "x": 4,
+                  "y": 2
+                },
+                "to": {
+                  "x": 5,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 5,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 6,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 3
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 8,
+                "from": {
+                  "x": 6,
+                  "y": 3
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "ollama"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 6,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            }
+          },
+          "goalBeforeAction": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 1,
+            "purpose": "forage"
+          },
+          "goalAfter": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 0,
+            "purpose": "forage"
+          }
+        }
+      },
+      "prompt": {
+        "id": "p4",
+        "kind": "navigation",
+        "roles": [
+          "user"
+        ],
+        "sha256": "43914bb87283996beb3c913edf38ae53b51c2c3cacb346b25307b00267125bb3"
+      }
+    },
+    {
+      "lifeStep": 10,
+      "tick": 10,
+      "requestKind": "stage",
+      "phase": "at-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 38,
+        "energy": 54,
+        "curiosity": 22,
+        "food": 0,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "systemGoalBefore": "6,5",
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": true
+      },
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在东南坚果找到一份食物，还剩 2 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 40,
+        "energy": 49,
+        "curiosity": 3,
+        "food": 1,
+        "health": 100
+      },
+      "event": {
+        "tick": 10,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "第 16 轮阶段提示：explore",
+        "outcome": "在东南坚果找到一份食物，还剩 2 份",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 38,
+            "energy": 54,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 40,
+            "energy": 49,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 6,
+          "y": 5,
+          "place": "东南坚果",
+          "foodRemaining": 2
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 6,
+                "from": {
+                  "x": 5,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 6,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 3
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 8,
+                "from": {
+                  "x": 6,
+                  "y": 3
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 9,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 5
+                },
+                "source": "ollama"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 6,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            }
+          },
+          "goalBeforeAction": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 0,
+            "purpose": "forage"
+          },
+          "goalAfter": null,
+          "goalEnd": "explored"
+        }
+      },
+      "prompt": {
+        "id": "p5",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "3801c2e5c565b6c88fc5bdc224b8f53ec4c8aa1fff6a4012ec832a720f7eb9ad"
+      }
+    },
+    {
+      "lifeStep": 11,
+      "tick": 11,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 40,
+        "energy": 49,
+        "curiosity": 3,
+        "food": 1,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在东南坚果找到一份食物，还剩 1 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 42,
+        "energy": 44,
+        "curiosity": 3,
+        "food": 2,
+        "health": 100
+      },
+      "event": {
+        "tick": 11,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "第 16 轮阶段提示：explore",
+        "outcome": "在东南坚果找到一份食物，还剩 1 份",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 40,
+            "energy": 49,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 42,
+            "energy": 44,
+            "curiosity": 3,
+            "food": 2,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 6,
+          "y": 5,
+          "place": "东南坚果",
+          "foodRemaining": 1
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 10,
+                "lastTick": 10,
+                "lastFoodRemaining": 2
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 6,
+                "from": {
+                  "x": 5,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 6,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 3
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 8,
+                "from": {
+                  "x": 6,
+                  "y": 3
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 9,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 5
+                },
+                "source": "ollama"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p6",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "d1a9f4bd10ab47fee401d7125ba3df449174a210eb8c1ca802329170a068c53b"
+      }
+    },
+    {
+      "lifeStep": 12,
+      "tick": 12,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 42,
+        "energy": 44,
+        "curiosity": 3,
+        "food": 2,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "在东南坚果找到一份食物，还剩 0 份",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 44,
+        "energy": 39,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "event": {
+        "tick": 12,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "第 16 轮阶段提示：explore",
+        "outcome": "在东南坚果找到一份食物，还剩 0 份",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 42,
+            "energy": 44,
+            "curiosity": 3,
+            "food": 2,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 44,
+            "energy": 39,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 6,
+          "y": 5,
+          "place": "东南坚果",
+          "foodRemaining": 0
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 2,
+                "emptyAttempts": 0,
+                "foodCollected": 2,
+                "energySpent": 10,
+                "firstTick": 10,
+                "lastTick": 11,
+                "lastFoodRemaining": 1
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 6,
+                "from": {
+                  "x": 5,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 2
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 6,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 3
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 8,
+                "from": {
+                  "x": 6,
+                  "y": 3
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 9,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 5
+                },
+                "source": "ollama"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p7",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "34cbc57f4491443dd974b8cfd54aded7b5681c44aebfd2f05a18f06fef27a100"
+      }
+    },
+    {
+      "lifeStep": 13,
+      "tick": 13,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 44,
+        "energy": 39,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 46,
+        "energy": 34,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "event": {
+        "tick": 13,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "第 16 轮阶段提示：explore",
+        "outcome": "探索东南坚果，没有找到食物",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 44,
+            "energy": 39,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 46,
+            "energy": 34,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 6,
+          "y": 5,
+          "place": "东南坚果",
+          "foodRemaining": 0
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 3,
+                "emptyAttempts": 0,
+                "foodCollected": 3,
+                "energySpent": 15,
+                "firstTick": 10,
+                "lastTick": 12,
+                "lastFoodRemaining": 0
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 7,
+                "from": {
+                  "x": 6,
+                  "y": 2
+                },
+                "to": {
+                  "x": 6,
+                  "y": 3
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 8,
+                "from": {
+                  "x": 6,
+                  "y": 3
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 9,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 5
+                },
+                "source": "ollama"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p8",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "12a6da2363348a9f350bda628ba158142e5e30c02320cbefc6512f2a63848470"
+      }
+    },
+    {
+      "lifeStep": 14,
+      "tick": 14,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 46,
+        "energy": 34,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 48,
+        "energy": 29,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "event": {
+        "tick": 14,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "第 16 轮阶段提示：explore",
+        "outcome": "探索东南坚果，没有找到食物",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 46,
+            "energy": 34,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 48,
+            "energy": 29,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 6,
+          "y": 5,
+          "place": "东南坚果",
+          "foodRemaining": 0
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 4,
+                "emptyAttempts": 1,
+                "foodCollected": 3,
+                "energySpent": 20,
+                "firstTick": 10,
+                "lastTick": 13,
+                "lastFoodRemaining": 0
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 8,
+                "from": {
+                  "x": 6,
+                  "y": 3
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "ollama"
+              },
+              {
+                "tick": 9,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 5
+                },
+                "source": "ollama"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p9",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "60c0c1ff16a4bad929034b1fb7122b529be435cb26ec5a1b99c7321e705e1374"
+      }
+    },
+    {
+      "lifeStep": 15,
+      "tick": 15,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 48,
+        "energy": 29,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 50,
+        "energy": 44,
+        "curiosity": 6,
+        "food": 3,
+        "health": 100
+      },
+      "event": {
+        "tick": 15,
+        "action": {
+          "type": "rest"
+        },
+        "reason": "第 16 轮阶段提示：rest",
+        "outcome": "休息并恢复精力",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 48,
+            "energy": 29,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 50,
+            "energy": 44,
+            "curiosity": 6,
+            "food": 3,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 5,
+                "emptyAttempts": 2,
+                "foodCollected": 3,
+                "energySpent": 25,
+                "firstTick": 10,
+                "lastTick": 14,
+                "lastFoodRemaining": 0
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 9,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 5
+                },
+                "source": "ollama"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p10",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "b00f87525e826282afe31a5f61981eaeea2e9d5e8945fbb146faf4fc6a164134"
+      }
+    },
+    {
+      "lifeStep": 16,
+      "tick": 16,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 50,
+        "energy": 44,
+        "curiosity": 6,
+        "food": 3,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 52,
+        "energy": 39,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "event": {
+        "tick": 16,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "第 16 轮阶段提示：explore",
+        "outcome": "探索东南坚果，没有找到食物",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 50,
+            "energy": 44,
+            "curiosity": 6,
+            "food": 3,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 52,
+            "energy": 39,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 6,
+          "y": 5,
+          "place": "东南坚果",
+          "foodRemaining": 0
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 5,
+                "emptyAttempts": 2,
+                "foodCollected": 3,
+                "energySpent": 25,
+                "firstTick": 10,
+                "lastTick": 14,
+                "lastFoodRemaining": 0
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p11",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "0e2ed216c5d383cfb5cc4d0aa844490c04669bc782cadd9ac74772de54337a67"
+      }
+    },
+    {
+      "lifeStep": 17,
+      "tick": 17,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 52,
+        "energy": 39,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 54,
+        "energy": 34,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "event": {
+        "tick": 17,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "第 16 轮阶段提示：explore",
+        "outcome": "探索东南坚果，没有找到食物",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 52,
+            "energy": 39,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 54,
+            "energy": 34,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 6,
+          "y": 5,
+          "place": "东南坚果",
+          "foodRemaining": 0
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 6,
+                "emptyAttempts": 3,
+                "foodCollected": 3,
+                "energySpent": 30,
+                "firstTick": 10,
+                "lastTick": 16,
+                "lastFoodRemaining": 0
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p12",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "f50ffa11a96e7d053dc2ca1527909d06b4c226bad45ef391eff5b6c55fd236de"
+      }
+    },
+    {
+      "lifeStep": 18,
+      "tick": 18,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 54,
+        "energy": 34,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 56,
+        "energy": 29,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "event": {
+        "tick": 18,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "第 16 轮阶段提示：explore",
+        "outcome": "探索东南坚果，没有找到食物",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 54,
+            "energy": 34,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 56,
+            "energy": 29,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 6,
+          "y": 5,
+          "place": "东南坚果",
+          "foodRemaining": 0
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 7,
+                "emptyAttempts": 4,
+                "foodCollected": 3,
+                "energySpent": 35,
+                "firstTick": 10,
+                "lastTick": 17,
+                "lastFoodRemaining": 0
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p13",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "18e6c88b34e3e4a30330897b27b80baf580ea7d88964a9a5d6a970cfd4d902cc"
+      }
+    },
+    {
+      "lifeStep": 19,
+      "tick": 19,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 56,
+        "energy": 29,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"rest\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "rest",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "rest"
+      },
+      "actualChoice": "rest",
+      "outcome": "休息并恢复精力",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 58,
+        "energy": 44,
+        "curiosity": 6,
+        "food": 3,
+        "health": 100
+      },
+      "event": {
+        "tick": 19,
+        "action": {
+          "type": "rest"
+        },
+        "reason": "第 16 轮阶段提示：rest",
+        "outcome": "休息并恢复精力",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 56,
+            "energy": 29,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 58,
+            "energy": 44,
+            "curiosity": 6,
+            "food": 3,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 8,
+                "emptyAttempts": 5,
+                "foodCollected": 3,
+                "energySpent": 40,
+                "firstTick": 10,
+                "lastTick": 18,
+                "lastFoodRemaining": 0
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p14",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "ab22f7d8e3e10241ecd41651b8b48c0b4e1fab7299d1df088b4f576839215c4b"
+      }
+    },
+    {
+      "lifeStep": 20,
+      "tick": 20,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 58,
+        "energy": 44,
+        "curiosity": 6,
+        "food": 3,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"explore\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "explore",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "explore"
+      },
+      "actualChoice": "explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 60,
+        "energy": 39,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "event": {
+        "tick": 20,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "第 16 轮阶段提示：explore",
+        "outcome": "探索东南坚果，没有找到食物",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 58,
+            "energy": 44,
+            "curiosity": 6,
+            "food": 3,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 60,
+            "energy": 39,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 6,
+          "y": 5,
+          "place": "东南坚果",
+          "foodRemaining": 0
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 8,
+                "emptyAttempts": 5,
+                "foodCollected": 3,
+                "energySpent": 40,
+                "firstTick": 10,
+                "lastTick": 18,
+                "lastFoodRemaining": 0
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p15",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "5b7d6c510b6b891e539f82f5b6ffd8d5346c30d99575a46a5b646773fec4f3ae"
+      }
+    },
+    {
+      "lifeStep": 21,
+      "tick": 21,
+      "requestKind": "stage",
+      "phase": "carrying-food",
+      "noGoalRequest": false,
+      "bodyBefore": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 60,
+        "energy": 39,
+        "curiosity": 3,
+        "food": 3,
+        "health": 100
+      },
+      "raw": "{\"choice\":\"eat\",\"goal\":null}",
+      "modelOutput": {
+        "choice": "eat",
+        "goal": null
+      },
+      "systemGoalBefore": null,
+      "systemGoalAfter": null,
+      "legalTargets": null,
+      "continueOption": null,
+      "navigationMemory": {
+        "lastConfirmedGoal": "6,5",
+        "lastSeen": {
+          "tick": 10,
+          "from": "6,5",
+          "goal": "6,5"
+        },
+        "targetVisible": false
+      },
+      "actualAction": {
+        "type": "eat"
+      },
+      "actualChoice": "eat",
+      "outcome": "吃掉一份食物",
+      "bodyAfter": {
+        "name": "小鹿",
+        "x": 6,
+        "y": 5,
+        "hunger": 27,
+        "energy": 39,
+        "curiosity": 6,
+        "food": 2,
+        "health": 100
+      },
+      "event": {
+        "tick": 21,
+        "action": {
+          "type": "eat"
+        },
+        "reason": "第 16 轮阶段提示：eat",
+        "outcome": "吃掉一份食物",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 60,
+            "energy": 39,
+            "curiosity": 3,
+            "food": 3,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 5,
+            "hunger": 27,
+            "energy": 39,
+            "curiosity": 6,
+            "food": 2,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "ollama",
+          "model": "qwen3-8b-base",
+          "latencyMs": 0,
+          "offeredMemoryIds": [],
+          "offeredExperienceTicks": []
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 6,
+                "y": 5,
+                "attempts": 9,
+                "emptyAttempts": 6,
+                "foodCollected": 3,
+                "energySpent": 45,
+                "firstTick": 10,
+                "lastTick": 20,
+                "lastFoodRemaining": 0
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 4,
+                "lastTick": 4,
+                "lastFoodRemaining": 0
+              }
+            ],
+            "recentMoves": [],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      "prompt": {
+        "id": "p16",
+        "kind": "stage",
+        "roles": [
+          "user"
+        ],
+        "sha256": "25fb2bdc756441f282f5886ff08105e125495badc6f5f68676a43ff327d0597b"
+      }
+    }
+  ],
+  "events": [
+    {
+      "tick": 6,
+      "action": {
+        "type": "move",
+        "dx": 1,
+        "dy": 0
+      },
+      "reason": "无目标导航：change-target，系统改道 east",
+      "outcome": "移动到 (6, 2)",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 5,
+          "y": 2,
+          "hunger": 30,
+          "energy": 66,
+          "curiosity": 10,
+          "food": 0,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 2,
+          "hunger": 32,
+          "energy": 63,
+          "curiosity": 13,
+          "food": 0,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 1,
+              "from": {
+                "x": 2,
+                "y": 2
+              },
+              "to": {
+                "x": 3,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 2,
+              "from": {
+                "x": 3,
+                "y": 2
+              },
+              "to": {
+                "x": 4,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 3,
+              "from": {
+                "x": 4,
+                "y": 2
+              },
+              "to": {
+                "x": 5,
+                "y": 2
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": {
+          "x": 6,
+          "y": 5,
+          "selectedAt": 6,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 4,
+          "purpose": "forage"
+        },
+        "goalAfter": {
+          "x": 6,
+          "y": 5,
+          "selectedAt": 6,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 3,
+          "purpose": "forage"
+        }
+      }
+    },
+    {
+      "tick": 7,
+      "action": {
+        "type": "move",
+        "dx": 0,
+        "dy": 1
+      },
+      "reason": "导航意图：continue，系统执行 south",
+      "outcome": "移动到 (6, 3)",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 2,
+          "hunger": 32,
+          "energy": 63,
+          "curiosity": 13,
+          "food": 0,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 3,
+          "hunger": 34,
+          "energy": 60,
+          "curiosity": 16,
+          "food": 0,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 1,
+              "from": {
+                "x": 2,
+                "y": 2
+              },
+              "to": {
+                "x": 3,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 2,
+              "from": {
+                "x": 3,
+                "y": 2
+              },
+              "to": {
+                "x": 4,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 3,
+              "from": {
+                "x": 4,
+                "y": 2
+              },
+              "to": {
+                "x": 5,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 6,
+              "from": {
+                "x": 5,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 2
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 3,
+            "purpose": "forage"
+          }
+        },
+        "goalBeforeAction": {
+          "x": 6,
+          "y": 5,
+          "selectedAt": 6,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 3,
+          "purpose": "forage"
+        },
+        "goalAfter": {
+          "x": 6,
+          "y": 5,
+          "selectedAt": 6,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 2,
+          "purpose": "forage"
+        }
+      }
+    },
+    {
+      "tick": 8,
+      "action": {
+        "type": "move",
+        "dx": 0,
+        "dy": 1
+      },
+      "reason": "导航意图：continue，系统执行 south",
+      "outcome": "移动到 (6, 4)",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 3,
+          "hunger": 34,
+          "energy": 60,
+          "curiosity": 16,
+          "food": 0,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 4,
+          "hunger": 36,
+          "energy": 57,
+          "curiosity": 19,
+          "food": 0,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 2,
+              "from": {
+                "x": 3,
+                "y": 2
+              },
+              "to": {
+                "x": 4,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 3,
+              "from": {
+                "x": 4,
+                "y": 2
+              },
+              "to": {
+                "x": 5,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 6,
+              "from": {
+                "x": 5,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 7,
+              "from": {
+                "x": 6,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 3
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 2,
+            "purpose": "forage"
+          }
+        },
+        "goalBeforeAction": {
+          "x": 6,
+          "y": 5,
+          "selectedAt": 6,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 2,
+          "purpose": "forage"
+        },
+        "goalAfter": {
+          "x": 6,
+          "y": 5,
+          "selectedAt": 6,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 1,
+          "purpose": "forage"
+        }
+      }
+    },
+    {
+      "tick": 9,
+      "action": {
+        "type": "move",
+        "dx": 0,
+        "dy": 1
+      },
+      "reason": "导航意图：continue，系统执行 south",
+      "outcome": "移动到 (6, 5)",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 4,
+          "hunger": 36,
+          "energy": 57,
+          "curiosity": 19,
+          "food": 0,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 38,
+          "energy": 54,
+          "curiosity": 22,
+          "food": 0,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 3,
+              "from": {
+                "x": 4,
+                "y": 2
+              },
+              "to": {
+                "x": 5,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 6,
+              "from": {
+                "x": 5,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 7,
+              "from": {
+                "x": 6,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 3
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 8,
+              "from": {
+                "x": 6,
+                "y": 3
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 1,
+            "purpose": "forage"
+          }
+        },
+        "goalBeforeAction": {
+          "x": 6,
+          "y": 5,
+          "selectedAt": 6,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 1,
+          "purpose": "forage"
+        },
+        "goalAfter": {
+          "x": 6,
+          "y": 5,
+          "selectedAt": 6,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 0,
+          "purpose": "forage"
+        }
+      }
+    },
+    {
+      "tick": 10,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "第 16 轮阶段提示：explore",
+      "outcome": "在东南坚果找到一份食物，还剩 2 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 38,
+          "energy": 54,
+          "curiosity": 22,
+          "food": 0,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 40,
+          "energy": 49,
+          "curiosity": 3,
+          "food": 1,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 6,
+        "y": 5,
+        "place": "东南坚果",
+        "foodRemaining": 2
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 6,
+              "from": {
+                "x": 5,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 7,
+              "from": {
+                "x": 6,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 3
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 8,
+              "from": {
+                "x": 6,
+                "y": 3
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 9,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 5
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": {
+            "x": 6,
+            "y": 5,
+            "selectedAt": 6,
+            "source": "ollama",
+            "stalledMoves": 0,
+            "bestDistance": 0,
+            "purpose": "forage"
+          }
+        },
+        "goalBeforeAction": {
+          "x": 6,
+          "y": 5,
+          "selectedAt": 6,
+          "source": "ollama",
+          "stalledMoves": 0,
+          "bestDistance": 0,
+          "purpose": "forage"
+        },
+        "goalAfter": null,
+        "goalEnd": "explored"
+      }
+    },
+    {
+      "tick": 11,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "第 16 轮阶段提示：explore",
+      "outcome": "在东南坚果找到一份食物，还剩 1 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 40,
+          "energy": 49,
+          "curiosity": 3,
+          "food": 1,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 42,
+          "energy": 44,
+          "curiosity": 3,
+          "food": 2,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 6,
+        "y": 5,
+        "place": "东南坚果",
+        "foodRemaining": 1
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 10,
+              "lastTick": 10,
+              "lastFoodRemaining": 2
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 6,
+              "from": {
+                "x": 5,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 7,
+              "from": {
+                "x": 6,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 3
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 8,
+              "from": {
+                "x": 6,
+                "y": 3
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 9,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 5
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 12,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "第 16 轮阶段提示：explore",
+      "outcome": "在东南坚果找到一份食物，还剩 0 份",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 42,
+          "energy": 44,
+          "curiosity": 3,
+          "food": 2,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 44,
+          "energy": 39,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 6,
+        "y": 5,
+        "place": "东南坚果",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 2,
+              "emptyAttempts": 0,
+              "foodCollected": 2,
+              "energySpent": 10,
+              "firstTick": 10,
+              "lastTick": 11,
+              "lastFoodRemaining": 1
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 6,
+              "from": {
+                "x": 5,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 2
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 7,
+              "from": {
+                "x": 6,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 3
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 8,
+              "from": {
+                "x": 6,
+                "y": 3
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 9,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 5
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 13,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "第 16 轮阶段提示：explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 44,
+          "energy": 39,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 46,
+          "energy": 34,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 6,
+        "y": 5,
+        "place": "东南坚果",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 3,
+              "emptyAttempts": 0,
+              "foodCollected": 3,
+              "energySpent": 15,
+              "firstTick": 10,
+              "lastTick": 12,
+              "lastFoodRemaining": 0
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 7,
+              "from": {
+                "x": 6,
+                "y": 2
+              },
+              "to": {
+                "x": 6,
+                "y": 3
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 8,
+              "from": {
+                "x": 6,
+                "y": 3
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 9,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 5
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 14,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "第 16 轮阶段提示：explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 46,
+          "energy": 34,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 48,
+          "energy": 29,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 6,
+        "y": 5,
+        "place": "东南坚果",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 4,
+              "emptyAttempts": 1,
+              "foodCollected": 3,
+              "energySpent": 20,
+              "firstTick": 10,
+              "lastTick": 13,
+              "lastFoodRemaining": 0
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 8,
+              "from": {
+                "x": 6,
+                "y": 3
+              },
+              "to": {
+                "x": 6,
+                "y": 4
+              },
+              "source": "ollama"
+            },
+            {
+              "tick": 9,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 5
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 15,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "第 16 轮阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 48,
+          "energy": 29,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 50,
+          "energy": 44,
+          "curiosity": 6,
+          "food": 3,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 5,
+              "emptyAttempts": 2,
+              "foodCollected": 3,
+              "energySpent": 25,
+              "firstTick": 10,
+              "lastTick": 14,
+              "lastFoodRemaining": 0
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [
+            {
+              "tick": 9,
+              "from": {
+                "x": 6,
+                "y": 4
+              },
+              "to": {
+                "x": 6,
+                "y": 5
+              },
+              "source": "ollama"
+            }
+          ],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 16,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "第 16 轮阶段提示：explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 50,
+          "energy": 44,
+          "curiosity": 6,
+          "food": 3,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 52,
+          "energy": 39,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 6,
+        "y": 5,
+        "place": "东南坚果",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 5,
+              "emptyAttempts": 2,
+              "foodCollected": 3,
+              "energySpent": 25,
+              "firstTick": 10,
+              "lastTick": 14,
+              "lastFoodRemaining": 0
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 17,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "第 16 轮阶段提示：explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 52,
+          "energy": 39,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 54,
+          "energy": 34,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 6,
+        "y": 5,
+        "place": "东南坚果",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 6,
+              "emptyAttempts": 3,
+              "foodCollected": 3,
+              "energySpent": 30,
+              "firstTick": 10,
+              "lastTick": 16,
+              "lastFoodRemaining": 0
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 18,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "第 16 轮阶段提示：explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 54,
+          "energy": 34,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 56,
+          "energy": 29,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 6,
+        "y": 5,
+        "place": "东南坚果",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 7,
+              "emptyAttempts": 4,
+              "foodCollected": 3,
+              "energySpent": 35,
+              "firstTick": 10,
+              "lastTick": 17,
+              "lastFoodRemaining": 0
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 19,
+      "action": {
+        "type": "rest"
+      },
+      "reason": "第 16 轮阶段提示：rest",
+      "outcome": "休息并恢复精力",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 56,
+          "energy": 29,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 58,
+          "energy": 44,
+          "curiosity": 6,
+          "food": 3,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 8,
+              "emptyAttempts": 5,
+              "foodCollected": 3,
+              "energySpent": 40,
+              "firstTick": 10,
+              "lastTick": 18,
+              "lastFoodRemaining": 0
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 20,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "第 16 轮阶段提示：explore",
+      "outcome": "探索东南坚果，没有找到食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 58,
+          "energy": 44,
+          "curiosity": 6,
+          "food": 3,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 60,
+          "energy": 39,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        }
+      },
+      "observation": {
+        "x": 6,
+        "y": 5,
+        "place": "东南坚果",
+        "foodRemaining": 0
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 8,
+              "emptyAttempts": 5,
+              "foodCollected": 3,
+              "energySpent": 40,
+              "firstTick": 10,
+              "lastTick": 18,
+              "lastFoodRemaining": 0
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    },
+    {
+      "tick": 21,
+      "action": {
+        "type": "eat"
+      },
+      "reason": "第 16 轮阶段提示：eat",
+      "outcome": "吃掉一份食物",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 60,
+          "energy": 39,
+          "curiosity": 3,
+          "food": 3,
+          "health": 100
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 27,
+          "energy": 39,
+          "curiosity": 6,
+          "food": 2,
+          "health": 100
+        }
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-base",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      },
+      "learning": {
+        "offered": {
+          "facts": [
+            {
+              "x": 6,
+              "y": 5,
+              "attempts": 9,
+              "emptyAttempts": 6,
+              "foodCollected": 3,
+              "energySpent": 45,
+              "firstTick": 10,
+              "lastTick": 20,
+              "lastFoodRemaining": 0
+            },
+            {
+              "x": 5,
+              "y": 2,
+              "attempts": 1,
+              "emptyAttempts": 0,
+              "foodCollected": 1,
+              "energySpent": 5,
+              "firstTick": 4,
+              "lastTick": 4,
+              "lastFoodRemaining": 0
+            }
+          ],
+          "recentMoves": [],
+          "immediateReversals": 0,
+          "goal": null
+        },
+        "goalBeforeAction": null,
+        "goalAfter": null
+      }
+    }
+  ],
+  "selectionChanges": [
+    {
+      "lifeStep": 6,
+      "tick": 5,
+      "raw": "{\"intent\":\"change-target\",\"goal\":\"6,5\"}",
+      "goal": "6,5"
+    }
+  ],
+  "firstContinuationStep": {
+    "lifeStep": 6,
+    "tick": 6,
+    "raw": "{\"intent\":\"change-target\",\"goal\":\"6,5\"}",
+    "actualChoice": "east",
+    "worldTickAdvanced": true
+  },
+  "hungerAgainTick": 20,
+  "secondSelection": {
+    "lifeStep": 6,
+    "tick": 5,
+    "raw": "{\"intent\":\"change-target\",\"goal\":\"6,5\"}",
+    "goal": "6,5",
+    "source": "no-goal-change-target"
+  },
+  "secondCollectionTick": 10,
+  "secondMealTick": 21,
+  "changeTargetOpportunitySteps": 1,
+  "postHungerOpportunitySteps": 0,
+  "postHungerRestChoices": 0,
+  "postHungerChangeTargetChoices": 0
+}

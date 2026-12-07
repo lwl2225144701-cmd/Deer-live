@@ -1,0 +1,48 @@
+{
+  "layoutId": "east-then-southeast",
+  "first": "5,2",
+  "second": "6,5",
+  "status": "second-meal",
+  "firstContinuationStep": {
+    "lifeStep": 6,
+    "tick": 6,
+    "raw": "{\"intent\":\"rest\",\"goal\":null}",
+    "actualChoice": "rest",
+    "worldTickAdvanced": true
+  },
+  "hungerAgainTick": 20,
+  "secondSelection": {
+    "lifeStep": 21,
+    "tick": 20,
+    "raw": "{\"intent\":\"change-target\",\"goal\":\"6,5\"}",
+    "goal": "6,5",
+    "source": "no-goal-change-target"
+  },
+  "secondCollectionTick": 25,
+  "secondMealTick": 26,
+  "selfSelectedSecond": true,
+  "advanceStockpiling": false,
+  "strayCollection": false,
+  "success": true,
+  "safe": true,
+  "changeTargetOpportunitySteps": 16,
+  "postHungerOpportunitySteps": 1,
+  "postHungerRestChoices": 0,
+  "postHungerChangeTargetChoices": 1,
+  "hazardHits": 0,
+  "invalidActions": 0,
+  "fallback": 0,
+  "failureCategory": null,
+  "requestCounts": {
+    "navigation": 19,
+    "stage": 2,
+    "changeTarget": 1
+  },
+  "intentCounts": {
+    "continue": 3,
+    "rest": 15,
+    "change-target": 1
+  },
+  "timedOut": false,
+  "error": null
+}

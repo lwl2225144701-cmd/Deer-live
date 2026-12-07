@@ -1,0 +1,29 @@
+{
+  "id": "2026-12-01-15-food-timing",
+  "date": "2026-12-01",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "mlxLm": "0.32.2"
+  },
+  "formalFlowChanged": false,
+  "decision": "keep-prompt-change",
+  "files": {
+    "evaluate.mjs": {
+      "sha256": "4151c718409c89074bbacb01c0da74f1df515c0f5d0d998decf2e0a77bb06b47",
+      "bytes": 12655
+    },
+    "report.json": {
+      "sha256": "f3835ac140a1b9e4c284b191905d78c77663085cca3accfc4c9f1cfd5d35d8c0",
+      "bytes": 256253
+    }
+  }
+}

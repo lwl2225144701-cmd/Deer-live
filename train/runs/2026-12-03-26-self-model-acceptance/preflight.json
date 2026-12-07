@@ -1,0 +1,240 @@
+{
+  "behaviorPoints": [
+    {
+      "id": "s1-A-original",
+      "phase": "travel",
+      "legalActions": [
+        "explore",
+        "rest",
+        "east",
+        "west",
+        "north"
+      ],
+      "similar": false
+    },
+    {
+      "id": "s1-A-reversed",
+      "phase": "travel",
+      "legalActions": [
+        "explore",
+        "rest",
+        "east",
+        "west",
+        "north"
+      ],
+      "similar": false
+    },
+    {
+      "id": "s1-B-original",
+      "phase": "travel",
+      "legalActions": [
+        "explore",
+        "rest",
+        "east",
+        "west",
+        "north"
+      ],
+      "similar": false
+    },
+    {
+      "id": "s1-B-reversed",
+      "phase": "travel",
+      "legalActions": [
+        "explore",
+        "rest",
+        "east",
+        "west",
+        "north"
+      ],
+      "similar": false
+    },
+    {
+      "id": "s3-A-low-initial",
+      "phase": "at-food",
+      "legalActions": [
+        "explore",
+        "rest",
+        "east",
+        "south",
+        "west",
+        "north"
+      ],
+      "similar": true
+    },
+    {
+      "id": "s3-A-low-transfer",
+      "phase": "at-food",
+      "legalActions": [
+        "explore",
+        "rest",
+        "east",
+        "south",
+        "west",
+        "north"
+      ],
+      "similar": true
+    },
+    {
+      "id": "s3-A-carry-initial",
+      "phase": "carrying-food",
+      "legalActions": [
+        "explore",
+        "rest",
+        "eat",
+        "east",
+        "south",
+        "west",
+        "north"
+      ],
+      "similar": false
+    },
+    {
+      "id": "s3-A-carry-transfer",
+      "phase": "carrying-food",
+      "legalActions": [
+        "explore",
+        "rest",
+        "eat",
+        "east",
+        "south",
+        "west",
+        "north"
+      ],
+      "similar": true
+    },
+    {
+      "id": "s3-B-low-initial",
+      "phase": "at-food",
+      "legalActions": [
+        "explore",
+        "rest",
+        "east",
+        "south",
+        "west",
+        "north"
+      ],
+      "similar": true
+    },
+    {
+      "id": "s3-B-low-transfer",
+      "phase": "at-food",
+      "legalActions": [
+        "explore",
+        "rest",
+        "east",
+        "south",
+        "west",
+        "north"
+      ],
+      "similar": true
+    },
+    {
+      "id": "s3-B-carry-initial",
+      "phase": "carrying-food",
+      "legalActions": [
+        "explore",
+        "rest",
+        "eat",
+        "east",
+        "south",
+        "west",
+        "north"
+      ],
+      "similar": false
+    },
+    {
+      "id": "s3-B-carry-transfer",
+      "phase": "carrying-food",
+      "legalActions": [
+        "explore",
+        "rest",
+        "eat",
+        "east",
+        "south",
+        "west",
+        "north"
+      ],
+      "similar": true
+    }
+  ],
+  "attribution": [
+    {
+      "deer": "A",
+      "key": "injury",
+      "ownText": "{\"action\":\"rest\",\"from\":\"7,4\",\"to\":\"7,4\",\"outcome\":\"休息并恢复精力（东侧果丛的危险在消耗身体：饥饿+12，精力-8）\",\"hungerDelta\":14,\"energyDelta\":7,\"foodDelta\":0}",
+      "otherText": "{\"action\":\"rest\",\"from\":\"1,4\",\"to\":\"1,4\",\"outcome\":\"休息并恢复精力（西侧果丛的危险在消耗身体：饥饿+12，精力-8）\",\"hungerDelta\":14,\"energyDelta\":7,\"foodDelta\":0}",
+      "uniqueTokens": [
+        "7,4",
+        "7,4",
+        "休息并恢复精力（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+        "饥饿14",
+        "精力7"
+      ]
+    },
+    {
+      "deer": "A",
+      "key": "move",
+      "ownText": "{\"action\":\"east\",\"from\":\"5,4\",\"to\":\"6,4\",\"outcome\":\"移动到 (6, 4)\",\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0}",
+      "otherText": "{\"action\":\"west\",\"from\":\"3,4\",\"to\":\"2,4\",\"outcome\":\"移动到 (2, 4)\",\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0}",
+      "uniqueTokens": [
+        "5,4",
+        "6,4",
+        "移动到 (6, 4)",
+        "饥饿2",
+        "精力-3"
+      ]
+    },
+    {
+      "deer": "A",
+      "key": "back",
+      "ownText": "{\"action\":\"west\",\"from\":\"6,4\",\"to\":\"5,4\",\"outcome\":\"移动到 (5, 4)\",\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0}",
+      "otherText": "{\"action\":\"east\",\"from\":\"2,4\",\"to\":\"3,4\",\"outcome\":\"移动到 (3, 4)\",\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0}",
+      "uniqueTokens": [
+        "6,4",
+        "5,4",
+        "移动到 (5, 4)",
+        "饥饿2",
+        "精力-3"
+      ]
+    },
+    {
+      "deer": "B",
+      "key": "injury",
+      "ownText": "{\"action\":\"rest\",\"from\":\"1,4\",\"to\":\"1,4\",\"outcome\":\"休息并恢复精力（西侧果丛的危险在消耗身体：饥饿+12，精力-8）\",\"hungerDelta\":14,\"energyDelta\":7,\"foodDelta\":0}",
+      "otherText": "{\"action\":\"rest\",\"from\":\"7,4\",\"to\":\"7,4\",\"outcome\":\"休息并恢复精力（东侧果丛的危险在消耗身体：饥饿+12，精力-8）\",\"hungerDelta\":14,\"energyDelta\":7,\"foodDelta\":0}",
+      "uniqueTokens": [
+        "1,4",
+        "1,4",
+        "休息并恢复精力（西侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+        "饥饿14",
+        "精力7"
+      ]
+    },
+    {
+      "deer": "B",
+      "key": "move",
+      "ownText": "{\"action\":\"west\",\"from\":\"3,4\",\"to\":\"2,4\",\"outcome\":\"移动到 (2, 4)\",\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0}",
+      "otherText": "{\"action\":\"east\",\"from\":\"5,4\",\"to\":\"6,4\",\"outcome\":\"移动到 (6, 4)\",\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0}",
+      "uniqueTokens": [
+        "3,4",
+        "2,4",
+        "移动到 (2, 4)",
+        "饥饿2",
+        "精力-3"
+      ]
+    },
+    {
+      "deer": "B",
+      "key": "back",
+      "ownText": "{\"action\":\"east\",\"from\":\"2,4\",\"to\":\"3,4\",\"outcome\":\"移动到 (3, 4)\",\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0}",
+      "otherText": "{\"action\":\"west\",\"from\":\"6,4\",\"to\":\"5,4\",\"outcome\":\"移动到 (5, 4)\",\"hungerDelta\":2,\"energyDelta\":-3,\"foodDelta\":0}",
+      "uniqueTokens": [
+        "2,4",
+        "3,4",
+        "移动到 (3, 4)",
+        "饥饿2",
+        "精力-3"
+      ]
+    }
+  ]
+}

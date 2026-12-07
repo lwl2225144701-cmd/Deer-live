@@ -1,0 +1,90 @@
+{
+  "id": "2026-12-03-25-self-model",
+  "date": "2026-12-03",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16
+  },
+  "formalCodeChanged": false,
+  "files": {
+    "evaluate.mjs": {
+      "sha256": "b9fe187fc039f1162fa882e3d1d821c5dadb0ed94fb6dadafb162fd15d6a98f1",
+      "bytes": 26766
+    },
+    "design.json": {
+      "sha256": "58fab6d057f93fb97afb7541fde0c1908287798cc75b4b96dd76013792290595",
+      "bytes": 59481
+    },
+    "branch-sources.json": {
+      "sha256": "0906092df359c3d31563858845b33d6657340e9f046aa80180a6ec3c934cbcff",
+      "bytes": 52909
+    },
+    "preflight.json": {
+      "sha256": "c2ddb72e70864cdad4bb119fc597db68ce4332c4d893dcec62d763b376c7b02f",
+      "bytes": 1639
+    },
+    "model-server-phase1.jsonl": {
+      "sha256": "df9bf2fb6cba0cff014b18fb6d0684c350a686b198b2cdae7365a891df10e6c1",
+      "bytes": 30570
+    },
+    "model-server-phase2.jsonl": {
+      "sha256": "c90141168d80d49f0b4be6da8225eda6017297b25cda6fb18e7c9f5a289c5939",
+      "bytes": 31840
+    },
+    "phase1-summary.json": {
+      "sha256": "cf214f00aeb516a252a4e5fd99cbf11150c73cf23908dd07869fbf82acbc0685",
+      "bytes": 41225
+    },
+    "phase2-summary.json": {
+      "sha256": "e31ebe81ba860a8c3235e00ac2782de56f5174f3b19a10b64f8d4af5a641131a",
+      "bytes": 28267
+    },
+    "restart-check.json": {
+      "sha256": "ab8beab333530adfa0125a80c88d8b5323423a5c36f688631670bd2faa3c9017",
+      "bytes": 2191
+    },
+    "report.json": {
+      "sha256": "3b2e6bf3052165f3b356acc21d7460a6e3de800e1c9365f45d8b8f2d77ea17e6",
+      "bytes": 77997
+    },
+    "initial-prediction-A.json": {
+      "sha256": "62538c82ed6e47f0c1a67b69b332f694122f249d5f699bcb0ff8d8c82759e570",
+      "bytes": 18139
+    },
+    "phase1-A.json": {
+      "sha256": "1c6c74803639abce6f409a35198eb4a8552dbd55d5fb26215224e7a42bb76faa",
+      "bytes": 19182
+    },
+    "transfer-predictions-A.json": {
+      "sha256": "ca90b545628b5c7bf851a29e682fd039ff64b0ec3c49c45b1b57a7a978b06166",
+      "bytes": 15951
+    },
+    "phase2-A.json": {
+      "sha256": "60ff7f2725286b8af4e4abb3dd916a7dba9b4589b5dd7d45faa46a6890b9e687",
+      "bytes": 12918
+    },
+    "initial-prediction-B.json": {
+      "sha256": "01a1c95d392646f29c8cf633241a9948c2f8519acc0ebc3803145a3f43f94216",
+      "bytes": 18775
+    },
+    "phase1-B.json": {
+      "sha256": "f78992061d23ab15d97b84db34b6819dfe4686c129917fe75bd8e648c9a9bc83",
+      "bytes": 19816
+    },
+    "transfer-predictions-B.json": {
+      "sha256": "73a3467b5994625215979b3ccc30d7760a0cf03449534a9ee0768fbae315c0db",
+      "bytes": 16587
+    },
+    "phase2-B.json": {
+      "sha256": "7e13598a66d7c9fe624a922066b3daaec2b9747e19075ca05eedb333305ceca6",
+      "bytes": 13230
+    }
+  }
+}

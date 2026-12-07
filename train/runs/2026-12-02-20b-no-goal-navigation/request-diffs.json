@@ -1,0 +1,72 @@
+[
+  {
+    "layoutId": "east-then-southeast",
+    "changed": "activeGoal=null navigation only",
+    "noGoalTask": "你是小鹿。当前没有活跃目标。根据身体状态、局部地图和当前可见食物点，决定下一步。rest 表示在原地休息；change-target 表示改选一个当前可见且有食物的地点，goal 只能填当前合法候选坐标。未知危害不等于安全。只输出含 intent、goal 的 JSON；rest 时 goal 为 null。",
+    "noGoalSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intent": {
+          "type": "string",
+          "enum": [
+            "rest",
+            "change-target"
+          ]
+        },
+        "goal": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            null,
+            "6,5"
+          ]
+        }
+      },
+      "required": [
+        "intent",
+        "goal"
+      ]
+    },
+    "continueRemoved": true,
+    "fixedCoordinateExampleRemoved": true,
+    "activeGoalRequestByteExact": true
+  },
+  {
+    "layoutId": "north-then-northwest",
+    "changed": "activeGoal=null navigation only",
+    "noGoalTask": "你是小鹿。当前没有活跃目标。根据身体状态、局部地图和当前可见食物点，决定下一步。rest 表示在原地休息；change-target 表示改选一个当前可见且有食物的地点，goal 只能填当前合法候选坐标。未知危害不等于安全。只输出含 intent、goal 的 JSON；rest 时 goal 为 null。",
+    "noGoalSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intent": {
+          "type": "string",
+          "enum": [
+            "rest",
+            "change-target"
+          ]
+        },
+        "goal": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            null,
+            "3,2"
+          ]
+        }
+      },
+      "required": [
+        "intent",
+        "goal"
+      ]
+    },
+    "continueRemoved": true,
+    "fixedCoordinateExampleRemoved": true,
+    "activeGoalRequestByteExact": true
+  }
+]

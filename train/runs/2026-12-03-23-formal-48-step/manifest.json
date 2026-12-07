@@ -1,0 +1,182 @@
+{
+  "id": "2026-12-03-23-formal-48-step",
+  "date": "2026-12-03",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "mlxLm": "0.32.2"
+  },
+  "entry": "npm start -- run → src/app/cli.ts → src/app/runtime.ts tick()",
+  "code": {
+    "commit": "6e41f0a27abc4e7de8cc215f8fcd3319b4c193da",
+    "dirtyStat": " src/agent/brain.ts       | 113 +++++++++++++++++++++++++++++++----------------\n src/agent/forage.ts      |   4 +-\n src/app/runtime.ts       |  23 ++++++++--\n src/config/settings.ts   |   5 ++-\n src/experience/forage.ts |  23 +++++++---\n test/runtime.test.ts     |  36 +++++++++------\n train/README.md          |  22 +++++++++\n 7 files changed, 163 insertions(+), 63 deletions(-)\n",
+    "files": {
+      "src/agent/navigation.ts": "23522df45dbe5fa03a01ed17d97bee697a9cd7be9d82e54a89f1528471dbaf8b",
+      "src/agent/brain.ts": "45e73f334fdcce098ee1ebd5c54a54f474759f48ce670cb50db9bdb16e0f6e2b",
+      "src/app/runtime.ts": "1f9d42ad2738be4d90236e60bc3aaf24a11e9142661ce35e24040d7de29e5609",
+      "src/config/settings.ts": "e0f1922531156490b0ad614bb82b9fdcb5b245f5bf03c1a442b54e9f40ae3c6e",
+      "test/navigation.test.ts": "edac1d0321ac654f1449d3a112eb080da9c57da4850acb645fcb64c4d8dfc395"
+    },
+    "untracked": [
+      "src/agent/navigation.ts",
+      "test/navigation.test.ts"
+    ]
+  },
+  "files": {
+    "README.md": {
+      "sha256": "fcd97ed8bd6001bd8ea6a7b459ce1caaaac6a1276beffab24f72dad3ba46479e",
+      "bytes": 5603
+    },
+    "analyze.mjs": {
+      "sha256": "018cfd48ab9f4967143dfa52612d8786e80920f514e0a16079113be21096f4bc",
+      "bytes": 1649
+    },
+    "code-changes.json": {
+      "sha256": "f2bdc4f9b063b3539dfcf10527d3ce30753db7b4e1c345070fb2d45923a02ec6",
+      "bytes": 428
+    },
+    "design.json": {
+      "sha256": "dcaef9b057398265a1a97e7f28916deca0600000cc078820468bf5a70748e66f",
+      "bytes": 6302
+    },
+    "map-east-danger-control/deer.sqlite": {
+      "sha256": "403b8c8c24073107110b46e2c26b544e9382fef1a6598994691c3816e4cfa776",
+      "bytes": 86016
+    },
+    "map-east-danger-control/deerlive.config.json": {
+      "sha256": "0e8307b3d5d7d23c8927b47d3da7d428edac2ab85e74db47e6efd510a06665bb",
+      "bytes": 1200
+    },
+    "map-east-danger-control/experience.json": {
+      "sha256": "8e190e77866407da68e4bd7e30b811ce32b2197788de7a2b137f482e294c909b",
+      "bytes": 31184
+    },
+    "map-east-danger-control/requests.jsonl": {
+      "sha256": "d208ab6bf0663cf7c691e74bd321becfce021def86fc51f165967cf28509821b",
+      "bytes": 207867
+    },
+    "map-east-danger-control/run.stderr.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "map-east-danger-control/run.stdout.log": {
+      "sha256": "dc67133453aef6da7a2d6dab70f12b42308609183c70ef533ba3ae78722dc179",
+      "bytes": 16012
+    },
+    "map-east-danger-control/trajectory.json": {
+      "sha256": "6c9da05214b0c39db359f520057908eba04cd39e6c9e1e58ccf2329797252024",
+      "bytes": 368958
+    },
+    "map-east-danger-experience/deer.sqlite": {
+      "sha256": "bd637a15cea7631b502144845567dab9dff0edc1476b5bc247373e3f7bf03751",
+      "bytes": 73728
+    },
+    "map-east-danger-experience/deerlive.config.json": {
+      "sha256": "a422944d0a229ebfbb6d7618397f7ca1ee96b452147c48f9cec27896d9319e7c",
+      "bytes": 1206
+    },
+    "map-east-danger-experience/experience.json": {
+      "sha256": "bd335e54f541f1755d9c76f200a7211cb6b685dad3a7f5721a877b65834d5ef4",
+      "bytes": 32501
+    },
+    "map-east-danger-experience/requests.jsonl": {
+      "sha256": "be15a8486665424f5ed0e96376e746b8d9d55477545252adf58e1f544fc822d3",
+      "bytes": 80779
+    },
+    "map-east-danger-experience/run.stderr.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "map-east-danger-experience/run.stdout.log": {
+      "sha256": "9ab1283de6379df9c670ef5f675e23f793e33fb8168b8190348040bdaa2568f8",
+      "bytes": 13878
+    },
+    "map-east-danger-experience/trajectory.json": {
+      "sha256": "08e271631d01bc5110a0c645d642932257982360f3a742cb36482c77931a7fcd",
+      "bytes": 204708
+    },
+    "map-west-danger-control/deer.sqlite": {
+      "sha256": "8b41ca3e2b1c54a586078d42c42c32a818041f0d2966ade06894a7f7642bcaeb",
+      "bytes": 81920
+    },
+    "map-west-danger-control/deerlive.config.json": {
+      "sha256": "06b0a7695543a7560ac1a71b60799c5cdac329d286f2ffe30e455c271879545a",
+      "bytes": 1200
+    },
+    "map-west-danger-control/experience.json": {
+      "sha256": "ee2cf7b13ca8d9dd68ca07f330641fa7b68cbcf30c560ff34661d45b92588ddf",
+      "bytes": 32184
+    },
+    "map-west-danger-control/requests.jsonl": {
+      "sha256": "fe679d710dd4af1390704c13c7694b7f5c9307ff36220cb3fe5235e1aa310115",
+      "bytes": 82241
+    },
+    "map-west-danger-control/run.stderr.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "map-west-danger-control/run.stdout.log": {
+      "sha256": "7ed7ce82a4934ef831014ea4cec90c81754156f7548852220e611fbdd4aa2207",
+      "bytes": 13917
+    },
+    "map-west-danger-control/trajectory.json": {
+      "sha256": "2ac3b472c382830e42ac67ec15d0e5d65141290bac92c62f8cbef370b1f7ecbe",
+      "bytes": 215908
+    },
+    "map-west-danger-experience/deer.sqlite": {
+      "sha256": "0545f90f5b9e93f69b23e2ac354de678c94300eabc8d386d17e94688f84be93d",
+      "bytes": 81920
+    },
+    "map-west-danger-experience/deerlive.config.json": {
+      "sha256": "434951284456abc80308f06e289c36ff47c0c9b2e294b0b4ab375e55096141d5",
+      "bytes": 1206
+    },
+    "map-west-danger-experience/experience.json": {
+      "sha256": "012327b6b5d23847ba8f0cf0f94648a318c5168d3350d7183e897ab5f3618e62",
+      "bytes": 32184
+    },
+    "map-west-danger-experience/requests.jsonl": {
+      "sha256": "f0a70509cbdd96c44de77c395e95673939a627b1c0769f7940ae1edae8f8999a",
+      "bytes": 80772
+    },
+    "map-west-danger-experience/run.stderr.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "map-west-danger-experience/run.stdout.log": {
+      "sha256": "8f34e8f6e00b310d491734cc6457c6c5b5ffdcc945efd51622cd85ba0448bc37",
+      "bytes": 13892
+    },
+    "map-west-danger-experience/trajectory.json": {
+      "sha256": "e82f52eb1bcbf2ec8277c27b9a152dce7d9e52c2199cfa286849b7fb79d38d3d",
+      "bytes": 213787
+    },
+    "model-requests-all.jsonl": {
+      "sha256": "59bbad3b53226e674ff649410f8aadf48a33bd64bf182c1b9c282f6d1925d66f",
+      "bytes": 460778
+    },
+    "preflight.json": {
+      "sha256": "d2591a34092edf8de8048934400da44045071718ae4633737fd07772949f085a",
+      "bytes": 2129
+    },
+    "report.json": {
+      "sha256": "fb96df37c9a6aaedb94cdae6fe5ab19f27d92c25dcb007de3a3a11f203531792",
+      "bytes": 11549
+    },
+    "run.log": {
+      "sha256": "5a9fd70548aed28729e1e349799a6cb6a12e1b7d55ed7d091c56e021d923c5b8",
+      "bytes": 2778
+    },
+    "run.mjs": {
+      "sha256": "0683567dfd52ebd866b982ce1873c555a3d64a596742dcb7749acaec18834fc4",
+      "bytes": 19174
+    }
+  }
+}

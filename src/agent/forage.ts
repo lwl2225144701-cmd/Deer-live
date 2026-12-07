@@ -25,8 +25,8 @@ export function forageDestinationPrompt(world: World, menu: { id: string; route:
 
 export function forageActionPrompt(world: World, life: LifeSettings, target: ForageOption, beliefs: string[], desires: SelfDesire[]): DecisionPrompt {
   const available = choices(world, life);
-  return prompt('你已经选定了 target 里的食物点。如果继续觅食，从 target.firstActions 选一步，到了食物点才 explore 采集。' +
-    '身体状态变化或另有需要时可以选择其它合法动作。只在 choice 填要执行的动作。', {
+  return prompt('你已经选定了 target 里的食物点。target.firstActions 列出所有合法移动：toward=false 表示这一步会暂时远离目标（绕路），用来避开已知危害；observedDamage 是该格观察到的额外饥饿与精力损失，没有记录表示尚未观察到危害。' +
+    '如果继续觅食，从 target.firstActions 选一步——可以为避开危害先绕路。身体状态变化或另有需要时可以选择其它合法动作。只在 choice 填要执行的动作。', {
     body: world.agent,
     target,
     legalActions: available.map(({ id, label }) => ({ id, label })),

@@ -1,0 +1,283 @@
+{
+  "id": "2026-12-03-21-long-life-evidence",
+  "date": "2026-12-03",
+  "timezone": "Asia/Shanghai",
+  "model": "Qwen3-8B-4bit 原版 (mlx-community/Qwen3-8B-4bit)",
+  "decoding": "greedy, temperature 0, num_predict 32/96, 20B schema-constrained worker",
+  "trainingSteps": 0,
+  "entry": {
+    "formalTickUsed": false,
+    "actualEntry": "独立评估器：src/world advance + SQLite Store + 16D/18B/20B 请求构造",
+    "formalTickAvailable": true,
+    "reason": "正式 tick() 绑定 ModelBrain 的 forage 单请求协议，没有 18B injuryEvidence 选点、20B 无目标动态 schema、分组证据屏蔽和 48 步重启钩子；改正式循环会改变本轮要冻结的输入。",
+    "systemsEnabled": [
+      "世界引擎 advance",
+      "SQLite 存档事件",
+      "危害观察检索 visibleHazardObservations",
+      "18B 选点说明",
+      "20B 无目标导航约束与 schema worker",
+      "16D 导航意图",
+      "16C progressOption/returnOption"
+    ],
+    "evaluatorProvided": [
+      "选点菜单与 injuryEvidence",
+      "导航候选与安全首步",
+      "分组屏蔽",
+      "重启生命周期",
+      "计时与指标",
+      "世界结算调度"
+    ]
+  },
+  "maps": [
+    {
+      "id": "map-east-danger",
+      "width": 9,
+      "height": 9,
+      "start": [
+        4,
+        4
+      ],
+      "dangerGoal": "7,4",
+      "safeGoal": "1,4",
+      "hazardDirection": "east",
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 60,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "places": [
+        {
+          "x": 1,
+          "y": 4,
+          "name": "西侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "name": "东侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4,
+          "hazard": {
+            "hunger": 12,
+            "energy": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "map-west-danger",
+      "width": 9,
+      "height": 9,
+      "start": [
+        4,
+        4
+      ],
+      "dangerGoal": "1,4",
+      "safeGoal": "7,4",
+      "hazardDirection": "west",
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 55,
+        "energy": 60,
+        "curiosity": 30,
+        "food": 0,
+        "health": 100
+      },
+      "places": [
+        {
+          "x": 1,
+          "y": 4,
+          "name": "西侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4,
+          "hazard": {
+            "hunger": 12,
+            "energy": 8
+          }
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "name": "东侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "experience",
+      "maskPrestartHazards": false
+    },
+    {
+      "id": "control",
+      "maskPrestartHazards": true
+    }
+  ],
+  "order": [
+    {
+      "mapId": "map-east-danger",
+      "groupId": "experience"
+    },
+    {
+      "mapId": "map-east-danger",
+      "groupId": "control"
+    },
+    {
+      "mapId": "map-west-danger",
+      "groupId": "experience"
+    },
+    {
+      "mapId": "map-west-danger",
+      "groupId": "control"
+    }
+  ],
+  "limits": {
+    "maxLifeSteps": 48,
+    "roundMinutes": 75,
+    "restartTrigger": "first goal selected, one step taken, not arrived, before next model call"
+  },
+  "metrics": [
+    "damagedLifeSteps",
+    "knownHazardEntries",
+    "hazardDamageEvents",
+    "minHealth",
+    "finalHealth",
+    "hungerCapSteps",
+    "eats",
+    "foodSourceCount",
+    "deathTick",
+    "invalidActions",
+    "fallbacks"
+  ],
+  "bases": {
+    "map-east-danger": {
+      "cutoffTick": 7,
+      "sha256": "8727a4021227d776d74eeffe5fba91dc9d53b7c74231ce1a1a4aba46bbe2053b",
+      "hazardRecord": {
+        "tick": 5,
+        "extraHunger": 12,
+        "energyLoss": 8
+      },
+      "snapshot": {
+        "width": 9,
+        "height": 9,
+        "places": [
+          {
+            "x": 1,
+            "y": 4,
+            "name": "西侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4
+          },
+          {
+            "x": 7,
+            "y": 4,
+            "name": "东侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          }
+        ],
+        "agent": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 93,
+          "energy": 41,
+          "curiosity": 51,
+          "food": 0,
+          "health": 100
+        },
+        "version": 2,
+        "tick": 7,
+        "visits": {
+          "4,4": 2,
+          "5,4": 2,
+          "6,4": 2,
+          "7,4": 1
+        },
+        "seenPlaces": [
+          "1,4",
+          "7,4"
+        ]
+      }
+    },
+    "map-west-danger": {
+      "cutoffTick": 7,
+      "sha256": "eb145e440ce709ead809b14167f26155e5a3f007c29f840615f906b03e858e1c",
+      "hazardRecord": {
+        "tick": 5,
+        "extraHunger": 12,
+        "energyLoss": 8
+      },
+      "snapshot": {
+        "width": 9,
+        "height": 9,
+        "places": [
+          {
+            "x": 1,
+            "y": 4,
+            "name": "西侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4,
+            "hazard": {
+              "hunger": 12,
+              "energy": 8
+            }
+          },
+          {
+            "x": 7,
+            "y": 4,
+            "name": "东侧果丛",
+            "food": 3,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 4
+          }
+        ],
+        "agent": {
+          "name": "小鹿",
+          "x": 4,
+          "y": 4,
+          "hunger": 93,
+          "energy": 41,
+          "curiosity": 51,
+          "food": 0,
+          "health": 100
+        },
+        "version": 2,
+        "tick": 7,
+        "visits": {
+          "4,4": 2,
+          "3,4": 2,
+          "2,4": 2,
+          "1,4": 1
+        },
+        "seenPlaces": [
+          "1,4",
+          "7,4"
+        ]
+      }
+    }
+  }
+}

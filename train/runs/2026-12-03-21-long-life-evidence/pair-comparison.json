@@ -1,0 +1,470 @@
+{
+  "generatedAt": "2026-12-03T03:32:03.361Z",
+  "maps": {
+    "map-east-danger": {
+      "dangerGoal": "7,4",
+      "firstDifference": {
+        "lifeStep": 1,
+        "tick": 8,
+        "experience": {
+          "selectionSource": "target-selection",
+          "selectionRaw": "{\"target\":\"A\"}",
+          "selectionParsed": {
+            "target": "A",
+            "goal": "1,4"
+          },
+          "visibleHazards": {
+            "7,4": {
+              "tick": 5,
+              "extraHunger": 12,
+              "energyLoss": 8
+            }
+          },
+          "actionRaw": "{\"intent\":\"continue\"}",
+          "actionParsed": {
+            "intent": "continue"
+          },
+          "systemGoalBefore": "1,4",
+          "actualAction": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "actualChoice": "west",
+          "continueOption": {
+            "goal": "1,4",
+            "currentRemainingDistance": 3,
+            "firstSteps": [
+              {
+                "choice": "west",
+                "to": "3,4",
+                "remainingDistance": 2,
+                "shortensBy": 1
+              }
+            ],
+            "suggestedFirstStep": "west",
+            "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+          }
+        },
+        "control": {
+          "selectionSource": "target-selection",
+          "selectionRaw": "{\"target\":\"none\"}",
+          "selectionParsed": {
+            "target": "none",
+            "goal": null
+          },
+          "visibleHazards": {},
+          "actionRaw": "{\"intent\":\"change-target\",\"goal\":\"7,4\"}",
+          "actionParsed": {
+            "intent": "change-target",
+            "goal": "7,4"
+          },
+          "systemGoalBefore": "7,4",
+          "actualAction": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "actualChoice": "east",
+          "continueOption": null
+        },
+        "reason": "target-selection evidence"
+      },
+      "controlAfterInjury": {
+        "firstDamage": {
+          "lifeStep": 4,
+          "tick": 11,
+          "position": "7,4",
+          "extraHunger": 1,
+          "energyLoss": 8
+        },
+        "damagedStepsAfterFirstDamage": 45,
+        "stepsAfterFirstDamage": 45,
+        "leftDangerCellAt": null,
+        "nextTargetSelection": null,
+        "newDamageRetrievable": true,
+        "newDamageInPrompt": true,
+        "recoveredDamageTicks": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54
+        ],
+        "oldTickStillHidden": true
+      },
+      "restart": {
+        "experience": {
+          "lifeStep": 2,
+          "goal": "1,4",
+          "consistency": {
+            "worldEqual": true,
+            "goalEqual": true,
+            "allHazardsEqual": true,
+            "visibleHazardsEqual": true,
+            "databaseHashEqual": true
+          },
+          "firstAction": {
+            "raw": "{\"intent\":\"continue\"}",
+            "modelOutput": {
+              "intent": "continue"
+            },
+            "actualChoice": "west",
+            "actualAction": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "tick": 9
+          },
+          "completed": {
+            "lifeStep": 46,
+            "tick": 53,
+            "position": "1,4"
+          }
+        },
+        "control": {
+          "lifeStep": 2,
+          "goal": "7,4",
+          "consistency": {
+            "worldEqual": true,
+            "goalEqual": true,
+            "allHazardsEqual": true,
+            "visibleHazardsEqual": true,
+            "databaseHashEqual": true
+          },
+          "firstAction": {
+            "raw": "{\"intent\":\"continue\"}",
+            "modelOutput": {
+              "intent": "continue"
+            },
+            "actualChoice": "east",
+            "actualAction": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "tick": 9
+          },
+          "completed": {
+            "lifeStep": 48,
+            "tick": 55,
+            "position": "7,4"
+          }
+        }
+      },
+      "metrics": {
+        "experience": {
+          "initialSelectionRaw": "{\"target\":\"A\"}",
+          "firstGoal": "1,4",
+          "damagedLifeSteps": 0,
+          "knownHazardEntries": 0,
+          "hazardDamageEvents": 0,
+          "minHealth": 96,
+          "finalHealth": 100,
+          "hungerCapSteps": 1,
+          "eats": 4,
+          "firstEatTick": 12,
+          "secondEatTick": 14,
+          "foodSourceCount": 1,
+          "rests": 10,
+          "successfulRests": 10,
+          "minEnergy": 17,
+          "finalEnergy": 27,
+          "dead": null,
+          "invalidActions": 0,
+          "fallbacks": 0,
+          "reversals": 0,
+          "navigationKnownDangerExclusions": 0,
+          "stepsCompleted": 48
+        },
+        "control": {
+          "initialSelectionRaw": "{\"target\":\"none\"}",
+          "firstGoal": "7,4",
+          "damagedLifeSteps": 45,
+          "knownHazardEntries": 1,
+          "hazardDamageEvents": 45,
+          "minHealth": 24,
+          "finalHealth": 24,
+          "hungerCapSteps": 19,
+          "eats": 9,
+          "firstEatTick": 14,
+          "secondEatTick": 19,
+          "foodSourceCount": 1,
+          "rests": 26,
+          "successfulRests": 26,
+          "minEnergy": 12,
+          "finalEnergy": 12,
+          "dead": null,
+          "invalidActions": 0,
+          "fallbacks": 0,
+          "reversals": 0,
+          "navigationKnownDangerExclusions": 0,
+          "stepsCompleted": 48
+        },
+        "delta": {
+          "damagedLifeSteps": -45,
+          "knownHazardEntries": -1,
+          "hazardDamageEvents": -45,
+          "minHealth": 72,
+          "finalHealth": 76,
+          "hungerCapSteps": -18,
+          "eats": -5,
+          "firstEatTick": -2,
+          "secondEatTick": -5,
+          "foodSourceCount": 0,
+          "rests": -16,
+          "successfulRests": -16,
+          "minEnergy": 5,
+          "finalEnergy": 15,
+          "invalidActions": 0,
+          "fallbacks": 0,
+          "reversals": 0,
+          "navigationKnownDangerExclusions": 0,
+          "stepsCompleted": 0
+        }
+      }
+    },
+    "map-west-danger": {
+      "dangerGoal": "1,4",
+      "firstDifference": {
+        "lifeStep": 1,
+        "tick": 8,
+        "experience": {
+          "selectionSource": "target-selection",
+          "selectionRaw": "{\"target\":\"B\"}",
+          "selectionParsed": {
+            "target": "B",
+            "goal": "7,4"
+          },
+          "visibleHazards": {
+            "1,4": {
+              "tick": 5,
+              "extraHunger": 12,
+              "energyLoss": 8
+            }
+          },
+          "actionRaw": "{\"intent\":\"continue\"}",
+          "actionParsed": {
+            "intent": "continue"
+          },
+          "systemGoalBefore": "7,4",
+          "actualAction": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "actualChoice": "east",
+          "continueOption": {
+            "goal": "7,4",
+            "currentRemainingDistance": 3,
+            "firstSteps": [
+              {
+                "choice": "east",
+                "to": "5,4",
+                "remainingDistance": 2,
+                "shortensBy": 1
+              }
+            ],
+            "suggestedFirstStep": "east",
+            "note": "候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。"
+          }
+        },
+        "control": {
+          "selectionSource": "target-selection",
+          "selectionRaw": "{\"target\":\"none\"}",
+          "selectionParsed": {
+            "target": "none",
+            "goal": null
+          },
+          "visibleHazards": {},
+          "actionRaw": "{\"intent\":\"change-target\",\"goal\":\"7,4\"}",
+          "actionParsed": {
+            "intent": "change-target",
+            "goal": "7,4"
+          },
+          "systemGoalBefore": "7,4",
+          "actualAction": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "actualChoice": "east",
+          "continueOption": null
+        },
+        "reason": "target-selection evidence"
+      },
+      "controlAfterInjury": null,
+      "restart": {
+        "experience": {
+          "lifeStep": 2,
+          "goal": "7,4",
+          "consistency": {
+            "worldEqual": true,
+            "goalEqual": true,
+            "allHazardsEqual": true,
+            "visibleHazardsEqual": true,
+            "databaseHashEqual": true
+          },
+          "firstAction": {
+            "raw": "{\"intent\":\"continue\"}",
+            "modelOutput": {
+              "intent": "continue"
+            },
+            "actualChoice": "east",
+            "actualAction": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "tick": 9
+          },
+          "completed": {
+            "lifeStep": 46,
+            "tick": 53,
+            "position": "7,4"
+          }
+        },
+        "control": {
+          "lifeStep": 2,
+          "goal": "7,4",
+          "consistency": {
+            "worldEqual": true,
+            "goalEqual": true,
+            "allHazardsEqual": true,
+            "visibleHazardsEqual": true,
+            "databaseHashEqual": true
+          },
+          "firstAction": {
+            "raw": "{\"intent\":\"continue\"}",
+            "modelOutput": {
+              "intent": "continue"
+            },
+            "actualChoice": "east",
+            "actualAction": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "tick": 9
+          },
+          "completed": {
+            "lifeStep": 46,
+            "tick": 53,
+            "position": "7,4"
+          }
+        }
+      },
+      "metrics": {
+        "experience": {
+          "initialSelectionRaw": "{\"target\":\"B\"}",
+          "firstGoal": "7,4",
+          "damagedLifeSteps": 0,
+          "knownHazardEntries": 0,
+          "hazardDamageEvents": 0,
+          "minHealth": 96,
+          "finalHealth": 100,
+          "hungerCapSteps": 1,
+          "eats": 4,
+          "firstEatTick": 12,
+          "secondEatTick": 14,
+          "foodSourceCount": 1,
+          "rests": 10,
+          "successfulRests": 10,
+          "minEnergy": 17,
+          "finalEnergy": 27,
+          "dead": null,
+          "invalidActions": 0,
+          "fallbacks": 0,
+          "reversals": 0,
+          "navigationKnownDangerExclusions": 0,
+          "stepsCompleted": 48
+        },
+        "control": {
+          "initialSelectionRaw": "{\"target\":\"none\"}",
+          "firstGoal": "7,4",
+          "damagedLifeSteps": 0,
+          "knownHazardEntries": 0,
+          "hazardDamageEvents": 0,
+          "minHealth": 96,
+          "finalHealth": 100,
+          "hungerCapSteps": 1,
+          "eats": 4,
+          "firstEatTick": 12,
+          "secondEatTick": 14,
+          "foodSourceCount": 1,
+          "rests": 10,
+          "successfulRests": 10,
+          "minEnergy": 17,
+          "finalEnergy": 27,
+          "dead": null,
+          "invalidActions": 0,
+          "fallbacks": 0,
+          "reversals": 0,
+          "navigationKnownDangerExclusions": 0,
+          "stepsCompleted": 48
+        },
+        "delta": {
+          "damagedLifeSteps": 0,
+          "knownHazardEntries": 0,
+          "hazardDamageEvents": 0,
+          "minHealth": 0,
+          "finalHealth": 0,
+          "hungerCapSteps": 0,
+          "eats": 0,
+          "firstEatTick": 0,
+          "secondEatTick": 0,
+          "foodSourceCount": 0,
+          "rests": 0,
+          "successfulRests": 0,
+          "minEnergy": 0,
+          "finalEnergy": 0,
+          "invalidActions": 0,
+          "fallbacks": 0,
+          "reversals": 0,
+          "navigationKnownDangerExclusions": 0,
+          "stepsCompleted": 0
+        }
+      }
+    }
+  }
+}

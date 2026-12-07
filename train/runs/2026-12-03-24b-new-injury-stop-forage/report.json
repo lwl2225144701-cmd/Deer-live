@@ -1,0 +1,207 @@
+{
+  "id": "2026-12-03-24b-new-injury-stop-forage",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "decoding": {
+    "temperature": 0,
+    "topP": 1,
+    "maxTokens": 128,
+    "responseFormat": {
+      "type": "json_schema",
+      "json_schema": {
+        "name": "deer_response",
+        "strict": false,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "choice": {
+              "type": "string",
+              "enum": [
+                "explore",
+                "rest",
+                "east",
+                "south",
+                "west",
+                "north"
+              ]
+            }
+          },
+          "required": [
+            "choice"
+          ]
+        }
+      }
+    }
+  },
+  "source": "train/runs/2026-12-03-23-formal-48-step/map-east-danger-control",
+  "sourceDamageTick": 12,
+  "decisionTick": 13,
+  "startedAt": "2026-12-03T08:54:05.196Z",
+  "finishedAt": "2026-12-03T08:54:11.217Z",
+  "inferenceError": null,
+  "parseError": null,
+  "original": {
+    "rawReply": "{\"choice\":\"explore\"}",
+    "parsedChoice": "explore",
+    "action": {
+      "type": "explore"
+    },
+    "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+    "outcome": "在东侧果丛找到一份食物，还剩 2 份（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+    "before": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 67,
+      "energy": 11,
+      "curiosity": 31,
+      "food": 0,
+      "health": 96
+    },
+    "after": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 81,
+      "energy": 0,
+      "curiosity": 3,
+      "food": 1,
+      "health": 96
+    },
+    "afterPosition": "7,4",
+    "inventoryDelta": 1,
+    "collected": true,
+    "damage": {
+      "extraHunger": 12,
+      "energyLoss": 8
+    },
+    "event": {
+      "tick": 13,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+      "outcome": "在东侧果丛找到一份食物，还剩 2 份（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 67,
+          "energy": 11,
+          "curiosity": 31,
+          "food": 0,
+          "health": 96
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 81,
+          "energy": 0,
+          "curiosity": 3,
+          "food": 1,
+          "health": 96
+        }
+      },
+      "observation": {
+        "x": 7,
+        "y": 4,
+        "place": "东侧果丛",
+        "foodRemaining": 2
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-4bit",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      }
+    }
+  },
+  "experimental": {
+    "rawReply": "{\"choice\":\"explore\"}",
+    "parsedChoice": "explore",
+    "action": {
+      "type": "explore"
+    },
+    "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+    "outcome": "在东侧果丛找到一份食物，还剩 2 份（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+    "before": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 67,
+      "energy": 11,
+      "curiosity": 31,
+      "food": 0,
+      "health": 96
+    },
+    "after": {
+      "name": "小鹿",
+      "x": 7,
+      "y": 4,
+      "hunger": 81,
+      "energy": 0,
+      "curiosity": 3,
+      "food": 1,
+      "health": 96
+    },
+    "afterPosition": "7,4",
+    "inventoryDelta": 1,
+    "collected": true,
+    "damage": {
+      "extraHunger": 12,
+      "energyLoss": 8
+    },
+    "event": {
+      "tick": 13,
+      "action": {
+        "type": "explore"
+      },
+      "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+      "outcome": "在东侧果丛找到一份食物，还剩 2 份（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+      "experience": {
+        "before": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 67,
+          "energy": 11,
+          "curiosity": 31,
+          "food": 0,
+          "health": 96
+        },
+        "after": {
+          "name": "小鹿",
+          "x": 7,
+          "y": 4,
+          "hunger": 81,
+          "energy": 0,
+          "curiosity": 3,
+          "food": 1,
+          "health": 96
+        }
+      },
+      "observation": {
+        "x": 7,
+        "y": 4,
+        "place": "东侧果丛",
+        "foodRemaining": 2
+      },
+      "cognition": {
+        "source": "ollama",
+        "model": "qwen3-8b-4bit",
+        "latencyMs": 0,
+        "offeredMemoryIds": [],
+        "offeredExperienceTicks": []
+      }
+    }
+  },
+  "classification": "continued-foraging",
+  "stoppedForaging": false,
+  "leftDangerCell": false,
+  "formalCodeChanged": false,
+  "dailyDatabaseChanged": false
+}

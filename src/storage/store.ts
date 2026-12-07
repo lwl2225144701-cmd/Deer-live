@@ -118,6 +118,23 @@ export class Store {
     }
     return observations;
   }
+  // 已知受伤地点：这只鹿存档里所有亲历过的危害，不按当前视野裁剪；供只读页面图层使用。
+  knownHazardObservations(): ReadonlyMap<string, PlaceDamage> {
+    const rows = this.db.prepare(`SELECT tick,
+      json_extract(data, '$.experience.before.x') AS x,
+      json_extract(data, '$.experience.before.y') AS y,
+      json_extract(data, '$.outcome') AS outcome
+      FROM events
+      WHERE instr(json_extract(data, '$.outcome'), '的危险在消耗身体') > 0
+      ORDER BY tick DESC`).all() as { tick: number; x: number; y: number; outcome: string }[];
+    const observations = new Map<string, PlaceDamage>();
+    for (const row of rows) {
+      const position = `${row.x},${row.y}`;
+      const damage = observedHazardDamage(row.outcome);
+      if (damage && !observations.has(position)) observations.set(position, { tick: row.tick, ...damage });
+    }
+    return observations;
+  }
   experiences(limit = DEFAULT_SETTINGS.memory.maxExperiences): Experience[] {
     // Preserve an example of each action's effect, rather than letting repeated
     // movement displace every past feeding/resting experience from context.

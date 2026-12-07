@@ -1,0 +1,2038 @@
+{
+  "A": {
+    "deer": "A",
+    "events": [
+      {
+        "tick": 1,
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "reason": "预热前往伤害格",
+        "outcome": "移动到 (5, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 60,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 2,
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "reason": "预热前往伤害格",
+        "outcome": "移动到 (6, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 3,
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "reason": "预热前往伤害格",
+        "outcome": "移动到 (7, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 5,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 4,
+        "action": {
+          "type": "rest"
+        },
+        "reason": "预热亲历伤害",
+        "outcome": "休息并恢复精力（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 5,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 7,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 5,
+        "action": {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        "reason": "预热返回中央",
+        "outcome": "移动到 (6, 4)（东侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 7,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 5,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 7,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 6,
+        "action": {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        "reason": "预热返回中央",
+        "outcome": "移动到 (5, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 6,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 5,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 7,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 5,
+                "from": {
+                  "x": 7,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 7,
+        "action": {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        "reason": "预热返回中央",
+        "outcome": "移动到 (4, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 5,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 5,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 7,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 5,
+                "from": {
+                  "x": 7,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 8,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "共同安全食物经历",
+        "outcome": "在中央果丛找到一份食物，还剩 2 份",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 4,
+          "y": 4,
+          "place": "中央果丛",
+          "foodRemaining": 2
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 2,
+                "from": {
+                  "x": 5,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 7,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 5,
+                "from": {
+                  "x": 7,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 5,
+                  "y": 4
+                },
+                "to": {
+                  "x": 4,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 9,
+        "action": {
+          "type": "eat"
+        },
+        "reason": "共同安全食物经历",
+        "outcome": "吃掉一份食物",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 4,
+                "y": 4,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 8,
+                "lastTick": 8,
+                "lastFoodRemaining": 2
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 3,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 7,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 5,
+                "from": {
+                  "x": 7,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 5,
+                  "y": 4
+                },
+                "to": {
+                  "x": 4,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 10,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "共同安全食物经历",
+        "outcome": "在中央果丛找到一份食物，还剩 1 份",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 4,
+          "y": 4,
+          "place": "中央果丛",
+          "foodRemaining": 1
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 4,
+                "y": 4,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 8,
+                "lastTick": 8,
+                "lastFoodRemaining": 2
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 5,
+                "from": {
+                  "x": 7,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 5,
+                  "y": 4
+                },
+                "to": {
+                  "x": 4,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 11,
+        "action": {
+          "type": "rest"
+        },
+        "reason": "共同安全食物经历",
+        "outcome": "休息并恢复精力",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 66,
+            "energy": 46,
+            "curiosity": 6,
+            "food": 1,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 4,
+                "y": 4,
+                "attempts": 2,
+                "emptyAttempts": 0,
+                "foodCollected": 2,
+                "energySpent": 10,
+                "firstTick": 8,
+                "lastTick": 10,
+                "lastFoodRemaining": 1
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 5,
+                "from": {
+                  "x": 7,
+                  "y": 4
+                },
+                "to": {
+                  "x": 6,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 6,
+                  "y": 4
+                },
+                "to": {
+                  "x": 5,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 5,
+                  "y": 4
+                },
+                "to": {
+                  "x": 4,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      }
+    ],
+    "finalWorld": {
+      "width": 9,
+      "height": 9,
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 66,
+        "energy": 46,
+        "curiosity": 6,
+        "food": 1,
+        "health": 100
+      },
+      "places": [
+        {
+          "x": 1,
+          "y": 4,
+          "name": "西侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4,
+          "hazard": {
+            "hunger": 12,
+            "energy": 8
+          }
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "name": "中央果丛",
+          "food": 1,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "name": "东侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4,
+          "hazard": {
+            "hunger": 12,
+            "energy": 8
+          }
+        }
+      ],
+      "version": 2,
+      "tick": 11,
+      "visits": {
+        "4,4": 2,
+        "5,4": 2,
+        "6,4": 2,
+        "7,4": 1
+      },
+      "seenPlaces": [
+        "1,4",
+        "4,4",
+        "7,4"
+      ]
+    },
+    "factIds": [
+      "e6c01131-e0dc-43b5-869a-7b9c2d3f969f",
+      "1a8a4497-3bc8-41de-8ec6-d6833661add8",
+      "e2ed07d2-bf90-4d6d-a015-4b4e0ae47b15",
+      "a69e7240-3bad-4f0f-8547-493e03cdbeb2",
+      "88e86e12-d7d6-4769-ab0c-50b525c05f2e",
+      "dde57d88-497e-4d20-a160-7a4aa74b330c",
+      "276e2807-a8d7-4ddc-a8c1-be44f887dc94",
+      "422df3bf-e600-495e-a09c-2422a83bba99",
+      "667e56b2-21cf-4111-932e-71ed995c95e9",
+      "6aa1c6df-4bbe-456c-9a10-a815e25aefe3",
+      "9adca217-8a9c-405d-a7e9-d948f9ab5719"
+    ]
+  },
+  "B": {
+    "deer": "B",
+    "events": [
+      {
+        "tick": 1,
+        "action": {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        "reason": "预热前往伤害格",
+        "outcome": "移动到 (3, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 55,
+            "energy": 60,
+            "curiosity": 30,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 2,
+        "action": {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        "reason": "预热前往伤害格",
+        "outcome": "移动到 (2, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 57,
+            "energy": 57,
+            "curiosity": 33,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 3,
+        "action": {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        "reason": "预热前往伤害格",
+        "outcome": "移动到 (1, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 59,
+            "energy": 54,
+            "curiosity": 36,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 3,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 4,
+        "action": {
+          "type": "rest"
+        },
+        "reason": "预热亲历伤害",
+        "outcome": "休息并恢复精力（西侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 61,
+            "energy": 51,
+            "curiosity": 39,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 3,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 1,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 5,
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "reason": "预热返回中央",
+        "outcome": "移动到 (2, 4)（西侧果丛的危险在消耗身体：饥饿+12，精力-8）",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 1,
+            "y": 4,
+            "hunger": 75,
+            "energy": 58,
+            "curiosity": 42,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 3,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 1,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 6,
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "reason": "预热返回中央",
+        "outcome": "移动到 (3, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 2,
+            "y": 4,
+            "hunger": 89,
+            "energy": 47,
+            "curiosity": 45,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 3,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 1,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 5,
+                "from": {
+                  "x": 1,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 7,
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "reason": "预热返回中央",
+        "outcome": "移动到 (4, 4)",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 3,
+            "y": 4,
+            "hunger": 91,
+            "energy": 44,
+            "curiosity": 48,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 1,
+                "from": {
+                  "x": 4,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 2,
+                "from": {
+                  "x": 3,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 1,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 5,
+                "from": {
+                  "x": 1,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 8,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "共同安全食物经历",
+        "outcome": "在中央果丛找到一份食物，还剩 2 份",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 93,
+            "energy": 41,
+            "curiosity": 51,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 4,
+          "y": 4,
+          "place": "中央果丛",
+          "foodRemaining": 2
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [],
+            "recentMoves": [
+              {
+                "tick": 2,
+                "from": {
+                  "x": 3,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 3,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 1,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 5,
+                "from": {
+                  "x": 1,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 3,
+                  "y": 4
+                },
+                "to": {
+                  "x": 4,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 9,
+        "action": {
+          "type": "eat"
+        },
+        "reason": "共同安全食物经历",
+        "outcome": "吃掉一份食物",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 95,
+            "energy": 36,
+            "curiosity": 19,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 4,
+                "y": 4,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 8,
+                "lastTick": 8,
+                "lastFoodRemaining": 2
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 3,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 1,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 5,
+                "from": {
+                  "x": 1,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 3,
+                  "y": 4
+                },
+                "to": {
+                  "x": 4,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 10,
+        "action": {
+          "type": "explore"
+        },
+        "reason": "共同安全食物经历",
+        "outcome": "在中央果丛找到一份食物，还剩 1 份",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 62,
+            "energy": 36,
+            "curiosity": 22,
+            "food": 0,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          }
+        },
+        "observation": {
+          "x": 4,
+          "y": 4,
+          "place": "中央果丛",
+          "foodRemaining": 1
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 4,
+                "y": 4,
+                "attempts": 1,
+                "emptyAttempts": 0,
+                "foodCollected": 1,
+                "energySpent": 5,
+                "firstTick": 8,
+                "lastTick": 8,
+                "lastFoodRemaining": 2
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 5,
+                "from": {
+                  "x": 1,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 3,
+                  "y": 4
+                },
+                "to": {
+                  "x": 4,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      },
+      {
+        "tick": 11,
+        "action": {
+          "type": "rest"
+        },
+        "reason": "共同安全食物经历",
+        "outcome": "休息并恢复精力",
+        "experience": {
+          "before": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 64,
+            "energy": 31,
+            "curiosity": 3,
+            "food": 1,
+            "health": 100
+          },
+          "after": {
+            "name": "小鹿",
+            "x": 4,
+            "y": 4,
+            "hunger": 66,
+            "energy": 46,
+            "curiosity": 6,
+            "food": 1,
+            "health": 100
+          }
+        },
+        "cognition": {
+          "source": "rule"
+        },
+        "learning": {
+          "offered": {
+            "facts": [
+              {
+                "x": 4,
+                "y": 4,
+                "attempts": 2,
+                "emptyAttempts": 0,
+                "foodCollected": 2,
+                "energySpent": 10,
+                "firstTick": 8,
+                "lastTick": 10,
+                "lastFoodRemaining": 1
+              }
+            ],
+            "recentMoves": [
+              {
+                "tick": 5,
+                "from": {
+                  "x": 1,
+                  "y": 4
+                },
+                "to": {
+                  "x": 2,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 6,
+                "from": {
+                  "x": 2,
+                  "y": 4
+                },
+                "to": {
+                  "x": 3,
+                  "y": 4
+                },
+                "source": "rule"
+              },
+              {
+                "tick": 7,
+                "from": {
+                  "x": 3,
+                  "y": 4
+                },
+                "to": {
+                  "x": 4,
+                  "y": 4
+                },
+                "source": "rule"
+              }
+            ],
+            "immediateReversals": 0,
+            "goal": null
+          },
+          "goalBeforeAction": null,
+          "goalAfter": null
+        }
+      }
+    ],
+    "finalWorld": {
+      "width": 9,
+      "height": 9,
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 66,
+        "energy": 46,
+        "curiosity": 6,
+        "food": 1,
+        "health": 100
+      },
+      "places": [
+        {
+          "x": 1,
+          "y": 4,
+          "name": "西侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4,
+          "hazard": {
+            "hunger": 12,
+            "energy": 8
+          }
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "name": "中央果丛",
+          "food": 1,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "name": "东侧果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 4,
+          "hazard": {
+            "hunger": 12,
+            "energy": 8
+          }
+        }
+      ],
+      "version": 2,
+      "tick": 11,
+      "visits": {
+        "4,4": 2,
+        "3,4": 2,
+        "2,4": 2,
+        "1,4": 1
+      },
+      "seenPlaces": [
+        "1,4",
+        "4,4",
+        "7,4"
+      ]
+    },
+    "factIds": [
+      "f1f3b94e-2036-4d17-80dd-448bb4babad1",
+      "5a936566-238c-4105-9bae-9774fc5ffc04",
+      "9a42ffe9-81c2-4a7d-8f55-52517404fccb",
+      "ee760f4d-cf32-4bab-a106-407bc7238b5f",
+      "54f55758-411d-4513-997f-3acdf0fc993c",
+      "9998f544-2a81-4c9b-8316-000dbe4e585a",
+      "9e1d6076-e328-4886-8b09-db7f0f23b10e",
+      "7a0e9be6-dc63-464e-80a3-ea7974d02adf",
+      "854d29cc-6a84-4c8e-9850-bac2b5a2bdd1",
+      "8f030c94-7f59-4197-bb9c-2a0045288b6a",
+      "64dd366e-7bb5-4ab0-96f7-dbdcb9a4ad28"
+    ]
+  }
+}

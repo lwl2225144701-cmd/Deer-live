@@ -1,0 +1,4133 @@
+{
+  "generatedAt": "2026-12-02T09:18:38.901Z",
+  "results": [
+    {
+      "layoutId": "east-then-southeast",
+      "first": "5,2",
+      "second": "6,5",
+      "steps": 26,
+      "firstEmptyTick": 4,
+      "firstMealTick": 5,
+      "hungerAgainTick": 21,
+      "secondSelectionTick": 21,
+      "secondCollectionTick": 25,
+      "secondMealTick": 26,
+      "final": {
+        "width": 9,
+        "height": 9,
+        "places": [
+          {
+            "x": 5,
+            "y": 2,
+            "name": "东侧浆果",
+            "food": 0,
+            "capacity": 1,
+            "foodRegrowEveryTicks": 0
+          },
+          {
+            "x": 6,
+            "y": 5,
+            "name": "东南坚果",
+            "food": 2,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 0
+          }
+        ],
+        "agent": {
+          "name": "小鹿",
+          "x": 6,
+          "y": 5,
+          "hunger": 37,
+          "energy": 83,
+          "curiosity": 38,
+          "food": 0,
+          "health": 100
+        },
+        "version": 2,
+        "tick": 26,
+        "visits": {
+          "2,2": 1,
+          "3,2": 1,
+          "4,2": 1,
+          "5,2": 1,
+          "6,2": 1,
+          "6,3": 1,
+          "6,4": 1,
+          "6,5": 1
+        },
+        "seenPlaces": [
+          "5,2",
+          "6,5"
+        ]
+      },
+      "events": [
+        {
+          "tick": 1,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "参考：前往第一处",
+          "outcome": "移动到 (3, 2)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 2,
+              "y": 2,
+              "hunger": 55,
+              "energy": 80,
+              "curiosity": 30,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 2,
+              "hunger": 57,
+              "energy": 77,
+              "curiosity": 33,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": {
+              "x": 5,
+              "y": 2,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 5,
+              "y": 2,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 2,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "参考：前往第一处",
+          "outcome": "移动到 (4, 2)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 2,
+              "hunger": 57,
+              "energy": 77,
+              "curiosity": 33,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 4,
+              "y": 2,
+              "hunger": 59,
+              "energy": 74,
+              "curiosity": 36,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 2,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 5,
+                "y": 2,
+                "selectedAt": 1,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 2,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 5,
+              "y": 2,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 5,
+              "y": 2,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 3,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "参考：前往第一处",
+          "outcome": "移动到 (5, 2)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 4,
+              "y": 2,
+              "hunger": 59,
+              "energy": 74,
+              "curiosity": 36,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 61,
+              "energy": 71,
+              "curiosity": 39,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 2,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 5,
+                "y": 2,
+                "selectedAt": 1,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 1,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 5,
+              "y": 2,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 5,
+              "y": 2,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 4,
+          "action": {
+            "type": "explore"
+          },
+          "reason": "参考：采集第一处",
+          "outcome": "在东侧浆果找到一份食物，还剩 0 份",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 61,
+              "energy": 71,
+              "curiosity": 39,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 63,
+              "energy": 66,
+              "curiosity": 7,
+              "food": 1,
+              "health": 100
+            }
+          },
+          "observation": {
+            "x": 5,
+            "y": 2,
+            "place": "东侧浆果",
+            "foodRemaining": 0
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 2,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 5,
+                "y": 2,
+                "selectedAt": 1,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 0,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 5,
+              "y": 2,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalAfter": null,
+            "goalEnd": "explored"
+          }
+        },
+        {
+          "tick": 5,
+          "action": {
+            "type": "eat"
+          },
+          "reason": "参考：第一餐",
+          "outcome": "吃掉一份食物",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 63,
+              "energy": 66,
+              "curiosity": 7,
+              "food": 1,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 30,
+              "energy": 66,
+              "curiosity": 10,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 2,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 6,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 30,
+              "energy": 66,
+              "curiosity": 10,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 32,
+              "energy": 81,
+              "curiosity": 13,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 2,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 7,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 32,
+              "energy": 81,
+              "curiosity": 13,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 34,
+              "energy": 96,
+              "curiosity": 16,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 2,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 8,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 34,
+              "energy": 96,
+              "curiosity": 16,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 36,
+              "energy": 100,
+              "curiosity": 19,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 9,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 36,
+              "energy": 100,
+              "curiosity": 19,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 38,
+              "energy": 100,
+              "curiosity": 22,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 4,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 10,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 38,
+              "energy": 100,
+              "curiosity": 22,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 40,
+              "energy": 100,
+              "curiosity": 25,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 11,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 40,
+              "energy": 100,
+              "curiosity": 25,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 42,
+              "energy": 100,
+              "curiosity": 28,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 12,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 42,
+              "energy": 100,
+              "curiosity": 28,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 44,
+              "energy": 100,
+              "curiosity": 31,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 13,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 44,
+              "energy": 100,
+              "curiosity": 31,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 46,
+              "energy": 100,
+              "curiosity": 34,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 14,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 46,
+              "energy": 100,
+              "curiosity": 34,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 48,
+              "energy": 100,
+              "curiosity": 37,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 15,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 48,
+              "energy": 100,
+              "curiosity": 37,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 50,
+              "energy": 100,
+              "curiosity": 40,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 16,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 50,
+              "energy": 100,
+              "curiosity": 40,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 52,
+              "energy": 100,
+              "curiosity": 43,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 17,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 52,
+              "energy": 100,
+              "curiosity": 43,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 54,
+              "energy": 100,
+              "curiosity": 46,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 18,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 54,
+              "energy": 100,
+              "curiosity": 46,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 56,
+              "energy": 100,
+              "curiosity": 49,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 19,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 56,
+              "energy": 100,
+              "curiosity": 49,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 58,
+              "energy": 100,
+              "curiosity": 52,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 20,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 58,
+              "energy": 100,
+              "curiosity": 52,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 60,
+              "energy": 100,
+              "curiosity": 55,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 21,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "参考：再次饥饿并选择第二处",
+          "outcome": "移动到 (6, 2)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 2,
+              "hunger": 60,
+              "energy": 100,
+              "curiosity": 55,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 2,
+              "hunger": 62,
+              "energy": 97,
+              "curiosity": 58,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 22,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": 1
+          },
+          "reason": "参考：前往第二处",
+          "outcome": "移动到 (6, 3)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 2,
+              "hunger": 62,
+              "energy": 97,
+              "curiosity": 58,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 64,
+              "energy": 94,
+              "curiosity": 61,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 21,
+                  "from": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 6,
+                "y": 5,
+                "selectedAt": 21,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 3,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 23,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": 1
+          },
+          "reason": "参考：前往第二处",
+          "outcome": "移动到 (6, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 64,
+              "energy": 94,
+              "curiosity": 61,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 4,
+              "hunger": 66,
+              "energy": 91,
+              "curiosity": 64,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 21,
+                  "from": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 22,
+                  "from": {
+                    "x": 6,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 6,
+                "y": 5,
+                "selectedAt": 21,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 2,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 24,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": 1
+          },
+          "reason": "参考：前往第二处",
+          "outcome": "移动到 (6, 5)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 4,
+              "hunger": 66,
+              "energy": 91,
+              "curiosity": 64,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 5,
+              "hunger": 68,
+              "energy": 88,
+              "curiosity": 67,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 21,
+                  "from": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 22,
+                  "from": {
+                    "x": 6,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 23,
+                  "from": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 6,
+                "y": 5,
+                "selectedAt": 21,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 1,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 25,
+          "action": {
+            "type": "explore"
+          },
+          "reason": "参考：采集第二处",
+          "outcome": "在东南坚果找到一份食物，还剩 2 份",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 5,
+              "hunger": 68,
+              "energy": 88,
+              "curiosity": 67,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 5,
+              "hunger": 70,
+              "energy": 83,
+              "curiosity": 35,
+              "food": 1,
+              "health": 100
+            }
+          },
+          "observation": {
+            "x": 6,
+            "y": 5,
+            "place": "东南坚果",
+            "foodRemaining": 2
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 21,
+                  "from": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 22,
+                  "from": {
+                    "x": 6,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 23,
+                  "from": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 24,
+                  "from": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 6,
+                "y": 5,
+                "selectedAt": 21,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 0,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 6,
+              "y": 5,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalAfter": null,
+            "goalEnd": "explored"
+          }
+        },
+        {
+          "tick": 26,
+          "action": {
+            "type": "eat"
+          },
+          "reason": "参考：第二餐",
+          "outcome": "吃掉一份食物",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 5,
+              "hunger": 70,
+              "energy": 83,
+              "curiosity": 35,
+              "food": 1,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 5,
+              "hunger": 37,
+              "energy": 83,
+              "curiosity": 38,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 5,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 25,
+                  "lastTick": 25,
+                  "lastFoodRemaining": 2
+                },
+                {
+                  "x": 5,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 21,
+                  "from": {
+                    "x": 5,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 2
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 22,
+                  "from": {
+                    "x": 6,
+                    "y": 2
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 23,
+                  "from": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 24,
+                  "from": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        }
+      ]
+    },
+    {
+      "layoutId": "north-then-northwest",
+      "first": "6,3",
+      "second": "3,2",
+      "steps": 26,
+      "firstEmptyTick": 4,
+      "firstMealTick": 5,
+      "hungerAgainTick": 21,
+      "secondSelectionTick": 21,
+      "secondCollectionTick": 25,
+      "secondMealTick": 26,
+      "final": {
+        "width": 9,
+        "height": 9,
+        "places": [
+          {
+            "x": 6,
+            "y": 3,
+            "name": "北坡果丛",
+            "food": 0,
+            "capacity": 1,
+            "foodRegrowEveryTicks": 0
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "name": "西北坚果",
+            "food": 2,
+            "capacity": 3,
+            "foodRegrowEveryTicks": 0
+          }
+        ],
+        "agent": {
+          "name": "小鹿",
+          "x": 3,
+          "y": 2,
+          "hunger": 37,
+          "energy": 83,
+          "curiosity": 38,
+          "food": 0,
+          "health": 100
+        },
+        "version": 2,
+        "tick": 26,
+        "visits": {
+          "6,6": 1,
+          "6,5": 1,
+          "6,4": 1,
+          "6,3": 1,
+          "5,3": 1,
+          "4,3": 1,
+          "3,3": 1,
+          "3,2": 1
+        },
+        "seenPlaces": [
+          "6,3",
+          "3,2"
+        ]
+      },
+      "events": [
+        {
+          "tick": 1,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": -1
+          },
+          "reason": "参考：前往第一处",
+          "outcome": "移动到 (6, 5)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 6,
+              "hunger": 55,
+              "energy": 80,
+              "curiosity": 30,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 5,
+              "hunger": 57,
+              "energy": 77,
+              "curiosity": 33,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": {
+              "x": 6,
+              "y": 3,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 6,
+              "y": 3,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 2,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": -1
+          },
+          "reason": "参考：前往第一处",
+          "outcome": "移动到 (6, 4)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 5,
+              "hunger": 57,
+              "energy": 77,
+              "curiosity": 33,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 4,
+              "hunger": 59,
+              "energy": 74,
+              "curiosity": 36,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 6,
+                    "y": 6
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 6,
+                "y": 3,
+                "selectedAt": 1,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 2,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 6,
+              "y": 3,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 6,
+              "y": 3,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 3,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": -1
+          },
+          "reason": "参考：前往第一处",
+          "outcome": "移动到 (6, 3)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 4,
+              "hunger": 59,
+              "energy": 74,
+              "curiosity": 36,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 61,
+              "energy": 71,
+              "curiosity": 39,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 6,
+                    "y": 6
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 6,
+                "y": 3,
+                "selectedAt": 1,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 1,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 6,
+              "y": 3,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 6,
+              "y": 3,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 4,
+          "action": {
+            "type": "explore"
+          },
+          "reason": "参考：采集第一处",
+          "outcome": "在北坡果丛找到一份食物，还剩 0 份",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 61,
+              "energy": 71,
+              "curiosity": 39,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 63,
+              "energy": 66,
+              "curiosity": 7,
+              "food": 1,
+              "health": 100
+            }
+          },
+          "observation": {
+            "x": 6,
+            "y": 3,
+            "place": "北坡果丛",
+            "foodRemaining": 0
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 6,
+                    "y": 6
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 6,
+                "y": 3,
+                "selectedAt": 1,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 0,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 6,
+              "y": 3,
+              "selectedAt": 1,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalAfter": null,
+            "goalEnd": "explored"
+          }
+        },
+        {
+          "tick": 5,
+          "action": {
+            "type": "eat"
+          },
+          "reason": "参考：第一餐",
+          "outcome": "吃掉一份食物",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 63,
+              "energy": 66,
+              "curiosity": 7,
+              "food": 1,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 30,
+              "energy": 66,
+              "curiosity": 10,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 6,
+                    "y": 6
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 6,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 30,
+              "energy": 66,
+              "curiosity": 10,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 32,
+              "energy": 81,
+              "curiosity": 13,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 6,
+                    "y": 6
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 7,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 32,
+              "energy": 81,
+              "curiosity": 13,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 34,
+              "energy": 96,
+              "curiosity": 16,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 1,
+                  "from": {
+                    "x": 6,
+                    "y": 6
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 8,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 34,
+              "energy": 96,
+              "curiosity": 16,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 36,
+              "energy": 100,
+              "curiosity": 19,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 2,
+                  "from": {
+                    "x": 6,
+                    "y": 5
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 9,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 36,
+              "energy": 100,
+              "curiosity": 19,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 38,
+              "energy": 100,
+              "curiosity": 22,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 3,
+                  "from": {
+                    "x": 6,
+                    "y": 4
+                  },
+                  "to": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 10,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 38,
+              "energy": 100,
+              "curiosity": 22,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 40,
+              "energy": 100,
+              "curiosity": 25,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 11,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 40,
+              "energy": 100,
+              "curiosity": 25,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 42,
+              "energy": 100,
+              "curiosity": 28,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 12,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 42,
+              "energy": 100,
+              "curiosity": 28,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 44,
+              "energy": 100,
+              "curiosity": 31,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 13,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 44,
+              "energy": 100,
+              "curiosity": 31,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 46,
+              "energy": 100,
+              "curiosity": 34,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 14,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 46,
+              "energy": 100,
+              "curiosity": 34,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 48,
+              "energy": 100,
+              "curiosity": 37,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 15,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 48,
+              "energy": 100,
+              "curiosity": 37,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 50,
+              "energy": 100,
+              "curiosity": 40,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 16,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 50,
+              "energy": 100,
+              "curiosity": 40,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 52,
+              "energy": 100,
+              "curiosity": 43,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 17,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 52,
+              "energy": 100,
+              "curiosity": 43,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 54,
+              "energy": 100,
+              "curiosity": 46,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 18,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 54,
+              "energy": 100,
+              "curiosity": 46,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 56,
+              "energy": 100,
+              "curiosity": 49,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 19,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 56,
+              "energy": 100,
+              "curiosity": 49,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 58,
+              "energy": 100,
+              "curiosity": 52,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 20,
+          "action": {
+            "type": "rest"
+          },
+          "reason": "参考：等待再次饥饿",
+          "outcome": "休息并恢复精力",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 58,
+              "energy": 100,
+              "curiosity": 52,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 60,
+              "energy": 100,
+              "curiosity": 55,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        },
+        {
+          "tick": 21,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "参考：再次饥饿并选择第二处",
+          "outcome": "移动到 (5, 3)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 6,
+              "y": 3,
+              "hunger": 60,
+              "energy": 100,
+              "curiosity": 55,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 3,
+              "hunger": 62,
+              "energy": 97,
+              "curiosity": 58,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": {
+              "x": 3,
+              "y": 2,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 4,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 3,
+              "y": 2,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 22,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "参考：前往第二处",
+          "outcome": "移动到 (4, 3)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 5,
+              "y": 3,
+              "hunger": 62,
+              "energy": 97,
+              "curiosity": 58,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 4,
+              "y": 3,
+              "hunger": 64,
+              "energy": 94,
+              "curiosity": 61,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 21,
+                  "from": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 3
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 3,
+                "y": 2,
+                "selectedAt": 21,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 3,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 3,
+              "y": 2,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 3,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 3,
+              "y": 2,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 23,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "参考：前往第二处",
+          "outcome": "移动到 (3, 3)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 4,
+              "y": 3,
+              "hunger": 64,
+              "energy": 94,
+              "curiosity": 61,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 3,
+              "hunger": 66,
+              "energy": 91,
+              "curiosity": 64,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 21,
+                  "from": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 22,
+                  "from": {
+                    "x": 5,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 3,
+                "y": 2,
+                "selectedAt": 21,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 2,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 3,
+              "y": 2,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 2,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 3,
+              "y": 2,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 24,
+          "action": {
+            "type": "move",
+            "dx": 0,
+            "dy": -1
+          },
+          "reason": "参考：前往第二处",
+          "outcome": "移动到 (3, 2)",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 3,
+              "hunger": 66,
+              "energy": 91,
+              "curiosity": 64,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 2,
+              "hunger": 68,
+              "energy": 88,
+              "curiosity": 67,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 21,
+                  "from": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 22,
+                  "from": {
+                    "x": 5,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 23,
+                  "from": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 3,
+                "y": 2,
+                "selectedAt": 21,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 1,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 3,
+              "y": 2,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 1,
+              "purpose": "forage"
+            },
+            "goalAfter": {
+              "x": 3,
+              "y": 2,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            }
+          }
+        },
+        {
+          "tick": 25,
+          "action": {
+            "type": "explore"
+          },
+          "reason": "参考：采集第二处",
+          "outcome": "在西北坚果找到一份食物，还剩 2 份",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 2,
+              "hunger": 68,
+              "energy": 88,
+              "curiosity": 67,
+              "food": 0,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 2,
+              "hunger": 70,
+              "energy": 83,
+              "curiosity": 35,
+              "food": 1,
+              "health": 100
+            }
+          },
+          "observation": {
+            "x": 3,
+            "y": 2,
+            "place": "西北坚果",
+            "foodRemaining": 2
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 21,
+                  "from": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 22,
+                  "from": {
+                    "x": 5,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 23,
+                  "from": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 24,
+                  "from": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": {
+                "x": 3,
+                "y": 2,
+                "selectedAt": 21,
+                "source": "ollama",
+                "stalledMoves": 0,
+                "bestDistance": 0,
+                "purpose": "forage"
+              }
+            },
+            "goalBeforeAction": {
+              "x": 3,
+              "y": 2,
+              "selectedAt": 21,
+              "source": "ollama",
+              "stalledMoves": 0,
+              "bestDistance": 0,
+              "purpose": "forage"
+            },
+            "goalAfter": null,
+            "goalEnd": "explored"
+          }
+        },
+        {
+          "tick": 26,
+          "action": {
+            "type": "eat"
+          },
+          "reason": "参考：第二餐",
+          "outcome": "吃掉一份食物",
+          "experience": {
+            "before": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 2,
+              "hunger": 70,
+              "energy": 83,
+              "curiosity": 35,
+              "food": 1,
+              "health": 100
+            },
+            "after": {
+              "name": "小鹿",
+              "x": 3,
+              "y": 2,
+              "hunger": 37,
+              "energy": 83,
+              "curiosity": 38,
+              "food": 0,
+              "health": 100
+            }
+          },
+          "cognition": {
+            "source": "rule"
+          },
+          "learning": {
+            "offered": {
+              "facts": [
+                {
+                  "x": 3,
+                  "y": 2,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 25,
+                  "lastTick": 25,
+                  "lastFoodRemaining": 2
+                },
+                {
+                  "x": 6,
+                  "y": 3,
+                  "attempts": 1,
+                  "emptyAttempts": 0,
+                  "foodCollected": 1,
+                  "energySpent": 5,
+                  "firstTick": 4,
+                  "lastTick": 4,
+                  "lastFoodRemaining": 0
+                }
+              ],
+              "recentMoves": [
+                {
+                  "tick": 21,
+                  "from": {
+                    "x": 6,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 5,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 22,
+                  "from": {
+                    "x": 5,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 23,
+                  "from": {
+                    "x": 4,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "source": "rule"
+                },
+                {
+                  "tick": 24,
+                  "from": {
+                    "x": 3,
+                    "y": 3
+                  },
+                  "to": {
+                    "x": 3,
+                    "y": 2
+                  },
+                  "source": "rule"
+                }
+              ],
+              "immediateReversals": 0,
+              "goal": null
+            },
+            "goalBeforeAction": null,
+            "goalAfter": null
+          }
+        }
+      ]
+    }
+  ]
+}

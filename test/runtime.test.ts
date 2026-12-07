@@ -197,11 +197,18 @@ test('真实决策请求把可见食物、第一步和本存档观察到的危�
     const { event } = await tick(store, { brain, settings, experience: new ExperienceStore(), strict: true });
     assert.ok(payload.responseSchema.properties.choice.enum.includes('west'));
     assert.match(payload.forageGuide, /从它的 firstActions 选一步/);
-    assert.deepEqual(payload.forage, [
-      { place: '浆果丛', goal: '0,1', food: 2, observedDamage: { tick: 2, extraHunger: 12, energyLoss: 6 },
-        firstActions: [{ choice: 'west', observedDamage: { tick: 2, extraHunger: 12, energyLoss: 6 } }] },
-      { place: '白果树', goal: '2,2', food: 1, firstActions: [{ choice: 'east' }, { choice: 'south' }] },
-    ]);
+    // 每个食物点都列出全部合法移动，并标注是否靠近目标、该格的已观察危害
+    const berry = payload.forage.find((route: { place: string }) => route.place === '浆果丛');
+    assert.deepEqual(berry.observedDamage, { tick: 2, extraHunger: 12, energyLoss: 6 });
+    const westStep = berry.firstActions.find((step: { choice: string }) => step.choice === 'west');
+    assert.deepEqual(westStep, { choice: 'west', toward: true, observedDamage: { tick: 2, extraHunger: 12, energyLoss: 6 } });
+    const apple = payload.forage.find((route: { place: string }) => route.place === '白果树');
+    assert.deepEqual(apple.firstActions.map((step: { choice: string; toward: boolean }) => [step.choice, step.toward]),
+      [['east', true], ['south', true], ['west', false], ['north', false]]);
+    // 同一个危害格对两个目标都会标注：向西走回去仍带着该格记录
+    const back = apple.firstActions.find((step: { choice: string }) => step.choice === 'west');
+    assert.deepEqual(back.observedDamage, { tick: 2, extraHunger: 12, energyLoss: 6 });
+    assert.equal(back.toward, false);
     assert.deepEqual(event.action, { type: 'move', dx: 0, dy: 1 });
     assert.equal(event.learning?.goalAfter?.x, 2);
     assert.equal(event.learning?.goalAfter?.y, 2);
@@ -237,16 +244,19 @@ test('分步觅食保存模型选定的食物点，沿途复用并在采集后�
       if (input.candidates) {
         stages.push('destination');
         const target = input.candidates.find((candidate: { place: string }) => candidate.place === '栗树果丛');
-        assert.equal(target.observedDamage, null);
+        assert.equal(target.injuryEvidence, '无已知受伤记录');
         assert.equal(target.position, '3,2');
         reply = { target: target.id };
+      } else if (input.responseSchema?.oneOf) {
+        stages.push('navigation');
+        assert.equal(input.activeGoal.goal, '3,2');
+        assert.equal(input.progressOption.suggestedFirstStep, 'east');
+        reply = { intent: 'continue' };
       } else {
-        stages.push('action');
-        assert.equal(input.target.goal, '3,2');
-        assert.ok(input.responseSchema.properties.choice.enum.includes('west'));
-        const choice = input.body.x < 3 ? 'east' : 'explore';
-        assert.deepEqual(input.target.firstActions, [{ choice }]);
-        reply = { choice };
+        stages.push('stage');
+        assert.equal(input.phase.name, 'at-food');
+        assert.ok(input.responseSchema.properties.choice.enum.includes('explore'));
+        reply = { choice: 'explore' };
       }
       return new Response(JSON.stringify({ done: true, done_reason: 'stop', message: { content: JSON.stringify(reply) } }));
     } });
@@ -266,7 +276,7 @@ test('分步觅食保存模型选定的食物点，沿途复用并在采集后�
     assert.equal(third.event.learning?.goalBeforeAction?.selectedAt, 2);
     assert.equal(third.event.learning?.goalEnd, 'explored');
     assert.equal(third.event.learning?.goalAfter, null);
-    assert.deepEqual(stages, ['destination', 'action', 'action', 'action']);
+    assert.deepEqual(stages, ['destination', 'navigation', 'stage']);
   } finally {
     store.close();
     rmSync(dir, { recursive: true, force: true });

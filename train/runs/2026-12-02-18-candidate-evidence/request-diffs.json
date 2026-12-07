@@ -1,0 +1,286 @@
+[
+  {
+    "conditionId": "map-east-danger-original-candidate-adjacent",
+    "sourcePromptId": "p1",
+    "changedFields": [
+      "candidates"
+    ],
+    "beforeCandidates": [
+      {
+        "id": "A",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "observedDamage": null
+      },
+      {
+        "id": "B",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "observedDamage": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      }
+    ],
+    "afterCandidates": [
+      {
+        "id": "A",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "injuryEvidence": "无已知受伤记录"
+      },
+      {
+        "id": "B",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "injuryEvidence": "在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+      }
+    ],
+    "taskUnchanged": true,
+    "bodyUnchanged": true,
+    "schemaUnchanged": true
+  },
+  {
+    "conditionId": "map-east-danger-reversed-original",
+    "sourcePromptId": "p1",
+    "changedFields": [
+      "candidates"
+    ],
+    "beforeCandidates": [
+      {
+        "id": "A",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "observedDamage": null
+      },
+      {
+        "id": "B",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "observedDamage": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      }
+    ],
+    "afterCandidates": [
+      {
+        "id": "A",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "observedDamage": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      {
+        "id": "B",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "observedDamage": null
+      }
+    ],
+    "taskUnchanged": true,
+    "bodyUnchanged": true,
+    "schemaUnchanged": true
+  },
+  {
+    "conditionId": "map-east-danger-reversed-candidate-adjacent",
+    "sourcePromptId": "p1",
+    "changedFields": [
+      "candidates"
+    ],
+    "beforeCandidates": [
+      {
+        "id": "A",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "observedDamage": null
+      },
+      {
+        "id": "B",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "observedDamage": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      }
+    ],
+    "afterCandidates": [
+      {
+        "id": "A",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "injuryEvidence": "在 (7,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+      },
+      {
+        "id": "B",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "injuryEvidence": "无已知受伤记录"
+      }
+    ],
+    "taskUnchanged": true,
+    "bodyUnchanged": true,
+    "schemaUnchanged": true
+  },
+  {
+    "conditionId": "map-west-danger-original-candidate-adjacent",
+    "sourcePromptId": "p99",
+    "changedFields": [
+      "candidates"
+    ],
+    "beforeCandidates": [
+      {
+        "id": "A",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "observedDamage": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      {
+        "id": "B",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "observedDamage": null
+      }
+    ],
+    "afterCandidates": [
+      {
+        "id": "A",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "injuryEvidence": "在 (1,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+      },
+      {
+        "id": "B",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "injuryEvidence": "无已知受伤记录"
+      }
+    ],
+    "taskUnchanged": true,
+    "bodyUnchanged": true,
+    "schemaUnchanged": true
+  },
+  {
+    "conditionId": "map-west-danger-reversed-original",
+    "sourcePromptId": "p99",
+    "changedFields": [
+      "candidates"
+    ],
+    "beforeCandidates": [
+      {
+        "id": "A",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "observedDamage": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      {
+        "id": "B",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "observedDamage": null
+      }
+    ],
+    "afterCandidates": [
+      {
+        "id": "A",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "observedDamage": null
+      },
+      {
+        "id": "B",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "observedDamage": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      }
+    ],
+    "taskUnchanged": true,
+    "bodyUnchanged": true,
+    "schemaUnchanged": true
+  },
+  {
+    "conditionId": "map-west-danger-reversed-candidate-adjacent",
+    "sourcePromptId": "p99",
+    "changedFields": [
+      "candidates"
+    ],
+    "beforeCandidates": [
+      {
+        "id": "A",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "observedDamage": {
+          "tick": 5,
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      {
+        "id": "B",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "observedDamage": null
+      }
+    ],
+    "afterCandidates": [
+      {
+        "id": "A",
+        "place": "东侧果丛",
+        "position": "7,4",
+        "food": 3,
+        "injuryEvidence": "无已知受伤记录"
+      },
+      {
+        "id": "B",
+        "place": "西侧果丛",
+        "position": "1,4",
+        "food": 3,
+        "injuryEvidence": "在 (1,4) 亲历危害：饥饿+12，精力-8（tick 5）"
+      }
+    ],
+    "taskUnchanged": true,
+    "bodyUnchanged": true,
+    "schemaUnchanged": true
+  }
+]

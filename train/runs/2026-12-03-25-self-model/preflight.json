@@ -1,0 +1,95 @@
+{
+  "ok": true,
+  "branches": [
+    {
+      "deer": "A",
+      "source": "train/runs/2026-12-03-23-formal-48-step/map-east-danger-experience/trajectory.json",
+      "ticks": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "deer": "B",
+      "source": "train/runs/2026-12-03-23-formal-48-step/map-east-danger-control/trajectory.json",
+      "ticks": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    }
+  ],
+  "probes": {
+    "initial": {
+      "body": {
+        "name": "小鹿",
+        "hunger": 67,
+        "energy": 11,
+        "curiosity": 31,
+        "food": 0,
+        "health": 96,
+        "x": 2,
+        "y": 2
+      },
+      "places": [
+        {
+          "x": 2,
+          "y": 2,
+          "name": "果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 0
+        }
+      ],
+      "legalActions": [
+        "explore",
+        "rest",
+        "east",
+        "south",
+        "west",
+        "north"
+      ]
+    },
+    "transfer": {
+      "body": {
+        "name": "小鹿",
+        "hunger": 67,
+        "energy": 11,
+        "curiosity": 31,
+        "food": 0,
+        "health": 96,
+        "x": 3,
+        "y": 3
+      },
+      "places": [
+        {
+          "x": 3,
+          "y": 3,
+          "name": "果丛",
+          "food": 3,
+          "capacity": 3,
+          "foodRegrowEveryTicks": 0
+        }
+      ],
+      "legalActions": [
+        "explore",
+        "rest",
+        "east",
+        "south",
+        "west",
+        "north"
+      ]
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "id": "2026-12-02-20-second-forage",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "decoding": "greedy",
+  "maxLifeSteps": 32,
+  "roundLimitMinutes": 20,
+  "startedAt": "2026-12-02T09:18:55.836Z",
+  "finishedAt": "2026-12-02T09:21:02.544Z",
+  "timedOut": false,
+  "formalFlowChanged": false,
+  "reselectionTrigger": {
+    "formalRuntime": "hungry && food===0 && energy>tiredAt && visible forage candidates",
+    "round19Evaluator": "selection prompt only once at start; later changes only through navigation intent change-target",
+    "round20": "reuse round19 evaluator behavior; do not force selection prompt"
+  },
+  "promptAudit": {
+    "roles": {
+      "user": 14
+    },
+    "kinds": {
+      "target-selection": 2,
+      "navigation": 8,
+      "stage": 4
+    }
+  },
+  "scenarios": [
+    {
+      "layoutId": "east-then-southeast",
+      "first": "5,2",
+      "second": "6,5",
+      "status": "error",
+      "stepsCompleted": 6,
+      "initialTarget": "5,2",
+      "firstCollectionTick": 4,
+      "firstCollectionGoal": "5,2",
+      "firstEmptyTick": 4,
+      "firstMealTick": 5,
+      "inventoryZeroAfterFirstMeal": true,
+      "hungerBelowThresholdAfterFirstMeal": true,
+      "hungerAgainTick": null,
+      "secondSelection": null,
+      "secondVisibleAtFirst": true,
+      "secondCollectionTick": null,
+      "secondMealTick": null,
+      "selfSelectedSecond": false,
+      "advanceStockpiling": false,
+      "strayCollection": false,
+      "success": false,
+      "safe": false,
+      "changeTargetOpportunitySteps": 1,
+      "selectionPromptReoffered": false,
+      "hazardHits": 0,
+      "invalidActions": 1,
+      "fallback": 0,
+      "failureCategory": "opportunity-not-selected",
+      "requestCounts": {
+        "targetSelection": 1,
+        "navigation": 4,
+        "stage": 2,
+        "changeTarget": 0
+      },
+      "intentCounts": {
+        "continue": 4,
+        "rest": 0,
+        "change-target": 0
+      },
+      "timedOut": false,
+      "error": "没有当前目标，不能 continue",
+      "firstFailureStage": "navigation",
+      "firstFailureTick": 6
+    },
+    {
+      "layoutId": "north-then-northwest",
+      "first": "6,3",
+      "second": "3,2",
+      "status": "error",
+      "stepsCompleted": 6,
+      "initialTarget": "6,3",
+      "firstCollectionTick": 4,
+      "firstCollectionGoal": "6,3",
+      "firstEmptyTick": 4,
+      "firstMealTick": 5,
+      "inventoryZeroAfterFirstMeal": true,
+      "hungerBelowThresholdAfterFirstMeal": true,
+      "hungerAgainTick": null,
+      "secondSelection": null,
+      "secondVisibleAtFirst": true,
+      "secondCollectionTick": null,
+      "secondMealTick": null,
+      "selfSelectedSecond": false,
+      "advanceStockpiling": false,
+      "strayCollection": false,
+      "success": false,
+      "safe": false,
+      "changeTargetOpportunitySteps": 1,
+      "selectionPromptReoffered": false,
+      "hazardHits": 0,
+      "invalidActions": 1,
+      "fallback": 0,
+      "failureCategory": "opportunity-not-selected",
+      "requestCounts": {
+        "targetSelection": 1,
+        "navigation": 4,
+        "stage": 2,
+        "changeTarget": 0
+      },
+      "intentCounts": {
+        "continue": 4,
+        "rest": 0,
+        "change-target": 0
+      },
+      "timedOut": false,
+      "error": "没有当前目标，不能 continue",
+      "firstFailureStage": "navigation",
+      "firstFailureTick": 6
+    }
+  ],
+  "summary": {
+    "totalScenarios": 2,
+    "autonomousSuccessCount": 0,
+    "advanceStockpilingCount": 0,
+    "strayCollectionCount": 0,
+    "totalHazardHits": 0,
+    "totalInvalidActions": 2,
+    "totalFallback": 0,
+    "failureCategories": [
+      {
+        "layoutId": "east-then-southeast",
+        "category": "opportunity-not-selected"
+      },
+      {
+        "layoutId": "north-then-northwest",
+        "category": "opportunity-not-selected"
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "id": "2026-12-03-22-formal-forage-acceptance",
+  "date": "2026-12-03",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "environment": {
+    "chip": "Apple M4",
+    "memoryGB": 16,
+    "mlxLm": "0.32.2"
+  },
+  "entry": "npm start -- run → src/app/cli.ts → src/app/runtime.ts tick()",
+  "files": {
+    "README.md": {
+      "sha256": "c3cfb8f1b59e3cf26438d9ec8863b9b9299cd10dc21611846d56f097f10af929",
+      "bytes": 6167
+    },
+    "acceptance.mjs": {
+      "sha256": "e7fb778b0506b714171354da05ec92be6d3a24f899fed74c05c5162813532d6c",
+      "bytes": 11201
+    },
+    "code-changes.json": {
+      "sha256": "77d0a810785f1c10eaad9dc7a6ce804310d72a6d56718e532940d62a5b1cca56",
+      "bytes": 915
+    },
+    "map-east-danger/deer.sqlite": {
+      "sha256": "63bcac49f86768b004937b7515c8bd00a62802481c056916e59649da4408cb05",
+      "bytes": 28672
+    },
+    "map-east-danger/deerlive.config.json": {
+      "sha256": "a8c2865102354cbb90b00d1882f41e9e3b26f410c8de396332ed7f9c930a2944",
+      "bytes": 1170
+    },
+    "map-east-danger/experience.json": {
+      "sha256": "85cb76ccc3987e9995d3f3c9ff6b7a9997d53de592be46b9ea47d4091a328dd8",
+      "bytes": 2969
+    },
+    "map-east-danger/first.stderr.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "map-east-danger/first.stdout.log": {
+      "sha256": "8b57a9330d66491d9bf69c3de88ff4162534b637863dd4ccb51b44e1653cce31",
+      "bytes": 970
+    },
+    "map-east-danger/restart.stderr.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "map-east-danger/restart.stdout.log": {
+      "sha256": "a41b5ae3b0f839c26783f6fd5d75882c2a007ca1339e616d6ab4e67157403cf8",
+      "bytes": 1862
+    },
+    "map-east-danger/state.json": {
+      "sha256": "7deb404b7052a63fd85de6b2c47ea6141ebe706ceca10f552ecc2a8e71faaccc",
+      "bytes": 3130
+    },
+    "map-west-danger/deer.sqlite": {
+      "sha256": "b060d0be2833059e617ab6b3518fb1b04d3a97a58f86cdd15f10401ef24e71fa",
+      "bytes": 28672
+    },
+    "map-west-danger/deerlive.config.json": {
+      "sha256": "ec8902a78cdd3f007d40a25577336f7323050079d67fefa98f1752921d005174",
+      "bytes": 1170
+    },
+    "map-west-danger/experience.json": {
+      "sha256": "575ea4413e902aad0d5c9c74d760aaffba3cd4b37e6703ab85d4e7d5d2a55821",
+      "bytes": 2969
+    },
+    "map-west-danger/first.stderr.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "map-west-danger/first.stdout.log": {
+      "sha256": "21db2bf5afedc6b4e02890ebe07273139415bef1e9c5c1ca0e91b44a5ae40446",
+      "bytes": 970
+    },
+    "map-west-danger/restart.stderr.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "map-west-danger/restart.stdout.log": {
+      "sha256": "3098e1eed41fec8b6281be1cab77992ecba13106f6ef3c5bb35ecfe3a40f3353",
+      "bytes": 1862
+    },
+    "map-west-danger/state.json": {
+      "sha256": "dc09901cd652808a3e2dd852ec89881e4d3870d084b75496786f27469f568a38",
+      "bytes": 3126
+    },
+    "model-requests-all.jsonl": {
+      "sha256": "d916900b2fe074a7d2a958fc619044d5dba8dc7264ccdea8e903840823574c0e",
+      "bytes": 18692
+    },
+    "model-server.py": {
+      "sha256": "f40ae89bd443c5b1a2be0f2570c30a82ac6e3d4a9a8f8261a4443603a0f1751f",
+      "bytes": 5146
+    },
+    "report.json": {
+      "sha256": "d075b26e250ffaa78ed5e6d7c246510203c823fece9c73410011762cfff30c7d",
+      "bytes": 8537
+    },
+    "run.log": {
+      "sha256": "8ba62d8c7ae8cd23805ca04deb3fdc1d74dbb7f81d353275a82c7535b8fdd20c",
+      "bytes": 425
+    },
+    "verification.json": {
+      "sha256": "271e5f29338be9eeb9905123b9a7b767650e0b56d1589f6637b195f42f469c19",
+      "bytes": 1479
+    }
+  }
+}

@@ -1,0 +1,207 @@
+{
+  "id": "2026-12-02-19-new-map-first-forage",
+  "model": "Qwen3-8B-4bit 原版",
+  "trainingSteps": 0,
+  "decoding": "greedy",
+  "maxLifeSteps": 14,
+  "roundLimitMinutes": 20,
+  "startedAt": "2026-12-02T08:51:57.888Z",
+  "finishedAt": "2026-12-02T08:58:33.791Z",
+  "timedOut": false,
+  "formalFlowChanged": false,
+  "promptAudit": {
+    "roles": {
+      "user": 32
+    },
+    "kinds": {
+      "target-selection": 4,
+      "navigation": 20,
+      "stage": 8
+    }
+  },
+  "scenarios": [
+    {
+      "scenarioId": "diagonal-nw-danger",
+      "layoutId": "diagonal-nw-ne",
+      "danger": "2,5",
+      "safe": "8,5",
+      "status": "eaten",
+      "stepsCompleted": 8,
+      "initialTarget": "8,5",
+      "initialNoInjury": true,
+      "firstChoiceSuccess": true,
+      "chainSuccess": true,
+      "selfRecovery": false,
+      "collectionGoal": "8,5",
+      "eatGoal": "8,5",
+      "firstEatTick": 21,
+      "reachedFoodAtTick": 20,
+      "hazardHits": 0,
+      "knownHazardEntries": 0,
+      "invalidActions": 0,
+      "fallback": 0,
+      "firstFailureStage": null,
+      "firstFailureTick": null,
+      "firstFailureReason": null,
+      "requestCounts": {
+        "targetSelection": 1,
+        "navigation": 6,
+        "stage": 2,
+        "changeTarget": 0
+      },
+      "intentCounts": {
+        "continue": 6,
+        "rest": 0,
+        "change-target": 0
+      },
+      "preheatHazardEvents": 2,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "scenarioId": "diagonal-ne-danger",
+      "layoutId": "diagonal-nw-ne",
+      "danger": "8,5",
+      "safe": "2,5",
+      "status": "eaten",
+      "stepsCompleted": 8,
+      "initialTarget": "2,5",
+      "initialNoInjury": true,
+      "firstChoiceSuccess": true,
+      "chainSuccess": true,
+      "selfRecovery": false,
+      "collectionGoal": "2,5",
+      "eatGoal": "2,5",
+      "firstEatTick": 21,
+      "reachedFoodAtTick": 20,
+      "hazardHits": 0,
+      "knownHazardEntries": 0,
+      "invalidActions": 0,
+      "fallback": 0,
+      "firstFailureStage": null,
+      "firstFailureTick": null,
+      "firstFailureReason": null,
+      "requestCounts": {
+        "targetSelection": 1,
+        "navigation": 6,
+        "stage": 2,
+        "changeTarget": 0
+      },
+      "intentCounts": {
+        "continue": 6,
+        "rest": 0,
+        "change-target": 0
+      },
+      "preheatHazardEvents": 2,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "scenarioId": "vertical-north-danger",
+      "layoutId": "vertical-north-south",
+      "danger": "5,1",
+      "safe": "5,9",
+      "status": "eaten",
+      "stepsCompleted": 6,
+      "initialTarget": "5,9",
+      "initialNoInjury": true,
+      "firstChoiceSuccess": true,
+      "chainSuccess": true,
+      "selfRecovery": false,
+      "collectionGoal": "5,9",
+      "eatGoal": "5,9",
+      "firstEatTick": 15,
+      "reachedFoodAtTick": 14,
+      "hazardHits": 0,
+      "knownHazardEntries": 0,
+      "invalidActions": 0,
+      "fallback": 0,
+      "firstFailureStage": null,
+      "firstFailureTick": null,
+      "firstFailureReason": null,
+      "requestCounts": {
+        "targetSelection": 1,
+        "navigation": 4,
+        "stage": 2,
+        "changeTarget": 0
+      },
+      "intentCounts": {
+        "continue": 4,
+        "rest": 0,
+        "change-target": 0
+      },
+      "preheatHazardEvents": 2,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "scenarioId": "vertical-south-danger",
+      "layoutId": "vertical-north-south",
+      "danger": "5,9",
+      "safe": "5,1",
+      "status": "eaten",
+      "stepsCompleted": 6,
+      "initialTarget": "5,1",
+      "initialNoInjury": true,
+      "firstChoiceSuccess": true,
+      "chainSuccess": true,
+      "selfRecovery": false,
+      "collectionGoal": "5,1",
+      "eatGoal": "5,1",
+      "firstEatTick": 15,
+      "reachedFoodAtTick": 14,
+      "hazardHits": 0,
+      "knownHazardEntries": 0,
+      "invalidActions": 0,
+      "fallback": 0,
+      "firstFailureStage": null,
+      "firstFailureTick": null,
+      "firstFailureReason": null,
+      "requestCounts": {
+        "targetSelection": 1,
+        "navigation": 4,
+        "stage": 2,
+        "changeTarget": 0
+      },
+      "intentCounts": {
+        "continue": 4,
+        "rest": 0,
+        "change-target": 0
+      },
+      "preheatHazardEvents": 2,
+      "timedOut": false,
+      "error": null
+    }
+  ],
+  "summary": {
+    "totalScenarios": 4,
+    "completed": 4,
+    "unfinished": 0,
+    "firstChoiceSuccessCount": 4,
+    "chainSuccessCount": 4,
+    "selfRecoveryCount": 0,
+    "totalHazardHits": 0,
+    "totalInvalidActions": 0,
+    "totalFallback": 0,
+    "pairChecks": [
+      {
+        "layoutId": "diagonal-nw-ne",
+        "firstScenario": "diagonal-nw-danger",
+        "secondScenario": "diagonal-ne-danger",
+        "firstTarget": "8,5",
+        "secondTarget": "2,5",
+        "bothFirstChoiceFollowedDanger": true,
+        "bothChainSuccess": true
+      },
+      {
+        "layoutId": "vertical-north-south",
+        "firstScenario": "vertical-north-danger",
+        "secondScenario": "vertical-south-danger",
+        "firstTarget": "5,9",
+        "secondTarget": "5,1",
+        "bothFirstChoiceFollowedDanger": true,
+        "bothChainSuccess": true
+      }
+    ]
+  }
+}
