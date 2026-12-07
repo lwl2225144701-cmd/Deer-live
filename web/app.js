@@ -1,57 +1,246 @@
-import { drawWorld, projection, hitCell } from './world.js';
+import { setStorybookAtmosphere } from './storybook-weather.js';
+import { drawWorld, projection, hitCell, previewStorybookAction } from './world.js';
 const $=id=>document.getElementById(id);
 const canvas=$('world-canvas');
-let state=null,requesting=false,grid=false,trail=true,selected=null,seenTick=null,toastTimer,fetchSequence=0;
-const actionNames={move:'走动',explore:'探索',rest:'休息',eat:'进食'};
+let state=null,requesting=false,grid=false,trail=true,vision=false,hazardLayer=true,selected=null,seenTick=null,toastTimer,fetchSequence=0;
+const expanded=new Set();
+const archiveOpen={experience:false,thinking:false,calibration:false,motivation:false};
+const actionNames={move:'移动',explore:'采集',rest:'休息',eat:'进食'};
 const actionIcons={move:'↝',explore:'✧',rest:'☾',eat:'♧'};
+const statusLabels={traveling:'正在前往',arrived:'已到达，尚未采集',depleted:'地点已采空',completed:'上一站已完成',ended:'上一站已结束',none:'还没选点'};
 function toast(message){$('toast').textContent=message;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),3500);}
 function text(id,value){$(id).textContent=value;}
-function renderEvents(events){
-  const list=$('event-list');list.replaceChildren();text('event-count',events.length);
-  if(!events.length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent='还没有脚印。第一段故事，等小鹿自己开始。';list.append(empty);return;}
-  for(const e of [...events].reverse()){
-    const row=document.createElement('div');row.className='event-row';
-    const tick=document.createElement('span');tick.className='event-tick';tick.textContent=String(e.tick).padStart(2,'0');
-    const icon=document.createElement('span');icon.className='event-icon';icon.textContent=actionIcons[e.action.type]||'·';
-    const outcome=document.createElement('div');outcome.className='event-outcome';outcome.textContent=e.outcome;
-    if(e.cognition?.source==='fallback'){const error=document.createElement('small');error.textContent='模型未完成这一步，已由规则接管';error.title=e.cognition.error||'';outcome.append(error);}
-    const source=document.createElement('span');source.className='event-source '+(e.cognition?.source||'');
-    source.textContent=e.cognition?.source==='ollama'?'本地模型':e.cognition?.source==='fallback'?'规则接管':e.cognition?.source==='rule'?'规则行动':'历史记录';
-    source.title=e.cognition?.latencyMs?`本次推理 ${(e.cognition.latencyMs/1000).toFixed(1)} 秒`:'';
-    row.append(tick,icon,outcome,source);list.append(row);
+const directionNames={east:'东',south:'南',west:'西',north:'北'};
+function factActionLabel(action){if(typeof action!=='string')return '行动';if(action.startsWith('move:'))return `向${directionNames[action.slice(5)]??''}移动`;return actionNames[action]??action;}
+function valueOrMissing(value){return value===null||value===undefined?'未记录':value;}
+function pair(before,after,suffix=''){
+  if(before===null&&after===null)return '未记录';
+  return `${valueOrMissing(before)}${suffix} → ${valueOrMissing(after)}${suffix}`;
+}
+function renderSceneActivity(event, view) {
+  const { world, learning, simulation } = state;
+  const goal = learning.goal;
+  const placeAt = ({ x, y }) => world.places.find(place => place.x === x && place.y === y)?.name;
+  const labelFor = point => placeAt(point) ?? `地点（${point.x}, ${point.y}）`;
+  const destination = goal ? labelFor(goal) : null;
+  const here = placeAt(world.agent);
+  let title = '在林间停留';
+  let detail = here ?? '';
+  if (event?.action.type === 'move') {
+    const previousGoal = view?.goalBefore;
+    const reachedPrevious = previousGoal?.x === world.agent.x && previousGoal?.y === world.agent.y;
+    const travelGoal = goal ?? (reachedPrevious ? previousGoal : null);
+    title = travelGoal
+      ? (travelGoal.x === world.agent.x && travelGoal.y === world.agent.y
+        ? `抵达${labelFor(travelGoal)}` : `前往${labelFor(travelGoal)}`)
+      : here ? `走到${here}` : '在林间走动';
+    detail = '';
+  } else if (event?.action.type === 'explore') {
+    title = view?.collected ? `采到 ${view.collectedAmount} 份食物` : '查看脚下';
+    detail = here ?? '';
+  } else if (event?.action.type === 'eat') {
+    title = '吃下一份食物';
+    detail = `还带着 ${world.agent.food} 份`;
+  } else if (event?.action.type === 'rest') {
+    title = '停下来休息';
+    const recovered = view?.before && view?.after ? view.after.energy - view.before.energy : 0;
+    if (recovered > 0) detail = `精力 +${recovered}`;
+  }
+  if (view?.damage) {
+    title += ' · 受伤';
+    detail = [view.damage.extraHunger && `饥饿 +${view.damage.extraHunger}`,
+      view.damage.energyLoss && `精力 −${view.damage.energyLoss}`].filter(Boolean).join(' · ');
+  }
+  const activity = $('deer-activity');
+  activity.hidden = false;
+  activity.disabled = !event;
+  activity.classList.toggle('injured', Boolean(view?.damage));
+  text('deer-activity-title', title);
+  text('deer-activity-detail', detail || (simulation.busy ? '正在决定下一步' : ''));
+  const marker = $('scene-destination');
+  marker.hidden = !goal || (goal.x === world.agent.x && goal.y === world.agent.y);
+  if (goal) {
+    const point = projection(world).point(goal.x, goal.y);
+    marker.style.left = `${point.x * 100}%`;
+    marker.style.top = `${point.y * 100}%`;
+    marker.textContent = destination;
+    marker.setAttribute('aria-label', `查看目的地 ${destination}`);
   }
 }
+function renderEvents(views){
+  const list=$('event-list');list.replaceChildren();const events=state.events;text('event-count',events.length);
+  if(!events.length){const empty=document.createElement('p');empty.className='empty-state';empty.textContent='还没有脚印。第一段故事，等小鹿自己开始。';list.append(empty);return;}
+  for(const event of [...events].reverse()){
+    const view=views.get(event.tick)??{tick:event.tick,actionType:event.action?.type,actionLabel:'行动',summary:event.outcome??'未记录',source:'history',sourceLabel:'历史事件',before:null,after:null};
+    const item=document.createElement('div');item.className='event-item';
+    const row=document.createElement('div');row.className='event-row';row.tabIndex=0;row.setAttribute('role','button');
+    row.setAttribute('aria-expanded',String(expanded.has(event.tick)));
+    const tick=document.createElement('span');tick.className='event-tick';tick.textContent=String(event.tick).padStart(2,'0');
+    const icon=document.createElement('span');icon.className='event-icon';icon.textContent=actionIcons[view.actionType]||'·';
+    const outcome=document.createElement('div');outcome.className='event-outcome';
+    const title=document.createElement('b');title.textContent=view.actionLabel;
+    const summary=document.createElement('span');summary.textContent=view.summary;
+    outcome.append(title,summary);
+    if(view.damage){const damage=document.createElement('small');damage.textContent=`环境伤害：饥饿+${view.damage.extraHunger}，精力-${view.damage.energyLoss}`;outcome.append(damage);}
+    const source=document.createElement('span');source.className='event-source '+(view.source||'');
+    source.textContent=`${view.sourceLabel} ${expanded.has(event.tick)?'▴':'▾'}`;
+    source.title=view.source==='ollama'&&view.latencyMs?`本次推理 ${(view.latencyMs/1000).toFixed(1)} 秒`:'';
+    row.append(tick,icon,outcome,source);
+    const detail=document.createElement('div');detail.className='event-detail';
+    if(expanded.has(event.tick)){
+      detail.append(eventDetail(view));
+    } else {detail.classList.add('hidden');}
+    const toggle=()=>{if(expanded.has(event.tick))expanded.delete(event.tick);else expanded.add(event.tick);renderEvents(views);};
+    row.addEventListener('click',toggle);
+    row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+    if(expanded.has(event.tick)){item.append(row,detail);}else{item.append(row);}
+    list.append(item);
+  }
+}
+function eventDetail(view){
+  const wrapper=document.createElement('div');
+  const grid=document.createElement('div');grid.className='event-detail-grid';
+  const cells=[
+    ['位置',view.before&&view.after?`(${view.before.x}, ${view.before.y}) → (${view.after.x}, ${view.after.y})`:'未记录'],
+    ['饥饿',pair(view.before?.hunger,view.after?.hunger)],
+    ['精力',pair(view.before?.energy,view.after?.energy)],
+    ['健康',pair(view.before?.health,view.after?.health)],
+    ['库存',pair(view.before?.food,view.after?.food,' 份')],
+    ['决策来源',view.sourceLabel],
+  ];
+  for(const [label,value] of cells){const div=document.createElement('div');const small=document.createElement('small');small.textContent=label;const b=document.createElement('b');b.textContent=value;div.append(small,b);grid.append(div);}
+  wrapper.append(grid);
+  const damage=document.createElement('div');damage.className=view.damage?'damage':'raw';
+  damage.textContent=view.damage?`实际环境伤害：饥饿+${view.damage.extraHunger}，精力-${view.damage.energyLoss}`:'实际环境伤害：无';
+  wrapper.append(damage);
+  const raw=document.createElement('div');raw.className='raw';raw.textContent=`实际结果：${view.outcome??'未记录'}`;wrapper.append(raw);
+  if(view.error){const error=document.createElement('div');error.className='raw';error.textContent=`接管原因：${view.error}`;wrapper.append(error);}
+  return wrapper;
+}
+function renderGoal(){
+  const gv=state.goalView??{status:'none',label:'还没选点',active:false};
+  text('goal-title',gv.label||'还没选点');
+  const tag=$('goal-live-tag');tag.textContent=gv.active?'当前':'最近';
+  const status=$('goal-status');status.className=`goal-status ${gv.status}`;status.textContent=statusLabels[gv.status]||'等待小鹿自己决定下一站';
+  const timeline=$('goal-timeline');timeline.replaceChildren();
+  if(gv.timeline){
+    for(const [label,tick] of [['选定',gv.timeline.selectedAt],['到达',gv.timeline.arrivedAt],['采集',gv.timeline.collectedAt],['进食',gv.timeline.ateAt]]){
+      const chip=document.createElement('span');chip.className='goal-event';const small=document.createElement('small');small.textContent=label;const b=document.createElement('b');b.textContent=tick===null||tick===undefined?'—':`第 ${tick} 步`;chip.append(small,b);timeline.append(chip);
+    }
+  }
+  let detail=gv.active?`第 ${gv.selectedAt??'—'} 步自己选定 · ${gv.placeName??gv.position??''}`:(gv.status==='completed'?`上一站已在第 ${gv.timeline?.collectedAt??'—'} 步采集完成`:(gv.status==='ended'?'上一站已经结束':'小鹿会在饥饿且没有食物时自己选点'));
+  if(gv.active&&gv.distance!==null)detail+=` · 还差 ${gv.distance} 步`;
+  text('goal-detail',detail);
+}
+function archiveBody(kind){
+  const body=$(kind==='experience'?'archive-experience-body':kind==='thinking'?'archive-thinking-body':kind==='calibration'?'archive-calibration-body':'archive-motivation-body');
+  body.replaceChildren();
+  const add=(content,className)=>{const p=document.createElement('p');p.className=className||'';p.textContent=content;body.append(p);};
+  if(kind==='experience'){
+    const data=state.experience;
+    if(!data?.enabled)return add('未启用','archive-empty');
+    if(!data.facts)return add('暂无记录','archive-empty');
+    add(`事实 ${data.facts} 条 · 模式 ${data.patterns} 个`);
+    for(const fact of (data.recent??[]).slice().reverse()){const item=document.createElement('div');item.className='archive-item';item.innerHTML='';const strong=document.createElement('p');strong.textContent=`第 ${fact.tick} 步 · ${factActionLabel(fact.action)}`;const small=document.createElement('small');small.textContent=fact.outcome;item.append(strong,small);body.append(item);}
+  } else if(kind==='thinking'){
+    const data=state.thinking;
+    if(!data?.enabled)return add('未启用','archive-empty');
+    if(!data.active?.length)return add('暂无记录','archive-empty');
+    for(const belief of data.active){const item=document.createElement('div');item.className='archive-item';const p=document.createElement('p');p.textContent=belief.statement;const small=document.createElement('small');small.textContent=`置信度 ${Math.round(belief.confidence*100)}%`;item.append(p,small);body.append(item);}
+  } else if(kind==='calibration'){
+    const data=state.calibration;
+    if(!data?.enabled)return add('未启用','archive-empty');
+    if(!data.total)return add('暂无记录','archive-empty');
+    add(`共 ${data.total} 条 · 一致 ${data.byStatus?.consistent??0} · 违背 ${data.byStatus?.violated??0} · 未检验 ${data.byStatus?.untested??0}`);
+    for(const record of (data.recent??[]).slice().reverse()){const item=document.createElement('div');item.className='archive-item';const p=document.createElement('p');p.textContent=record.statement;const small=document.createElement('small');small.className=`status-${record.status}`;small.textContent=`第 ${record.sinceTick} 步起 · ${record.status==='violated'?'违背':record.status==='consistent'?'一致':'未检验'}`;item.append(p,small);body.append(item);}
+  } else {
+    const data=state.motivation;
+    if(!data?.enabled)return add('未启用','archive-empty');
+    if(!data.active?.length)return add('暂无记录','archive-empty');
+    for(const desire of data.active){const item=document.createElement('div');item.className='archive-item';const p=document.createElement('p');p.textContent=desire.statement;const small=document.createElement('small');small.textContent=`优先级 ${desire.priority} · 进度 ${desire.progress}%`;item.append(p,small);body.append(item);}
+  }
+}
+function renderArchive(){
+  const sets=[['experience','archive-experience-count'],['thinking','archive-thinking-count'],['calibration','archive-calibration-count'],['motivation','archive-motivation-count']];
+  for(const [kind,countId] of sets){
+    const data=state[kind];text(countId,data?(data.enabled?(kind==='experience'?(data.facts??0):kind==='thinking'?(data.active?.length??0):kind==='calibration'?(data.total??0):(data.active?.length??0)):'未启用'):'未启用');
+    archiveBody(kind);
+    $(`archive-${kind}`).open=Boolean(archiveOpen[kind]);
+  }
+}
+function renderTooltip(){
+  const tip=$('place-tooltip');
+  if(!selected){tip.classList.add('hidden');return;}
+  const {x,y}=selected;const pos=`${x},${y}`;
+  const place=state.world.places.find(p=>p.x===x&&p.y===y);
+  const observed=state.perception?.cells?.find(c=>c.x===x&&c.y===y);
+  const hazard=(state.hazards??[]).find(h=>h.position===pos);
+  tip.replaceChildren();
+  const title=document.createElement('div');title.className='tip-title';const strong=document.createElement('strong');strong.textContent=place?.name||observed?.name||'草地';const tag=document.createElement('span');tag.className='tip-tag';tag.textContent=observed?'小鹿视野内':'视野外';title.append(strong,tag);
+  const coords=document.createElement('span');coords.className='tip-line';coords.textContent=`坐标 (${x}, ${y})`;
+  const resource=document.createElement('span');resource.className='tip-line';resource.innerHTML=place?`地图资源（观察者）：<b>食物 ${place.food} 份</b>`:'地图资源（观察者）：<b>无食物地点</b>';
+  const visits=document.createElement('span');visits.className='tip-line';visits.textContent=`小鹿到访：${state.world.visits[pos]||0} 次`;
+  const injury=document.createElement('span');injury.className='tip-line '+(hazard?'tip-hazard':'tip-none');
+  injury.innerHTML=hazard?`小鹿已知伤害：<b>第 ${hazard.tick} 步 · 饥饿+${hazard.extraHunger}，精力-${hazard.energyLoss}</b>`:'小鹿已知伤害：<b>无已知伤害记录</b>';
+  tip.append(title,coords,resource,visits,injury);
+  tip.classList.remove('hidden');
+  const p=projection(state.world).point(x,y);const narrow=window.innerWidth<700;let left=p.x*100,top=p.y*100-18;
+  if(narrow)left=left>38?2:left;else left=left>50?left-32:left+3;
+  left=Math.min(narrow?55:70,Math.max(2,left));top=Math.min(68,Math.max(6,top));
+  tip.style.left=left+'%';tip.style.top=top+'%';
+}
+function renderFieldMap(world) {
+  const map = $('field-map-canvas');
+  const ctx = map.getContext('2d');
+  const cellWidth = map.width / world.width;
+  const cellHeight = map.height / world.height;
+  ctx.fillStyle = '#233a2c';
+  ctx.fillRect(0, 0, map.width, map.height);
+  ctx.fillStyle = '#4d8784';
+  ctx.fillRect(4.6 * cellWidth, 0, cellWidth * .75, map.height);
+  ctx.fillStyle = '#7b9c65';
+  for (const cell of state.perception?.cells ?? []) {
+    ctx.fillRect(cell.x * cellWidth, cell.y * cellHeight, cellWidth, cellHeight);
+  }
+  for (const place of world.places) {
+    if (!world.visits[`${place.x},${place.y}`] && !state.perception?.cells?.some(cell => cell.x === place.x && cell.y === place.y)) continue;
+    ctx.fillStyle = place.food > 0 ? '#f6bf72' : '#e6e4d2';
+    ctx.fillRect((place.x + .5) * cellWidth - 1.5, (place.y + .5) * cellHeight - 1.5, 3, 3);
+  }
+  ctx.beginPath();
+  ctx.arc((world.agent.x + .5) * cellWidth, (world.agent.y + .5) * cellHeight, 4, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff2b6';
+  ctx.fill();
+  text('field-map-position', `位置 ${world.agent.x}, ${world.agent.y}`);
+}
+
 function render(next){
   if(seenTick!==null&&next.world.tick<seenTick)return;
-  const changed=seenTick!==next.world.tick;state=next;
-  const {world,simulation,learning}=state,a=world.agent,last=state.events.at(-1),busy=simulation.busy;
-  text('tick',world.tick);text('map-size',`${world.width} × ${world.height} 小世界`);text('deer-name',a.name);
-  const name=$('profile-name');name.firstChild.textContent=a.name+' ';
-  for(const key of ['hunger','energy','curiosity']){$(key+'-value').replaceChildren(document.createTextNode(a[key]),Object.assign(document.createElement('small'),{textContent:'/100'}));$(key+'-bar').style.width=a[key]+'%';}
-  text('food-value',a.food);text('visited',`到访 ${Object.keys(world.visits).length} 处`);text('position',`位置 (${a.x}, ${a.y})`);
-  text('save-status',`第 ${world.tick} 步已保存`);text('model-name',`本地模型 · ${simulation.model}`);
-  text('mood',a.energy<=state.thresholds.tiredAt?'☾ 有一点累了':a.hunger>=state.thresholds.hungryAt?'♧ 肚子有点饿':'❧ 正在熟悉森林');
-  const pos=projection(world).point(a.x,a.y),deer=$('deer');if(seenTick===null)deer.style.transition='none';deer.classList.add('visible');deer.style.left=pos.x/9+'%';deer.style.top=pos.y/6.2+'%';if(seenTick===null)requestAnimationFrame(()=>requestAnimationFrame(()=>deer.style.transition=''));
-  deer.classList.toggle('resting',last?.action.type==='rest');
-  if(changed){
-    deer.classList.remove('moving','exploring');
-    if(last?.action.type==='move'){deer.classList.toggle('facing-right',last.action.dx>0);if(seenTick!==null){void deer.offsetWidth;deer.classList.add('moving');}}
-    if(last?.action.type==='explore'){void deer.offsetWidth;deer.classList.add('exploring');}
-    renderEvents(state.events);
+  state=next;
+  $('stage').classList.toggle('game-view', state.scene === 'expedition');
+  $('scene-region').hidden=!state.scene;
+  const {world,simulation,learning}=state,a=world.agent,last=state.events.at(-1),views=new Map((state.eventViews??[]).map(v=>[v.tick,v])),lastView=last?views.get(last.tick):null,busy=simulation.busy;
+  if (state.scene === 'expedition') renderFieldMap(world);
+  if (seenTick === null && state.scene === 'expedition') {
+    document.querySelector('.portrait').src = '/assets/storybook/deer/deer_idle.webp';
   }
-  const current=$('deer-bubble');current.textContent=busy?'正在想下一步…':last?.action.type==='explore'?(last.experience?.after.food>last.experience?.before.food?'找到食物啦':'这次没有找到食物'):last?.action.type==='rest'?'休息一下':last?.action.type==='eat'?'补充一点能量':'正在认识小世界';
+  text('tick',world.tick);text('map-size',`${world.width} × ${world.height} 小世界`);
+  const name=$('profile-name');name.firstChild.textContent=a.name+' ';text('life-stage',`第 ${world.tick} 步`);
+  for(const key of ['hunger','energy','health','curiosity']){const value=key==='health'?(a.health??'—'):a[key];$(key+'-value').replaceChildren(document.createTextNode(String(value)),Object.assign(document.createElement('small'),{textContent:'/100'}));$(key+'-bar').style.width=(typeof value==='number'?value:0)+'%';}
+  text('food-value',a.food);text('visited',`到访 ${Object.keys(world.visits).length} 处`);text('position',`位置 (${a.x}, ${a.y})`);
+  text('save-status',`第 ${world.tick} 步已保存`);text('model-name',`模型 · ${simulation.model}`);
+  text('mood',(a.health??100)<=50?'✚ 身体很虚弱':a.energy<=state.thresholds.tiredAt?'☾ 有一点累了':a.hunger>=state.thresholds.hungryAt?'♧ 肚子有点饿':'❧ 正在熟悉森林');
+  if (seenTick !== world.tick) renderEvents(views);
+  renderGoal();renderArchive();
+  renderSceneActivity(last,lastView);
   text('scene-status',busy?'小鹿正在思考':simulation.running?'小鹿正在生活':'世界已暂停');$('scene-indicator').classList.toggle('live',busy||simulation.running);
-  text('control-icon',busy?'◌':simulation.running?'❧':'☾');document.body.classList.toggle('status-thinking',busy);
-  text('control-title',busy?'小鹿在想下一步…':simulation.running?'让它自由生活一会儿':'世界慢下来啦');
-  text('control-subtitle',busy?'本地模型正在思考，通常需要十几秒':simulation.running?'每次行动后，都会记下真实经历':'点击开始，或陪它走一个小小的步骤');
-  $('run-button').replaceChildren(Object.assign(document.createElement('span'),{textContent:simulation.running||busy?'Ⅱ':'▶'}),document.createTextNode(simulation.running||busy?'暂停生活':'开始生活'));
-  $('step-button').disabled=busy||simulation.running||requesting;$('run-button').disabled=requesting;
+  $('run-button').disabled=busy||simulation.running||requesting;
+  $('pause-button').disabled=(!busy&&!simulation.running)||requesting;
+  $('step-button').disabled=busy||simulation.running||requesting;
+  $('preview-drink').disabled = $('preview-sleep').disabled = busy || simulation.running;
+  $('stage').classList.toggle('world-running', busy || simulation.running);
   $('error-message').classList.toggle('hidden',!simulation.error);text('error-message',simulation.error||'');
-  if(learning.goal){text('goal-text',`去 (${learning.goal.x}, ${learning.goal.y}) 看一看`);text('goal-detail',`第 ${learning.goal.selectedAt} 步自己选的目标 · 到达并探索后完成`);}
-  else{text('goal-text','还没选好下一站');text('goal-detail',last?.learning?.goalEnd==='explored'?'上一站已经探索完，等待新的选择':'先看看四周，再决定去哪里');}
-  text('memory-count',learning.facts.length);text('attempt-count',learning.facts.reduce((n,f)=>n+f.attempts,0));text('food-collected',learning.facts.reduce((n,f)=>n+f.foodCollected,0));
-  text('memory-note',learning.immediateReversals?`最近六步里，有 ${learning.immediateReversals} 次原路折返。`:'当前回想中的探索经历，最多展示六处。');
-  drawWorld(canvas,state,{grid,trail,selected});seenTick=world.tick;
+  drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});renderTooltip();seenTick=world.tick;
 }
 async function refresh(){
   const sequence=++fetchSequence;
@@ -60,21 +249,80 @@ async function refresh(){
 }
 async function control(action){
   if(requesting)return;requesting=true;fetchSequence++;$('step-button').disabled=true;$('run-button').disabled=true;
-  try{
-    const response=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
-    const data=await response.json();if(!response.ok)throw new Error(data.error||'操作未完成');render(data);
-  }catch(error){toast(error.message);}
+  try{const response=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});const data=await response.json();if(!response.ok)throw new Error(data.error||'操作未完成');render(data);}
+  catch(error){toast(error.message);}
   finally{requesting=false;await refresh();}
 }
 $('step-button').addEventListener('click',()=>control('step'));
-$('run-button').addEventListener('click',()=>{if(state)control(state.simulation.running||state.simulation.busy?'pause':'run');});
-for(const [id,kind] of [['grid-toggle','grid'],['trail-toggle','trail']])$(id).addEventListener('click',()=>{if(kind==='grid')grid=!grid;else trail=!trail;const active=kind==='grid'?grid:trail;$(id).classList.toggle('active',active);$(id).setAttribute('aria-pressed',active);if(state)drawWorld(canvas,state,{grid,trail,selected});});
+$('run-button').addEventListener('click',()=>{if(state)control('run');});
+$('pause-button').addEventListener('click',()=>control('pause'));
+for(const [id,kind] of [['grid-toggle','grid'],['trail-toggle','trail'],['vision-toggle','vision'],['hazard-toggle','hazard']]){
+  $(id).addEventListener('click',()=>{
+    if(kind==='grid')grid=!grid;else if(kind==='trail')trail=!trail;else if(kind==='vision')vision=!vision;else hazardLayer=!hazardLayer;
+    const active=kind==='grid'?grid:kind==='trail'?trail:kind==='vision'?vision:hazardLayer;
+    $(id).classList.toggle('active',active);$(id).setAttribute('aria-pressed',String(active));if(state)drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});
+  });
+}
+for(const kind of ['experience','thinking','calibration','motivation'])document.getElementById(`archive-${kind}`).addEventListener('toggle',event=>{archiveOpen[kind]=event.target.open;});
 canvas.addEventListener('click',e=>{
-  if(!state)return;const rect=canvas.getBoundingClientRect();selected=hitCell(state.world,e.clientX,e.clientY,rect);const tip=$('place-tooltip');tip.classList.toggle('hidden',!selected);
-  if(selected){const place=state.world.places.find(p=>p.x===selected.x&&p.y===selected.y);tip.replaceChildren(Object.assign(document.createElement('strong'),{textContent:place?.name||'柔软的草地'}),document.createTextNode(`(${selected.x}, ${selected.y}) · 食物 ${place?.food||0} 份`),document.createElement('br'),document.createTextNode(`小鹿到访 ${state.world.visits[`${selected.x},${selected.y}`]||0} 次`));tip.style.left=Math.min(72,Math.max(3,(e.clientX-rect.left)/rect.width*100))+'%';tip.style.top=Math.min(75,Math.max(7,(e.clientY-rect.top)/rect.height*100-15))+'%';}
-  drawWorld(canvas,state,{grid,trail,selected});
+  if(!state)return;const rect=canvas.getBoundingClientRect();selected=hitCell(state.world,e.clientX,e.clientY,rect);
+
+  drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});renderTooltip();
 });
-window.addEventListener('resize',()=>{if(state)drawWorld(canvas,state,{grid,trail,selected});});
+window.addEventListener('resize',()=>{
+  if (!state) return;
+  renderSceneActivity(state.events.at(-1),state.eventViews?.at(-1));
+  drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});
+  renderTooltip();
+});
+const navButtons=[...document.querySelectorAll('nav button')];
+function showPanel(panel){
+  $('journal-panel').hidden=panel!=='journal';
+  $('settings-panel').hidden=panel!=='settings';
+  const sidebar = document.querySelector('.sidebar');
+  sidebar.classList.toggle('archive-focus',panel==='archive');
+  sidebar.classList.toggle('deer-focus',panel==='deer');
+  if (panel==='deer') sidebar.querySelector('.profile').open=true;
+  if(panel==='archive'){$('archive-panel').open=true;$('archive-experience').open=true;}
+  for(const btn of navButtons)btn.setAttribute('aria-pressed',String(btn.dataset.panel===panel));
+}
+for(const btn of navButtons)btn.addEventListener('click',()=>showPanel(btn.getAttribute('aria-pressed')==='true'?'home':btn.dataset.panel));
+for(const btn of document.querySelectorAll('.close'))btn.addEventListener('click',()=>showPanel('home'));
+$('deer-activity').addEventListener('click',()=>{
+  const event = state?.events.at(-1);
+  if (!event) return;
+  expanded.add(event.tick);
+  renderEvents(new Map((state.eventViews ?? []).map(view => [view.tick,view])));
+  showPanel('journal');
+  $('journal-panel').querySelector('.event-row')?.focus();
+});
+$('scene-destination').addEventListener('click',()=>{
+  const goal = state?.learning.goal;
+  if (!goal) return;
+  selected = { x: goal.x, y: goal.y };
+  drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});
+  renderTooltip();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){showPanel('home');selected=null;if(state){renderTooltip();drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});}}});
+if(matchMedia('(max-width:760px)').matches){document.querySelector('.profile').open=false;$('archive-panel').open=false;}
 await refresh();
-// Serialize refreshes so a slow response can never overwrite a newer state.
 async function poll(){await refresh();setTimeout(poll,900);}setTimeout(poll,900);
+
+$('map-toggle').addEventListener('click', () => {
+  const map = $('field-map');
+  map.hidden = !map.hidden;
+  $('map-toggle').setAttribute('aria-pressed', String(!map.hidden));
+});
+
+const atmosphereFields = ['weather', 'daylight', 'season'];
+for (const field of atmosphereFields) {
+  $(field + '-preset').addEventListener('change', () => {
+    setStorybookAtmosphere(Object.fromEntries(atmosphereFields.map(key => [key, $(key + '-preset').value])));
+  });
+}
+for (const pose of ['drink', 'sleep']) {
+  $('preview-' + pose).addEventListener('click', () => {
+    showPanel('home');
+    previewStorybookAction(pose);
+  });
+}

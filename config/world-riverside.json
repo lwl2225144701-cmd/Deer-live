@@ -1,0 +1,18 @@
+{
+  "width": 12,
+  "height": 7,
+  "foodRegrowEveryTicks": 60,
+  "places": [
+    { "x": 2, "y": 2, "name": "林间小屋", "food": 0, "capacity": 0 },
+    { "x": 1, "y": 4, "name": "屋旁浆果丛", "food": 1, "capacity": 1, "foodRegrowEveryTicks": 64 },
+    { "x": 4, "y": 2, "name": "浅滩果丛", "food": 1, "capacity": 1, "foodRegrowEveryTicks": 42 },
+    { "x": 5, "y": 1, "name": "上游溪流", "food": 0, "capacity": 0 },
+    { "x": 5, "y": 3, "name": "渡溪浅滩", "food": 0, "capacity": 0 },
+    { "x": 5, "y": 5, "name": "回水池塘", "food": 0, "capacity": 0 },
+    { "x": 6, "y": 4, "name": "湿地莓丛", "food": 2, "capacity": 2, "foodRegrowEveryTicks": 38, "hazard": { "energy": 6, "hunger": 4 } },
+    { "x": 7, "y": 2, "name": "西缘红莓丛", "food": 3, "capacity": 3, "foodRegrowEveryTicks": 32 },
+    { "x": 9, "y": 3, "name": "林间红莓丛", "food": 4, "capacity": 4, "foodRegrowEveryTicks": 26 },
+    { "x": 10, "y": 1, "name": "林深蘑菇圈", "food": 2, "capacity": 2, "foodRegrowEveryTicks": 0, "foodCycle": { "period": 28, "open": 16 } },
+    { "x": 11, "y": 5, "name": "苔藓岩石", "food": 0, "capacity": 0 }
+  ]
+}

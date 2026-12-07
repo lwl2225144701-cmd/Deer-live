@@ -1,0 +1,800 @@
+{
+  "assets": {
+    "ground_lawn": {
+      "paths": [
+        "/assets/storybook/terrain/ground_lawn.webp"
+      ],
+      "width": 506,
+      "height": 506,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "ground_grass": {
+      "paths": [
+        "/assets/storybook/terrain/ground_grass.webp"
+      ],
+      "width": 506,
+      "height": 506,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "ground_dirt": {
+      "paths": [
+        "/assets/storybook/terrain/ground_dirt.webp"
+      ],
+      "width": 506,
+      "height": 506,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "ground_water": {
+      "paths": [
+        "/assets/storybook/terrain/ground_water.webp"
+      ],
+      "width": 506,
+      "height": 506,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "ground_rock": {
+      "paths": [
+        "/assets/storybook/terrain/ground_rock.webp"
+      ],
+      "width": 506,
+      "height": 506,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "ground_pine": {
+      "paths": [
+        "/assets/storybook/terrain/ground_pine.webp"
+      ],
+      "width": 506,
+      "height": 506,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    "oak": {
+      "paths": [
+        "/assets/storybook/plants/oak.webp"
+      ],
+      "width": 333,
+      "height": 325,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "willow": {
+      "paths": [
+        "/assets/storybook/plants/willow.webp"
+      ],
+      "width": 294,
+      "height": 325,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "pine": {
+      "paths": [
+        "/assets/storybook/plants/pine.webp"
+      ],
+      "width": 260,
+      "height": 329,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "sapling": {
+      "paths": [
+        "/assets/storybook/plants/sapling.webp"
+      ],
+      "width": 154,
+      "height": 241,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "berry_empty": {
+      "paths": [
+        "/assets/storybook/plants/berry_empty.webp"
+      ],
+      "width": 263,
+      "height": 213,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "berry_sparse": {
+      "paths": [
+        "/assets/storybook/plants/berry_sparse.webp"
+      ],
+      "width": 270,
+      "height": 222,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "berry_full": {
+      "paths": [
+        "/assets/storybook/plants/berry_full.webp"
+      ],
+      "width": 286,
+      "height": 246,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "fern": {
+      "paths": [
+        "/assets/storybook/plants/fern.webp"
+      ],
+      "width": 281,
+      "height": 183,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "flowers": {
+      "paths": [
+        "/assets/storybook/plants/flowers.webp"
+      ],
+      "width": 273,
+      "height": 225,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "reeds": {
+      "paths": [
+        "/assets/storybook/plants/reeds.webp"
+      ],
+      "width": 244,
+      "height": 242,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "moss_rock": {
+      "paths": [
+        "/assets/storybook/plants/moss_rock.webp"
+      ],
+      "width": 298,
+      "height": 164,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "log": {
+      "paths": [
+        "/assets/storybook/plants/log.webp"
+      ],
+      "width": 309,
+      "height": 171,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "grass": {
+      "paths": [
+        "/assets/storybook/plants/reeds.webp"
+      ],
+      "width": 244,
+      "height": 242,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "roots": {
+      "paths": [
+        "/assets/storybook/plants/log.webp"
+      ],
+      "width": 309,
+      "height": 171,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "stump": {
+      "paths": [
+        "/assets/storybook/plants/log.webp"
+      ],
+      "width": 309,
+      "height": 171,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "cottage": {
+      "paths": [
+        "/assets/storybook/props/cottage.webp"
+      ],
+      "width": 423,
+      "height": 355,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.93
+      ]
+    },
+    "footbridge": {
+      "paths": [
+        "/assets/storybook/props/footbridge.webp"
+      ],
+      "width": 443,
+      "height": 259,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.55
+      ]
+    },
+    "fence": {
+      "paths": [
+        "/assets/storybook/props/fence.webp"
+      ],
+      "width": 423,
+      "height": 228,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.93
+      ]
+    },
+    "cave_landmark": {
+      "paths": [
+        "/assets/storybook/props/cave_landmark.webp"
+      ],
+      "width": 429,
+      "height": 278,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.93
+      ]
+    },
+    "pond": {
+      "paths": [
+        "/assets/storybook/props/pond.webp"
+      ],
+      "width": 429,
+      "height": 276,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.55
+      ]
+    },
+    "flowers_pink": {
+      "paths": [
+        "/assets/storybook/props/flowers_pink.webp"
+      ],
+      "width": 390,
+      "height": 301,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.93
+      ]
+    },
+    "mushrooms": {
+      "paths": [
+        "/assets/storybook/props/mushrooms.webp"
+      ],
+      "width": 343,
+      "height": 241,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.93
+      ]
+    },
+    "berries_wild": {
+      "paths": [
+        "/assets/storybook/props/berries_wild.webp"
+      ],
+      "width": 366,
+      "height": 308,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.93
+      ]
+    },
+    "deer_walk": {
+      "paths": [
+        "/assets/storybook/deer/deer_walk-00.webp",
+        "/assets/storybook/deer/deer_walk-01.webp",
+        "/assets/storybook/deer/deer_walk-02.webp",
+        "/assets/storybook/deer/deer_walk-03.webp",
+        "/assets/storybook/deer/deer_walk-04.webp",
+        "/assets/storybook/deer/deer_walk-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 8,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_idle": {
+      "paths": [
+        "/assets/storybook/deer/deer_idle.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_walk_south": {
+      "paths": [
+        "/assets/storybook/deer/deer_walk_south-00.webp",
+        "/assets/storybook/deer/deer_walk_south-01.webp",
+        "/assets/storybook/deer/deer_walk_south-02.webp",
+        "/assets/storybook/deer/deer_walk_south-03.webp",
+        "/assets/storybook/deer/deer_walk_south-04.webp",
+        "/assets/storybook/deer/deer_walk_south-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 8,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_idle_south": {
+      "paths": [
+        "/assets/storybook/deer/deer_idle_south.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_walk_north": {
+      "paths": [
+        "/assets/storybook/deer/deer_walk_north-00.webp",
+        "/assets/storybook/deer/deer_walk_north-01.webp",
+        "/assets/storybook/deer/deer_walk_north-02.webp",
+        "/assets/storybook/deer/deer_walk_north-03.webp",
+        "/assets/storybook/deer/deer_walk_north-04.webp",
+        "/assets/storybook/deer/deer_walk_north-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 8,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_idle_north": {
+      "paths": [
+        "/assets/storybook/deer/deer_idle_north.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_eat": {
+      "paths": [
+        "/assets/storybook/deer/deer_eat-00.webp",
+        "/assets/storybook/deer/deer_eat-01.webp",
+        "/assets/storybook/deer/deer_eat-02.webp",
+        "/assets/storybook/deer/deer_eat-03.webp",
+        "/assets/storybook/deer/deer_eat-04.webp",
+        "/assets/storybook/deer/deer_eat-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 6,
+      "anchor": [
+        0.5,
+        0.945
+      ],
+      "foodAttachment": {
+        "asset": "berry_bite",
+        "size": 0.14,
+        "frames": [
+          {
+            "mouth": [
+              0.140625,
+              0.3515625
+            ],
+            "assetFrame": 0
+          },
+          {
+            "mouth": [
+              0.1328125,
+              0.6328125
+            ],
+            "assetFrame": 0
+          },
+          {
+            "mouth": [
+              0.1640625,
+              0.859375
+            ],
+            "assetFrame": 0
+          },
+          {
+            "mouth": [
+              0.171875,
+              0.90625
+            ],
+            "assetFrame": 1
+          },
+          {
+            "mouth": [
+              0.125,
+              0.625
+            ],
+            "assetFrame": 2
+          },
+          {
+            "mouth": [
+              0.125,
+              0.34375
+            ],
+            "assetFrame": 3
+          }
+        ]
+      }
+    },
+    "deer_gather": {
+      "paths": [
+        "/assets/storybook/deer/deer_gather-00.webp",
+        "/assets/storybook/deer/deer_gather-01.webp",
+        "/assets/storybook/deer/deer_gather-02.webp",
+        "/assets/storybook/deer/deer_gather-03.webp",
+        "/assets/storybook/deer/deer_gather-04.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 5,
+      "fps": 6,
+      "anchor": [
+        0.5,
+        0.945
+      ],
+      "foodAttachment": {
+        "asset": "berry_bite",
+        "size": 0.12,
+        "frames": [
+          null,
+          null,
+          null,
+          {
+            "mouth": [
+              0.125,
+              0.625
+            ],
+            "assetFrame": 0
+          },
+          {
+            "mouth": [
+              0.125,
+              0.34375
+            ],
+            "assetFrame": 0
+          }
+        ]
+      }
+    },
+    "deer_drink": {
+      "paths": [
+        "/assets/storybook/deer/deer_drink-00.webp",
+        "/assets/storybook/deer/deer_drink-01.webp",
+        "/assets/storybook/deer/deer_drink-02.webp",
+        "/assets/storybook/deer/deer_drink-03.webp",
+        "/assets/storybook/deer/deer_drink-04.webp",
+        "/assets/storybook/deer/deer_drink-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 5,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_sleep": {
+      "paths": [
+        "/assets/storybook/deer/deer_sleep-00.webp",
+        "/assets/storybook/deer/deer_sleep-01.webp",
+        "/assets/storybook/deer/deer_sleep-02.webp",
+        "/assets/storybook/deer/deer_sleep-03.webp",
+        "/assets/storybook/deer/deer_sleep-04.webp",
+        "/assets/storybook/deer/deer_sleep-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 4,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_rest": {
+      "paths": [
+        "/assets/storybook/deer/deer_rest-00.webp",
+        "/assets/storybook/deer/deer_rest-01.webp",
+        "/assets/storybook/deer/deer_rest-02.webp",
+        "/assets/storybook/deer/deer_rest-03.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 4,
+      "fps": 4,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_rise": {
+      "paths": [
+        "/assets/storybook/deer/deer_rise-00.webp",
+        "/assets/storybook/deer/deer_rise-01.webp",
+        "/assets/storybook/deer/deer_rise-02.webp",
+        "/assets/storybook/deer/deer_rise-03.webp",
+        "/assets/storybook/deer/deer_rise-04.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 5,
+      "fps": 6,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_hurt": {
+      "paths": [
+        "/assets/storybook/deer/deer_hurt-00.webp",
+        "/assets/storybook/deer/deer_hurt-01.webp",
+        "/assets/storybook/deer/deer_hurt-02.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 3,
+      "fps": 7,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_recover": {
+      "paths": [
+        "/assets/storybook/deer/deer_recover-00.webp",
+        "/assets/storybook/deer/deer_recover-01.webp",
+        "/assets/storybook/deer/deer_recover-02.webp",
+        "/assets/storybook/deer/deer_recover-03.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 4,
+      "fps": 7,
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "water_ripple": {
+      "paths": [
+        "/assets/storybook/ambient/water_ripple-00.webp",
+        "/assets/storybook/ambient/water_ripple-01.webp",
+        "/assets/storybook/ambient/water_ripple-02.webp",
+        "/assets/storybook/ambient/water_ripple-03.webp"
+      ],
+      "width": 192,
+      "height": 192,
+      "frames": 4,
+      "fps": 5,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "butterfly": {
+      "paths": [
+        "/assets/storybook/ambient/butterfly-00.webp",
+        "/assets/storybook/ambient/butterfly-01.webp",
+        "/assets/storybook/ambient/butterfly-02.webp",
+        "/assets/storybook/ambient/butterfly-03.webp"
+      ],
+      "width": 192,
+      "height": 192,
+      "frames": 4,
+      "fps": 5,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "rainstroke": {
+      "paths": [
+        "/assets/storybook/ambient/rainstroke-00.webp",
+        "/assets/storybook/ambient/rainstroke-01.webp",
+        "/assets/storybook/ambient/rainstroke-02.webp",
+        "/assets/storybook/ambient/rainstroke-03.webp"
+      ],
+      "width": 192,
+      "height": 192,
+      "frames": 4,
+      "fps": 5,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "snowflake": {
+      "paths": [
+        "/assets/storybook/ambient/snowflake-00.webp",
+        "/assets/storybook/ambient/snowflake-01.webp",
+        "/assets/storybook/ambient/snowflake-02.webp",
+        "/assets/storybook/ambient/snowflake-03.webp"
+      ],
+      "width": 192,
+      "height": 192,
+      "frames": 4,
+      "fps": 5,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "berry_bite": {
+      "paths": [
+        "/assets/storybook/props/berry_bite-00.webp",
+        "/assets/storybook/props/berry_bite-01.webp",
+        "/assets/storybook/props/berry_bite-02.webp",
+        "/assets/storybook/props/berry_bite-03.webp"
+      ],
+      "width": 84,
+      "height": 84,
+      "frames": 4,
+      "fps": 5,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "stream_floor": {
+      "paths": [
+        "/assets/storybook/terrain/stream_floor.webp"
+      ],
+      "width": 1536,
+      "height": 1024,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "溪边湿地连续手绘地表"
+    },
+    "stream_old_grove": {
+      "paths": [
+        "/assets/storybook/plants/stream_old_grove.webp"
+      ],
+      "width": 850,
+      "height": 747,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.47,
+        0.91
+      ]
+    },
+    "stream_bank_group": {
+      "paths": [
+        "/assets/storybook/plants/stream_bank_group.webp"
+      ],
+      "width": 850,
+      "height": 561,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.84
+      ]
+    }
+  }
+}

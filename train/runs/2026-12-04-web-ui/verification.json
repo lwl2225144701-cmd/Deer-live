@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-04",
+  "browser": "Google Chrome 159 headless, CDP",
+  "viewports": {
+    "desktop": [
+      1440,
+      1000
+    ],
+    "narrow": [
+      390,
+      844
+    ]
+  },
+  "scenarios": {
+    "round22": {
+      "source": "第22轮东图验收存档副本",
+      "tick": 12,
+      "health": 96,
+      "position": "1,4",
+      "goalLabel": "前往西侧果丛觅食",
+      "goalStatus": "上一站已完成",
+      "timeline": {
+        "selectedAt": 8,
+        "arrivedAt": 10,
+        "collectedAt": 11,
+        "ateAt": 12
+      },
+      "journal": [
+        "第11步采集 采到1份食物·还剩2份",
+        "第12步进食 吃掉一份食物"
+      ],
+      "note": "页面无进程重启字段；目标从第8步持续到第9–12步的连续事件用于核对重启后续行。"
+    },
+    "round23": {
+      "source": "第23轮东图对照组存档副本",
+      "tick": 55,
+      "health": 88,
+      "combinedSummary": "采到 1 份食物 · 受到环境伤害",
+      "moveSummary": "移动到 (7, 4)",
+      "moveDamage": null,
+      "detail": {
+        "position": "(7,4)→(7,4)",
+        "hunger": "87→100",
+        "energy": "12→0",
+        "health": "92→88",
+        "inventory": "0→1",
+        "damage": {
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      },
+      "tooltip": {
+        "place": "东侧果丛",
+        "observerFood": 0,
+        "visits": 6,
+        "hazardTick": 54,
+        "damage": {
+          "extraHunger": 12,
+          "energyLoss": 8
+        }
+      }
+    },
+    "archive": {
+      "experienceFacts": 48,
+      "patterns": 17,
+      "thinking": "暂无记录",
+      "calibration": "暂无记录",
+      "motivation": "暂无记录",
+      "disabledScenario": "第22轮场景四项显示未启用"
+    }
+  },
+  "interactions": {
+    "step": "tick 12→13，按钮与事件正常",
+    "selectionPersistence": "单步后 tooltip 仍可见，日记第11步仍展开",
+    "run": "点击后显示“小鹿正在生活 / 暂停生活”",
+    "pause": "点击后显示“世界已暂停 / 开始生活”，tooltip 与展开仍保留",
+    "layers": [
+      "足迹",
+      "网格",
+      "视野",
+      "旧伤"
+    ],
+    "cellClick": "有效",
+    "journalExpand": "有效",
+    "polling": "900ms 轮询后状态保留"
+  },
+  "layout": {
+    "narrowOverflow": false,
+    "sidebarColumns": "354px 单列",
+    "toolbarHeight": 70,
+    "desktopOverflow": false
+  },
+  "exceptions": []
+}

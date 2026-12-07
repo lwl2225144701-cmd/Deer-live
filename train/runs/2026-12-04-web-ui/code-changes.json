@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-04",
+  "changed": [
+    "web/index.html",
+    "web/app.js",
+    "web/world.js",
+    "web/style.css",
+    "src/web/controller.ts",
+    "src/storage/store.ts",
+    "test/web.test.ts"
+  ],
+  "serverFields": [
+    "eventViews",
+    "goalView",
+    "perception",
+    "hazards",
+    "life",
+    "experience.recent",
+    "thinking.active",
+    "calibration.total/byStatus/recent",
+    "motivation.active"
+  ],
+  "tests": [
+    "npm test → 98/98"
+  ],
+  "preserved": [
+    "正式 tick 决策",
+    "森林画面/小鹿/足迹/单步/运行/暂停"
+  ]
+}

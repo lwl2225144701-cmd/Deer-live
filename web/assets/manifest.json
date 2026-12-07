@@ -1,0 +1,728 @@
+{
+  "sceneSize": [
+    1672,
+    941
+  ],
+  "groundY": 386,
+  "assets": {
+    "forest_background": {
+      "paths": [
+        "/assets/environment/background/forest_background.webp"
+      ],
+      "width": 1672,
+      "height": 386,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "天空、远山与树林；与地面共用画幅"
+    },
+    "forest_ground": {
+      "paths": [
+        "/assets/environment/ground/forest_ground.webp"
+      ],
+      "width": 1672,
+      "height": 555,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "连续林地、小径与溪岸，紧接背景层"
+    },
+    "forest_foreground": {
+      "paths": [
+        "/assets/environment/foreground/forest_foreground.webp"
+      ],
+      "width": 1672,
+      "height": 941,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "近景枝叶与花草遮挡"
+    },
+    "deer_walk": {
+      "paths": [
+        "/assets/deer/walk/deer_walk-00.webp",
+        "/assets/deer/walk/deer_walk-01.webp",
+        "/assets/deer/walk/deer_walk-02.webp",
+        "/assets/deer/walk/deer_walk-03.webp",
+        "/assets/deer/walk/deer_walk-04.webp",
+        "/assets/deer/walk/deer_walk-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 8,
+      "anchor": [
+        0.5,
+        0.953125
+      ],
+      "use": "walk"
+    },
+    "deer_eat": {
+      "paths": [
+        "/assets/deer/eat/deer_eat-00.webp",
+        "/assets/deer/eat/deer_eat-01.webp",
+        "/assets/deer/eat/deer_eat-02.webp",
+        "/assets/deer/eat/deer_eat-03.webp",
+        "/assets/deer/eat/deer_eat-04.webp",
+        "/assets/deer/eat/deer_eat-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 6,
+      "anchor": [
+        0.5,
+        0.953125
+      ],
+      "use": "eat",
+      "foodAttachment": {
+        "asset": "berry_bite",
+        "size": 0.18,
+        "frames": [
+          {
+            "mouth": [
+              0.2421875,
+              0.4765625
+            ],
+            "assetFrame": 0
+          },
+          {
+            "mouth": [
+              0.203125,
+              0.6484375
+            ],
+            "assetFrame": 0
+          },
+          {
+            "mouth": [
+              0.2265625,
+              0.828125
+            ],
+            "assetFrame": 0
+          },
+          {
+            "mouth": [
+              0.265625,
+              0.8828125
+            ],
+            "assetFrame": 1
+          },
+          {
+            "mouth": [
+              0.2109375,
+              0.765625
+            ],
+            "assetFrame": 2
+          },
+          {
+            "mouth": [
+              0.2109375,
+              0.6171875
+            ],
+            "assetFrame": 3
+          }
+        ]
+      }
+    },
+    "deer_gather": {
+      "paths": [
+        "/assets/deer/gather/deer_gather-00.webp",
+        "/assets/deer/gather/deer_gather-01.webp",
+        "/assets/deer/gather/deer_gather-02.webp",
+        "/assets/deer/gather/deer_gather-03.webp",
+        "/assets/deer/gather/deer_gather-04.webp",
+        "/assets/deer/gather/deer_gather-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 6,
+      "anchor": [
+        0.5,
+        0.953125
+      ],
+      "use": "gather",
+      "foodAttachment": {
+        "asset": "berry_bite",
+        "size": 0.13,
+        "frames": [
+          null,
+          null,
+          null,
+          null,
+          {
+            "mouth": [
+              0.203125,
+              0.53125
+            ],
+            "assetFrame": 0
+          },
+          {
+            "mouth": [
+              0.234375,
+              0.6484375
+            ],
+            "assetFrame": 0
+          }
+        ]
+      }
+    },
+    "deer_rest": {
+      "paths": [
+        "/assets/deer/rest/deer_rest-00.webp",
+        "/assets/deer/rest/deer_rest-01.webp",
+        "/assets/deer/rest/deer_rest-02.webp",
+        "/assets/deer/rest/deer_rest-03.webp",
+        "/assets/deer/rest/deer_rest-04.webp",
+        "/assets/deer/rest/deer_rest-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 5,
+      "anchor": [
+        0.5,
+        0.953125
+      ],
+      "use": "rest"
+    },
+    "deer_idle": {
+      "paths": [
+        "/assets/deer/idle/deer_idle-00.webp",
+        "/assets/deer/idle/deer_idle-01.webp",
+        "/assets/deer/idle/deer_idle-02.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 3,
+      "fps": 3,
+      "anchor": [
+        0.5,
+        0.953125
+      ],
+      "use": "idle"
+    },
+    "deer_hurt": {
+      "paths": [
+        "/assets/deer/hurt/deer_hurt-00.webp",
+        "/assets/deer/hurt/deer_hurt-01.webp",
+        "/assets/deer/hurt/deer_hurt-02.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 3,
+      "fps": 7,
+      "anchor": [
+        0.5,
+        0.953125
+      ],
+      "use": "hurt"
+    },
+    "oak": {
+      "paths": [
+        "/assets/props/trees/oak.webp"
+      ],
+      "width": 305,
+      "height": 295,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "trees"
+    },
+    "pine": {
+      "paths": [
+        "/assets/props/trees/pine.webp"
+      ],
+      "width": 221,
+      "height": 310,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "trees"
+    },
+    "cottage": {
+      "paths": [
+        "/assets/props/cottage/cottage.webp"
+      ],
+      "width": 313,
+      "height": 284,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "cottage"
+    },
+    "roots": {
+      "paths": [
+        "/assets/props/terrain/roots.webp"
+      ],
+      "width": 285,
+      "height": 194,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "terrain"
+    },
+    "berry_full": {
+      "paths": [
+        "/assets/props/berries/berry_full.webp"
+      ],
+      "width": 296,
+      "height": 245,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "berries"
+    },
+    "berry_sparse": {
+      "paths": [
+        "/assets/props/berries/berry_sparse.webp"
+      ],
+      "width": 296,
+      "height": 240,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "berries"
+    },
+    "berry_empty": {
+      "paths": [
+        "/assets/props/berries/berry_empty.webp"
+      ],
+      "width": 294,
+      "height": 237,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "berries"
+    },
+    "grass": {
+      "paths": [
+        "/assets/props/vegetation/grass.webp"
+      ],
+      "width": 294,
+      "height": 158,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "vegetation"
+    },
+    "flowers": {
+      "paths": [
+        "/assets/props/vegetation/flowers.webp"
+      ],
+      "width": 258,
+      "height": 200,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "vegetation"
+    },
+    "fern": {
+      "paths": [
+        "/assets/props/vegetation/fern.webp"
+      ],
+      "width": 298,
+      "height": 218,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "vegetation"
+    },
+    "mushrooms": {
+      "paths": [
+        "/assets/props/vegetation/mushrooms.webp"
+      ],
+      "width": 227,
+      "height": 202,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "vegetation"
+    },
+    "moss_rock": {
+      "paths": [
+        "/assets/props/terrain/moss_rock.webp"
+      ],
+      "width": 288,
+      "height": 192,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "terrain"
+    },
+    "log": {
+      "paths": [
+        "/assets/props/terrain/log.webp"
+      ],
+      "width": 299,
+      "height": 189,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "terrain"
+    },
+    "stump": {
+      "paths": [
+        "/assets/props/terrain/stump.webp"
+      ],
+      "width": 292,
+      "height": 172,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "terrain"
+    },
+    "pond": {
+      "paths": [
+        "/assets/props/water/pond.webp"
+      ],
+      "width": 308,
+      "height": 188,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "water"
+    },
+    "stream": {
+      "paths": [
+        "/assets/props/water/stream.webp"
+      ],
+      "width": 292,
+      "height": 222,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "use": "water"
+    },
+    "butterfly": {
+      "paths": [
+        "/assets/ambient/butterfly-00.webp",
+        "/assets/ambient/butterfly-01.webp",
+        "/assets/ambient/butterfly-02.webp",
+        "/assets/ambient/butterfly-03.webp"
+      ],
+      "width": 160,
+      "height": 160,
+      "frames": 4,
+      "fps": 8,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "use": "视觉环境动画"
+    },
+    "falling_leaf": {
+      "paths": [
+        "/assets/ambient/falling_leaf-00.webp",
+        "/assets/ambient/falling_leaf-01.webp",
+        "/assets/ambient/falling_leaf-02.webp",
+        "/assets/ambient/falling_leaf-03.webp"
+      ],
+      "width": 160,
+      "height": 160,
+      "frames": 4,
+      "fps": 4,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "use": "视觉环境动画"
+    },
+    "firefly": {
+      "paths": [
+        "/assets/ambient/firefly-00.webp",
+        "/assets/ambient/firefly-01.webp",
+        "/assets/ambient/firefly-02.webp",
+        "/assets/ambient/firefly-03.webp"
+      ],
+      "width": 160,
+      "height": 160,
+      "frames": 4,
+      "fps": 4,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "use": "视觉环境动画"
+    },
+    "water_ripple": {
+      "paths": [
+        "/assets/ambient/water_ripple-00.webp",
+        "/assets/ambient/water_ripple-01.webp",
+        "/assets/ambient/water_ripple-02.webp",
+        "/assets/ambient/water_ripple-03.webp"
+      ],
+      "width": 160,
+      "height": 160,
+      "frames": 4,
+      "fps": 5,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "use": "视觉环境动画"
+    },
+    "deer_recover": {
+      "paths": [
+        "/assets/deer/recover/deer_recover-00.webp",
+        "/assets/deer/recover/deer_recover-01.webp",
+        "/assets/deer/recover/deer_recover-02.webp",
+        "/assets/deer/recover/deer_recover-03.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 4,
+      "fps": 8,
+      "anchor": [
+        0.5,
+        0.953125
+      ],
+      "use": "受惊后落地、站稳"
+    },
+    "deer_rise": {
+      "paths": [
+        "/assets/deer/rise/deer_rise-00.webp",
+        "/assets/deer/rise/deer_rise-01.webp",
+        "/assets/deer/rise/deer_rise-02.webp",
+        "/assets/deer/rise/deer_rise-03.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 4,
+      "fps": 8,
+      "anchor": [
+        0.5,
+        0.953125
+      ],
+      "use": "休息后从卧姿起身"
+    },
+    "berry_bite": {
+      "paths": [
+        "/assets/props/berries/berry_bite-00.webp",
+        "/assets/props/berries/berry_bite-01.webp",
+        "/assets/props/berries/berry_bite-02.webp",
+        "/assets/props/berries/berry_bite-03.webp"
+      ],
+      "width": 128,
+      "height": 128,
+      "frames": 4,
+      "fps": 8,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "use": "完整果实、两种咬痕和果屑"
+    },
+    "forest_pine": {
+      "paths": [
+        "/assets/environment/background/forest_pine.webp"
+      ],
+      "width": 1672,
+      "height": 941,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "针叶松林场景底图"
+    },
+    "forest_cave": {
+      "paths": [
+        "/assets/environment/background/forest_cave.webp"
+      ],
+      "width": 1672,
+      "height": 941,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "岩洞谷口场景底图"
+    },
+    "forest_meadow": {
+      "paths": [
+        "/assets/environment/background/forest_meadow.webp"
+      ],
+      "width": 1672,
+      "height": 941,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "高地花甸场景底图"
+    },
+    "ground_lawn": {
+      "paths": [
+        "/assets/environment/terrain/ground_lawn.webp"
+      ],
+      "width": 508,
+      "height": 508,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "阳光草地"
+    },
+    "ground_grass": {
+      "paths": [
+        "/assets/environment/terrain/ground_grass.webp"
+      ],
+      "width": 508,
+      "height": 508,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "林下深草"
+    },
+    "ground_dirt": {
+      "paths": [
+        "/assets/environment/terrain/ground_dirt.webp"
+      ],
+      "width": 508,
+      "height": 508,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "土路"
+    },
+    "ground_water": {
+      "paths": [
+        "/assets/environment/terrain/ground_water.webp"
+      ],
+      "width": 508,
+      "height": 508,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "浅水"
+    },
+    "ground_rock": {
+      "paths": [
+        "/assets/environment/terrain/ground_rock.webp"
+      ],
+      "width": 508,
+      "height": 508,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "湿岩"
+    },
+    "ground_pine": {
+      "paths": [
+        "/assets/environment/terrain/ground_pine.webp"
+      ],
+      "width": 508,
+      "height": 508,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "use": "松针地面"
+    },
+    "footbridge": {
+      "paths": [
+        "/assets/props/terrain/footbridge.webp"
+      ],
+      "width": 850,
+      "height": 204,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "use": "浅溪木桥"
+    },
+    "cave_landmark": {
+      "paths": [
+        "/assets/props/terrain/cave_landmark.webp"
+      ],
+      "width": 850,
+      "height": 542,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.94
+      ],
+      "use": "岩洞地标"
+    }
+  }
+}

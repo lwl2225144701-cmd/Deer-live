@@ -1,4 +1,5 @@
-import { initialWorld } from '../world/world.ts';
+import { initialWorld, perceive, type Event, type World } from '../world/world.ts';
+import { observedHazardDamage } from '../calibration/hazard.ts';
 import { tick } from '../app/runtime.ts';
 import { Store } from '../storage/store.ts';
 import type { Brain } from '../agent/brain.ts';
@@ -7,6 +8,84 @@ import type { ExperienceStore } from '../experience/store.ts';
 import type { ThinkingStore } from '../thinking/store.ts';
 import { CalibrationStore } from '../calibration/store.ts';
 import type { MotivationStore } from '../motivation/store.ts';
+
+// 页面只读投影：世界规则、危害解析、感知范围都在服务端算好，前端不重复实现。
+const ACTION_LABELS: Record<string, string> = { move: '移动', explore: '采集', rest: '休息', eat: '进食' };
+const HAZARD_NOTE = /（[^（）]*危险在消耗身体[^（）]*）\s*$/;
+
+function positionOf(a: { x: number; y: number } | undefined | null) {
+  return a ? `${a.x},${a.y}` : null;
+}
+
+function eventView(event: Event, model: string) {
+  const before = event.experience?.before ?? null;
+  const after = event.experience?.after ?? null;
+  const outcome = typeof event.outcome === 'string' ? event.outcome : '未记录';
+  const damage = observedHazardDamage(outcome);
+  const collected = Boolean(before && after && after.food > before.food);
+  const collectedAmount = before && after ? Math.max(0, after.food - before.food) : 0;
+  const actionType = event.action?.type ?? 'unknown';
+  const actionLabel = ACTION_LABELS[actionType] ?? '行动';
+  let summary = outcome;
+  if (collected && damage) summary = `采到 ${collectedAmount} 份食物 · 受到环境伤害`;
+  else if (collected) summary = `采到 ${collectedAmount} 份食物 · ${outcome.replace(/^在[^，]*找到一份食物，?/, '').replace(/^，/, '') || '已入袋'}`;
+  else if (damage) summary = `${outcome.replace(HAZARD_NOTE, '')} · 受到环境伤害`;
+  const source = event.cognition?.source ?? 'history';
+  const sourceLabel = source === 'ollama' ? (event.cognition?.model || model)
+    : source === 'fallback' ? '规则接管'
+      : source === 'rule' ? '规则行动' : '历史事件';
+  return {
+    tick: event.tick,
+    actionType,
+    actionLabel,
+    summary,
+    outcome,
+    collected,
+    collectedAmount,
+    damage: damage ?? null,
+    source,
+    sourceLabel,
+    model: event.cognition?.model ?? (source === 'ollama' ? model : null),
+    latencyMs: event.cognition?.latencyMs ?? null,
+    error: event.cognition?.error ?? null,
+    before: before ? { x: before.x, y: before.y, hunger: before.hunger, energy: before.energy, food: before.food, health: before.health ?? null } : null,
+    after: after ? { x: after.x, y: after.y, hunger: after.hunger, energy: after.energy, food: after.food, health: after.health ?? null } : null,
+    goalBefore: event.learning?.goalBeforeAction ? { x: event.learning.goalBeforeAction.x, y: event.learning.goalBeforeAction.y } : null,
+    goalAfter: event.learning?.goalAfter ? { x: event.learning.goalAfter.x, y: event.learning.goalAfter.y } : null,
+    goalEnd: event.learning?.goalEnd ?? null,
+  };
+}
+
+function goalView(world: World, events: Event[], learning: ReturnType<Store['learning']>) {
+  const active = learning.goal ?? null;
+  const lastGoalEvent = [...events].reverse().find(event => event.learning?.goalBeforeAction);
+  const goal = active ?? lastGoalEvent?.learning?.goalBeforeAction ?? null;
+  const lastEnd = [...events].reverse().find(event => event.learning?.goalEnd)?.learning?.goalEnd ?? null;
+  if (!goal) {
+    return { active: false, status: 'none', label: '还没选点', placeName: null, position: null, selectedAt: null,
+      distance: null, timeline: null, lastEnd };
+  }
+  const place = world.places.find(candidate => candidate.x === goal.x && candidate.y === goal.y) ?? null;
+  const position = `${goal.x},${goal.y}`;
+  const distance = Math.abs(world.agent.x - goal.x) + Math.abs(world.agent.y - goal.y);
+  const selectedAt = goal.selectedAt ?? null;
+  const timelineEvents = selectedAt === null ? [] : events.filter(event => event.tick >= selectedAt);
+  const arrivedAt = timelineEvents.find(event => positionOf(event.experience?.after) === position && positionOf(event.experience?.before) !== position)?.tick ?? null;
+  const collectedAt = timelineEvents.find(event => event.action?.type === 'explore' && positionOf(event.experience?.after) === position
+    && event.experience && event.experience.after.food > event.experience.before.food)?.tick ?? null;
+  const ateAt = timelineEvents.find(event => event.action?.type === 'eat' && positionOf(event.experience?.after) === position)?.tick ?? null;
+  const status = active
+    ? distance > 0 ? 'traveling' : (place && place.food > 0 ? 'arrived' : 'depleted')
+    : lastEnd === 'explored' ? 'completed' : 'ended';
+  return {
+    active: Boolean(active), status,
+    label: `前往${place?.name ?? '食物点'}觅食`,
+    placeName: place?.name ?? null, position, selectedAt, distance,
+    purpose: goal.purpose ?? null,
+    timeline: { selectedAt, arrivedAt, collectedAt, ateAt, lastEnd },
+    lastEnd,
+  };
+}
 
 export class WorldController {
   private running = false;
@@ -22,20 +101,46 @@ export class WorldController {
   private thinking?: ThinkingStore;
   private calibration?: CalibrationStore;
   private motivation?: MotivationStore;
-  constructor(store: Store, settings: Settings, brain: Brain, experience?: ExperienceStore, thinking?: ThinkingStore, calibration?: CalibrationStore, motivation?: MotivationStore) {
+  private readonly scene?: 'riverside' | 'expedition';
+  constructor(store: Store, settings: Settings, brain: Brain, experience?: ExperienceStore, thinking?: ThinkingStore, calibration?: CalibrationStore, motivation?: MotivationStore, scene?: 'riverside' | 'expedition') {
     this.store = store; this.settings = settings; this.brain = brain; this.experience = experience; this.thinking = thinking; this.calibration = calibration; this.motivation = motivation;
     store.initialize(initialWorld(settings.initialWorld));
+    this.scene = scene;
   }
   snapshot() {
     const world = this.store.load()!;
+    const events = this.store.recentEvents(50);
+    const learning = this.store.learning(world);
+    const model = this.brain.model || this.settings.model.name;
+    const hazards = this.store.knownHazardObservations();
+    const perception = perceive(world, this.settings.life);
+    const facts = this.experience?.facts() ?? [];
+    const beliefs = this.thinking?.beliefs('active') ?? [];
+    const records = this.calibration?.records() ?? [];
+    const desires = this.motivation?.desires('active') ?? [];
+    const byStatus = records.reduce<Record<string, number>>((acc, record) => { acc[record.status] = (acc[record.status] ?? 0) + 1; return acc; }, {});
     return {
-      world, events: this.store.recentEvents(20), memories: this.store.recall(world, this.settings.memory.maxRecall, this.settings.life.hungryAt),
-      learning: this.store.learning(world),
-      ...(this.experience ? { experience: { enabled: this.settings.memory.experience.enabled, facts: this.experience.facts().length, patterns: this.experience.patterns().length } } : {}),
-      ...(this.thinking ? { thinking: { enabled: this.settings.thinking.enabled, active: this.thinking.beliefs('active').map(b => ({ statement: b.statement, confidence: b.confidence })) } } : {}),
-      ...(this.calibration ? { calibration: { enabled: this.settings.calibration.enabled, violated: this.calibration.records().filter(r => r.status === 'violated').length } } : {}),
-      ...(this.motivation ? { motivation: { enabled: this.settings.motivation.enabled, active: this.motivation.selfDesires(5) } } : {}),
-      simulation: { running: this.running, busy: this.busy, error: this.error, model: this.brain.model || this.settings.model.name, strict: this.settings.run.strict },
+      world,
+      events,
+      eventViews: events.map(event => eventView(event, model)),
+      ...(this.scene ? { scene: this.scene } : {}),
+      goalView: goalView(world, events, learning),
+      perception: { visionRadius: this.settings.life.visionRadius, cells: perception.nearby },
+      hazards: [...hazards].map(([position, damage]) => ({ position, ...damage })),
+      memories: this.store.recall(world, this.settings.memory.maxRecall, this.settings.life.hungryAt),
+      learning,
+      life: { steps: world.tick, lastEventTick: events.at(-1)?.tick ?? null },
+      ...(this.experience ? { experience: {
+        enabled: this.settings.memory.experience.enabled,
+        facts: facts.length, patterns: this.experience.patterns().length,
+        recent: facts.slice(-6).map(fact => ({ tick: fact.tick, action: fact.action, outcome: fact.effect.outcome })),
+      } } : {}),
+      ...(this.thinking ? { thinking: { enabled: this.settings.thinking.enabled, active: beliefs.map(belief => ({ statement: belief.statement, confidence: belief.confidence })) } } : {}),
+      ...(this.calibration ? { calibration: { enabled: this.settings.calibration.enabled, total: records.length, byStatus,
+        recent: records.slice(-6).map(record => ({ statement: record.statement, status: record.status, sinceTick: record.sinceTick })) } } : {}),
+      ...(this.motivation ? { motivation: { enabled: this.settings.motivation.enabled,
+        active: desires.map(desire => ({ statement: desire.statement, priority: desire.priority, progress: desire.progress })) } } : {}),
+      simulation: { running: this.running, busy: this.busy, error: this.error, model, strict: this.settings.run.strict },
       thresholds: { hungryAt: this.settings.life.hungryAt, tiredAt: this.settings.life.tiredAt },
     };
   }

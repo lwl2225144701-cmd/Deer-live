@@ -8,6 +8,7 @@ DeerLive 是一个生活在小世界里、能够逐渐熟悉用户的数字小�
 
 ```bash
 DEER_LIVE_DB=data/newborn.sqlite npm run web  # 打开本地2D世界：http://127.0.0.1:4317
+npm run web:forest        # 六区森林，使用独立存档由模型逐步决策
 npm start -- init         # 初始化或读取已有世界
 npm start -- live 6       # 让配置的模型选择并执行 6 次动作
 npm start -- run 1000     # 持续运行，每次决策完成后等待 1000 毫秒
@@ -80,7 +81,7 @@ Step Plan 通道示例（订阅额度，OpenAI 协议）：
 - `numPredict` 映射为云服务的 `max_tokens`；思考内容也占用这一额度，推理模型建议留足余量。
 - `numCtx` 和 `seed` 只对 Ollama 生效；OpenAI 兼容协议不发送这两个字段，云端采样不由种子控制。
 - `reasoningEffort`（`low` / `medium` / `high` / 留空）只对支持推理强度的云模型发送。
-- 配置里的 `apiKey` 是本机明文。`deerlive.config.json` 受 Git 跟踪，**不要把真实 Key 提交到远程仓库**；提交前请清空，或仅在本地保存。
+- 配置里的 `apiKey` 是本机明文。`deerlive.config.json` 已加入 `.gitignore`，不会被提交到 Git；首次配置请复制 [deerlive.config.example.json](deerlive.config.example.json) 为 `deerlive.config.json` 并仅在本地填入密钥。
 
 ## 世界、角色和运行设定
 
@@ -222,3 +223,13 @@ v0.5 新增本机 2D 界面、参考形象生成的卡通小鹿、真实状态�
 ## 后续旁路实验
 
 2026 年 11 月 13–16 日增加了不进入正式生命循环的留白、身体/世界分离和经验复用探针，代码位于 `src/life/`、`src/experience/`、`worlds/` 和 `scripts/experiments/`。这些实验尚未实现持续自我系统，也未改变上述 v0.5 行为。经验记录、聚合、检索与持久化已抽成独立模块 [src/experience/](src/experience/README.md)，目前不调用模型，也尚未接入正式循环。阶段结果、限制和归档证据见 [自我系统实验进度](docs/research/自我系统实验进度-20261116.md)，实验配置与命令见 [脚本说明](scripts/README.md)。
+
+### 六区森林 · Woodland Storybook
+
+运行 `npm run web:forest` 打开 22×9 水彩森林。小屋草地、溪边湿地、浆果林、针叶松林、岩洞谷口、高地花甸位于同一张地图。镜头随小鹿移动。草地、松针、岩面、河道和小路沿世界坐标绘制，木桥与洞口是可定位的手绘地标。轻量控制与小鹿状态、日记和成长记录入口分布在画面边缘。小地图可在世界设置中打开。
+
+食物有不同的存量和再生节奏。溪边湿地和岩洞谷口各有一处会消耗身体的地点，高地花甸有按时段开放的莓丛。地图角色使用当前模型配置，模型直接选择下一步动作，失败时暂停并在网页显示错误。
+
+六区森林使用 `data/forest-expedition/` 下的独立存档。要继续三地区版本的存档，可以运行 `npm run web -- --riverside`。
+
+世界设置可调整天气、昼夜光线和季节设色。饮水与睡眠是暂停时的动作预览。移动、采集、进食和休息动画跟随真实世界事件。[美术规范](ART_STYLE.md) · [设计基准](docs/art/woodland-storybook/exploration-ui-concept.png) · [浏览器实景](docs/art/woodland-storybook/runtime/02-stream.png)

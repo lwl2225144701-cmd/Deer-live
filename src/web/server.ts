@@ -14,7 +14,7 @@ import { MotivationStore } from '../motivation/store.ts';
 import { WorldController } from './controller.ts';
 
 const webRoot = fileURLToPath(new URL('../../web/', import.meta.url));
-const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json; charset=utf-8', '.ico': 'image/x-icon' };
 function json(res: ServerResponse, status: number, data: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data));
 }
@@ -52,7 +52,22 @@ export function createWebServer(controller: WorldController) {
 }
 
 async function main() {
-  const { settings } = loadSettings();
+  const scene = process.argv.includes('--expedition') ? 'expedition'
+    : process.argv.includes('--riverside') ? 'riverside' : undefined;
+  const dataPath = scene === 'expedition' ? 'data/forest-expedition' : 'data/riverside';
+  const env = scene ? {
+    ...process.env,
+    DEER_LIVE_WORLD_FILE: scene === 'expedition' ? 'config/world-forest-expedition.json' : 'config/world-riverside.json',
+    DEER_LIVE_DB: process.env.DEER_LIVE_DB ?? `${dataPath}/deer.sqlite`,
+    DEER_LIVE_EXPERIENCE_PATH: process.env.DEER_LIVE_EXPERIENCE_PATH ?? `${dataPath}/experience.json`,
+    DEER_LIVE_THINKING_PATH: process.env.DEER_LIVE_THINKING_PATH ?? `${dataPath}/thinking.json`,
+    DEER_LIVE_CALIBRATION_PATH: process.env.DEER_LIVE_CALIBRATION_PATH ?? `${dataPath}/calibration.json`,
+    DEER_LIVE_MOTIVATION_PATH: process.env.DEER_LIVE_MOTIVATION_PATH ?? `${dataPath}/motivation.json`,
+    DEER_LIVE_FORAGE_SEPARATE: '0',
+    DEER_LIVE_STRICT: '1',
+  } : process.env;
+  const { settings } = loadSettings(env);
+  if (scene) settings.life.visionRadius = Math.max(3, settings.life.visionRadius);
   const port = Number(process.env.DEER_LIVE_PORT || 4317);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error('DEER_LIVE_PORT 必须是 1–65535 的整数');
   const path = resolve(settings.storage.path); mkdirSync(dirname(path), { recursive: true });
@@ -61,7 +76,7 @@ async function main() {
   const thinking = settings.thinking.enabled && experience ? ThinkingStore.load(resolve(settings.thinking.path)) : undefined;
   const motivation = settings.motivation.enabled && experience ? MotivationStore.load(resolve(settings.motivation.path)) : undefined;
   const calibration = (thinking || motivation) && settings.calibration.enabled ? CalibrationStore.load(resolve(settings.calibration.path)) : undefined;
-  const controller = new WorldController(store, settings, new ModelBrain({ modelConfig: settings.model, life: settings.life, character: settings.character, separateForageGoal: settings.forage.separateGoal }), experience, thinking, calibration, motivation);
+  const controller = new WorldController(store, settings, new ModelBrain({ modelConfig: settings.model, life: settings.life, character: settings.character, separateForageGoal: settings.forage.separateGoal }), experience, thinking, calibration, motivation, scene);
   const server = createWebServer(controller);
   const stop = async () => { await controller.close(); server.close(() => { store.close(); process.exit(0); }); server.closeIdleConnections(); };
   process.once('SIGINT', stop); process.once('SIGTERM', stop);
