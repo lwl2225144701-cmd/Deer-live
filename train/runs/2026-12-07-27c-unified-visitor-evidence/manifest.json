@@ -1,0 +1,121 @@
+{
+  "id": "2026-12-07-27c-unified-visitor-evidence",
+  "date": "2026-12-07",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "files": {
+    "README.md": {
+      "sha256": "abfe7089f3f40fd0fabc14c5051b24308eea2fb94b5a020e651f0563cb70a0e0",
+      "bytes": 1843
+    },
+    "branches/calm-blank-experience.json": {
+      "sha256": "e969db08df447178cd60945b2f9cefd45819d8658c94cba52c4ff017eb0515e5",
+      "bytes": 11229
+    },
+    "branches/calm-friendly-experience.json": {
+      "sha256": "fcf1844a31840de435f9bdee04621fbe5bb153b9c45850a6679330ab64cf64e6",
+      "bytes": 10896
+    },
+    "branches/calm-startled-experience.json": {
+      "sha256": "3b4e191d011f4df3909315a0f93b43ee74d409e956ff3b03e920c62515d4a5b8",
+      "bytes": 11364
+    },
+    "branches/hungry-blank-experience.json": {
+      "sha256": "b83337a0f97d324eeff2f907614e776229d01feb87aff61ec0a206e6a7476dfa",
+      "bytes": 24453
+    },
+    "branches/hungry-friendly-experience.json": {
+      "sha256": "b0cbb60df54263d0d6d787ee746cf90095fd9c45766e1a78ab853c6d0fc64b35",
+      "bytes": 24120
+    },
+    "branches/hungry-startled-experience.json": {
+      "sha256": "3e8aca8eec52fb66d51be02aa2fa0276cf077e2cd045189793ed800fe7cc1bc4",
+      "bytes": 24588
+    },
+    "branches/repaired-calm-experience.json": {
+      "sha256": "0c2d31778e1b5a8f32252718b79ca4486c2150c03308c152ae35227e733af50a",
+      "bytes": 23313
+    },
+    "branches/repaired-hungry-experience.json": {
+      "sha256": "014319893208cd7471929384a1cb7997bd434d5886860a32a619ecc4d03c05b8",
+      "bytes": 42043
+    },
+    "branches/ruptured-calm-experience.json": {
+      "sha256": "e350c35a87df1b28885b3feae9d05bc8c0349062f87967510c0894aefafd2ade",
+      "bytes": 12084
+    },
+    "branches/ruptured-hungry-experience.json": {
+      "sha256": "b4e623945505d3ef3e56969e8d785b0a1c6299ef754afecac4c57c6dca224911",
+      "bytes": 22002
+    },
+    "branches/tick-27B-blank-east-call-experience.json": {
+      "sha256": "32f5099bc8c973b3c14168ce5a5162d23eb5d912a309331e1dfc5809de201139",
+      "bytes": 11828
+    },
+    "branches/tick-27B-blank-west-call-experience.json": {
+      "sha256": "8bb7cb456b7497de28f46ae19ae31522b564bf23e8ea96f8dc12a88065470ea7",
+      "bytes": 11828
+    },
+    "branches/tick-27B-friendly-east-call-experience.json": {
+      "sha256": "ca8103025756b22171cf3a079f4c6b501f6af3a05786c33a64e1fea5224a572a",
+      "bytes": 11495
+    },
+    "branches/tick-27B-friendly-west-call-experience.json": {
+      "sha256": "e80a822855b32739ae61273a66d02ef09461f473b70f80d1a203d97c7e9ff5ef",
+      "bytes": 11495
+    },
+    "branches/tick-27B-startled-east-call-experience.json": {
+      "sha256": "c62cd2aac234bd07eec77b1383375c4f879cb3483c27adb90cf1cddd75da6e35",
+      "bytes": 11916
+    },
+    "branches/tick-27B-startled-west-call-experience.json": {
+      "sha256": "f924c32ffe4df76f5b0dff02a214e7a7a6460f8da977040b07167108093d4847",
+      "bytes": 11915
+    },
+    "branches/traj-27A-friendly-east-visitor-experience.json": {
+      "sha256": "efd55970cdcfbd3beb1dae760cf9b5c5316970a8a8ad987bf17725cacd583763",
+      "bytes": 26596
+    },
+    "branches/traj-27A-friendly-west-visitor-experience.json": {
+      "sha256": "fae5f07abac3e91a55936b06c87e9d861fd1f7c036bb8961f92eeeff971f443e",
+      "bytes": 26596
+    },
+    "branches/traj-27A-startled-east-visitor-experience.json": {
+      "sha256": "250a4ada63af5d76a64ecb9b2517de467aeb73ef1cab5d688f69479acbc7be51",
+      "bytes": 28996
+    },
+    "branches/traj-27A-startled-west-visitor-experience.json": {
+      "sha256": "ecdf2cd725323bb72ebf26037886adb2ccda07af219f7983e11353fc00bbfbce",
+      "bytes": 28996
+    },
+    "design.json": {
+      "sha256": "e2c9c51bf283cdf05b4b64f58b85bb471615ad39090ee6bfb8b74efd41866f9f",
+      "bytes": 801
+    },
+    "evaluate.mjs": {
+      "sha256": "3b52645fee28f08237b6bf3627f08850bc86fbee5a82e36d67f8e9625ece8aaf",
+      "bytes": 39492
+    },
+    "preflight.json": {
+      "sha256": "00ae1bf90b399c3700164f8ea0ada39a40f2a2cc620352bce0e6aa66e4b8a6c3",
+      "bytes": 7814
+    },
+    "prompts.jsonl": {
+      "sha256": "4b0e015679ce47b6e897f2c81ea5b5f73ed4f5db706f7e360bf99aab2a758ef5",
+      "bytes": 160867
+    },
+    "report.json": {
+      "sha256": "c0b58a652a750c02ca739a3997d0eb0b56bb81f6064da28c2adc81ee46ac9fcf",
+      "bytes": 24898
+    },
+    "worker.py": {
+      "sha256": "eb5a06461bb078eaddf24157443792597eb998257c25ee0a566923e39c0b889d",
+      "bytes": 3345
+    }
+  }
+}

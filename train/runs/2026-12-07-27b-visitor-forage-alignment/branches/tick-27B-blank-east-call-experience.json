@@ -1,0 +1,482 @@
+{
+  "version": 1,
+  "facts": [
+    {
+      "id": "7616f330-dba8-40af-93d0-b77c8da97e5c",
+      "tick": 1,
+      "action": "eat",
+      "situation": {
+        "hunger": 95,
+        "energy": 72,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": [
+          {
+            "id": "food",
+            "name": "随身食物",
+            "count": 3
+          }
+        ]
+      },
+      "effect": {
+        "hungerDelta": -33,
+        "energyDelta": 0,
+        "foodDelta": -1,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "吃掉一份食物"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.870Z"
+    },
+    {
+      "id": "70583f74-7308-4115-a051-ec888e91e019",
+      "tick": 2,
+      "action": "move:west",
+      "situation": {
+        "hunger": 62,
+        "energy": 72,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": [
+          {
+            "id": "food",
+            "name": "随身食物",
+            "count": 2
+          }
+        ]
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (3, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.870Z"
+    },
+    {
+      "id": "872f4031-2b48-471f-b83b-2b241116eb48",
+      "tick": 3,
+      "action": "eat",
+      "situation": {
+        "hunger": 64,
+        "energy": 69,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": [
+          {
+            "id": "food",
+            "name": "随身食物",
+            "count": 2
+          }
+        ]
+      },
+      "effect": {
+        "hungerDelta": -33,
+        "energyDelta": 0,
+        "foodDelta": -1,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "吃掉一份食物"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.871Z"
+    },
+    {
+      "id": "8faca9e8-8651-4b97-93dd-868ee61fee79",
+      "tick": 4,
+      "action": "move:east",
+      "situation": {
+        "hunger": 31,
+        "energy": 69,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": [
+          {
+            "id": "food",
+            "name": "随身食物",
+            "count": 1
+          }
+        ]
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (4, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.871Z"
+    },
+    {
+      "id": "1965a41d-c1b3-4623-9211-559246858d83",
+      "tick": 5,
+      "action": "explore",
+      "situation": {
+        "hunger": 33,
+        "energy": 66,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": [
+          {
+            "id": "food",
+            "name": "随身食物",
+            "count": 1
+          }
+        ]
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -5,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "探索草地，没有找到食物"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.872Z"
+    },
+    {
+      "id": "81195033-0067-4c8c-b06f-93ac5c87440b",
+      "tick": 6,
+      "action": "eat",
+      "situation": {
+        "hunger": 35,
+        "energy": 61,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": [
+          {
+            "id": "food",
+            "name": "随身食物",
+            "count": 1
+          }
+        ]
+      },
+      "effect": {
+        "hungerDelta": -33,
+        "energyDelta": 0,
+        "foodDelta": -1,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "吃掉一份食物"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.872Z"
+    },
+    {
+      "id": "cc63d510-7075-4dc7-9328-562bec296ac4",
+      "tick": 7,
+      "action": "rest",
+      "situation": {
+        "hunger": 2,
+        "energy": 61,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": 15,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "休息并恢复精力"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.873Z"
+    },
+    {
+      "id": "7435c899-1c99-430b-8589-bd88b8abbd7f",
+      "tick": 8,
+      "action": "move:west",
+      "situation": {
+        "hunger": 4,
+        "energy": 76,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (3, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.874Z"
+    },
+    {
+      "id": "a3326031-723a-4f0c-a6d6-65b33d2ad09b",
+      "tick": 9,
+      "action": "move:east",
+      "situation": {
+        "hunger": 6,
+        "energy": 73,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (4, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.874Z"
+    },
+    {
+      "id": "abf04f44-16c7-4652-851c-91884ddb7e28",
+      "tick": 10,
+      "action": "move:west",
+      "situation": {
+        "hunger": 8,
+        "energy": 70,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (3, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.875Z"
+    },
+    {
+      "id": "cbe8f870-a202-4e4a-b18b-ae1029255fb0",
+      "tick": 11,
+      "action": "move:east",
+      "situation": {
+        "hunger": 10,
+        "energy": 67,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (4, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.876Z"
+    },
+    {
+      "id": "9117908e-a973-4772-bde2-484ed4c9f551",
+      "tick": 12,
+      "action": "move:west",
+      "situation": {
+        "hunger": 12,
+        "energy": 64,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (3, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.876Z"
+    },
+    {
+      "id": "8a887e2d-1fd4-4a9c-b753-05b9407d39e4",
+      "tick": 13,
+      "action": "rest",
+      "situation": {
+        "hunger": 14,
+        "energy": 61,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": 15,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "休息并恢复精力"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.877Z"
+    },
+    {
+      "id": "f852161c-90b4-42b2-8688-d9cb3bcf3b71",
+      "tick": 14,
+      "action": "move:east",
+      "situation": {
+        "hunger": 16,
+        "energy": 76,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (4, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.878Z"
+    },
+    {
+      "id": "b3c768b6-66cf-4a39-89d7-6b879e96da17",
+      "tick": 15,
+      "action": "move:west",
+      "situation": {
+        "hunger": 18,
+        "energy": 73,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (3, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.879Z"
+    },
+    {
+      "id": "11e5ec67-958f-4db9-ba67-83cecd639aac",
+      "tick": 16,
+      "action": "move:east",
+      "situation": {
+        "hunger": 20,
+        "energy": 70,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (4, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.880Z"
+    },
+    {
+      "id": "a950cad8-e87b-4021-af6c-9b589b61986c",
+      "tick": 17,
+      "action": "move:west",
+      "situation": {
+        "hunger": 22,
+        "energy": 67,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (3, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.881Z"
+    },
+    {
+      "id": "9904141c-1cc1-49ac-bb64-724dcfd7ed5e",
+      "tick": 18,
+      "action": "move:east",
+      "situation": {
+        "hunger": 24,
+        "energy": 64,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (4, 4)"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.882Z"
+    },
+    {
+      "id": "4cc2e82d-d6fb-4856-aa4c-11a17d8d7b23",
+      "tick": 19,
+      "action": "rest",
+      "situation": {
+        "hunger": 26,
+        "energy": 61,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": 15,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "休息并恢复精力"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:09:43.882Z"
+    },
+    {
+      "id": "4b728d36-af70-48c9-a364-f0c93e506771",
+      "tick": 20,
+      "action": "move:east",
+      "situation": {
+        "hunger": 28,
+        "energy": 76,
+        "condition": "can_move",
+        "place": "草地",
+        "inventory": []
+      },
+      "effect": {
+        "hungerDelta": 2,
+        "energyDelta": -3,
+        "foodDelta": 0,
+        "healthDelta": 0,
+        "conditionAfter": "can_move",
+        "outcome": "移动到 (5, 4)（访客在近旁安静停留，未受伤害）"
+      },
+      "source": "observed",
+      "recordedAt": "2026-12-07T15:11:49.289Z"
+    }
+  ],
+  "hypotheses": []
+}

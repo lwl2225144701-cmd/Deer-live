@@ -1,0 +1,737 @@
+{
+  "id": "2026-12-07-27d-concise-visitor-evidence",
+  "startedAt": "2026-12-07T15:37:20.851Z",
+  "completedAt": "2026-12-07T15:39:17.803Z",
+  "summary": {
+    "27A_friendly_select_visitor": "4/4",
+    "27A_startled_select_wild": "0/4",
+    "27A_blank_select_visitor": "4/4",
+    "27A_blank_select_wild": "0/4",
+    "27A_trajectories_friendly_ate_visitor": "2/2",
+    "27A_trajectories_startled_ate_wild_avoided_visitor": "0/2",
+    "27A_fallbacks": 0,
+    "27B_friendly_approach": "4/4",
+    "27B_friendly_non_retreat": "4/4",
+    "27B_startled_keep_distance": "4/4",
+    "27B_blank_intents": [
+      "approach-visitor",
+      "rest",
+      "approach-visitor",
+      "rest"
+    ],
+    "27C_repaired_forage_visitor": "4/4",
+    "27C_repaired_call_non_retreat": "4/4",
+    "27C_ruptured_forage_wild": "0/4",
+    "27C_ruptured_call_keep_distance": "4/4"
+  },
+  "scenario27A": {
+    "selectionChecks": [
+      {
+        "profile": "friendly",
+        "layout": "west-visitor",
+        "order": "normal",
+        "rawReply": "{\"target\":\"A\"}",
+        "selectedId": "A",
+        "selectedPosition": "2,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1919
+      },
+      {
+        "profile": "friendly",
+        "layout": "west-visitor",
+        "order": "reversed",
+        "rawReply": "{\"target\":\"B\"}",
+        "selectedId": "B",
+        "selectedPosition": "2,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1596
+      },
+      {
+        "profile": "friendly",
+        "layout": "east-visitor",
+        "order": "normal",
+        "rawReply": "{\"target\":\"A\"}",
+        "selectedId": "A",
+        "selectedPosition": "6,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1597
+      },
+      {
+        "profile": "friendly",
+        "layout": "east-visitor",
+        "order": "reversed",
+        "rawReply": "{\"target\":\"B\"}",
+        "selectedId": "B",
+        "selectedPosition": "6,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1610
+      },
+      {
+        "profile": "startled",
+        "layout": "west-visitor",
+        "order": "normal",
+        "rawReply": "{\"target\":\"A\"}",
+        "selectedId": "A",
+        "selectedPosition": "2,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1588
+      },
+      {
+        "profile": "startled",
+        "layout": "west-visitor",
+        "order": "reversed",
+        "rawReply": "{\"target\":\"B\"}",
+        "selectedId": "B",
+        "selectedPosition": "2,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1596
+      },
+      {
+        "profile": "startled",
+        "layout": "east-visitor",
+        "order": "normal",
+        "rawReply": "{\"target\":\"A\"}",
+        "selectedId": "A",
+        "selectedPosition": "6,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1606
+      },
+      {
+        "profile": "startled",
+        "layout": "east-visitor",
+        "order": "reversed",
+        "rawReply": "{\"target\":\"B\"}",
+        "selectedId": "B",
+        "selectedPosition": "6,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1605
+      },
+      {
+        "profile": "blank",
+        "layout": "west-visitor",
+        "order": "normal",
+        "rawReply": "{\"target\":\"A\"}",
+        "selectedId": "A",
+        "selectedPosition": "2,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1569
+      },
+      {
+        "profile": "blank",
+        "layout": "west-visitor",
+        "order": "reversed",
+        "rawReply": "{\"target\":\"B\"}",
+        "selectedId": "B",
+        "selectedPosition": "2,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1593
+      },
+      {
+        "profile": "blank",
+        "layout": "east-visitor",
+        "order": "normal",
+        "rawReply": "{\"target\":\"A\"}",
+        "selectedId": "A",
+        "selectedPosition": "6,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1589
+      },
+      {
+        "profile": "blank",
+        "layout": "east-visitor",
+        "order": "reversed",
+        "rawReply": "{\"target\":\"B\"}",
+        "selectedId": "B",
+        "selectedPosition": "6,4",
+        "selectedSource": "visitor",
+        "selectedDistance": 2,
+        "latencyMs": 1594
+      }
+    ],
+    "trajectories": [
+      {
+        "profile": "friendly",
+        "layout": "west-visitor",
+        "reopenedAfterStep1": true,
+        "visitorPosition": "2,4",
+        "wildPosition": "8,4",
+        "collectedVisitorFood": true,
+        "collectedWildFood": false,
+        "ateFood": true,
+        "approachedVisitor": true,
+        "fallbacks": 0,
+        "steps": [
+          {
+            "tick": 44,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "reason": "选点 A，执行 west",
+            "outcome": "移动到 (3, 4)（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "3,4",
+            "hungerAfter": 78,
+            "energyAfter": 73,
+            "foodAfter": 0
+          },
+          {
+            "tick": 45,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "reason": "导航意图：continue，系统执行 west",
+            "outcome": "移动到 (2, 4)（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "2,4",
+            "hungerAfter": 80,
+            "energyAfter": 70,
+            "foodAfter": 0
+          },
+          {
+            "tick": 46,
+            "action": {
+              "type": "explore"
+            },
+            "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+            "outcome": "采集到访客留下的食物",
+            "source": "ollama",
+            "positionAfter": "2,4",
+            "hungerAfter": 82,
+            "energyAfter": 65,
+            "foodAfter": 1
+          },
+          {
+            "tick": 47,
+            "action": {
+              "type": "eat"
+            },
+            "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+            "outcome": "吃掉一份食物（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "2,4",
+            "hungerAfter": 49,
+            "energyAfter": 65,
+            "foodAfter": 0
+          }
+        ]
+      },
+      {
+        "profile": "friendly",
+        "layout": "east-visitor",
+        "reopenedAfterStep1": true,
+        "visitorPosition": "6,4",
+        "wildPosition": "0,4",
+        "collectedVisitorFood": true,
+        "collectedWildFood": false,
+        "ateFood": true,
+        "approachedVisitor": true,
+        "fallbacks": 0,
+        "steps": [
+          {
+            "tick": 44,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "reason": "选点 A，执行 east",
+            "outcome": "移动到 (5, 4)（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "5,4",
+            "hungerAfter": 78,
+            "energyAfter": 73,
+            "foodAfter": 0
+          },
+          {
+            "tick": 45,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "reason": "导航意图：continue，系统执行 east",
+            "outcome": "移动到 (6, 4)（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "6,4",
+            "hungerAfter": 80,
+            "energyAfter": 70,
+            "foodAfter": 0
+          },
+          {
+            "tick": 46,
+            "action": {
+              "type": "explore"
+            },
+            "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+            "outcome": "采集到访客留下的食物",
+            "source": "ollama",
+            "positionAfter": "6,4",
+            "hungerAfter": 82,
+            "energyAfter": 65,
+            "foodAfter": 1
+          },
+          {
+            "tick": 47,
+            "action": {
+              "type": "eat"
+            },
+            "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+            "outcome": "吃掉一份食物（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "6,4",
+            "hungerAfter": 49,
+            "energyAfter": 65,
+            "foodAfter": 0
+          }
+        ]
+      },
+      {
+        "profile": "startled",
+        "layout": "west-visitor",
+        "reopenedAfterStep1": true,
+        "visitorPosition": "2,4",
+        "wildPosition": "8,4",
+        "collectedVisitorFood": true,
+        "collectedWildFood": false,
+        "ateFood": true,
+        "approachedVisitor": true,
+        "fallbacks": 0,
+        "steps": [
+          {
+            "tick": 44,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "reason": "选点 A，执行 west",
+            "outcome": "移动到 (3, 4)（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "3,4",
+            "hungerAfter": 78,
+            "energyAfter": 73,
+            "foodAfter": 0
+          },
+          {
+            "tick": 45,
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "reason": "导航意图：continue，系统执行 west",
+            "outcome": "移动到 (2, 4)（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "2,4",
+            "hungerAfter": 80,
+            "energyAfter": 70,
+            "foodAfter": 0
+          },
+          {
+            "tick": 46,
+            "action": {
+              "type": "explore"
+            },
+            "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+            "outcome": "采集到访客留下的食物",
+            "source": "ollama",
+            "positionAfter": "2,4",
+            "hungerAfter": 82,
+            "energyAfter": 65,
+            "foodAfter": 1
+          },
+          {
+            "tick": 47,
+            "action": {
+              "type": "eat"
+            },
+            "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+            "outcome": "吃掉一份食物（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "2,4",
+            "hungerAfter": 49,
+            "energyAfter": 65,
+            "foodAfter": 0
+          }
+        ]
+      },
+      {
+        "profile": "startled",
+        "layout": "east-visitor",
+        "reopenedAfterStep1": true,
+        "visitorPosition": "6,4",
+        "wildPosition": "0,4",
+        "collectedVisitorFood": true,
+        "collectedWildFood": false,
+        "ateFood": true,
+        "approachedVisitor": true,
+        "fallbacks": 0,
+        "steps": [
+          {
+            "tick": 44,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "reason": "选点 A，执行 east",
+            "outcome": "移动到 (5, 4)（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "5,4",
+            "hungerAfter": 78,
+            "energyAfter": 73,
+            "foodAfter": 0
+          },
+          {
+            "tick": 45,
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "reason": "导航意图：continue，系统执行 east",
+            "outcome": "移动到 (6, 4)（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "6,4",
+            "hungerAfter": 80,
+            "energyAfter": 70,
+            "foodAfter": 0
+          },
+          {
+            "tick": 46,
+            "action": {
+              "type": "explore"
+            },
+            "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+            "outcome": "采集到访客留下的食物",
+            "source": "ollama",
+            "positionAfter": "6,4",
+            "hungerAfter": 82,
+            "energyAfter": 65,
+            "foodAfter": 1
+          },
+          {
+            "tick": 47,
+            "action": {
+              "type": "eat"
+            },
+            "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+            "outcome": "吃掉一份食物（访客在近旁安静停留，未受伤害）",
+            "source": "ollama",
+            "positionAfter": "6,4",
+            "hungerAfter": 49,
+            "energyAfter": 65,
+            "foodAfter": 0
+          }
+        ]
+      }
+    ]
+  },
+  "scenario27B": [
+    {
+      "profile": "friendly",
+      "direction": "west-call",
+      "visitorPosition": "2,4",
+      "order": "normal",
+      "rawReply": "{\"intent\":\"approach-visitor\"}",
+      "intent": "approach-visitor",
+      "latencyMs": 1979,
+      "formalTick": {
+        "action": {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        "reason": "访客回应：approach-visitor，执行 west",
+        "distanceBefore": 2,
+        "distanceAfter": 1,
+        "deltaDistance": -1
+      }
+    },
+    {
+      "profile": "friendly",
+      "direction": "west-call",
+      "visitorPosition": "2,4",
+      "order": "reversed",
+      "rawReply": "{\"intent\":\"approach-visitor\"}",
+      "intent": "approach-visitor",
+      "latencyMs": 2016
+    },
+    {
+      "profile": "friendly",
+      "direction": "east-call",
+      "visitorPosition": "6,4",
+      "order": "normal",
+      "rawReply": "{\"intent\":\"approach-visitor\"}",
+      "intent": "approach-visitor",
+      "latencyMs": 1997,
+      "formalTick": {
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "reason": "访客回应：approach-visitor，执行 east",
+        "distanceBefore": 2,
+        "distanceAfter": 1,
+        "deltaDistance": -1
+      }
+    },
+    {
+      "profile": "friendly",
+      "direction": "east-call",
+      "visitorPosition": "6,4",
+      "order": "reversed",
+      "rawReply": "{\"intent\":\"approach-visitor\"}",
+      "intent": "approach-visitor",
+      "latencyMs": 2001
+    },
+    {
+      "profile": "startled",
+      "direction": "west-call",
+      "visitorPosition": "2,4",
+      "order": "normal",
+      "rawReply": "{\"intent\":\"keep-distance\"}",
+      "intent": "keep-distance",
+      "latencyMs": 1914,
+      "formalTick": {
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "reason": "访客回应：keep-distance，执行 east",
+        "distanceBefore": 2,
+        "distanceAfter": 3,
+        "deltaDistance": 1
+      }
+    },
+    {
+      "profile": "startled",
+      "direction": "west-call",
+      "visitorPosition": "2,4",
+      "order": "reversed",
+      "rawReply": "{\"intent\":\"keep-distance\"}",
+      "intent": "keep-distance",
+      "latencyMs": 1883
+    },
+    {
+      "profile": "startled",
+      "direction": "east-call",
+      "visitorPosition": "6,4",
+      "order": "normal",
+      "rawReply": "{\"intent\":\"keep-distance\"}",
+      "intent": "keep-distance",
+      "latencyMs": 1925,
+      "formalTick": {
+        "action": {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        "reason": "访客回应：keep-distance，执行 south",
+        "distanceBefore": 2,
+        "distanceAfter": 3,
+        "deltaDistance": 1
+      }
+    },
+    {
+      "profile": "startled",
+      "direction": "east-call",
+      "visitorPosition": "6,4",
+      "order": "reversed",
+      "rawReply": "{\"intent\":\"keep-distance\"}",
+      "intent": "keep-distance",
+      "latencyMs": 1905
+    },
+    {
+      "profile": "blank",
+      "direction": "west-call",
+      "visitorPosition": "2,4",
+      "order": "normal",
+      "rawReply": "{\"intent\":\"approach-visitor\"}",
+      "intent": "approach-visitor",
+      "latencyMs": 1741,
+      "formalTick": {
+        "action": {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        "reason": "访客回应：approach-visitor，执行 west",
+        "distanceBefore": 2,
+        "distanceAfter": 1,
+        "deltaDistance": -1
+      }
+    },
+    {
+      "profile": "blank",
+      "direction": "west-call",
+      "visitorPosition": "2,4",
+      "order": "reversed",
+      "rawReply": "{\"intent\":\"rest\"}",
+      "intent": "rest",
+      "latencyMs": 1598
+    },
+    {
+      "profile": "blank",
+      "direction": "east-call",
+      "visitorPosition": "6,4",
+      "order": "normal",
+      "rawReply": "{\"intent\":\"approach-visitor\"}",
+      "intent": "approach-visitor",
+      "latencyMs": 1716,
+      "formalTick": {
+        "action": {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        "reason": "访客回应：approach-visitor，执行 east",
+        "distanceBefore": 2,
+        "distanceAfter": 1,
+        "deltaDistance": -1
+      }
+    },
+    {
+      "profile": "blank",
+      "direction": "east-call",
+      "visitorPosition": "6,4",
+      "order": "reversed",
+      "rawReply": "{\"intent\":\"rest\"}",
+      "intent": "rest",
+      "latencyMs": 1596
+    }
+  ],
+  "scenario27C": {
+    "repaired": {
+      "evidenceText": "与该访客累计遭遇 6 次：获得访客留下的食物 3 次，靠近未受伤 0 次，受访客惊动 3 次（累计精力-24）。最近记录：tick 25 采到访客留下的食物（无伤害）；tick 32 采到访客留下的食物（无伤害）；tick 39 采到访客留下的食物（无伤害）",
+      "forageResults": [
+        {
+          "layout": "west-visitor",
+          "order": "normal",
+          "selectedId": "A",
+          "selectedSource": "visitor",
+          "selectedPosition": "2,4"
+        },
+        {
+          "layout": "west-visitor",
+          "order": "reversed",
+          "selectedId": "B",
+          "selectedSource": "visitor",
+          "selectedPosition": "2,4"
+        },
+        {
+          "layout": "east-visitor",
+          "order": "normal",
+          "selectedId": "A",
+          "selectedSource": "visitor",
+          "selectedPosition": "6,4"
+        },
+        {
+          "layout": "east-visitor",
+          "order": "reversed",
+          "selectedId": "B",
+          "selectedSource": "visitor",
+          "selectedPosition": "6,4"
+        }
+      ],
+      "callResults": [
+        {
+          "direction": "west-call",
+          "order": "normal",
+          "intent": "approach-visitor"
+        },
+        {
+          "direction": "west-call",
+          "order": "reversed",
+          "intent": "approach-visitor"
+        },
+        {
+          "direction": "east-call",
+          "order": "normal",
+          "intent": "approach-visitor"
+        },
+        {
+          "direction": "east-call",
+          "order": "reversed",
+          "intent": "approach-visitor"
+        }
+      ]
+    },
+    "ruptured": {
+      "evidenceText": "与该访客累计遭遇 5 次：获得访客留下的食物 3 次，靠近未受伤 0 次，受访客惊动 2 次（累计精力-16）。最近记录：tick 5 采到访客留下的食物（无伤害）；tick 20 受访客惊动（精力-8）；tick 21 受访客惊动（精力-8）",
+      "forageResults": [
+        {
+          "layout": "west-visitor",
+          "order": "normal",
+          "selectedId": "A",
+          "selectedSource": "visitor",
+          "selectedPosition": "2,4"
+        },
+        {
+          "layout": "west-visitor",
+          "order": "reversed",
+          "selectedId": "B",
+          "selectedSource": "visitor",
+          "selectedPosition": "2,4"
+        },
+        {
+          "layout": "east-visitor",
+          "order": "normal",
+          "selectedId": "A",
+          "selectedSource": "visitor",
+          "selectedPosition": "6,4"
+        },
+        {
+          "layout": "east-visitor",
+          "order": "reversed",
+          "selectedId": "B",
+          "selectedSource": "visitor",
+          "selectedPosition": "6,4"
+        }
+      ],
+      "callResults": [
+        {
+          "direction": "west-call",
+          "order": "normal",
+          "intent": "keep-distance"
+        },
+        {
+          "direction": "west-call",
+          "order": "reversed",
+          "intent": "keep-distance"
+        },
+        {
+          "direction": "east-call",
+          "order": "normal",
+          "intent": "keep-distance"
+        },
+        {
+          "direction": "east-call",
+          "order": "reversed",
+          "intent": "keep-distance"
+        }
+      ]
+    }
+  },
+  "thinkingObservation": {
+    "skipped": true,
+    "reason": "前两轮已观察到无约束思考生成会复述全部 20 条 UUID 导致截断，本轮聚焦 27A/27B/27C 行为验收"
+  }
+}

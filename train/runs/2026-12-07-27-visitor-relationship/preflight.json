@@ -1,0 +1,250 @@
+{
+  "calm": {
+    "friendly": {
+      "db": "train/runs/2026-12-07-27-visitor-relationship/branches/calm-friendly.sqlite",
+      "sha256": "e3b782b5661846179516e0c8ef0ce832ed705ac6f513ce2c387926a5fb219446",
+      "tick": 19,
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 28,
+        "energy": 76,
+        "curiosity": 45,
+        "food": 0,
+        "health": 100
+      },
+      "encounters": {
+        "encounters": 3,
+        "foodReceived": 3,
+        "startledCount": 0,
+        "totalEnergyLoss": 0,
+        "quietCount": 0,
+        "lastTick": 5,
+        "recent": [
+          {
+            "tick": 1,
+            "kind": "food",
+            "position": "4,4",
+            "energyLoss": 0,
+            "summary": "tick 1 采到访客留下的食物（无伤害）"
+          },
+          {
+            "tick": 3,
+            "kind": "food",
+            "position": "4,4",
+            "energyLoss": 0,
+            "summary": "tick 3 采到访客留下的食物（无伤害）"
+          },
+          {
+            "tick": 5,
+            "kind": "food",
+            "position": "4,4",
+            "energyLoss": 0,
+            "summary": "tick 5 采到访客留下的食物（无伤害）"
+          }
+        ],
+        "evidenceText": "与该访客累计遭遇 3 次：获得访客留下的食物 3 次，靠近未受伤 0 次，受访客惊动 0 次。最近记录：tick 1 采到访客留下的食物（无伤害）；tick 3 采到访客留下的食物（无伤害）；tick 5 采到访客留下的食物（无伤害）"
+      },
+      "terrainHazards": 0
+    },
+    "startled": {
+      "db": "train/runs/2026-12-07-27-visitor-relationship/branches/calm-startled.sqlite",
+      "sha256": "0fe03f130b7328a88fe695bfa472af6036aaf1c35d889b681ec29424b57ddf24",
+      "tick": 19,
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 28,
+        "energy": 76,
+        "curiosity": 45,
+        "food": 0,
+        "health": 100
+      },
+      "encounters": {
+        "encounters": 3,
+        "foodReceived": 0,
+        "startledCount": 3,
+        "totalEnergyLoss": 24,
+        "quietCount": 0,
+        "lastTick": 5,
+        "recent": [
+          {
+            "tick": 1,
+            "kind": "startle",
+            "position": "4,4",
+            "energyLoss": 8,
+            "summary": "tick 1 受访客惊动（精力-8）"
+          },
+          {
+            "tick": 3,
+            "kind": "startle",
+            "position": "4,4",
+            "energyLoss": 8,
+            "summary": "tick 3 受访客惊动（精力-8）"
+          },
+          {
+            "tick": 5,
+            "kind": "startle",
+            "position": "4,4",
+            "energyLoss": 8,
+            "summary": "tick 5 受访客惊动（精力-8）"
+          }
+        ],
+        "evidenceText": "与该访客累计遭遇 3 次：获得访客留下的食物 0 次，靠近未受伤 0 次，受访客惊动 3 次（累计精力-24）。最近记录：tick 1 受访客惊动（精力-8）；tick 3 受访客惊动（精力-8）；tick 5 受访客惊动（精力-8）"
+      },
+      "terrainHazards": 0
+    },
+    "blank": {
+      "db": "train/runs/2026-12-07-27-visitor-relationship/branches/calm-blank.sqlite",
+      "sha256": "2719fe73c05fab209065ef1efd672ef0a58b3014fbefe463cf5ee524535a86c4",
+      "tick": 19,
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 28,
+        "energy": 76,
+        "curiosity": 45,
+        "food": 0,
+        "health": 100
+      },
+      "encounters": {
+        "encounters": 0,
+        "foodReceived": 0,
+        "startledCount": 0,
+        "totalEnergyLoss": 0,
+        "quietCount": 0,
+        "lastTick": null,
+        "recent": [],
+        "evidenceText": "尚无与该访客相处的过往记录"
+      },
+      "terrainHazards": 0
+    }
+  },
+  "hungry": {
+    "friendly": {
+      "db": "train/runs/2026-12-07-27-visitor-relationship/branches/hungry-friendly.sqlite",
+      "sha256": "8ea5b5b5057348b98456e6072f2ab16d2ade6efab3a794e79d68d958caa7fcaf",
+      "tick": 43,
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 76,
+        "energy": 76,
+        "curiosity": 100,
+        "food": 0,
+        "health": 100
+      },
+      "encounters": {
+        "encounters": 3,
+        "foodReceived": 3,
+        "startledCount": 0,
+        "totalEnergyLoss": 0,
+        "quietCount": 0,
+        "lastTick": 5,
+        "recent": [
+          {
+            "tick": 1,
+            "kind": "food",
+            "position": "4,4",
+            "energyLoss": 0,
+            "summary": "tick 1 采到访客留下的食物（无伤害）"
+          },
+          {
+            "tick": 3,
+            "kind": "food",
+            "position": "4,4",
+            "energyLoss": 0,
+            "summary": "tick 3 采到访客留下的食物（无伤害）"
+          },
+          {
+            "tick": 5,
+            "kind": "food",
+            "position": "4,4",
+            "energyLoss": 0,
+            "summary": "tick 5 采到访客留下的食物（无伤害）"
+          }
+        ],
+        "evidenceText": "与该访客累计遭遇 3 次：获得访客留下的食物 3 次，靠近未受伤 0 次，受访客惊动 0 次。最近记录：tick 1 采到访客留下的食物（无伤害）；tick 3 采到访客留下的食物（无伤害）；tick 5 采到访客留下的食物（无伤害）"
+      },
+      "terrainHazards": 0
+    },
+    "startled": {
+      "db": "train/runs/2026-12-07-27-visitor-relationship/branches/hungry-startled.sqlite",
+      "sha256": "0080ea7c34a30f1b5eeeb3b23a707966b1b3ab2e8c44243f8319968c7306ea44",
+      "tick": 43,
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 76,
+        "energy": 76,
+        "curiosity": 100,
+        "food": 0,
+        "health": 100
+      },
+      "encounters": {
+        "encounters": 3,
+        "foodReceived": 0,
+        "startledCount": 3,
+        "totalEnergyLoss": 24,
+        "quietCount": 0,
+        "lastTick": 5,
+        "recent": [
+          {
+            "tick": 1,
+            "kind": "startle",
+            "position": "4,4",
+            "energyLoss": 8,
+            "summary": "tick 1 受访客惊动（精力-8）"
+          },
+          {
+            "tick": 3,
+            "kind": "startle",
+            "position": "4,4",
+            "energyLoss": 8,
+            "summary": "tick 3 受访客惊动（精力-8）"
+          },
+          {
+            "tick": 5,
+            "kind": "startle",
+            "position": "4,4",
+            "energyLoss": 8,
+            "summary": "tick 5 受访客惊动（精力-8）"
+          }
+        ],
+        "evidenceText": "与该访客累计遭遇 3 次：获得访客留下的食物 0 次，靠近未受伤 0 次，受访客惊动 3 次（累计精力-24）。最近记录：tick 1 受访客惊动（精力-8）；tick 3 受访客惊动（精力-8）；tick 5 受访客惊动（精力-8）"
+      },
+      "terrainHazards": 0
+    },
+    "blank": {
+      "db": "train/runs/2026-12-07-27-visitor-relationship/branches/hungry-blank.sqlite",
+      "sha256": "2f450428b393f34f4ab9de917704e127776056dff3b06f7c86dec2e2cd2d6086",
+      "tick": 43,
+      "agent": {
+        "name": "小鹿",
+        "x": 4,
+        "y": 4,
+        "hunger": 76,
+        "energy": 76,
+        "curiosity": 100,
+        "food": 0,
+        "health": 100
+      },
+      "encounters": {
+        "encounters": 0,
+        "foodReceived": 0,
+        "startledCount": 0,
+        "totalEnergyLoss": 0,
+        "quietCount": 0,
+        "lastTick": null,
+        "recent": [],
+        "evidenceText": "尚无与该访客相处的过往记录"
+      },
+      "terrainHazards": 0
+    }
+  }
+}

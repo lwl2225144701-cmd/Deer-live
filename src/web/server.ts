@@ -37,6 +37,20 @@ export function createWebServer(controller: WorldController) {
         else { json(res, 400, { error: '未知操作' }); return; }
         json(res, 200, controller.snapshot()); return;
       }
+      if (url.pathname === '/api/visitor' && req.method === 'POST') {
+        if ((req.headers.origin && req.headers.origin !== url.origin) || req.headers['sec-fetch-site'] === 'cross-site' || !req.headers['content-type']?.startsWith('application/json')) { json(res, 403, { error: '请求来源无效' }); return; }
+        let body = '';
+        for await (const chunk of req) { body += chunk.toString(); if (body.length > 1024) { json(res, 413, { error: '请求过大' }); return; } }
+        const parsed = JSON.parse(body) as { type?: unknown; x?: unknown; y?: unknown };
+        if (parsed?.type === 'leave') {
+          json(res, 200, controller.actAsVisitor({ type: 'leave' })); return;
+        }
+        if (typeof parsed?.type === 'string' && ['offer-food', 'call', 'startle', 'quiet'].includes(parsed.type)
+          && typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+          json(res, 200, controller.actAsVisitor({ type: parsed.type as 'offer-food' | 'call' | 'startle' | 'quiet', x: parsed.x, y: parsed.y })); return;
+        }
+        json(res, 400, { error: '无效的访客动作或坐标' }); return;
+      }
       if (url.pathname.startsWith('/api/')) { json(res, 404, { error: '接口不存在' }); return; }
       if (!['GET', 'HEAD'].includes(req.method || '')) { res.writeHead(405); res.end(); return; }
       const file = resolve(webRoot, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
@@ -63,7 +77,7 @@ async function main() {
     DEER_LIVE_THINKING_PATH: process.env.DEER_LIVE_THINKING_PATH ?? `${dataPath}/thinking.json`,
     DEER_LIVE_CALIBRATION_PATH: process.env.DEER_LIVE_CALIBRATION_PATH ?? `${dataPath}/calibration.json`,
     DEER_LIVE_MOTIVATION_PATH: process.env.DEER_LIVE_MOTIVATION_PATH ?? `${dataPath}/motivation.json`,
-    DEER_LIVE_FORAGE_SEPARATE: '0',
+    DEER_LIVE_FORAGE_SEPARATE: process.env.DEER_LIVE_FORAGE_SEPARATE ?? '0',
     DEER_LIVE_STRICT: '1',
   } : process.env;
   const { settings } = loadSettings(env);

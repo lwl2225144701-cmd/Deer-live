@@ -1,6 +1,7 @@
-import { choices, perceive, type World } from '../world/world.ts';
+import { choices, foodAvailable, perceivableVisitor, perceive, type VisitorPerception, type World } from '../world/world.ts';
 import type { LifeSettings } from '../config/settings.ts';
 import type { PlaceDamage } from '../experience/forage.ts';
+import { NO_VISITOR_EVIDENCE, type VisitorEncounterSummary } from '../experience/visitor.ts';
 import type { DecisionPrompt } from './forage.ts';
 
 // 正式生命循环的觅食导航：选点、无目标导航、有目标导航。
@@ -17,7 +18,19 @@ export type ProgressOption = {
   suggestedFirstStep: string | null;
   note: string;
 };
-export type VisibleTarget = { id: string; place: string; position: string; food: number; injuryEvidence: string };
+export type VisibleTarget = {
+  id: string;
+  place: string;
+  position: string;
+  food: number;
+  injuryEvidence: string;
+  distance?: number;
+  source?: 'wild' | 'visitor';
+  visitorEvidence?: string;
+};
+export type VisitorEncounterIntent = 'approach-visitor' | 'keep-distance' | 'rest';
+
+export const VISITOR_ENCOUNTER_TASK = '你是小鹿，目前不急需觅食。附近出现了森林访客。根据身体状态、访客当前动作与距离，以及 visitorEvidence 中你过去与该访客相处的真实记录，决定如何回应。visitorEvidence 记录你过往与该访客遭遇时是否获得过食物、是否受过访客惊动消耗精力，以及最近记录；“尚无与该访客相处的过往记录”表示初次遇见、情况未知。approach-visitor 表示主动走近访客（已在近旁则留在旁陪伴）；keep-distance 表示主动拉开与访客的距离；rest 表示留在原地休息观望。只输出含 intent 的 JSON。';
 
 const DIRS = [['east', 1, 0], ['south', 0, 1], ['west', -1, 0], ['north', 0, -1]] as const;
 const key = (a: { x: number; y: number } | number, b?: number) => typeof a === 'number' ? `${a},${b}` : `${a.x},${a.y}`;
@@ -26,24 +39,62 @@ export function injuryEvidenceText(position: string, damage: PlaceDamage | undef
   return damage ? `在 (${position}) 亲历危害：饥饿+${damage.extraHunger}，精力-${damage.energyLoss}（tick ${damage.tick}）` : '无已知受伤记录';
 }
 
-// 只使用当前可见格和已观察危害；没有记录只代表尚未观察到。
-export function visibleFoodTargets(world: World, life: LifeSettings, damage: ReadonlyMap<string, PlaceDamage>): VisibleTarget[] {
+export function visitorInjuryEvidenceText(
+  position: string,
+  terrainDamage: PlaceDamage | undefined,
+  visitorSummary: VisitorEncounterSummary | undefined,
+): string {
+  if (terrainDamage) return injuryEvidenceText(position, terrainDamage);
+  const recentStartles = visitorSummary?.recent.filter(item => item.kind === 'startle') ?? [];
+  if (recentStartles.length) {
+    const latest = recentStartles.at(-1)!;
+    return `在 (${position}) 亲历访客惊动危害：精力-${latest.energyLoss}（近期 ${recentStartles.length} 次，tick ${latest.tick}）`;
+  }
+  return '无已知受伤记录';
+}
+
+// 只使用当前可见格、可感知访客留粮和已观察危害；没有记录只代表尚未观察到。
+export function visibleFoodTargets(
+  world: World,
+  life: LifeSettings,
+  damage: ReadonlyMap<string, PlaceDamage>,
+  visitorSummary?: VisitorEncounterSummary,
+): VisibleTarget[] {
   const { agent } = world;
   const distance = (x: number, y: number) => Math.abs(agent.x - x) + Math.abs(agent.y - y);
-  return perceive(world, life).nearby
+  const visitor = perceivableVisitor(world, life);
+  const hasVisitorFood = Boolean(visitor && visitor.offeredFood > 0);
+  const raw: { x: number; y: number; place: string; food: number; source: 'wild' | 'visitor' }[] = perceive(world, life).nearby
     .filter(place => place.food > 0)
+    .map(place => ({ x: place.x, y: place.y, place: place.name, food: place.food, source: 'wild' as const }));
+  if (hasVisitorFood && visitor) {
+    raw.push({ x: visitor.x, y: visitor.y, place: '访客留下的果子', food: visitor.offeredFood, source: 'visitor' });
+  }
+  return raw
     .sort((a, b) => distance(a.x, a.y) - distance(b.x, b.y))
     .map((place, index) => ({
       id: String.fromCharCode(65 + index),
-      place: place.name,
+      place: place.place,
       position: key(place),
       food: place.food,
-      injuryEvidence: injuryEvidenceText(key(place), damage.get(key(place))),
+      injuryEvidence: place.source === 'visitor'
+        ? visitorInjuryEvidenceText(key(place), damage.get(key(place)), visitorSummary)
+        : injuryEvidenceText(key(place), damage.get(key(place))),
+      ...(hasVisitorFood ? {
+        distance: distance(place.x, place.y),
+        source: place.source,
+        ...(place.source === 'visitor' ? { visitorEvidence: visitorSummary?.evidenceText ?? NO_VISITOR_EVIDENCE } : {}),
+      } : {}),
     }));
 }
 
 export function progressOption(world: World, life: LifeSettings, damage: ReadonlyMap<string, PlaceDamage>, goal: string): ProgressOption {
-  const nearby = perceive(world, life).nearby;
+  const visitor = perceivableVisitor(world, life);
+  const visitorSpan = visitor && `${visitor.x},${visitor.y}` === goal
+    ? Math.max(Math.abs(visitor.x - world.agent.x), Math.abs(visitor.y - world.agent.y))
+    : 0;
+  const effectiveLife = visitorSpan > life.visionRadius ? { ...life, visionRadius: visitorSpan } : life;
+  const nearby = perceive(world, effectiveLife).nearby;
   const cells = new Map(nearby.map(cell => [key(cell), cell]));
   const here = key(world.agent);
   const origin = cells.get(here);
@@ -83,6 +134,9 @@ export const AT_FOOD_TASK = '你已经站在有食物的目标格上。现在决
 
 export function stagePrompt(world: World, life: LifeSettings, phaseName: 'at-food' | 'carrying-food'): DecisionPrompt {
   const underfoot = world.places.find(place => place.x === world.agent.x && place.y === world.agent.y);
+  const visitorFood = world.visitor && world.visitor.x === world.agent.x && world.visitor.y === world.agent.y ? world.visitor.offeredFood : 0;
+  const wildFood = underfoot && foodAvailable(underfoot, world.tick) ? underfoot.food : 0;
+  const foodUnderfoot = wildFood + visitorFood;
   const tired = world.agent.energy <= life.tiredAt;
   let instruction = phaseName === 'at-food'
     ? AT_FOOD_TASK
@@ -97,12 +151,20 @@ export function stagePrompt(world: World, life: LifeSettings, phaseName: 'at-foo
     task: `你是小鹿。${instruction.replace(/。$/, '')}。参考 phase 和身体状态。只输出含 choice 的 JSON。`,
     body: { hunger: world.agent.hunger, energy: world.agent.energy, curiosity: world.agent.curiosity,
       food: world.agent.food, health: world.agent.health ?? 100, position: key(world.agent) },
-    phase: { name: phaseName, foodUnderfoot: underfoot?.food ?? 0, foodCarried: world.agent.food,
+    phase: { name: phaseName, foodUnderfoot, foodCarried: world.agent.food,
       needsFood: world.agent.hunger >= life.hungryAt, tired, hungryAt: life.hungryAt, tiredAt: life.tiredAt,
       restEnergyGain: life.restEnergyGain },
     legalActions: legal.map(choice => ({ id: choice.id, label: choice.label })),
     responseSchema: schema,
   }) }], format: schema };
+}
+
+function serializeCandidate(target: VisibleTarget, includeId: boolean) {
+  const base = includeId
+    ? { id: target.id, place: target.place, position: target.position, food: target.food, injuryEvidence: target.injuryEvidence }
+    : { position: target.position, place: target.place, food: target.food, injuryEvidence: target.injuryEvidence };
+  if (target.distance === undefined) return base;
+  return { ...base, distance: target.distance };
 }
 
 export function destinationPrompt(world: World, targets: VisibleTarget[]): DecisionPrompt {
@@ -111,7 +173,7 @@ export function destinationPrompt(world: World, targets: VisibleTarget[]): Decis
   return { messages: [{ role: 'user', content: JSON.stringify({
     task: DESTINATION_TASK,
     body: { hunger: world.agent.hunger, energy: world.agent.energy, food: world.agent.food, health: world.agent.health ?? 100 },
-    candidates: targets.map(({ id, place, position, food, injuryEvidence }) => ({ id, place, position, food, injuryEvidence })),
+    candidates: targets.map(target => serializeCandidate(target, true)),
     responseSchema: schema,
   }) }], format: schema };
 }
@@ -126,7 +188,7 @@ export function noGoalPrompt(world: World, life: LifeSettings, targets: VisibleT
     task: NO_GOAL_TASK,
     body: { hunger: world.agent.hunger, energy: world.agent.energy, food: world.agent.food, health: world.agent.health ?? 100,
       position: key(world.agent) },
-    targets: targets.map(({ position, place, food, injuryEvidence }) => ({ position, place, food, injuryEvidence })),
+    targets: targets.map(target => serializeCandidate(target, false)),
     phase: { hungryAt: life.hungryAt, tiredAt: life.tiredAt },
     responseSchema: schema,
   }) }], format: schema };
@@ -134,7 +196,12 @@ export function noGoalPrompt(world: World, life: LifeSettings, targets: VisibleT
 
 export function activeGoalPrompt(world: World, life: LifeSettings, damage: ReadonlyMap<string, PlaceDamage>, goal: string, targets: VisibleTarget[], navigationMemory: unknown = null): DecisionPrompt {
   const progress = progressOption(world, life, damage, goal);
+  const current = targets.find(target => target.position === goal);
   const others = targets.filter(target => target.position !== goal);
+  const hasVisitor = targets.some(target => target.source === 'visitor');
+  const activeGoal = hasVisitor && current
+    ? { goal, ...serializeCandidate(current, false), remainingDistance: progress.currentRemainingDistance }
+    : { goal, remainingDistance: progress.currentRemainingDistance };
   const branches = [
     { type: 'object', additionalProperties: false, properties: { intent: { const: 'continue' } }, required: ['intent'] },
     { type: 'object', additionalProperties: false, properties: { intent: { const: 'rest' } }, required: ['intent'] },
@@ -147,13 +214,51 @@ export function activeGoalPrompt(world: World, life: LifeSettings, damage: Reado
     task: ACTIVE_TASK,
     body: { hunger: world.agent.hunger, energy: world.agent.energy, food: world.agent.food, health: world.agent.health ?? 100,
       position: key(world.agent) },
-    activeGoal: { goal, remainingDistance: progress.currentRemainingDistance },
+    activeGoal,
     progressOption: progress,
-    changeTargets: others.map(({ position, place, food, injuryEvidence }) => ({ position, place, food, injuryEvidence })),
+    changeTargets: others.map(target => serializeCandidate(target, false)),
     phase: { hungryAt: life.hungryAt, tiredAt: life.tiredAt },
     ...(navigationMemory ? { navigationMemory } : {}),
     responseSchema: schema,
   }) }], format: schema };
+}
+
+export function visitorEncounterPrompt(
+  world: World,
+  visitor: VisitorPerception,
+  visitorSummary?: VisitorEncounterSummary,
+  intents: VisitorEncounterIntent[] = ['approach-visitor', 'keep-distance', 'rest'],
+): DecisionPrompt {
+  const schema = {
+    type: 'object',
+    additionalProperties: false,
+    properties: { intent: { type: 'string', enum: intents } },
+    required: ['intent'],
+  };
+  return {
+    messages: [{
+      role: 'user',
+      content: JSON.stringify({
+        task: VISITOR_ENCOUNTER_TASK,
+        body: {
+          hunger: world.agent.hunger,
+          energy: world.agent.energy,
+          food: world.agent.food,
+          health: world.agent.health ?? 100,
+          position: key(world.agent),
+        },
+        visitor: {
+          position: `${visitor.x},${visitor.y}`,
+          distance: visitor.distance,
+          posture: visitor.posture,
+          offeredFood: visitor.offeredFood,
+          visitorEvidence: visitorSummary?.evidenceText ?? NO_VISITOR_EVIDENCE,
+        },
+        responseSchema: schema,
+      }),
+    }],
+    format: schema,
+  };
 }
 
 function parseObject(text: string, fields: string[], error: string) {
@@ -195,4 +300,45 @@ export function parseActiveGoal(text: string, allowedGoals: string[]): { intent:
     if (allowedGoals.includes(value.goal)) return { intent: 'change-target', goal: value.goal };
   }
   throw new Error('有目标导航回复不在合法选项中');
+}
+
+export function parseVisitorEncounterIntent(
+  text: string,
+  allowed: VisitorEncounterIntent[] = ['approach-visitor', 'keep-distance', 'rest'],
+): VisitorEncounterIntent {
+  const value = parseObject(text, ['intent'], '访客回应意图');
+  if (allowed.includes(value.intent)) return value.intent;
+  throw new Error(`非法访客回应意图：${String(value.intent)}`);
+}
+
+export function resolveVisitorEncounterChoice(
+  world: World,
+  life: LifeSettings,
+  damage: ReadonlyMap<string, PlaceDamage>,
+  visitor: VisitorPerception,
+  intent: VisitorEncounterIntent,
+): string {
+  if (intent === 'rest') return 'rest';
+  if (intent === 'approach-visitor') {
+    if (visitor.distance === 0 || (visitor.distance <= 1 && visitor.offeredFood <= 0)) return 'rest';
+    const progress = progressOption(world, life, damage, `${visitor.x},${visitor.y}`);
+    return progress.suggestedFirstStep ?? 'rest';
+  }
+  const legalMoves = choices(world, life)
+    .filter((entry): entry is { id: string; label: string; action: { type: 'move'; dx: number; dy: number } } => entry.action.type === 'move')
+    .map(entry => {
+      const nx = world.agent.x + entry.action.dx;
+      const ny = world.agent.y + entry.action.dy;
+      return {
+        id: entry.id,
+        safe: !damage.has(`${nx},${ny}`),
+        nextDistance: Math.abs(nx - visitor.x) + Math.abs(ny - visitor.y),
+      };
+    });
+  const fartherSafe = legalMoves.filter(move => move.safe && move.nextDistance > visitor.distance);
+  if (fartherSafe.length) return fartherSafe[0].id;
+  const nonCloserSafe = legalMoves.filter(move => move.safe && move.nextDistance >= visitor.distance);
+  if (nonCloserSafe.length) return nonCloserSafe[0].id;
+  const fartherAny = legalMoves.filter(move => move.nextDistance > visitor.distance);
+  return fartherAny[0]?.id ?? 'rest';
 }

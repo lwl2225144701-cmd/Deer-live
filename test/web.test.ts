@@ -192,3 +192,120 @@ test('目标卡区分未选点、到达未采集和地点已采空', () => {
     arrived.close(); depleted.close();
   } finally { none.close(); }
 });
+
+test('2D /api/visitor 受同源保护，支持放果子/轻唤/惊动/离开并投影访客记忆（不污染地形旧伤）', async () => {
+  let stepCall = 0;
+  const f = fixture({
+    decide: async () => {
+      stepCall += 1;
+      return stepCall === 1
+        ? { action: { type: 'explore' as const }, choice: 'explore', model: 'test', latencyMs: 1, reason: '采集访客留果' }
+        : { action: { type: 'rest' as const }, choice: 'rest', model: 'test', latencyMs: 1, reason: '休息' };
+    },
+  });
+  const server = createWebServer(f.controller);
+  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  const port = (server.address() as { port: number }).port;
+  const url = `http://127.0.0.1:${port}`;
+  try {
+    const html = await (await fetch(`${url}/`)).text();
+    assert.match(html, /访客记忆/);
+    assert.doesNotMatch(html, /<textarea|chat-input/);
+    const css = await (await fetch(`${url}/style.css`)).text();
+    assert.match(css, /\.place-tooltip\s*\{[^}]*pointer-events:\s*auto/);
+
+    // 跨站被拒
+    const blocked = await fetch(`${url}/api/visitor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+      body: JSON.stringify({ type: 'offer-food', x: 2, y: 2 }),
+    });
+    assert.equal(blocked.status, 403);
+
+    // 越界参数被拒
+    const invalid = await fetch(`${url}/api/visitor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: url },
+      body: JSON.stringify({ type: 'offer-food', x: 99, y: 99 }),
+    });
+    assert.equal(invalid.status, 400);
+
+    // 同源放果子不推进 tick
+    const offer = await fetch(`${url}/api/visitor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: url },
+      body: JSON.stringify({ type: 'offer-food', x: 2, y: 2 }),
+    });
+    assert.equal(offer.status, 200);
+    const offeredState = await offer.json() as any;
+    assert.equal(offeredState.world.tick, 0);
+    assert.equal(offeredState.visitorView.present, true);
+    assert.equal(offeredState.visitorView.offeredFood, 1);
+
+    // 执行一步采集 -> 关系记忆记录获得访客食物
+    await f.controller.step();
+    const afterFood = f.controller.snapshot();
+    assert.equal(afterFood.relationshipView.foodReceived, 1);
+    assert.equal(afterFood.eventViews.at(-1)?.visitorFood, true);
+
+    // 访客惊动 -> 关系记忆记录受惊，但地形 hazards 保持为空
+    const startle = await fetch(`${url}/api/visitor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: url },
+      body: JSON.stringify({ type: 'startle', x: 2, y: 1 }),
+    });
+    assert.equal(startle.status, 200);
+    await f.controller.step();
+    const afterStartle = f.controller.snapshot();
+    assert.equal(afterStartle.relationshipView.startledCount, 1);
+    assert.equal(afterStartle.eventViews.at(-1)?.visitorStartle?.energyLoss, 8);
+    assert.equal(afterStartle.hazards.length, 0);
+
+    // 访客离开
+    const leave = await fetch(`${url}/api/visitor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: url },
+      body: JSON.stringify({ type: 'leave' }),
+    });
+    assert.equal(leave.status, 200);
+    assert.equal((await leave.json() as any).visitorView.present, false);
+  } finally {
+    await f.controller.close();
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    f.store.close();
+  }
+});
+
+test('小鹿思考中也可点击访客交互，思考结束后自动落盘生效', async () => {
+  let release!: () => void;
+  const entered = new Promise<void>(resolve => { release = resolve; });
+  let finish!: () => void;
+  const hold = new Promise<void>(resolve => { finish = resolve; });
+  const f = fixture({
+    decide: async () => {
+      release();
+      await hold;
+      return decision;
+    },
+  });
+  try {
+    const stepping = f.controller.step();
+    await entered;
+    assert.equal(f.controller.snapshot().simulation.busy, true);
+    const queued = f.controller.actAsVisitor({ type: 'offer-food', x: 2, y: 2 });
+    assert.equal(queued.visitorView.present, true);
+    assert.equal(queued.visitorView.offeredFood, 1);
+    assert.equal(queued.visitorView.pending, true);
+    finish();
+    await stepping;
+    const settled = f.controller.snapshot();
+    assert.equal(settled.world.tick, 1);
+    assert.equal(settled.visitorView.pending, false);
+    assert.equal(settled.world.visitor?.offeredFood, 1);
+  } finally {
+    finish();
+    await f.controller.close();
+    f.store.close();
+  }
+});

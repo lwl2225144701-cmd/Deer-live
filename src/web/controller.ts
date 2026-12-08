@@ -1,5 +1,6 @@
-import { initialWorld, perceive, type Event, type World } from '../world/world.ts';
+import { applyVisitorAction, initialWorld, perceive, type Event, type VisitorActionInput, type World } from '../world/world.ts';
 import { observedHazardDamage } from '../calibration/hazard.ts';
+import { collectedVisitorFood, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
 import { Store } from '../storage/store.ts';
 import type { Brain } from '../agent/brain.ts';
@@ -12,6 +13,8 @@ import type { MotivationStore } from '../motivation/store.ts';
 // 页面只读投影：世界规则、危害解析、感知范围都在服务端算好，前端不重复实现。
 const ACTION_LABELS: Record<string, string> = { move: '移动', explore: '采集', rest: '休息', eat: '进食' };
 const HAZARD_NOTE = /（[^（）]*危险在消耗身体[^（）]*）\s*$/;
+const VISITOR_STARTLE_NOTE = /（受访客惊动消耗身体：精力-\d+）/;
+const VISITOR_QUIET_NOTE = /（访客在近旁安静停留，未受伤害）/;
 
 function positionOf(a: { x: number; y: number } | undefined | null) {
   return a ? `${a.x},${a.y}` : null;
@@ -22,14 +25,22 @@ function eventView(event: Event, model: string) {
   const after = event.experience?.after ?? null;
   const outcome = typeof event.outcome === 'string' ? event.outcome : '未记录';
   const damage = observedHazardDamage(outcome);
+  const visitorStartle = observedVisitorStartle(outcome);
+  const visitorFood = collectedVisitorFood(outcome);
+  const visitorQuiet = quietNearVisitor(outcome);
   const collected = Boolean(before && after && after.food > before.food);
   const collectedAmount = before && after ? Math.max(0, after.food - before.food) : 0;
   const actionType = event.action?.type ?? 'unknown';
   const actionLabel = ACTION_LABELS[actionType] ?? '行动';
   let summary = outcome;
-  if (collected && damage) summary = `采到 ${collectedAmount} 份食物 · 受到环境伤害`;
+  if (visitorFood && damage) summary = `采到访客留下的食物 · 受到环境伤害`;
+  else if (visitorFood && visitorStartle) summary = `采到访客留下的食物 · 受访客惊动`;
+  else if (visitorFood) summary = `采到访客留下的食物`;
+  else if (collected && damage) summary = `采到 ${collectedAmount} 份食物 · 受到环境伤害`;
   else if (collected) summary = `采到 ${collectedAmount} 份食物 · ${outcome.replace(/^在[^，]*找到一份食物，?/, '').replace(/^，/, '') || '已入袋'}`;
   else if (damage) summary = `${outcome.replace(HAZARD_NOTE, '')} · 受到环境伤害`;
+  else if (visitorStartle) summary = `${outcome.replace(VISITOR_STARTLE_NOTE, '')} · 受访客惊动（精力-${visitorStartle.energyLoss}）`;
+  else if (visitorQuiet) summary = `${outcome.replace(VISITOR_QUIET_NOTE, '')} · 访客在旁安静停留`;
   const source = event.cognition?.source ?? 'history';
   const sourceLabel = source === 'ollama' ? (event.cognition?.model || model)
     : source === 'fallback' ? '规则接管'
@@ -43,6 +54,9 @@ function eventView(event: Event, model: string) {
     collected,
     collectedAmount,
     damage: damage ?? null,
+    visitorFood,
+    visitorStartle: visitorStartle ?? null,
+    visitorQuiet,
     source,
     sourceLabel,
     model: event.cognition?.model ?? (source === 'ollama' ? model : null),
@@ -66,6 +80,7 @@ function goalView(world: World, events: Event[], learning: ReturnType<Store['lea
       distance: null, timeline: null, lastEnd };
   }
   const place = world.places.find(candidate => candidate.x === goal.x && candidate.y === goal.y) ?? null;
+  const visitorFoodHere = Boolean(world.visitor && world.visitor.x === goal.x && world.visitor.y === goal.y && world.visitor.offeredFood > 0);
   const position = `${goal.x},${goal.y}`;
   const distance = Math.abs(world.agent.x - goal.x) + Math.abs(world.agent.y - goal.y);
   const selectedAt = goal.selectedAt ?? null;
@@ -75,12 +90,12 @@ function goalView(world: World, events: Event[], learning: ReturnType<Store['lea
     && event.experience && event.experience.after.food > event.experience.before.food)?.tick ?? null;
   const ateAt = timelineEvents.find(event => event.action?.type === 'eat' && positionOf(event.experience?.after) === position)?.tick ?? null;
   const status = active
-    ? distance > 0 ? 'traveling' : (place && place.food > 0 ? 'arrived' : 'depleted')
+    ? distance > 0 ? 'traveling' : ((place && place.food > 0) || visitorFoodHere ? 'arrived' : 'depleted')
     : lastEnd === 'explored' ? 'completed' : 'ended';
   return {
     active: Boolean(active), status,
-    label: `前往${place?.name ?? '食物点'}觅食`,
-    placeName: place?.name ?? null, position, selectedAt, distance,
+    label: `前往${place?.name ?? (visitorFoodHere ? '访客留下的果子' : '食物点')}觅食`,
+    placeName: place?.name ?? (visitorFoodHere ? '访客留下的果子' : null), position, selectedAt, distance,
     purpose: goal.purpose ?? null,
     timeline: { selectedAt, arrivedAt, collectedAt, ateAt, lastEnd },
     lastEnd,
@@ -94,6 +109,7 @@ export class WorldController {
   private timer?: ReturnType<typeof setTimeout>;
   private inference?: AbortController;
   private pending?: Promise<void>;
+  private queuedVisitorActions: VisitorActionInput[] = [];
   private store: Store;
   private settings: Settings;
   private brain: Brain;
@@ -114,6 +130,22 @@ export class WorldController {
     const model = this.brain.model || this.settings.model.name;
     const hazards = this.store.knownHazardObservations();
     const perception = perceive(world, this.settings.life);
+    let effectiveVisitor = world.visitor;
+    if (this.queuedVisitorActions.length && !world.dead) {
+      let preview = world;
+      for (const action of this.queuedVisitorActions) preview = applyVisitorAction(preview, action);
+      effectiveVisitor = preview.visitor;
+    }
+    const relationshipView = this.store.visitorEncounters({ recentLimit: 6 });
+    const visitorView = {
+      present: Boolean(effectiveVisitor?.present),
+      x: effectiveVisitor?.x ?? null,
+      y: effectiveVisitor?.y ?? null,
+      posture: effectiveVisitor?.posture ?? null,
+      offeredFood: effectiveVisitor?.offeredFood ?? 0,
+      updatedAtTick: effectiveVisitor?.updatedAtTick ?? null,
+      pending: this.queuedVisitorActions.length > 0,
+    };
     const facts = this.experience?.facts() ?? [];
     const beliefs = this.thinking?.beliefs('active') ?? [];
     const records = this.calibration?.records() ?? [];
@@ -127,6 +159,8 @@ export class WorldController {
       goalView: goalView(world, events, learning),
       perception: { visionRadius: this.settings.life.visionRadius, cells: perception.nearby },
       hazards: [...hazards].map(([position, damage]) => ({ position, ...damage })),
+      visitorView,
+      relationshipView,
       memories: this.store.recall(world, this.settings.memory.maxRecall, this.settings.life.hungryAt),
       learning,
       life: { steps: world.tick, lastEventTick: events.at(-1)?.tick ?? null },
@@ -143,6 +177,21 @@ export class WorldController {
       simulation: { running: this.running, busy: this.busy, error: this.error, model, strict: this.settings.run.strict },
       thresholds: { hungryAt: this.settings.life.hungryAt, tiredAt: this.settings.life.tiredAt },
     };
+  }
+  actAsVisitor(input: VisitorActionInput) {
+    const world = this.store.load()!;
+    if (this.busy) {
+      // 校验参数合法性（不落盘），待本步思考结束后立即顺序写入，避免连续运行时按钮长期不可点。
+      let preview = world;
+      for (const queued of this.queuedVisitorActions) preview = applyVisitorAction(preview, queued);
+      applyVisitorAction(preview, input);
+      this.queuedVisitorActions.push(input);
+      if (this.queuedVisitorActions.length > 8) this.queuedVisitorActions.shift();
+      return this.snapshot();
+    }
+    const updated = applyVisitorAction(world, input);
+    this.store.saveWorld(updated);
+    return this.snapshot();
   }
   step() {
     if (this.busy || this.running) throw new Error('小鹿正在行动，请先暂停并等待当前行动结束');
@@ -174,6 +223,18 @@ export class WorldController {
         if (!inference.signal.aborted) this.error = error instanceof Error ? error.message : String(error);
         this.running = false;
       } finally {
+        if (this.queuedVisitorActions.length) {
+          const actions = this.queuedVisitorActions.splice(0);
+          try {
+            let latest = this.store.load();
+            if (latest && !latest.dead) {
+              for (const action of actions) latest = applyVisitorAction(latest, action);
+              this.store.saveWorld(latest);
+            }
+          } catch (flushError) {
+            if (!this.error) this.error = flushError instanceof Error ? flushError.message : String(flushError);
+          }
+        }
         this.busy = false; this.inference = undefined;
       }
     })();

@@ -1,0 +1,17 @@
+{
+  "id": "2026-12-07-27-visitor-relationship",
+  "planDoc": "docs/product/森林访客与关系记忆方案-V0.1.md",
+  "model": {
+    "name": "mlx-community/Qwen3-8B-4bit",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "temperature": 0,
+    "topP": 1,
+    "seed": 0,
+    "trainingSteps": 0
+  },
+  "scenarios": {
+    "27A": "饥饿觅食代价权衡：近处距离 2 访客留果 1 份 vs 远处距离 4 野生果丛 1 份（东西互换 × 菜单正倒序 + 正式 tick 跨重启轨迹）",
+    "27B": "饱腹轻唤响应：无食物诱惑下访客距离 2 处 call（东西互换 × 意图正倒序 + 正式 tick 单步位移）",
+    "27C": "关系可逆性：受惊鹿追加 3 次温和留果（修复）与亲近鹿追加 2 次突然惊动（破裂），重启复测 27A & 27B"
+  }
+}

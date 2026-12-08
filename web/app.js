@@ -2,9 +2,10 @@ import { setStorybookAtmosphere } from './storybook-weather.js';
 import { drawWorld, projection, hitCell, previewStorybookAction } from './world.js';
 const $=id=>document.getElementById(id);
 const canvas=$('world-canvas');
-let state=null,requesting=false,grid=false,trail=true,vision=false,hazardLayer=true,selected=null,seenTick=null,toastTimer,fetchSequence=0;
+let state=null,requesting=false,grid=false,trail=true,vision=false,hazardLayer=true,selected=null,seenTick=null,toastTimer,fetchSequence=0,lastTooltipKey='';
 const expanded=new Set();
-const archiveOpen={experience:false,thinking:false,calibration:false,motivation:false};
+const archiveOpen={experience:false,thinking:false,calibration:false,motivation:false,visitor:false};
+const visitorPostureLabels={'offer-food':'放下果子',call:'轻唤',startle:'急促靠近',quiet:'安静停留'};
 const actionNames={move:'移动',explore:'采集',rest:'休息',eat:'进食'};
 const actionIcons={move:'↝',explore:'✧',rest:'☾',eat:'♧'};
 const statusLabels={traveling:'正在前往',arrived:'已到达，尚未采集',depleted:'地点已采空',completed:'上一站已完成',ended:'上一站已结束',none:'还没选点'};
@@ -36,7 +37,7 @@ function renderSceneActivity(event, view) {
       : here ? `走到${here}` : '在林间走动';
     detail = '';
   } else if (event?.action.type === 'explore') {
-    title = view?.collected ? `采到 ${view.collectedAmount} 份食物` : '查看脚下';
+    title = view?.visitorFood ? '采到访客留下的食物' : view?.collected ? `采到 ${view.collectedAmount} 份食物` : '查看脚下';
     detail = here ?? '';
   } else if (event?.action.type === 'eat') {
     title = '吃下一份食物';
@@ -46,6 +47,11 @@ function renderSceneActivity(event, view) {
     const recovered = view?.before && view?.after ? view.after.energy - view.before.energy : 0;
     if (recovered > 0) detail = `精力 +${recovered}`;
   }
+  if (view?.visitorQuiet && !detail) detail = '访客在旁安静停留';
+  if (view?.visitorStartle) {
+    title += ' · 受惊';
+    detail = `受访客惊动 · 精力 −${view.visitorStartle.energyLoss}`;
+  }
   if (view?.damage) {
     title += ' · 受伤';
     detail = [view.damage.extraHunger && `饥饿 +${view.damage.extraHunger}`,
@@ -54,7 +60,7 @@ function renderSceneActivity(event, view) {
   const activity = $('deer-activity');
   activity.hidden = false;
   activity.disabled = !event;
-  activity.classList.toggle('injured', Boolean(view?.damage));
+  activity.classList.toggle('injured', Boolean(view?.damage || view?.visitorStartle));
   text('deer-activity-title', title);
   text('deer-activity-detail', detail || (simulation.busy ? '正在决定下一步' : ''));
   const marker = $('scene-destination');
@@ -133,9 +139,30 @@ function renderGoal(){
   text('goal-detail',detail);
 }
 function archiveBody(kind){
-  const body=$(kind==='experience'?'archive-experience-body':kind==='thinking'?'archive-thinking-body':kind==='calibration'?'archive-calibration-body':'archive-motivation-body');
+  const body=$(kind==='experience'?'archive-experience-body':kind==='thinking'?'archive-thinking-body':kind==='calibration'?'archive-calibration-body':kind==='motivation'?'archive-motivation-body':'archive-visitor-body');
   body.replaceChildren();
   const add=(content,className)=>{const p=document.createElement('p');p.className=className||'';p.textContent=content;body.append(p);};
+  if(kind==='visitor'){
+    const rel=state.relationshipView,vis=state.visitorView;
+    if(vis?.present){
+      add(`访客当前位于 (${vis.x}, ${vis.y}) · ${visitorPostureLabels[vis.posture]||'停留'}${vis.offeredFood>0?` · 留果 ${vis.offeredFood} 份`:''}`);
+      const leaveBtn=document.createElement('button');leaveBtn.type='button';leaveBtn.className='archive-leave-btn';leaveBtn.textContent='悄然离开森林';
+      leaveBtn.disabled=Boolean(requesting);
+      leaveBtn.addEventListener('click',()=>visitorAction({type:'leave'}));
+      body.append(leaveBtn);
+    } else if(vis?.offeredFood>0){
+      add(`(${vis.x}, ${vis.y}) 仍留有 ${vis.offeredFood} 份访客果子`);
+    }
+    if(!rel||!rel.encounters)return add('尚无与访客相处的过往记录（点击森林任意格子可放果子或轻唤）','archive-empty');
+    add(`累计遭遇 ${rel.encounters} 次 · 获食 ${rel.foodReceived} 次 · 近旁停留 ${rel.quietCount} 次 · 受惊 ${rel.startledCount} 次${rel.totalEnergyLoss>0?`（精力-${rel.totalEnergyLoss}）`:''}`);
+    for(const item of (rel.recent??[]).slice().reverse()){
+      const row=document.createElement('div');row.className='archive-item';
+      const p=document.createElement('p');p.textContent=item.summary;
+      const small=document.createElement('small');small.textContent=item.position?`位置 (${item.position})`:'森林中';
+      row.append(p,small);body.append(row);
+    }
+    return;
+  }
   if(kind==='experience'){
     const data=state.experience;
     if(!data?.enabled)return add('未启用','archive-empty');
@@ -161,8 +188,15 @@ function archiveBody(kind){
   }
 }
 function renderArchive(){
-  const sets=[['experience','archive-experience-count'],['thinking','archive-thinking-count'],['calibration','archive-calibration-count'],['motivation','archive-motivation-count']];
+  const sets=[['experience','archive-experience-count'],['thinking','archive-thinking-count'],['calibration','archive-calibration-count'],['motivation','archive-motivation-count'],['visitor','archive-visitor-count']];
   for(const [kind,countId] of sets){
+    if(kind==='visitor'){
+      const count=state.relationshipView?.encounters??0;
+      text(countId,count?`${count} 次`:'初遇');
+      archiveBody('visitor');
+      $('archive-visitor').open=Boolean(archiveOpen.visitor);
+      continue;
+    }
     const data=state[kind];text(countId,data?(data.enabled?(kind==='experience'?(data.facts??0):kind==='thinking'?(data.active?.length??0):kind==='calibration'?(data.total??0):(data.active?.length??0)):'未启用'):'未启用');
     archiveBody(kind);
     $(`archive-${kind}`).open=Boolean(archiveOpen[kind]);
@@ -170,24 +204,53 @@ function renderArchive(){
 }
 function renderTooltip(){
   const tip=$('place-tooltip');
-  if(!selected){tip.classList.add('hidden');return;}
+  if(!selected){lastTooltipKey='';tip.classList.add('hidden');return;}
   const {x,y}=selected;const pos=`${x},${y}`;
   const place=state.world.places.find(p=>p.x===x&&p.y===y);
   const observed=state.perception?.cells?.find(c=>c.x===x&&c.y===y);
   const hazard=(state.hazards??[]).find(h=>h.position===pos);
+  const vis=state.visitorView;
+  const disabled=Boolean(requesting);
+  const key=[pos,state.world.tick,place?.food??-1,Boolean(observed),hazard?.tick??-1,vis?.present,vis?.x,vis?.y,vis?.posture,vis?.offeredFood,vis?.pending,disabled].join('|');
+  const p=projection(state.world).point(x,y);const narrow=window.innerWidth<700;let left=p.x*100,top=p.y*100-18;
+  if(narrow)left=left>38?2:left;else left=left>50?left-32:left+3;
+  left=Math.min(narrow?55:70,Math.max(2,left));top=Math.min(68,Math.max(6,top));
+  tip.style.left=left+'%';tip.style.top=top+'%';
+  if(key===lastTooltipKey&&!tip.classList.contains('hidden'))return;
+  lastTooltipKey=key;
   tip.replaceChildren();
-  const title=document.createElement('div');title.className='tip-title';const strong=document.createElement('strong');strong.textContent=place?.name||observed?.name||'草地';const tag=document.createElement('span');tag.className='tip-tag';tag.textContent=observed?'小鹿视野内':'视野外';title.append(strong,tag);
+  const title=document.createElement('div');title.className='tip-title';
+  const strong=document.createElement('strong');strong.textContent=place?.name||observed?.name||'草地';
+  const tag=document.createElement('span');tag.className='tip-tag';tag.textContent=observed?'小鹿视野内':'视野外';
+  const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.className='tip-close';closeBtn.setAttribute('aria-label','关闭提示');closeBtn.textContent='×';
+  closeBtn.addEventListener('click',e=>{e.stopPropagation();selected=null;renderTooltip();drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});});
+  title.append(strong,tag,closeBtn);
   const coords=document.createElement('span');coords.className='tip-line';coords.textContent=`坐标 (${x}, ${y})`;
   const resource=document.createElement('span');resource.className='tip-line';resource.innerHTML=place?`地图资源（观察者）：<b>食物 ${place.food} 份</b>`:'地图资源（观察者）：<b>无食物地点</b>';
   const visits=document.createElement('span');visits.className='tip-line';visits.textContent=`小鹿到访：${state.world.visits[pos]||0} 次`;
   const injury=document.createElement('span');injury.className='tip-line '+(hazard?'tip-hazard':'tip-none');
   injury.innerHTML=hazard?`小鹿已知伤害：<b>第 ${hazard.tick} 步 · 饥饿+${hazard.extraHunger}，精力-${hazard.energyLoss}</b>`:'小鹿已知伤害：<b>无已知伤害记录</b>';
   tip.append(title,coords,resource,visits,injury);
+  if(vis&&(vis.x===x&&vis.y===y)&&(vis.present||vis.offeredFood>0)){
+    const vline=document.createElement('span');vline.className='tip-line';
+    vline.textContent=vis.present?`访客在此（${visitorPostureLabels[vis.posture]||'停留'}${vis.offeredFood>0?`，留果 ${vis.offeredFood} 份`:''}）`:`访客曾在此留下 ${vis.offeredFood} 份果子`;
+    tip.append(vline);
+  }
+  const controls=document.createElement('div');controls.className='tip-visitor';
+  const head=document.createElement('span');head.className='tip-visitor-head';head.textContent='作为森林访客（点击后小鹿在下一步自主决定回应）';
+  const bar=document.createElement('div');bar.className='tip-visitor-actions';
+  for(const [label,payload,cls] of [
+    ['放果子',{type:'offer-food',x,y},''],
+    ['轻唤',{type:'call',x,y},''],
+    ['惊动',{type:'startle',x,y},'warn'],
+    ...(vis?.present?[['离开',{type:'leave'},'']]:[]),
+  ]){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=label;if(cls)btn.className=cls;btn.disabled=disabled;
+    btn.addEventListener('click',e=>{e.stopPropagation();void visitorAction(payload);});
+    bar.append(btn);
+  }
+  controls.append(head,bar);tip.append(controls);
   tip.classList.remove('hidden');
-  const p=projection(state.world).point(x,y);const narrow=window.innerWidth<700;let left=p.x*100,top=p.y*100-18;
-  if(narrow)left=left>38?2:left;else left=left>50?left-32:left+3;
-  left=Math.min(narrow?55:70,Math.max(2,left));top=Math.min(68,Math.max(6,top));
-  tip.style.left=left+'%';tip.style.top=top+'%';
 }
 function renderFieldMap(world) {
   const map = $('field-map-canvas');
@@ -206,6 +269,12 @@ function renderFieldMap(world) {
     if (!world.visits[`${place.x},${place.y}`] && !state.perception?.cells?.some(cell => cell.x === place.x && cell.y === place.y)) continue;
     ctx.fillStyle = place.food > 0 ? '#f6bf72' : '#e6e4d2';
     ctx.fillRect((place.x + .5) * cellWidth - 1.5, (place.y + .5) * cellHeight - 1.5, 3, 3);
+  }
+  if (state.visitorView?.present) {
+    ctx.beginPath();
+    ctx.arc((state.visitorView.x + .5) * cellWidth, (state.visitorView.y + .5) * cellHeight, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#d9b1ad';
+    ctx.fill();
   }
   ctx.beginPath();
   ctx.arc((world.agent.x + .5) * cellWidth, (world.agent.y + .5) * cellHeight, 4, 0, Math.PI * 2);
@@ -253,6 +322,17 @@ async function control(action){
   catch(error){toast(error.message);}
   finally{requesting=false;await refresh();}
 }
+async function visitorAction(payload){
+  if(requesting)return;requesting=true;fetchSequence++;
+  try{
+    const response=await fetch('/api/visitor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'访客操作未完成');
+    render(data);
+    const msgs={'offer-food':'已在林间放下一颗果子',call:'向小鹿轻轻唤了一声',startle:'动作太急，可能会惊动附近的小鹿',leave:'你已悄然离开森林',quiet:'静静停留在林间'};
+    toast((msgs[payload.type]||'已更新访客状态')+(data.visitorView?.pending?'（本步思考结束后生效）':''));
+  }catch(error){toast(error.message);}
+  finally{requesting=false;await refresh();}
+}
 $('step-button').addEventListener('click',()=>control('step'));
 $('run-button').addEventListener('click',()=>{if(state)control('run');});
 $('pause-button').addEventListener('click',()=>control('pause'));
@@ -263,7 +343,7 @@ for(const [id,kind] of [['grid-toggle','grid'],['trail-toggle','trail'],['vision
     $(id).classList.toggle('active',active);$(id).setAttribute('aria-pressed',String(active));if(state)drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});
   });
 }
-for(const kind of ['experience','thinking','calibration','motivation'])document.getElementById(`archive-${kind}`).addEventListener('toggle',event=>{archiveOpen[kind]=event.target.open;});
+for(const kind of ['experience','thinking','calibration','motivation','visitor'])document.getElementById(`archive-${kind}`).addEventListener('toggle',event=>{archiveOpen[kind]=event.target.open;});
 canvas.addEventListener('click',e=>{
   if(!state)return;const rect=canvas.getBoundingClientRect();selected=hitCell(state.world,e.clientX,e.clientY,rect);
 

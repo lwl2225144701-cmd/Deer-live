@@ -5,6 +5,7 @@ import { explorationFacts, type LearningContext } from '../agent/learning.ts';
 import type { ExperienceFact } from '../experience/types.ts';
 import type { PlaceDamage } from '../experience/forage.ts';
 import { observedHazardDamage } from '../calibration/hazard.ts';
+import { summarizeVisitorEncounters, type VisitorEncounterSummary } from '../experience/visitor.ts';
 
 import type { Memory, Experience } from '../agent/memory.ts';
 
@@ -31,6 +32,14 @@ export class Store {
     const world = seed;
     this.db.prepare('INSERT OR IGNORE INTO world (id, tick, state) VALUES (1, ?, ?)').run(world.tick, JSON.stringify(world));
     return this.load()!;
+  }
+  // 步间外部交互（如森林访客放置食物、轻唤或离开）：只更新当前 tick 的世界快照，不推进模拟步。
+  saveWorld(world: World): void {
+    validateWorld(world);
+    this.write(() => {
+      const result = this.db.prepare('UPDATE world SET state = ? WHERE id = 1 AND tick = ?').run(JSON.stringify(world), world.tick);
+      if (result.changes !== 1) throw new Error('世界状态已变化，请重新加载后再试');
+    });
   }
   save(world: World, event: Event, experience?: { path: string; fact: ExperienceFact }): void {
     validateWorld(world);
@@ -134,6 +143,15 @@ export class Store {
       if (damage && !observations.has(position)) observations.set(position, { tick: row.tick, ...damage });
     }
     return observations;
+  }
+  // 访客遭遇记忆：从本存档事件提取与访客有关的客观记录（获食、受惊、近旁安静停留），不混入地形危害。
+  visitorEncounters(options: { maxTick?: number; maskThroughTick?: number; recentLimit?: number } = {}): VisitorEncounterSummary {
+    const rows = this.db.prepare(`SELECT data FROM events
+      WHERE instr(json_extract(data, '$.outcome'), '采集到访客留下的食物') > 0
+         OR instr(json_extract(data, '$.outcome'), '受访客惊动消耗身体') > 0
+         OR instr(json_extract(data, '$.outcome'), '访客在近旁安静停留') > 0
+      ORDER BY tick ASC`).all() as { data: string }[];
+    return summarizeVisitorEncounters(rows.map(row => JSON.parse(row.data) as Event), options);
   }
   experiences(limit = DEFAULT_SETTINGS.memory.maxExperiences): Experience[] {
     // Preserve an example of each action's effect, rather than letting repeated

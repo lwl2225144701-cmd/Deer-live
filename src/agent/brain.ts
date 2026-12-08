@@ -1,13 +1,14 @@
-import { choices, perceive, type Action, type World } from '../world/world.ts';
+import { choices, foodAvailable, perceivableVisitor, perceive, type Action, type VisitorPerception, type World } from '../world/world.ts';
 import type { Memory, Experience } from './memory.ts';
 import { goalCandidates, type LearningContext } from './learning.ts';
 import { DEFAULT_SETTINGS, type LifeSettings, type CharacterSettings, type ModelSettings } from '../config/settings.ts';
 import { chat, resolveBaseUrl } from './client.ts';
 import type { ExperienceHint } from '../experience/types.ts';
 import type { ForageOption, PlaceDamage } from '../experience/forage.ts';
+import type { VisitorEncounterSummary } from '../experience/visitor.ts';
 import type { SelfDesire } from '../motivation/types.ts';
 import type { DecisionPrompt } from './forage.ts';
-import { activeGoalPrompt, destinationPrompt, noGoalPrompt, parseActiveGoal, parseDestination, parseNoGoal, progressOption, stagePrompt, visibleFoodTargets } from './navigation.ts';
+import { activeGoalPrompt, destinationPrompt, noGoalPrompt, parseActiveGoal, parseDestination, parseNoGoal, parseVisitorEncounterIntent, progressOption, resolveVisitorEncounterChoice, stagePrompt, visibleFoodTargets, visitorEncounterPrompt } from './navigation.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 
 // 一次性推理失败（超时、偶发 5xx、输出截断）不立即交给规则接管，
@@ -15,11 +16,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 const RETRY_DELAY_MS = 1000;
 
 export type Decision = { action: Action; reason: string; model: string; latencyMs: number; choice: string; goal?: { x: number; y: number } | null; goalPurpose?: 'forage' };
-export type Brain = { readonly model?: string; decide(world: World, memories: Memory[], signal?: AbortSignal, experiences?: Experience[], learning?: LearningContext, hints?: ExperienceHint[], beliefs?: string[], desires?: SelfDesire[], forage?: ForageOption[], damage?: ReadonlyMap<string, PlaceDamage>): Promise<Decision> };
+export type Brain = { readonly model?: string; decide(world: World, memories: Memory[], signal?: AbortSignal, experiences?: Experience[], learning?: LearningContext, hints?: ExperienceHint[], beliefs?: string[], desires?: SelfDesire[], forage?: ForageOption[], damage?: ReadonlyMap<string, PlaceDamage>, visitorSummary?: VisitorEncounterSummary): Promise<Decision> };
 
 const forageGuide = 'forage 把当前可见食物点、通往它的所有合法移动和你在这些格子遇到过的危害放在一起。firstActions 里 toward=false 表示暂时远离目标（绕路），可以用来避开 observedDamage 记录的危害；缺少记录表示尚未观察到危害。选定食物点后从它的 firstActions 选一步，到了脚下再 explore 采集。若需要填写 goal，用你要去的食物点坐标。';
 
-export function compactDecisionRequest(world: World, memories: Memory[], context: { life?: LifeSettings; character?: CharacterSettings; experiences?: Experience[]; learning?: LearningContext; experienceHints?: ExperienceHint[]; selfBeliefs?: string[]; selfDesires?: SelfDesire[]; forage?: ForageOption[] } = {}) {
+export function compactDecisionRequest(world: World, memories: Memory[], context: { life?: LifeSettings; character?: CharacterSettings; experiences?: Experience[]; learning?: LearningContext; experienceHints?: ExperienceHint[]; selfBeliefs?: string[]; selfDesires?: SelfDesire[]; forage?: ForageOption[]; visitorSummary?: VisitorEncounterSummary } = {}) {
   const life = context.life || DEFAULT_SETTINGS.life;
   const character = context.character || DEFAULT_SETTINGS.character;
   const candidates = context.learning && !context.learning.goal ? goalCandidates(world, context.learning, life) : null;
@@ -42,11 +43,15 @@ export function compactDecisionRequest(world: World, memories: Memory[], context
   const lastExperienceInWords = latest
     ? `第${latest.tick}步在(${latest.before.x},${latest.before.y})执行${latest.action.type}，结果：${latest.outcome}。随后位于(${latest.after.x},${latest.after.y})，随身食物从${latest.before.food}变为${latest.after.food}，精力从${latest.before.energy}变为${latest.after.energy}。`
     : '尚无可提供的行动经历。';
+  const perceived = perceive(world, life);
+  const observation = perceived.visitor && context.visitorSummary
+    ? { ...perceived, visitor: { ...perceived.visitor, visitorEvidence: context.visitorSummary.evidenceText } }
+    : perceived;
   return {
     messages: [{ role: 'user' as const, content: JSON.stringify({
       identity: { name: world.agent.name, species: character.species, lifeStage: character.lifeStage, description: character.description, motivation: character.motivation },
-      task: '根据真实经历和眼前环境选择行动。hunger越高越饿，energy越低越累；先照顾身体需求，再探索少去的地方。explore只检查脚下不移动；脚下没有食物且已探索过时，尝试其他地方。历史无食物不代表永久没有，资源可能恢复。' + (context.selfBeliefs?.length ? 'selfBeliefs是你此前基于亲身经历写下的自我判断，像自己的经验之谈一样对待它们，可以用新的经历修正。' : '') + '只按responseSchema输出JSON，不解释。' + (candidates ? 'goal是计划探索的目的地，从goalCandidates选择坐标，也可none暂不设目标。' : context.learning?.goal ? 'goal是你此前选定的目的地，照顾身体后继续前往并探索，到达不算完成。' : '') + (context.experienceHints?.length ? 'experienceHints是按当前身体状态、位置和候选动作，从过去实际发生的事情里检索到的摘要，只描述过去的观察，不保证现在适用，也不限制你的选择。' : ''),
-      observation: perceive(world, life),
+      task: '根据真实经历和眼前环境选择行动。hunger越高越饿，energy越低越累；先照顾身体需求，再探索少去的地方。explore只检查脚下不移动；脚下没有食物且已探索过时，尝试其他地方。历史无食物不代表永久没有，资源可能恢复。' + (perceived.visitor ? 'observation.visitor表示附近可感知的森林访客及其visitorEvidence（你过往与该访客相处的客观记录），靠近、观望或远离由你自主决定。' : '') + (context.selfBeliefs?.length ? 'selfBeliefs是你此前基于亲身经历写下的自我判断，像自己的经验之谈一样对待它们，可以用新的经历修正。' : '') + '只按responseSchema输出JSON，不解释。' + (candidates ? 'goal是计划探索的目的地，从goalCandidates选择坐标，也可none暂不设目标。' : context.learning?.goal ? 'goal是你此前选定的目的地，照顾身体后继续前往并探索，到达不算完成。' : '') + (context.experienceHints?.length ? 'experienceHints是按当前身体状态、位置和候选动作，从过去实际发生的事情里检索到的摘要，只描述过去的观察，不保证现在适用，也不限制你的选择。' : ''),
+      observation,
       ...(context.forage?.length ? { forage: context.forage, forageGuide } : {}),
       // Keep food-location recall and action effects when simplifying the input;
       // removing these would discard useful evidence beyond the failed scene.
@@ -73,7 +78,7 @@ export function decisionRequest(world: World, memories: Memory[], context: Param
   const payload = JSON.parse(request.messages[0].content);
   request.messages[0].content = JSON.stringify({
     identity: payload.identity,
-    task: "根据眼前观察、地点记忆和行动经历选择下一步。hunger越高越饿，energy越低越累，food是随身食物数量。" + (payload.selfDesires ? "bodySignals是身体的客观状态：hunger顶格会持续耗体力、体力归零你会死；desires是你此前基于亲身经历定下的心愿。先照顾身体还是追求心愿、按什么顺序，由你自主权衡，你对后果负责。" : "以自身生存为首要目标：有基本的寻找食物和休息本能，依据身体阈值照顾需求。") + "通过experiences里的实际身体变化和探索结果积累经验，调整下一步；不要虚构没有发生过的经历。" + (payload.selfBeliefs ? "selfBeliefs是你此前基于亲身经历写下的自我判断，像自己的经验之谈一样对待它们，可以用新的经历修正。" : "") + (payload.experienceHints ? "experienceHints是按当前身体状态、位置和候选动作从过往经历检索到的事实摘要，只描述过去的观察，不保证现在适用，也不限制你的选择。" : "") + "状态良好时尝试少去的地方。explore只检查脚下，不移动；脚下没食物且已探索过时，尝试其他地方。记忆可能过期；nextAction是前往该记忆位置的第一步。只输出动作JSON，例如{\"choice\":\"rest\"}，不要解释。",
+    task: "根据眼前观察、地点记忆和行动经历选择下一步。hunger越高越饿，energy越低越累，food是随身食物数量。" + (payload.selfDesires ? "bodySignals是身体的客观状态：hunger顶格会持续耗体力、体力归零你会死；desires是你此前基于亲身经历定下的心愿。先照顾身体还是追求心愿、按什么顺序，由你自主权衡，你对后果负责。" : "以自身生存为首要目标：有基本的寻找食物和休息本能，依据身体阈值照顾需求。") + (payload.observation?.visitor ? "observation.visitor表示附近可感知的森林访客及其visitorEvidence（你过往与该访客相处的客观记录），是否靠近、领取其留下的食物或保持距离由你自主权衡。" : "") + "通过experiences里的实际身体变化和探索结果积累经验，调整下一步；不要虚构没有发生过的经历。" + (payload.selfBeliefs ? "selfBeliefs是你此前基于亲身经历写下的自我判断，像自己的经验之谈一样对待它们，可以用新的经历修正。" : "") + (payload.experienceHints ? "experienceHints是按当前身体状态、位置和候选动作从过往经历检索到的事实摘要，只描述过去的观察，不保证现在适用，也不限制你的选择。" : "") + "状态良好时尝试少去的地方。explore只检查脚下，不移动；脚下没食物且已探索过时，尝试其他地方。记忆可能过期；nextAction是前往该记忆位置的第一步。只输出动作JSON，例如{\"choice\":\"rest\"}，不要解释。",
     ...(payload.forage ? { forage: payload.forage, forageGuide: payload.forageGuide } : {}),
     observation: payload.observation, memories: payload.memories, experiences: payload.experiences,
     ...(payload.selfDesires?.length ? { selfDesires: payload.selfDesires, bodySignals: { hunger: payload.observation.self.hunger, energy: payload.observation.self.energy, food: payload.observation.self.food } } : {}),
@@ -147,9 +152,15 @@ export class ModelBrain implements Brain {
     }
     return this.startToward(world, intent.goal, damage, `导航意图：change-target 到 ${intent.goal}`, started);
   }
-  // 无目标：饿时先按 18B 选点；选 none 后允许 rest/change-target。
-  private async travelDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], damage: ReadonlyMap<string, PlaceDamage>, started: number): Promise<Decision> {
-    const targets = visibleFoodTargets(world, this.life, damage);
+  private async visitorDecision(world: World, visitor: VisitorPerception, damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, signal: AbortSignal | undefined, started: number): Promise<Decision> {
+    const reply = await this.requestModel(visitorEncounterPrompt(world, visitor, visitorSummary), signal);
+    const intent = parseVisitorEncounterIntent(reply.content);
+    const choiceId = resolveVisitorEncounterChoice(world, this.life, damage, visitor, intent);
+    return this.actionDecision(world, choiceId, `访客回应：${intent}，执行 ${choiceId}`, started);
+  }
+  // 无目标：饿时先按 18B 选点；选 none 后允许 rest/change-target；不急需觅食且感知到访客在场时走访客回应意图。
+  private async travelDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, started: number): Promise<Decision> {
+    const targets = visibleFoodTargets(world, this.life, damage, visitorSummary);
     const active = learning?.goal?.purpose === 'forage' ? `${learning.goal.x},${learning.goal.y}` : null;
     if (active && targets.some(target => target.position === active)) {
       return this.continueGoal(world, active, targets, damage, signal, started);
@@ -159,7 +170,11 @@ export class ModelBrain implements Brain {
       const selected = parseDestination(reply.content, targets);
       if (selected.goal) return this.startToward(world, selected.goal, damage, `选点 ${selected.target}`, started);
     }
-    if (!targets.length) return this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, started);
+    const visitor = perceivableVisitor(world, this.life);
+    if (!active && visitor?.present && world.agent.hunger < this.life.hungryAt && world.agent.energy > this.life.tiredAt) {
+      return this.visitorDecision(world, visitor, damage, visitorSummary, signal, started);
+    }
+    if (!targets.length) return this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, visitorSummary, started);
     const reply = await this.requestModel(noGoalPrompt(world, this.life, targets), signal);
     const intent = parseNoGoal(reply.content, targets);
     if (intent.intent === 'rest') return this.restDecision(started, '无目标导航：rest');
@@ -173,8 +188,8 @@ export class ModelBrain implements Brain {
     if (!choice) throw new Error(`模型输出了非法动作：${String(parsed.choice)}`);
     return { action: choice.action, choice: choice.id, reason: `阶段提示：${choice.label}`, model: this.model, latencyMs: Math.round(performance.now() - started) };
   }
-  private async generalDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], started: number): Promise<Decision> {
-    const request = decisionRequest(world, memories, { life: this.life, character: this.character, experiences, learning, experienceHints: hints, selfBeliefs: beliefs, selfDesires: desires, forage });
+  private async generalDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], visitorSummary: VisitorEncounterSummary | undefined, started: number): Promise<Decision> {
+    const request = decisionRequest(world, memories, { life: this.life, character: this.character, experiences, learning, experienceHints: hints, selfBeliefs: beliefs, selfDesires: desires, forage, visitorSummary });
     const reply = await this.requestModel(request, signal);
     const parsed = JSON.parse(reply.content) as { choice?: unknown; goal?: unknown };
     const choice = choices(world, this.life).find(c => c.id === parsed?.choice);
@@ -183,19 +198,21 @@ export class ModelBrain implements Brain {
     if (!choice || Object.keys(parsed).length !== (candidates ? 2 : 1) || (candidates && parsed.goal !== 'none' && !goal) || (!candidates && 'goal' in parsed)) throw new Error('模型输出了非法动作、目标或多余字段');
     return { action: choice.action, choice: choice.id, ...(candidates ? { goal: goal ? { x: goal.x, y: goal.y } : null } : {}), reason: `模型选择：${choice.label}`, model: this.model, latencyMs: Math.round(performance.now() - started) };
   }
-  async decide(world: World, memories: Memory[], signal?: AbortSignal, experiences: Experience[] = [], learning?: LearningContext, hints: ExperienceHint[] = [], beliefs: string[] = [], desires: SelfDesire[] = [], forage: ForageOption[] = [], damage: ReadonlyMap<string, PlaceDamage> = new Map()): Promise<Decision> {
+  async decide(world: World, memories: Memory[], signal?: AbortSignal, experiences: Experience[] = [], learning?: LearningContext, hints: ExperienceHint[] = [], beliefs: string[] = [], desires: SelfDesire[] = [], forage: ForageOption[] = [], damage: ReadonlyMap<string, PlaceDamage> = new Map(), visitorSummary?: VisitorEncounterSummary): Promise<Decision> {
     const started = performance.now();
     const underfoot = world.places.find(place => place.x === world.agent.x && place.y === world.agent.y);
-    const phase = world.agent.food > 0 ? 'carrying-food' : underfoot && underfoot.food > 0 ? 'at-food' : 'travel';
+    const visitorFood = world.visitor && world.visitor.x === world.agent.x && world.visitor.y === world.agent.y ? world.visitor.offeredFood : 0;
+    const wildFood = underfoot && foodAvailable(underfoot, world.tick) ? underfoot.food : 0;
+    const phase = world.agent.food > 0 ? 'carrying-food' : (wildFood + visitorFood) > 0 ? 'at-food' : 'travel';
     let lastError: unknown;
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) await delay(RETRY_DELAY_MS, undefined, { signal });
       try {
         if (this.separateForageGoal) {
-          if (phase === 'travel') return await this.travelDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, started);
+          if (phase === 'travel') return await this.travelDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started);
           return await this.stageDecision(world, signal, phase as 'at-food' | 'carrying-food', started);
         }
-        return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, started);
+        return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, visitorSummary, started);
       } catch (error) {
         if (signal?.aborted) throw error;
         lastError = error;

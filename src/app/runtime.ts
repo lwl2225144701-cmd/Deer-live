@@ -35,10 +35,11 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   const experiences = store.experiences(settings.memory.maxExperiences);
   const learning = store.learning(world);
   let goal = learning.goal;
-  // 存档恢复的目标按当前世界校验：觅食目标必须是仍有食物的地点；旧存档没有新字段也照常加载。
+  // 存档恢复的目标按当前世界校验：觅食目标必须是仍有食物的地点（或访客留下的果子）；旧存档没有新字段也照常加载。
   if (goal?.purpose === 'forage') {
     const place = world.places.find(candidate => candidate.x === goal!.x && candidate.y === goal!.y);
-    if (!place || place.food <= 0) goal = null;
+    const visitorFood = world.visitor && world.visitor.x === goal!.x && world.visitor.y === goal!.y ? world.visitor.offeredFood : 0;
+    if ((!place || place.food <= 0) && visitorFood <= 0) goal = null;
   }
   learning.goal = goal;
   let selected;
@@ -69,13 +70,18 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
       const damage = maskThrough > 0
         ? new Map([...observedDamage].filter(([, damage]) => damage.tick > maskThrough))
         : observedDamage;
+      const visitorSummary = world.visitor
+        ? store.visitorEncounters({ maxTick: world.tick, maskThroughTick: settings.forage.maskVisitorTicksThrough })
+        : undefined;
       const forage = experienceEnabled && settings.forage.enabled
-        ? forageOptions(world, settings.life, () => damage, settings.forage.maxTargets)
+        ? forageOptions(world, settings.life, () => damage, settings.forage.maxTargets, visitorSummary?.evidenceText)
         : [];
-      const decision = await options.brain.decide(world, memories, options.signal, experiences, learning, hints, beliefs, desires, forage, damage);
+      const decision = await options.brain.decide(world, memories, options.signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary);
       if (decision.goal && (!goal || decision.goalPurpose === 'forage')) {
         const { x, y } = decision.goal;
-        const visibleFood = perceive(world, settings.life).nearby.some(cell => cell.x === x && cell.y === y && cell.food > 0);
+        const perceived = perceive(world, settings.life);
+        const visibleVisitorFood = Boolean(perceived.visitor && perceived.visitor.x === x && perceived.visitor.y === y && perceived.visitor.offeredFood > 0);
+        const visibleFood = perceived.nearby.some(cell => cell.x === x && cell.y === y && cell.food > 0) || visibleVisitorFood;
         const eligible = decision.goalPurpose === 'forage'
           ? forage.some(route => route.goal === `${x},${y}`) || visibleFood
           : goalCandidates(world, learning, settings.life).some(candidate => candidate.x === x && candidate.y === y);
