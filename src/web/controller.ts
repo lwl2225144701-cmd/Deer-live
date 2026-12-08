@@ -1,4 +1,4 @@
-import { applyVisitorAction, initialWorld, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, visitorFoodAt, visitorOffersOf, type Event, type VisitorActionInput, type World } from '../world/world.ts';
+import { applyEnvironmentPatch, applyVisitorAction, environmentOf, initialWorld, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
@@ -130,6 +130,15 @@ function goalView(world: World, events: Event[], learning: ReturnType<Store['lea
   };
 }
 
+export type ControllerStreamEventType = 'snapshot' | 'thinking' | 'tick' | 'visitor' | 'environment' | 'control' | 'error';
+export type ControllerStreamEvent = { type: ControllerStreamEventType; snapshot: ReturnType<WorldController['snapshot']> };
+
+// 思考期间排队的外部输入：访客动作或环境调整，本步结束后按顺序写回。
+type QueuedWorldInput = VisitorActionInput | { type: 'environment'; patch: EnvironmentPatch };
+function applyQueued(world: World, input: QueuedWorldInput): World {
+  return input.type === 'environment' ? applyEnvironmentPatch(world, input.patch) : applyVisitorAction(world, input);
+}
+
 export class WorldController {
   private running = false;
   private busy = false;
@@ -137,7 +146,8 @@ export class WorldController {
   private timer?: ReturnType<typeof setTimeout>;
   private inference?: AbortController;
   private pending?: Promise<void>;
-  private queuedVisitorActions: VisitorActionInput[] = [];
+  private queuedVisitorActions: QueuedWorldInput[] = [];
+  private listeners = new Set<(event: ControllerStreamEvent) => void>();
   private store: Store;
   private settings: Settings;
   private brain: Brain;
@@ -161,7 +171,7 @@ export class WorldController {
     let effectiveWorld = world;
     if (this.queuedVisitorActions.length && !world.dead) {
       let preview = world;
-      for (const action of this.queuedVisitorActions) preview = applyVisitorAction(preview, action);
+      for (const action of this.queuedVisitorActions) preview = applyQueued(preview, action);
       effectiveWorld = preview;
     }
     const effectiveVisitor = effectiveWorld.visitor;
@@ -177,7 +187,7 @@ export class WorldController {
       maxSpots: MAX_VISITOR_OFFER_SPOTS,
       maxPerSpot: MAX_VISITOR_OFFERED_FOOD,
       updatedAtTick: effectiveVisitor?.updatedAtTick ?? null,
-      pending: this.queuedVisitorActions.length > 0,
+      pending: this.queuedVisitorActions.some(action => action.type !== 'environment'),
     };
     const facts = this.experience?.facts() ?? [];
     const beliefs = this.thinking?.beliefs('active') ?? [];
@@ -192,6 +202,7 @@ export class WorldController {
       goalView: goalView(world, events, learning),
       perception: { visionRadius: this.settings.life.visionRadius, cells: perception.nearby },
       hazards: [...hazards].map(([position, damage]) => ({ position, ...damage })),
+      environmentView: environmentOf(effectiveWorld),
       visitorView,
       relationshipView,
       memories: this.store.recall(world, this.settings.memory.maxRecall, this.settings.life.hungryAt),
@@ -211,20 +222,38 @@ export class WorldController {
       thresholds: { hungryAt: this.settings.life.hungryAt, tiredAt: this.settings.life.tiredAt },
     };
   }
-  actAsVisitor(input: VisitorActionInput) {
+  subscribe(listener: (event: ControllerStreamEvent) => void): () => void {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  }
+  private emit(type: ControllerStreamEventType) {
+    if (!this.listeners.size) return;
+    const payload: ControllerStreamEvent = { type, snapshot: this.snapshot() };
+    for (const listener of this.listeners) {
+      try { listener(payload); } catch { /* 单个订阅端异常不影响内核运行 */ }
+    }
+  }
+  private applyExternal(input: QueuedWorldInput, eventType: ControllerStreamEventType) {
     const world = this.store.load()!;
     if (this.busy) {
       // 校验参数合法性（不落盘），待本步思考结束后立即顺序写入，避免连续运行时按钮长期不可点。
       let preview = world;
-      for (const queued of this.queuedVisitorActions) preview = applyVisitorAction(preview, queued);
-      applyVisitorAction(preview, input);
+      for (const queued of this.queuedVisitorActions) preview = applyQueued(preview, queued);
+      applyQueued(preview, input);
       this.queuedVisitorActions.push(input);
       if (this.queuedVisitorActions.length > 16) this.queuedVisitorActions.shift();
-      return this.snapshot();
+    } else {
+      this.store.saveWorld(applyQueued(world, input));
     }
-    const updated = applyVisitorAction(world, input);
-    this.store.saveWorld(updated);
-    return this.snapshot();
+    const snap = this.snapshot();
+    this.emit(eventType);
+    return snap;
+  }
+  actAsVisitor(input: VisitorActionInput) {
+    return this.applyExternal(input, input.type === 'toggle-lamp' || input.type === 'set-lamp' ? 'environment' : 'visitor');
+  }
+  setEnvironment(patch: EnvironmentPatch) {
+    return this.applyExternal({ type: 'environment', patch: { ...patch } }, 'environment');
   }
   step() {
     if (this.busy || this.running) throw new Error('小鹿正在行动，请先暂停并等待当前行动结束');
@@ -234,12 +263,14 @@ export class WorldController {
     if (this.running) return;
     if (this.busy) throw new Error('请等待当前行动结束');
     this.running = true;
+    this.emit('control');
     void this.cycle();
   }
   pause() {
     this.running = false;
     if (this.timer) clearTimeout(this.timer);
     this.inference?.abort();
+    this.emit('control');
   }
   private async cycle() {
     if (!this.running) return;
@@ -248,12 +279,17 @@ export class WorldController {
   }
   private perform(): Promise<void> {
     this.busy = true; this.error = null;
+    this.emit('thinking');
     const inference = new AbortController(); this.inference = inference;
     this.pending = (async () => {
+      let failed = false;
       try {
         await tick(this.store, { brain: this.brain, settings: this.settings, strict: this.settings.run.strict, signal: inference.signal, experience: this.experience, thinking: this.thinking, calibration: this.calibration, motivation: this.motivation });
       } catch (error) {
-        if (!inference.signal.aborted) this.error = error instanceof Error ? error.message : String(error);
+        if (!inference.signal.aborted) {
+          this.error = error instanceof Error ? error.message : String(error);
+          failed = true;
+        }
         this.running = false;
       } finally {
         if (this.queuedVisitorActions.length) {
@@ -261,14 +297,16 @@ export class WorldController {
           try {
             let latest = this.store.load();
             if (latest && !latest.dead) {
-              for (const action of actions) latest = applyVisitorAction(latest, action);
+              for (const action of actions) latest = applyQueued(latest, action);
               this.store.saveWorld(latest);
             }
           } catch (flushError) {
             if (!this.error) this.error = flushError instanceof Error ? flushError.message : String(flushError);
+            failed = true;
           }
         }
         this.busy = false; this.inference = undefined;
+        this.emit(failed ? 'error' : 'tick');
       }
     })();
     return this.pending;

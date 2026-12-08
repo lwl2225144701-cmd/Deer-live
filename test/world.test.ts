@@ -134,3 +134,53 @@ test('旧存档无 health 字段恢复为满；季节性食物对鹿隐形', () 
   assert.equal(closed.world.agent.food, 0);
   assert.equal(closed.world.places[0].food, 2); // 季节外的存量保留在地下
 });
+
+test('世界环境：昼夜与天气按步自然轮转，手动覆盖后保持不变', async () => {
+  const { naturalDaylight, naturalWeather, environmentOf, applyEnvironmentPatch, DAY_CYCLE_TICKS } = await import('../src/world/world.ts');
+  assert.equal(naturalDaylight(0), 'day');
+  assert.equal(naturalDaylight(15), 'dusk');
+  assert.equal(naturalDaylight(20), 'night');
+  assert.equal(naturalDaylight(DAY_CYCLE_TICKS), 'day');
+  assert.equal(naturalWeather(0), 'clear');
+  assert.equal(naturalWeather(30, 'spring'), 'rain');
+  assert.equal(naturalWeather(30, 'winter'), 'snow');
+  let world = initialWorld();
+  assert.deepEqual(environmentOf(world), { daylight: 'day', weather: 'clear', season: 'spring', cottageLampOn: false });
+  // 只开灯不算手动覆盖：昼夜仍随步数推进
+  world = applyEnvironmentPatch(world, { cottageLampOn: true });
+  assert.equal(world.environment?.manualOverride, undefined);
+  for (let i = 0; i < 15; i++) world = advance(world, { type: 'rest' }, 'test').world;
+  assert.equal(environmentOf(world).daylight, 'dusk');
+  assert.equal(environmentOf(world).cottageLampOn, true);
+  // 手动指定天气即进入覆盖，推进后不再改变；manualOverride:false 回到自然节律
+  world = applyEnvironmentPatch(world, { weather: 'snow', daylight: 'night' });
+  assert.equal(world.environment?.manualOverride, true);
+  world = advance(world, { type: 'rest' }, 'test').world;
+  assert.equal(environmentOf(world).weather, 'snow');
+  assert.equal(environmentOf(world).daylight, 'night');
+  world = applyEnvironmentPatch(world, { manualOverride: false });
+  assert.equal(environmentOf(world).daylight, naturalDaylight(world.tick));
+  assert.throws(() => applyEnvironmentPatch(world, { weather: 'storm' as never }), /无效的环境状态/);
+  assert.equal(restoreWorld(JSON.parse(JSON.stringify(world))).environment?.season, 'spring');
+});
+
+test('小屋暖灯：夜晚/雨雪在小屋休息额外恢复，白天晴朗或灯灭则无加成', async () => {
+  const { applyEnvironmentPatch, applyVisitorAction, VISITOR_LAMP_REST_BONUS } = await import('../src/world/world.ts');
+  const base = initialWorld({ width: 3, height: 3, places: [{ x: 1, y: 1, name: '林边小屋', food: 0, capacity: 0 }], agent: { name: '小鹿', x: 1, y: 1, hunger: 10, energy: 40, curiosity: 0, food: 0 } });
+  const gain = DEFAULT_SETTINGS.life.restEnergyGain;
+  const rest = (w: ReturnType<typeof initialWorld>) => advance(w, { type: 'rest' }, 'test');
+  const night = applyEnvironmentPatch(base, { daylight: 'night', cottageLampOn: true });
+  const lit = rest(night);
+  assert.equal(lit.world.agent.energy, 40 + gain + VISITOR_LAMP_REST_BONUS);
+  assert.match(lit.event.outcome, /暖灯/);
+  const rainyDay = rest(applyEnvironmentPatch(base, { daylight: 'day', weather: 'rain', cottageLampOn: true }));
+  assert.equal(rainyDay.world.agent.energy, 40 + gain + VISITOR_LAMP_REST_BONUS);
+  assert.equal(rest(applyEnvironmentPatch(base, { daylight: 'day', weather: 'clear', cottageLampOn: true })).world.agent.energy, 40 + gain);
+  const unlit = applyVisitorAction(night, { type: 'toggle-lamp' });
+  assert.equal(unlit.environment?.cottageLampOn, false);
+  assert.equal(rest(unlit).world.agent.energy, 40 + gain);
+  assert.equal(applyVisitorAction(unlit, { type: 'set-lamp', on: true }).environment?.cottageLampOn, true);
+  // 不在小屋的格子休息没有加成
+  const away = structuredClone(night); away.agent.x = 0;
+  assert.equal(rest(away).world.agent.energy, 40 + gain);
+});

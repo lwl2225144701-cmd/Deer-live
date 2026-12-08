@@ -20,7 +20,32 @@ export function createWebServer(controller: WorldController) {
       const host = req.headers.host;
       if (!host || !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)) { json(res, 403, { error: '仅支持本机访问' }); return; }
       const url = new URL(req.url || '/', `http://${host}`);
+      if (url.pathname === '/api/health' && req.method === 'GET') {
+        const snap = controller.snapshot();
+        json(res, 200, { ok: true, protocol: 1, scene: snap.scene ?? 'default', tick: snap.world.tick, model: snap.simulation.model });
+        return;
+      }
       if (url.pathname === '/api/state' && req.method === 'GET') { json(res, 200, controller.snapshot()); return; }
+      if (url.pathname === '/api/events' && req.method === 'GET') {
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'Connection': 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        });
+        const send = (type: string, data: unknown) => {
+          if (res.writableEnded) return;
+          res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+        };
+        send('snapshot', controller.snapshot());
+        const unsubscribe = controller.subscribe(ev => send(ev.type, ev.snapshot));
+        const ping = setInterval(() => { if (!res.writableEnded) res.write(': ping\n\n'); }, 15000);
+        ping.unref();
+        const cleanup = () => { clearInterval(ping); unsubscribe(); };
+        req.once('close', cleanup);
+        res.once('close', cleanup);
+        return;
+      }
       if (url.pathname === '/api/control' && req.method === 'POST') {
         if ((req.headers.origin && req.headers.origin !== url.origin) || req.headers['sec-fetch-site'] === 'cross-site' || !req.headers['content-type']?.startsWith('application/json')) { json(res, 403, { error: '请求来源无效' }); return; }
         let body = '';
@@ -36,15 +61,31 @@ export function createWebServer(controller: WorldController) {
         if ((req.headers.origin && req.headers.origin !== url.origin) || req.headers['sec-fetch-site'] === 'cross-site' || !req.headers['content-type']?.startsWith('application/json')) { json(res, 403, { error: '请求来源无效' }); return; }
         let body = '';
         for await (const chunk of req) { body += chunk.toString(); if (body.length > 1024) { json(res, 413, { error: '请求过大' }); return; } }
-        const parsed = JSON.parse(body) as { type?: unknown; x?: unknown; y?: unknown };
+        const parsed = JSON.parse(body) as { type?: unknown; x?: unknown; y?: unknown; on?: unknown };
         if (parsed?.type === 'leave') {
           json(res, 200, controller.actAsVisitor({ type: 'leave' })); return;
+        }
+        if (parsed?.type === 'toggle-lamp') {
+          json(res, 200, controller.actAsVisitor({ type: 'toggle-lamp' })); return;
+        }
+        if (parsed?.type === 'set-lamp' && typeof parsed.on === 'boolean') {
+          json(res, 200, controller.actAsVisitor({ type: 'set-lamp', on: parsed.on })); return;
         }
         if (typeof parsed?.type === 'string' && ['offer-food', 'call', 'startle', 'quiet'].includes(parsed.type)
           && typeof parsed.x === 'number' && typeof parsed.y === 'number') {
           json(res, 200, controller.actAsVisitor({ type: parsed.type as 'offer-food' | 'call' | 'startle' | 'quiet', x: parsed.x, y: parsed.y })); return;
         }
         json(res, 400, { error: '无效的访客动作或坐标' }); return;
+      }
+      if (url.pathname === '/api/environment' && req.method === 'POST') {
+        if ((req.headers.origin && req.headers.origin !== url.origin) || req.headers['sec-fetch-site'] === 'cross-site' || !req.headers['content-type']?.startsWith('application/json')) { json(res, 403, { error: '请求来源无效' }); return; }
+        let body = '';
+        for await (const chunk of req) { body += chunk.toString(); if (body.length > 1024) { json(res, 413, { error: '请求过大' }); return; } }
+        const parsed = JSON.parse(body) as Record<string, unknown>;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) { json(res, 400, { error: '无效的环境参数' }); return; }
+        const allowed = ['daylight', 'weather', 'season', 'cottageLampOn', 'manualOverride'];
+        if (Object.keys(parsed).some(k => !allowed.includes(k))) { json(res, 400, { error: '包含未知的环境字段' }); return; }
+        json(res, 200, controller.setEnvironment(parsed)); return;
       }
       if (url.pathname.startsWith('/api/')) { json(res, 404, { error: '接口不存在' }); return; }
       if (!['GET', 'HEAD'].includes(req.method || '')) { res.writeHead(405); res.end(); return; }

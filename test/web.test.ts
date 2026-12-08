@@ -361,3 +361,95 @@ test('V0.2 极简工具栏无显式惊动按钮，支持多点留果持久化与
     f.store.close();
   }
 });
+
+test('Godot 协议：/api/health、SSE /api/events 实时推送、/api/environment 同源保护与持久化', async () => {
+  const f = fixture({ decide: async () => decision });
+  const server = createWebServer(f.controller);
+  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  const port = (server.address() as { port: number }).port;
+  const url = `http://127.0.0.1:${port}`;
+  const abort = new AbortController();
+  try {
+    const health = await (await fetch(`${url}/api/health`)).json();
+    assert.deepEqual({ ok: health.ok, protocol: health.protocol, tick: health.tick }, { ok: true, protocol: 1, tick: 0 });
+
+    const stream = await fetch(`${url}/api/events`, { signal: abort.signal });
+    assert.equal(stream.status, 200);
+    assert.match(stream.headers.get('content-type') ?? '', /text\/event-stream/);
+    const reader = stream.body!.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    const nextEvent = async (): Promise<{ type: string; data: any }> => {
+      for (;;) {
+        const boundary = buffer.indexOf('\n\n');
+        if (boundary >= 0) {
+          const block = buffer.slice(0, boundary); buffer = buffer.slice(boundary + 2);
+          if (block.startsWith(':')) continue;
+          const type = /^event: (.+)$/m.exec(block)?.[1] ?? 'message';
+          const data = JSON.parse(/^data: (.+)$/m.exec(block)?.[1] ?? 'null');
+          return { type, data };
+        }
+        const { value, done } = await reader.read();
+        if (done) throw new Error('SSE 提前结束');
+        buffer += decoder.decode(value, { stream: true });
+      }
+    };
+    const first = await nextEvent();
+    assert.equal(first.type, 'snapshot');
+    assert.equal(first.data.environmentView.cottageLampOn, false);
+
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${url}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+    assert.equal((await post('/api/environment', { weather: 'rain' }, { Origin: 'http://evil.example' })).status, 403);
+    assert.equal((await post('/api/environment', { weather: 'rain', secret: 1 })).status, 400);
+    assert.equal((await post('/api/environment', { weather: 'storm' })).status, 400);
+
+    const envResponse = await post('/api/environment', { weather: 'rain', daylight: 'dusk' });
+    assert.equal(envResponse.status, 200);
+    assert.equal((await envResponse.json()).environmentView.weather, 'rain');
+    const envEvent = await nextEvent();
+    assert.equal(envEvent.type, 'environment');
+    assert.deepEqual([envEvent.data.environmentView.weather, envEvent.data.environmentView.daylight, envEvent.data.environmentView.manualOverride], ['rain', 'dusk', true]);
+
+    assert.equal((await post('/api/visitor', { type: 'toggle-lamp' })).status, 200);
+    const lampEvent = await nextEvent();
+    assert.equal(lampEvent.type, 'environment');
+    assert.equal(lampEvent.data.environmentView.cottageLampOn, true);
+    assert.equal(f.store.load()!.environment?.cottageLampOn, true);
+
+    assert.equal((await post('/api/visitor', { type: 'quiet', x: 0, y: 0 })).status, 200);
+    assert.equal((await nextEvent()).type, 'visitor');
+
+    await f.controller.step();
+    assert.equal((await nextEvent()).type, 'thinking');
+    const tickEvent = await nextEvent();
+    assert.equal(tickEvent.type, 'tick');
+    assert.equal(tickEvent.data.world.tick, 1);
+    assert.equal(tickEvent.data.environmentView.weather, 'rain');
+  } finally {
+    abort.abort();
+    await f.controller.close();
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    f.store.close();
+  }
+});
+
+test('思考中调整环境会排队，本步结束后与访客动作按顺序写回', async () => {
+  let release!: () => void;
+  let entered!: () => void;
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const f = fixture({ decide: async () => { entered(); await gate; return decision; } });
+  try {
+    const pending = f.controller.step();
+    await started;
+    const snap = f.controller.setEnvironment({ season: 'winter', cottageLampOn: true });
+    assert.equal(snap.environmentView.season, 'winter');
+    assert.equal(snap.visitorView.pending, false);
+    assert.equal(f.store.load()!.environment, undefined);
+    release(); await pending;
+    const env = f.store.load()!.environment;
+    assert.equal(env?.season, 'winter');
+    assert.equal(env?.cottageLampOn, true);
+  } finally { await f.controller.close(); f.store.close(); }
+});

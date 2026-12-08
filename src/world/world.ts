@@ -11,7 +11,22 @@ export type Place = { x: number; y: number; name: string; food: number; capacity
 export type VisitorPosture = 'quiet' | 'offer-food' | 'call' | 'startle';
 export type VisitorState = { present: boolean; x: number; y: number; posture: VisitorPosture; offeredFood: number; updatedAtTick: number };
 export type VisitorFoodOffer = { x: number; y: number; food: number; placedAtTick: number };
-export type VisitorActionInput = { type: 'offer-food' | 'call' | 'startle' | 'quiet'; x: number; y: number } | { type: 'leave' };
+export type DaylightPhase = 'day' | 'dusk' | 'night';
+export type WeatherKind = 'clear' | 'rain' | 'snow';
+export type SeasonKind = 'spring' | 'autumn' | 'winter';
+export type WorldEnvironment = {
+  daylight: DaylightPhase;
+  weather: WeatherKind;
+  season: SeasonKind;
+  cottageLampOn: boolean;
+  manualOverride?: boolean;
+};
+export type EnvironmentPatch = Partial<WorldEnvironment>;
+export type VisitorActionInput =
+  | { type: 'offer-food' | 'call' | 'startle' | 'quiet'; x: number; y: number }
+  | { type: 'leave' }
+  | { type: 'toggle-lamp' }
+  | { type: 'set-lamp'; on: boolean };
 export type VisitorPerception = { present: boolean; x: number; y: number; posture: VisitorPosture; offeredFood: number; distance: number };
 export type AdvanceContext = { visitorUnfamiliar?: boolean; recentlyInjured?: boolean };
 export const STARTLE_ENERGY_LOSS = 8;
@@ -20,6 +35,9 @@ export const VISITOR_QUIET_RADIUS = 3;
 export const VISITOR_CARE_ENERGY_GAIN = 6;
 export const VISITOR_CARE_HEALTH_GAIN = 2;
 export const VISITOR_GUIDE_ENERGY_GAIN = 4;
+export const VISITOR_LAMP_REST_BONUS = 5;
+export const DAY_CYCLE_TICKS = 24;
+export const WEATHER_CYCLE_TICKS = 36;
 export const MAX_VISITOR_OFFERED_FOOD = 2;
 export const MAX_VISITOR_OFFER_SPOTS = 6;
 
@@ -33,7 +51,7 @@ export function foodAvailable(place: Place, tick: number): boolean {
   return ((tick + phase) % cycle.period) < open;
 }
 // dead：体力耗尽后的世界终态；health：0–100，饥饿顶格时持续流失，进食恢复。
-export type World = { version: 2; tick: number; width: number; height: number; agent: Agent; places: Place[]; visits: Record<string, number>; seenPlaces?: string[]; visitor?: VisitorState; visitorOffers?: VisitorFoodOffer[]; dead?: boolean };
+export type World = { version: 2; tick: number; width: number; height: number; agent: Agent; places: Place[]; visits: Record<string, number>; seenPlaces?: string[]; visitor?: VisitorState; visitorOffers?: VisitorFoodOffer[]; environment?: WorldEnvironment; dead?: boolean };
 export type Cognition = { source: 'rule' | 'ollama' | 'fallback'; model?: string; latencyMs?: number; offeredMemoryIds?: string[]; offeredExperienceTicks?: number[]; offeredExperienceHints?: string[]; offeredSelfBeliefs?: number; offeredDesires?: number; error?: string };
 export type EventHazardEffect = { place: string; extraHunger: number; energyLoss: number };
 export type EventVisitorEffect = {
@@ -97,6 +115,18 @@ export function validateWorld(value: unknown): asserts value is World {
       const pos = key(offer.x, offer.y);
       if (seenOffers.has(pos)) throw new Error('无效的访客留果状态');
       seenOffers.add(pos);
+    }
+  }
+  if (w.environment !== undefined) {
+    const env = w.environment;
+    if (!env || typeof env !== 'object' || Array.isArray(env)
+      || Object.keys(env).some(k => !['daylight', 'weather', 'season', 'cottageLampOn', 'manualOverride'].includes(k))
+      || !['day', 'dusk', 'night'].includes(env.daylight)
+      || !['clear', 'rain', 'snow'].includes(env.weather)
+      || !['spring', 'autumn', 'winter'].includes(env.season)
+      || typeof env.cottageLampOn !== 'boolean'
+      || (env.manualOverride !== undefined && typeof env.manualOverride !== 'boolean')) {
+      throw new Error('无效的环境状态');
     }
   }
 }
@@ -173,9 +203,60 @@ export function perceivableVisitor(world: World, life: LifeSettings = DEFAULT_SE
   };
 }
 
+export function naturalDaylight(tick: number): DaylightPhase {
+  const step = ((tick % DAY_CYCLE_TICKS) + DAY_CYCLE_TICKS) % DAY_CYCLE_TICKS;
+  if (step < 14) return 'day';
+  if (step < 18) return 'dusk';
+  return 'night';
+}
+
+export function naturalWeather(tick: number, season: SeasonKind = 'spring'): WeatherKind {
+  const step = ((tick % WEATHER_CYCLE_TICKS) + WEATHER_CYCLE_TICKS) % WEATHER_CYCLE_TICKS;
+  if (step < 26) return 'clear';
+  return season === 'winter' ? 'snow' : 'rain';
+}
+
+export function environmentOf(world: World): WorldEnvironment {
+  if (world.environment) return structuredClone(world.environment);
+  return {
+    daylight: naturalDaylight(world.tick),
+    weather: naturalWeather(world.tick, 'spring'),
+    season: 'spring',
+    cottageLampOn: false,
+  };
+}
+
+export function applyEnvironmentPatch(world: World, patch: EnvironmentPatch): World {
+  validateWorld(world);
+  if (world.dead) throw new Error('小鹿已倒下，世界进入终局');
+  const next: World = structuredClone(world);
+  const current = environmentOf(next);
+  const manualTouched = patch.daylight !== undefined || patch.weather !== undefined || patch.season !== undefined;
+  const season = patch.season ?? current.season;
+  const manualOverride = patch.manualOverride !== undefined
+    ? patch.manualOverride
+    : (manualTouched ? true : current.manualOverride);
+  next.environment = {
+    daylight: manualOverride === false ? naturalDaylight(next.tick) : (patch.daylight ?? current.daylight),
+    weather: manualOverride === false ? naturalWeather(next.tick, season) : (patch.weather ?? current.weather),
+    season,
+    cottageLampOn: patch.cottageLampOn ?? current.cottageLampOn,
+    ...(manualOverride ? { manualOverride: true } : {}),
+  };
+  validateWorld(next);
+  return next;
+}
+
 export function applyVisitorAction(world: World, input: VisitorActionInput): World {
   validateWorld(world);
   if (world.dead) throw new Error('小鹿已倒下，世界进入终局');
+  if (input.type === 'toggle-lamp') {
+    const current = environmentOf(world);
+    return applyEnvironmentPatch(world, { cottageLampOn: !current.cottageLampOn });
+  }
+  if (input.type === 'set-lamp') {
+    return applyEnvironmentPatch(world, { cottageLampOn: Boolean(input.on) });
+  }
   const next: World = structuredClone(world);
   const offers = structuredClone(visitorOffersOf(next));
   if (input.type === 'leave') {
@@ -321,7 +402,19 @@ export function advance(world: World, action: Action, reason: string, life: Life
       a.x += action.dx; a.y += action.dy; a.energy = clamp(a.energy - life.moveEnergyCost);
       next.visits[key(a.x, a.y)] = (next.visits[key(a.x, a.y)] || 0) + 1;
       outcome = `移动到 (${a.x}, ${a.y})`; break;
-    case 'rest': a.energy = clamp(a.energy + life.restEnergyGain); outcome = '休息并恢复精力'; break;
+    case 'rest': {
+      a.energy = clamp(a.energy + life.restEnergyGain);
+      outcome = '休息并恢复精力';
+      const shelter = next.places.find(p => p.x === a.x && p.y === a.y && /小屋$|木屋$|住所$/.test(p.name));
+      const env = next.environment;
+      if (shelter && env?.cottageLampOn && (env.daylight !== 'day' || env.weather !== 'clear')) {
+        const beforeBonus = a.energy;
+        a.energy = clamp(a.energy + VISITOR_LAMP_REST_BONUS);
+        const bonus = a.energy - beforeBonus;
+        if (bonus > 0) outcome += `（在暖灯亮起的${shelter.name}旁避风休息：额外精力+${bonus}）`;
+      }
+      break;
+    }
     case 'eat':
       if (a.food < 1) throw new Error('没有食物');
       a.food--; a.hunger = clamp(a.hunger - life.eatHungerRelief); outcome = '吃掉一份食物'; break;
@@ -419,6 +512,13 @@ export function advance(world: World, action: Action, reason: string, life: Life
   }
   next.seenPlaces = [...new Set([...(world.seenPlaces ?? []), ...visiblePlacePositions(world, life), ...visiblePlacePositions(next, life)])];
   a.hunger = clamp(a.hunger + life.hungerPerTick); a.curiosity = clamp(a.curiosity + life.curiosityPerTick); next.tick++;
+  if (next.environment && !next.environment.manualOverride) {
+    next.environment = {
+      ...next.environment,
+      daylight: naturalDaylight(next.tick),
+      weather: naturalWeather(next.tick, next.environment.season),
+    };
+  }
   // 体力：饥饿顶格（100）时每步流失，进食后回升；归零即死亡，世界进入终态。
   const health = a.health ?? 100;
   if (a.hunger >= 100) a.health = clamp(health - 4);
