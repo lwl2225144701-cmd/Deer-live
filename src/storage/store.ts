@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from '../config/settings.ts';
 import { explorationFacts, type LearningContext } from '../agent/learning.ts';
 import type { ExperienceFact } from '../experience/types.ts';
 import type { PlaceDamage } from '../experience/forage.ts';
-import { observedHazardDamage } from '../calibration/hazard.ts';
+import { eventHazardDamage } from '../calibration/hazard.ts';
 import { summarizeVisitorEncounters, type VisitorEncounterSummary } from '../experience/visitor.ts';
 
 import type { Memory, Experience } from '../agent/memory.ts';
@@ -107,51 +107,62 @@ export class Store {
     return Object.fromEntries(timeline);
   }
   visibleHazardObservations(world: World, radius: number): ReadonlyMap<string, PlaceDamage> {
-    // 危害结算发生在动作开始的格子。用坐标关联本存档的亲身经历，避免同名地点混淆。
+    // 危害结算发生在动作开始的格子。优先读取结构化 effects.hazard，兼容旧存档文本。
     const { x, y } = world.agent;
-    const rows = this.db.prepare(`SELECT tick,
-      json_extract(data, '$.experience.before.x') AS x,
-      json_extract(data, '$.experience.before.y') AS y,
-      json_extract(data, '$.outcome') AS outcome
-      FROM events WHERE tick <= ?
+    const rows = this.db.prepare(`SELECT data FROM events WHERE tick <= ?
         AND json_extract(data, '$.experience.before.x') BETWEEN ? AND ?
         AND json_extract(data, '$.experience.before.y') BETWEEN ? AND ?
-        AND instr(json_extract(data, '$.outcome'), '的危险在消耗身体') > 0
-      ORDER BY tick DESC`).all(world.tick, x - radius, x + radius, y - radius, y + radius) as
-        { tick: number; x: number; y: number; outcome: string }[];
+        AND (json_type(data, '$.effects.hazard') = 'object'
+          OR instr(json_extract(data, '$.outcome'), '的危险在消耗身体') > 0)
+      ORDER BY tick DESC`).all(world.tick, x - radius, x + radius, y - radius, y + radius) as { data: string }[];
     const observations = new Map<string, PlaceDamage>();
     for (const row of rows) {
-      const position = `${row.x},${row.y}`;
-      const damage = observedHazardDamage(row.outcome);
-      if (damage && !observations.has(position)) observations.set(position, { tick: row.tick, ...damage });
+      const event = JSON.parse(row.data) as Event;
+      const before = event.experience?.before;
+      if (!before) continue;
+      const position = `${before.x},${before.y}`;
+      const damage = eventHazardDamage(event);
+      if (damage && !observations.has(position)) observations.set(position, { tick: event.tick, ...damage });
     }
     return observations;
   }
   // 已知受伤地点：这只鹿存档里所有亲历过的危害，不按当前视野裁剪；供只读页面图层使用。
   knownHazardObservations(): ReadonlyMap<string, PlaceDamage> {
-    const rows = this.db.prepare(`SELECT tick,
-      json_extract(data, '$.experience.before.x') AS x,
-      json_extract(data, '$.experience.before.y') AS y,
-      json_extract(data, '$.outcome') AS outcome
-      FROM events
-      WHERE instr(json_extract(data, '$.outcome'), '的危险在消耗身体') > 0
-      ORDER BY tick DESC`).all() as { tick: number; x: number; y: number; outcome: string }[];
+    const rows = this.db.prepare(`SELECT data FROM events
+      WHERE json_type(data, '$.effects.hazard') = 'object'
+         OR instr(json_extract(data, '$.outcome'), '的危险在消耗身体') > 0
+      ORDER BY tick DESC`).all() as { data: string }[];
     const observations = new Map<string, PlaceDamage>();
     for (const row of rows) {
-      const position = `${row.x},${row.y}`;
-      const damage = observedHazardDamage(row.outcome);
-      if (damage && !observations.has(position)) observations.set(position, { tick: row.tick, ...damage });
+      const event = JSON.parse(row.data) as Event;
+      const before = event.experience?.before;
+      if (!before) continue;
+      const position = `${before.x},${before.y}`;
+      const damage = eventHazardDamage(event);
+      if (damage && !observations.has(position)) observations.set(position, { tick: event.tick, ...damage });
     }
     return observations;
   }
-  // 访客遭遇记忆：从本存档事件提取与访客有关的客观记录（获食、受惊、近旁安静停留），不混入地形危害。
+  // 访客遭遇记忆：优先读取结构化 effects.visitor，兼容旧存档文本；与地形危害严格分离。
   visitorEncounters(options: { maxTick?: number; maskThroughTick?: number; recentLimit?: number } = {}): VisitorEncounterSummary {
     const rows = this.db.prepare(`SELECT data FROM events
-      WHERE instr(json_extract(data, '$.outcome'), '采集到访客留下的食物') > 0
+      WHERE json_type(data, '$.effects.visitor') = 'object'
+         OR instr(json_extract(data, '$.outcome'), '采集到访客留下的食物') > 0
          OR instr(json_extract(data, '$.outcome'), '受访客惊动消耗身体') > 0
          OR instr(json_extract(data, '$.outcome'), '访客在近旁安静停留') > 0
+         OR instr(json_extract(data, '$.outcome'), '顺着访客轻唤离开危险处') > 0
       ORDER BY tick ASC`).all() as { data: string }[];
     return summarizeVisitorEncounters(rows.map(row => JSON.parse(row.data) as Event), options);
+  }
+  // 最近是否刚经历过环境伤害（供受伤照料机制判断是否处于受伤恢复窗口）。
+  recentlyInjured(worldTick: number, window = 5): boolean {
+    if (worldTick <= 0) return false;
+    const row = this.db.prepare(`SELECT 1 FROM events
+      WHERE tick > ? AND tick <= ?
+        AND (json_type(data, '$.effects.hazard') = 'object'
+          OR instr(json_extract(data, '$.outcome'), '的危险在消耗身体') > 0)
+      LIMIT 1`).get(Math.max(0, worldTick - window), worldTick);
+    return Boolean(row);
   }
   experiences(limit = DEFAULT_SETTINGS.memory.maxExperiences): Experience[] {
     // Preserve an example of each action's effect, rather than letting repeated

@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadSettings, type ModelSettings } from '../../src/config/settings.ts';
 import { askModel, reportModel } from './model.ts';
-import { discoveryRequest, initialWorld, nameAt, parseDiscovery, step, type Attempt, type BodyAction, type DiscoveryWorld } from '../../src/agent/discovery.ts';
+import { discoveryRequest, initialWorld, nameAt, parseDiscovery, step, type Attempt, type BodyAction, type DiscoveryWorld } from './lib/discovery.ts';
 
 const STEPS = Number(process.env.DISCOVERY_STEPS || 15);
 const VISIBLE = process.env.DISCOVERY_VISIBLE === '1';

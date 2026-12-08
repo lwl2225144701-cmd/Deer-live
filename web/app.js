@@ -1,11 +1,12 @@
 import { setStorybookAtmosphere } from './storybook-weather.js';
-import { drawWorld, projection, hitCell, previewStorybookAction } from './world.js';
+import { drawWorld, projection, hitCell, previewStorybookAction, pulseVisitorSpot } from './world.js';
 const $=id=>document.getElementById(id);
 const canvas=$('world-canvas');
-let state=null,requesting=false,grid=false,trail=true,vision=false,hazardLayer=true,selected=null,seenTick=null,toastTimer,fetchSequence=0,lastTooltipKey='';
+let state=null,requesting=false,grid=false,trail=true,vision=false,hazardLayer=true,selected=null,seenTick=null,toastTimer,fetchSequence=0,lastTooltipKey='',activeTool='inspect';
 const expanded=new Set();
 const archiveOpen={experience:false,thinking:false,calibration:false,motivation:false,visitor:false};
-const visitorPostureLabels={'offer-food':'放下果子',call:'轻唤',startle:'急促靠近',quiet:'安静停留'};
+const visitorPostureLabels={'offer-food':'放下果子',call:'轻唤',startle:'靠得太近',quiet:'安静静候'};
+const stageLabels={stranger:'初遇怕生',cautious:'试探熟悉中',familiar:'熟悉信任',wary:'受惊戒备'};
 const actionNames={move:'移动',explore:'采集',rest:'休息',eat:'进食'};
 const actionIcons={move:'↝',explore:'✧',rest:'☾',eat:'♧'};
 const statusLabels={traveling:'正在前往',arrived:'已到达，尚未采集',depleted:'地点已采空',completed:'上一站已完成',ended:'上一站已结束',none:'还没选点'};
@@ -21,6 +22,8 @@ function pair(before,after,suffix=''){
 function renderSceneActivity(event, view) {
   const { world, learning, simulation } = state;
   const goal = learning.goal;
+  const stage = state.relationshipView?.stage ?? 'stranger';
+  const vis = state.visitorView;
   const placeAt = ({ x, y }) => world.places.find(place => place.x === x && place.y === y)?.name;
   const labelFor = point => placeAt(point) ?? `地点（${point.x}, ${point.y}）`;
   const destination = goal ? labelFor(goal) : null;
@@ -37,8 +40,14 @@ function renderSceneActivity(event, view) {
       : here ? `走到${here}` : '在林间走动';
     detail = '';
   } else if (event?.action.type === 'explore') {
-    title = view?.visitorFood ? '采到访客留下的食物' : view?.collected ? `采到 ${view.collectedAmount} 份食物` : '查看脚下';
-    detail = here ?? '';
+    title = view?.visitorCare?.type === 'feed'
+      ? '获访客留果照料'
+      : view?.visitorFood
+        ? '采到访客留下的食物'
+        : view?.collected ? `采到 ${view.collectedAmount} 份食物` : '查看脚下';
+    detail = view?.visitorFood
+      ? (stage === 'familiar' ? '「又是你留下的果子」' : '「留下的果子好像没危险……」')
+      : (here ?? '');
   } else if (event?.action.type === 'eat') {
     title = '吃下一份食物';
     detail = `还带着 ${world.agent.food} 份`;
@@ -47,15 +56,41 @@ function renderSceneActivity(event, view) {
     const recovered = view?.before && view?.after ? view.after.energy - view.before.energy : 0;
     if (recovered > 0) detail = `精力 +${recovered}`;
   }
-  if (view?.visitorQuiet && !detail) detail = '访客在旁安静停留';
+  if (view?.visitorIntent === 'approach-visitor') {
+    title = event?.action.type === 'explore'
+      ? '采到访客留下的食物'
+      : event?.action.type === 'rest' ? '在访客身旁停下' : '向访客走近';
+    detail = stage === 'familiar' ? '「是你来了」' : '「试着靠近一点看看」';
+  } else if (view?.visitorIntent === 'keep-distance') {
+    title = '与访客拉开距离';
+    detail = stage === 'wary' ? '「还是离远一点好……」' : '「先保持一点距离」';
+  } else if (view?.visitorIntent === 'rest') {
+    title = '停下来观望';
+    detail = stage === 'wary' ? '「远远看着就好……」' : stage === 'familiar' ? '「就在这里陪你一会儿」' : '「那边好像有人……」';
+  }
+  if (view?.visitorCare?.type === 'feed') {
+    detail = `「还好有你在，舒服多了」${view.visitorCare.energyGain > 0 ? ` · 精力 +${view.visitorCare.energyGain}` : ''}`;
+  } else if (view?.visitorCare?.type === 'guide') {
+    title = '顺着轻唤离开危险处';
+    detail = `「这边安全些了」${view.visitorCare.energyGain > 0 ? ` · 精力 +${view.visitorCare.energyGain}` : ''}`;
+  } else if (view?.visitorQuiet && !view?.visitorFood && !view?.visitorIntent) {
+    detail = stage === 'familiar' ? '「是你来了，可以安心待一会儿」' : '「那边的人一直很安静」';
+  }
   if (view?.visitorStartle) {
     title += ' · 受惊';
-    detail = `受访客惊动 · 精力 −${view.visitorStartle.energyLoss}`;
+    detail = `「吓了一跳……」 · 精力 −${view.visitorStartle.energyLoss}`;
   }
   if (view?.damage) {
     title += ' · 受伤';
     detail = [view.damage.extraHunger && `饥饿 +${view.damage.extraHunger}`,
       view.damage.energyLoss && `精力 −${view.damage.energyLoss}`].filter(Boolean).join(' · ');
+  }
+  if (!detail && vis?.present && vis.x !== null && vis.y !== null) {
+    const chebyshev = Math.max(Math.abs(vis.x - world.agent.x), Math.abs(vis.y - world.agent.y));
+    if (chebyshev <= (state.perception?.visionRadius ?? 3)) {
+      if (stage === 'stranger') detail = '「那边好像有人……」';
+      else if (stage === 'wary') detail = '「远远看着就好……」';
+    }
   }
   const activity = $('deer-activity');
   activity.hidden = false;
@@ -143,18 +178,23 @@ function archiveBody(kind){
   body.replaceChildren();
   const add=(content,className)=>{const p=document.createElement('p');p.className=className||'';p.textContent=content;body.append(p);};
   if(kind==='visitor'){
-    const rel=state.relationshipView,vis=state.visitorView;
+    const rel=state.relationshipView,vis=state.visitorView,offers=vis?.offers??[];
+    const stageText=stageLabels[rel?.stage]||'初遇怕生';
+    add(`当前相处状态：${stageText}`);
     if(vis?.present){
-      add(`访客当前位于 (${vis.x}, ${vis.y}) · ${visitorPostureLabels[vis.posture]||'停留'}${vis.offeredFood>0?` · 留果 ${vis.offeredFood} 份`:''}`);
+      add(`访客位于 (${vis.x}, ${vis.y}) · ${visitorPostureLabels[vis.posture]||'安静静候'}`);
       const leaveBtn=document.createElement('button');leaveBtn.type='button';leaveBtn.className='archive-leave-btn';leaveBtn.textContent='悄然离开森林';
       leaveBtn.disabled=Boolean(requesting);
       leaveBtn.addEventListener('click',()=>visitorAction({type:'leave'}));
       body.append(leaveBtn);
-    } else if(vis?.offeredFood>0){
-      add(`(${vis.x}, ${vis.y}) 仍留有 ${vis.offeredFood} 份访客果子`);
     }
-    if(!rel||!rel.encounters)return add('尚无与访客相处的过往记录（点击森林任意格子可放果子或轻唤）','archive-empty');
-    add(`累计遭遇 ${rel.encounters} 次 · 获食 ${rel.foodReceived} 次 · 近旁停留 ${rel.quietCount} 次 · 受惊 ${rel.startledCount} 次${rel.totalEnergyLoss>0?`（精力-${rel.totalEnergyLoss}）`:''}`);
+    if(offers.length){
+      const totalFood=offers.reduce((sum,o)=>sum+o.food,0);
+      const listText=offers.map(o=>`(${o.x},${o.y})×${o.food}`).join('、');
+      add(`林间留果：${offers.length}/${vis?.maxSpots??6} 处（共 ${totalFood} 份）· ${listText}`);
+    }
+    if(!rel||!rel.encounters)return add('尚无过往遭遇。左下工具栏选「走去 / 放果子 / 轻唤」可直接点击草地；保持 2–3 格静候或留果可慢慢熟悉，陌生期贴近会惊动小鹿。','archive-empty');
+    add(`累计遭遇 ${rel.encounters} 次 · 获食 ${rel.foodReceived} 次${rel.careReceived>0?`（含受伤照料/引离 ${rel.careReceived} 次）`:''} · 安静陪伴 ${rel.quietCount} 次 · 受惊 ${rel.startledCount} 次${rel.totalEnergyLoss>0?`（精力-${rel.totalEnergyLoss}）`:''}`);
     for(const item of (rel.recent??[]).slice().reverse()){
       const row=document.createElement('div');row.className='archive-item';
       const p=document.createElement('p');p.textContent=item.summary;
@@ -210,8 +250,9 @@ function renderTooltip(){
   const observed=state.perception?.cells?.find(c=>c.x===x&&c.y===y);
   const hazard=(state.hazards??[]).find(h=>h.position===pos);
   const vis=state.visitorView;
+  const offerHere=(vis?.offers??[]).find(o=>o.x===x&&o.y===y);
   const disabled=Boolean(requesting);
-  const key=[pos,state.world.tick,place?.food??-1,Boolean(observed),hazard?.tick??-1,vis?.present,vis?.x,vis?.y,vis?.posture,vis?.offeredFood,vis?.pending,disabled].join('|');
+  const key=[pos,state.world.tick,place?.food??-1,Boolean(observed),hazard?.tick??-1,vis?.present,vis?.x,vis?.y,vis?.posture,offerHere?.food??0,vis?.pending,disabled].join('|');
   const p=projection(state.world).point(x,y);const narrow=window.innerWidth<700;let left=p.x*100,top=p.y*100-18;
   if(narrow)left=left>38?2:left;else left=left>50?left-32:left+3;
   left=Math.min(narrow?55:70,Math.max(2,left));top=Math.min(68,Math.max(6,top));
@@ -231,21 +272,26 @@ function renderTooltip(){
   const injury=document.createElement('span');injury.className='tip-line '+(hazard?'tip-hazard':'tip-none');
   injury.innerHTML=hazard?`小鹿已知伤害：<b>第 ${hazard.tick} 步 · 饥饿+${hazard.extraHunger}，精力-${hazard.energyLoss}</b>`:'小鹿已知伤害：<b>无已知伤害记录</b>';
   tip.append(title,coords,resource,visits,injury);
-  if(vis&&(vis.x===x&&vis.y===y)&&(vis.present||vis.offeredFood>0)){
+  if(offerHere){
+    const oline=document.createElement('span');oline.className='tip-line';
+    oline.textContent=`访客留果：此处留有 ${offerHere.food} 份果子（最多 ${vis?.maxPerSpot??2} 份）`;
+    tip.append(oline);
+  }
+  if(vis?.present&&vis.x===x&&vis.y===y){
     const vline=document.createElement('span');vline.className='tip-line';
-    vline.textContent=vis.present?`访客在此（${visitorPostureLabels[vis.posture]||'停留'}${vis.offeredFood>0?`，留果 ${vis.offeredFood} 份`:''}）`:`访客曾在此留下 ${vis.offeredFood} 份果子`;
+    vline.textContent=`访客在此（${visitorPostureLabels[vis.posture]||'安静静候'}）`;
     tip.append(vline);
   }
   const controls=document.createElement('div');controls.className='tip-visitor';
-  const head=document.createElement('span');head.className='tip-visitor-head';head.textContent='作为森林访客（点击后小鹿在下一步自主决定回应）';
+  const head=document.createElement('span');head.className='tip-visitor-head';head.textContent='在此处互动（也可从左下工具栏直接点击草地）';
   const bar=document.createElement('div');bar.className='tip-visitor-actions';
-  for(const [label,payload,cls] of [
-    ['放果子',{type:'offer-food',x,y},''],
-    ['轻唤',{type:'call',x,y},''],
-    ['惊动',{type:'startle',x,y},'warn'],
-    ...(vis?.present?[['离开',{type:'leave'},'']]:[]),
+  for(const [label,payload] of [
+    ['走去这里',{type:'quiet',x,y}],
+    ['放果子',{type:'offer-food',x,y}],
+    ['轻唤',{type:'call',x,y}],
+    ...(vis?.present?[['离开',{type:'leave'}]]:[]),
   ]){
-    const btn=document.createElement('button');btn.type='button';btn.textContent=label;if(cls)btn.className=cls;btn.disabled=disabled;
+    const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.disabled=disabled;
     btn.addEventListener('click',e=>{e.stopPropagation();void visitorAction(payload);});
     bar.append(btn);
   }
@@ -270,6 +316,12 @@ function renderFieldMap(world) {
     ctx.fillStyle = place.food > 0 ? '#f6bf72' : '#e6e4d2';
     ctx.fillRect((place.x + .5) * cellWidth - 1.5, (place.y + .5) * cellHeight - 1.5, 3, 3);
   }
+  for (const offer of state.visitorView?.offers ?? []) {
+    ctx.beginPath();
+    ctx.arc((offer.x + .5) * cellWidth, (offer.y + .5) * cellHeight, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#c96f66';
+    ctx.fill();
+  }
   if (state.visitorView?.present) {
     ctx.beginPath();
     ctx.arc((state.visitorView.x + .5) * cellWidth, (state.visitorView.y + .5) * cellHeight, 3.5, 0, Math.PI * 2);
@@ -282,6 +334,35 @@ function renderFieldMap(world) {
   ctx.fill();
   text('field-map-position', `位置 ${world.agent.x}, ${world.agent.y}`);
 }
+
+const toolButtons=[...document.querySelectorAll('#visitor-bar button[data-tool]')];
+function setActiveTool(tool){
+  activeTool=tool;
+  $('stage').classList.toggle('visitor-tool-active',activeTool!=='inspect');
+  for(const btn of toolButtons)btn.setAttribute('aria-pressed',String(btn.dataset.tool===activeTool));
+  if(activeTool!=='inspect'){
+    if(selected){selected=null;renderTooltip();if(state)drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});}
+    const hints={quiet:'已选「走去」：点击草地即可走过去静候', 'offer-food':'已选「放果子」：直接点击草地留果，可连放多处', call:'已选「轻唤」：点击草地轻轻唤一声'};
+    if(hints[activeTool])toast(hints[activeTool]);
+  }
+}
+function renderVisitorBar(){
+  const vis=state?.visitorView;
+  const offers=vis?.offers??[];
+  const badge=$('offer-count');
+  badge.hidden=offers.length===0;
+  if(offers.length)badge.textContent=`${offers.length}/${vis?.maxSpots??6}`;
+  const leaveBtn=$('visitor-leave-btn');
+  leaveBtn.hidden=!vis?.present;
+  leaveBtn.disabled=Boolean(requesting);
+}
+for(const btn of toolButtons){
+  btn.addEventListener('click',()=>{
+    const next=btn.dataset.tool;
+    setActiveTool(activeTool===next&&next!=='inspect'?'inspect':next);
+  });
+}
+$('visitor-leave-btn').addEventListener('click',()=>{void visitorAction({type:'leave'});});
 
 function render(next){
   if(seenTick!==null&&next.world.tick<seenTick)return;
@@ -300,7 +381,7 @@ function render(next){
   text('save-status',`第 ${world.tick} 步已保存`);text('model-name',`模型 · ${simulation.model}`);
   text('mood',(a.health??100)<=50?'✚ 身体很虚弱':a.energy<=state.thresholds.tiredAt?'☾ 有一点累了':a.hunger>=state.thresholds.hungryAt?'♧ 肚子有点饿':'❧ 正在熟悉森林');
   if (seenTick !== world.tick) renderEvents(views);
-  renderGoal();renderArchive();
+  renderGoal();renderArchive();renderVisitorBar();
   renderSceneActivity(last,lastView);
   text('scene-status',busy?'小鹿正在思考':simulation.running?'小鹿正在生活':'世界已暂停');$('scene-indicator').classList.toggle('live',busy||simulation.running);
   $('run-button').disabled=busy||simulation.running||requesting;
@@ -323,15 +404,27 @@ async function control(action){
   finally{requesting=false;await refresh();}
 }
 async function visitorAction(payload){
-  if(requesting)return;requesting=true;fetchSequence++;
+  if(requesting)return;requesting=true;fetchSequence++;renderVisitorBar();
+  if(payload.x!==undefined&&payload.y!==undefined)pulseVisitorSpot(payload.x,payload.y,payload.type);
   try{
     const response=await fetch('/api/visitor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const data=await response.json();if(!response.ok)throw new Error(data.error||'访客操作未完成');
     render(data);
-    const msgs={'offer-food':'已在林间放下一颗果子',call:'向小鹿轻轻唤了一声',startle:'动作太急，可能会惊动附近的小鹿',leave:'你已悄然离开森林',quiet:'静静停留在林间'};
-    toast((msgs[payload.type]||'已更新访客状态')+(data.visitorView?.pending?'（本步思考结束后生效）':''));
+    const spots=(data.visitorView?.offers??[]).length;
+    const maxSpots=data.visitorView?.maxSpots??6;
+    const stage=data.relationshipView?.stage??'stranger';
+    const dist=payload.x!==undefined&&data.world?.agent?Math.abs(payload.x-data.world.agent.x)+Math.abs(payload.y-data.world.agent.y):99;
+    let message='已更新访客状态';
+    if(payload.type==='offer-food')message=`已在 (${payload.x}, ${payload.y}) 放下一颗果子（林间 ${spots}/${maxSpots} 处）`;
+    else if(payload.type==='quiet')message=stage!=='familiar'&&dist<=1?`走到了 (${payload.x}, ${payload.y})（小鹿还怕生，贴太近可能会吓到它）`:`走到 (${payload.x}, ${payload.y}) 安静静候`;
+    else if(payload.type==='call')message=stage!=='familiar'&&dist<=1?`在 (${payload.x}, ${payload.y}) 轻唤（离得太近，小鹿可能会受惊）`:`在 (${payload.x}, ${payload.y}) 轻轻唤了一声`;
+    else if(payload.type==='leave')message=spots>0?`你已悄然离开森林（留下的 ${spots} 处果子仍在草地上）`:'你已悄然离开森林';
+    const suffix=data.visitorView?.pending
+      ?'（本步思考结束后生效）'
+      :(!data.simulation?.running&&!data.simulation?.busy&&payload.type!=='leave'?' · 点击「走一步」或「开始生活」看小鹿回应':'');
+    toast(message+suffix);
   }catch(error){toast(error.message);}
-  finally{requesting=false;await refresh();}
+  finally{requesting=false;renderVisitorBar();await refresh();}
 }
 $('step-button').addEventListener('click',()=>control('step'));
 $('run-button').addEventListener('click',()=>{if(state)control('run');});
@@ -345,8 +438,14 @@ for(const [id,kind] of [['grid-toggle','grid'],['trail-toggle','trail'],['vision
 }
 for(const kind of ['experience','thinking','calibration','motivation','visitor'])document.getElementById(`archive-${kind}`).addEventListener('toggle',event=>{archiveOpen[kind]=event.target.open;});
 canvas.addEventListener('click',e=>{
-  if(!state)return;const rect=canvas.getBoundingClientRect();selected=hitCell(state.world,e.clientX,e.clientY,rect);
-
+  if(!state)return;const rect=canvas.getBoundingClientRect();const cell=hitCell(state.world,e.clientX,e.clientY,rect);
+  if(!cell){selected=null;drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});renderTooltip();return;}
+  if(activeTool!=='inspect'){
+    selected=null;renderTooltip();
+    void visitorAction({type:activeTool,x:cell.x,y:cell.y});
+    return;
+  }
+  selected=cell;
   drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});renderTooltip();
 });
 window.addEventListener('resize',()=>{
@@ -383,7 +482,7 @@ $('scene-destination').addEventListener('click',()=>{
   drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});
   renderTooltip();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){showPanel('home');selected=null;if(state){renderTooltip();drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){showPanel('home');setActiveTool('inspect');selected=null;if(state){renderTooltip();drawWorld(canvas,state,{grid,trail,vision,hazardLayer,selected});}}});
 if(matchMedia('(max-width:760px)').matches){document.querySelector('.profile').open=false;$('archive-panel').open=false;}
 await refresh();
 async function poll(){await refresh();setTimeout(poll,900);}setTimeout(poll,900);

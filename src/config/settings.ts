@@ -14,7 +14,7 @@ export type LifeSettings = {
   hungerPerTick: number; curiosityPerTick: number;
   moveEnergyCost: number; exploreEnergyCost: number; restEnergyGain: number;
   eatHungerRelief: number; exploreCuriosityRelief: number;
-  foodRegrowEveryTicks: number; visionRadius: number;
+  foodRegrowEveryTicks: number; visionRadius: number; maxCarryFood: number;
 };
 export type ModelProvider = 'ollama' | 'openai-compatible';
 export type ReasoningEffort = '' | 'low' | 'medium' | 'high';
@@ -73,7 +73,7 @@ export const DEFAULT_CHARACTER: CharacterSettings = {
 };
 export const DEFAULT_RUNTIME: RuntimeSettings = {
   worldFile: '', characterFile: '',
-  life: { hungryAt: 60, tiredAt: 30, curiousAt: 60, hungerPerTick: 2, curiosityPerTick: 3, moveEnergyCost: 3, exploreEnergyCost: 5, restEnergyGain: 15, eatHungerRelief: 35, exploreCuriosityRelief: 35, visionRadius: 1 },
+  life: { hungryAt: 60, tiredAt: 30, curiousAt: 60, hungerPerTick: 2, curiosityPerTick: 3, moveEnergyCost: 3, exploreEnergyCost: 5, restEnergyGain: 15, eatHungerRelief: 35, exploreCuriosityRelief: 35, visionRadius: 1, maxCarryFood: 3 },
   memory: {
     maxRecall: 6, maxExperiences: 4,
     experience: { enabled: true, path: 'data/experience.json', maxPatterns: 8, maxPerAction: 1, minObservations: 1 },
@@ -151,7 +151,7 @@ export function validateSettings(s: Settings): void {
     if (occupied.has(key)) throw new Error(`地点坐标重复：${key}`);
     occupied.add(key);
   }
-  for (const [k, v] of Object.entries(s.life)) number(v, `life.${k}`, k === 'foodRegrowEveryTicks' ? 1 : 0, k === 'foodRegrowEveryTicks' ? 1000000 : k === 'visionRadius' ? 5 : 100);
+  for (const [k, v] of Object.entries(s.life)) number(v, `life.${k}`, k === 'foodRegrowEveryTicks' || k === 'maxCarryFood' ? 1 : 0, k === 'foodRegrowEveryTicks' ? 1000000 : k === 'visionRadius' ? 5 : 100);
   number(s.memory.maxRecall, 'memory.maxRecall', 0, 25); number(s.memory.maxExperiences, 'memory.maxExperiences', 0, 20);
   if (typeof s.memory.experience.enabled !== 'boolean') throw new Error('memory.experience.enabled 必须为 true 或 false');
   text(s.memory.experience.path, 'memory.experience.path', 500);

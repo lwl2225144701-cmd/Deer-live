@@ -1,10 +1,11 @@
+// @deprecated 历史两步觅食提示词：正式循环已迁至 navigation.ts，此处仅保留给早期 train/runs 归档复现脚本。
 import { choices, type World } from '../world/world.ts';
 import type { LifeSettings } from '../config/settings.ts';
 import type { ForageOption } from '../experience/forage.ts';
 import type { SelfDesire } from '../motivation/types.ts';
-import type { ChatMessage } from './client.ts';
+import type { DecisionPrompt } from './navigation.ts';
 
-export type DecisionPrompt = { messages: ChatMessage[]; format: unknown };
+export type { DecisionPrompt };
 
 const factsGuide = 'extraHunger 或 energyLoss 大于零表示过去观察到了危害。observedDamage 为 null 表示没有观察到危害，未来情况仍可能变化。';
 

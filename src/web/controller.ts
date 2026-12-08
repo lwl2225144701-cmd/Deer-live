@@ -1,6 +1,6 @@
-import { applyVisitorAction, initialWorld, perceive, type Event, type VisitorActionInput, type World } from '../world/world.ts';
-import { observedHazardDamage } from '../calibration/hazard.ts';
-import { collectedVisitorFood, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
+import { applyVisitorAction, initialWorld, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, visitorFoodAt, visitorOffersOf, type Event, type VisitorActionInput, type World } from '../world/world.ts';
+import { eventHazardDamage } from '../calibration/hazard.ts';
+import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
 import { Store } from '../storage/store.ts';
 import type { Brain } from '../agent/brain.ts';
@@ -13,8 +13,10 @@ import type { MotivationStore } from '../motivation/store.ts';
 // 页面只读投影：世界规则、危害解析、感知范围都在服务端算好，前端不重复实现。
 const ACTION_LABELS: Record<string, string> = { move: '移动', explore: '采集', rest: '休息', eat: '进食' };
 const HAZARD_NOTE = /（[^（）]*危险在消耗身体[^（）]*）\s*$/;
-const VISITOR_STARTLE_NOTE = /（受访客惊动消耗身体：精力-\d+）/;
+const VISITOR_STARTLE_NOTE = /（(?:[^（）]*，)?受访客惊动消耗身体：精力-\d+）/;
 const VISITOR_QUIET_NOTE = /（访客在近旁安静停留，未受伤害）/;
+const VISITOR_GUIDE_NOTE = /（受伤后顺着访客轻唤离开危险处(?:：精力\+\d+)?，未受伤害）/;
+const VISITOR_CARE_FEED_NOTE = /（受伤时获访客照料(?:：精力\+\d+)?）/;
 
 function positionOf(a: { x: number; y: number } | undefined | null) {
   return a ? `${a.x},${a.y}` : null;
@@ -24,16 +26,40 @@ function eventView(event: Event, model: string) {
   const before = event.experience?.before ?? null;
   const after = event.experience?.after ?? null;
   const outcome = typeof event.outcome === 'string' ? event.outcome : '未记录';
-  const damage = observedHazardDamage(outcome);
-  const visitorStartle = observedVisitorStartle(outcome);
-  const visitorFood = collectedVisitorFood(outcome);
-  const visitorQuiet = quietNearVisitor(outcome);
+  const damage = eventHazardDamage(event);
+  const structuredVisitor = event.effects?.visitor;
+  const visitorStartle = structuredVisitor?.kind === 'startle'
+    ? { energyLoss: Math.max(0, -structuredVisitor.energyDelta) }
+    : observedVisitorStartle(outcome);
+  const visitorCare = structuredVisitor?.kind === 'care-feed'
+    ? { type: 'feed' as const, energyGain: Math.max(0, structuredVisitor.energyDelta) }
+    : structuredVisitor?.kind === 'care-guide'
+      ? { type: 'guide' as const, energyGain: Math.max(0, structuredVisitor.energyDelta) }
+      : observedVisitorCare(outcome);
+  const visitorFood = structuredVisitor?.kind === 'food'
+    || structuredVisitor?.kind === 'care-feed'
+    || collectedVisitorFood(outcome);
+  const visitorQuiet = structuredVisitor
+    ? structuredVisitor.kind === 'quiet'
+    : quietNearVisitor(outcome);
+  const visitorIntent = event.effects?.visitorIntent
+    ?? (event.reason?.includes('访客回应：approach-visitor')
+      ? 'approach-visitor'
+      : event.reason?.includes('访客回应：keep-distance')
+        ? 'keep-distance'
+        : event.reason?.includes('访客回应：rest')
+          ? 'rest'
+          : null);
   const collected = Boolean(before && after && after.food > before.food);
   const collectedAmount = before && after ? Math.max(0, after.food - before.food) : 0;
   const actionType = event.action?.type ?? 'unknown';
   const actionLabel = ACTION_LABELS[actionType] ?? '行动';
   let summary = outcome;
-  if (visitorFood && damage) summary = `采到访客留下的食物 · 受到环境伤害`;
+  if (visitorCare?.type === 'feed') {
+    summary = `受伤时获访客留果照料${visitorCare.energyGain > 0 ? `（精力+${visitorCare.energyGain}）` : ''}`;
+  } else if (visitorCare?.type === 'guide') {
+    summary = `${outcome.replace(VISITOR_GUIDE_NOTE, '').replace(HAZARD_NOTE, '')} · 顺着访客轻唤离开危险处${visitorCare.energyGain > 0 ? `（精力+${visitorCare.energyGain}）` : ''}`;
+  } else if (visitorFood && damage) summary = `采到访客留下的食物 · 受到环境伤害`;
   else if (visitorFood && visitorStartle) summary = `采到访客留下的食物 · 受访客惊动`;
   else if (visitorFood) summary = `采到访客留下的食物`;
   else if (collected && damage) summary = `采到 ${collectedAmount} 份食物 · 受到环境伤害`;
@@ -49,14 +75,16 @@ function eventView(event: Event, model: string) {
     tick: event.tick,
     actionType,
     actionLabel,
-    summary,
+    summary: summary.replace(VISITOR_CARE_FEED_NOTE, ''),
     outcome,
     collected,
     collectedAmount,
     damage: damage ?? null,
     visitorFood,
+    visitorCare: visitorCare ?? null,
     visitorStartle: visitorStartle ?? null,
     visitorQuiet,
+    visitorIntent,
     source,
     sourceLabel,
     model: event.cognition?.model ?? (source === 'ollama' ? model : null),
@@ -80,7 +108,7 @@ function goalView(world: World, events: Event[], learning: ReturnType<Store['lea
       distance: null, timeline: null, lastEnd };
   }
   const place = world.places.find(candidate => candidate.x === goal.x && candidate.y === goal.y) ?? null;
-  const visitorFoodHere = Boolean(world.visitor && world.visitor.x === goal.x && world.visitor.y === goal.y && world.visitor.offeredFood > 0);
+  const visitorFoodHere = visitorFoodAt(world, goal.x, goal.y) > 0;
   const position = `${goal.x},${goal.y}`;
   const distance = Math.abs(world.agent.x - goal.x) + Math.abs(world.agent.y - goal.y);
   const selectedAt = goal.selectedAt ?? null;
@@ -130,19 +158,24 @@ export class WorldController {
     const model = this.brain.model || this.settings.model.name;
     const hazards = this.store.knownHazardObservations();
     const perception = perceive(world, this.settings.life);
-    let effectiveVisitor = world.visitor;
+    let effectiveWorld = world;
     if (this.queuedVisitorActions.length && !world.dead) {
       let preview = world;
       for (const action of this.queuedVisitorActions) preview = applyVisitorAction(preview, action);
-      effectiveVisitor = preview.visitor;
+      effectiveWorld = preview;
     }
+    const effectiveVisitor = effectiveWorld.visitor;
+    const effectiveOffers = visitorOffersOf(effectiveWorld);
     const relationshipView = this.store.visitorEncounters({ recentLimit: 6 });
     const visitorView = {
       present: Boolean(effectiveVisitor?.present),
       x: effectiveVisitor?.x ?? null,
       y: effectiveVisitor?.y ?? null,
       posture: effectiveVisitor?.posture ?? null,
-      offeredFood: effectiveVisitor?.offeredFood ?? 0,
+      offeredFood: effectiveVisitor ? visitorFoodAt(effectiveWorld, effectiveVisitor.x, effectiveVisitor.y) : 0,
+      offers: effectiveOffers,
+      maxSpots: MAX_VISITOR_OFFER_SPOTS,
+      maxPerSpot: MAX_VISITOR_OFFERED_FOOD,
       updatedAtTick: effectiveVisitor?.updatedAtTick ?? null,
       pending: this.queuedVisitorActions.length > 0,
     };
@@ -186,7 +219,7 @@ export class WorldController {
       for (const queued of this.queuedVisitorActions) preview = applyVisitorAction(preview, queued);
       applyVisitorAction(preview, input);
       this.queuedVisitorActions.push(input);
-      if (this.queuedVisitorActions.length > 8) this.queuedVisitorActions.shift();
+      if (this.queuedVisitorActions.length > 16) this.queuedVisitorActions.shift();
       return this.snapshot();
     }
     const updated = applyVisitorAction(world, input);

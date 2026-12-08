@@ -1,0 +1,41 @@
+{
+  "id": "2026-12-08-28b-visitor-v02-acceptance",
+  "date": "2026-12-08",
+  "timezone": "Asia/Shanghai",
+  "trainingSteps": 0,
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "adapter": null
+  },
+  "files": {
+    "README.md": {
+      "sha256": "6fd3a1f57b5e7e4fa98dc0a3ce720408bf44937faa98b08543da1815cac73085",
+      "bytes": 2192
+    },
+    "design.json": {
+      "sha256": "698b2dea6d239ea4f9fdec7db7d5dca5c9bce30a8b88618a1f0442695e306555",
+      "bytes": 785
+    },
+    "evaluate.mjs": {
+      "sha256": "6c8e22bc60efc615527b5509e93806c2125f2ff595e5bff8e0086eec0dc2543b",
+      "bytes": 24256
+    },
+    "preflight.json": {
+      "sha256": "15f7951bec954961c7e60b38c8c4d34ff0a000835d682618e942bb748acb3b68",
+      "bytes": 755
+    },
+    "prompts.jsonl": {
+      "sha256": "72a93f9fd72a5faca1440f09c8021ca162a48e511bb02029fc3d081361b4448b",
+      "bytes": 50793
+    },
+    "report.json": {
+      "sha256": "b9fe4936a2badfd0f496afa7d9dff535c92c778bd77f6361a48f23df6987870f",
+      "bytes": 13245
+    },
+    "worker.py": {
+      "sha256": "eb5a06461bb078eaddf24157443792597eb998257c25ee0a566923e39c0b889d",
+      "bytes": 3345
+    }
+  }
+}

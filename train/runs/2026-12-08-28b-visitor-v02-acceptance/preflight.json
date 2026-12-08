@@ -1,0 +1,33 @@
+{
+  "modelLocalPath": "data/finetune/qwen3-8b-4bit",
+  "modelExists": true,
+  "pythonExists": true,
+  "lifeForage": {
+    "hungryAt": 60,
+    "tiredAt": 30,
+    "curiousAt": 60,
+    "hungerPerTick": 2,
+    "curiosityPerTick": 3,
+    "moveEnergyCost": 3,
+    "exploreEnergyCost": 5,
+    "restEnergyGain": 15,
+    "eatHungerRelief": 35,
+    "exploreCuriosityRelief": 35,
+    "visionRadius": 4,
+    "foodRegrowEveryTicks": 60
+  },
+  "lifeCall": {
+    "hungryAt": 60,
+    "tiredAt": 30,
+    "curiousAt": 60,
+    "hungerPerTick": 2,
+    "curiosityPerTick": 3,
+    "moveEnergyCost": 3,
+    "exploreEnergyCost": 5,
+    "restEnergyGain": 15,
+    "eatHungerRelief": 35,
+    "exploreCuriosityRelief": 35,
+    "visionRadius": 3,
+    "foodRegrowEveryTicks": 60
+  }
+}

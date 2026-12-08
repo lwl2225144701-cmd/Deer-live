@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { loadSettings, type ModelSettings } from '../../src/config/settings.ts';
 import { askModel, askRaw, reportModel, seedSeries } from './model.ts';
 import { initialWorld, type World } from '../../src/world/world.ts';
-import { blankRequest, blankRawPrompt, parseBlank, type BlankScene, type Vocabulary } from '../../src/agent/blank.ts';
+import { blankRequest, blankRawPrompt, parseBlank, type BlankScene, type Vocabulary } from './lib/blank.ts';
 
 type Mode = 'chat' | 'completion';
 

@@ -3,24 +3,27 @@
 | 目录 | 文件 | 职责 |
 |---|---|---|
 | `app/` | `cli.ts` | 命令入口、启动、日志、停止信号 |
+| `app/` | `session.ts` | 统一生命会话装配（SQLite + 四层心智库 + ModelBrain），供 CLI 与 Web 复用 |
 | `app/` | `runtime.ts` | 串起观察、记忆检索、模型决策、规则接管、世界推进和保存 |
-| `world/` | `world.ts` | 世界与角色状态、视野、合法动作、身体和资源规则 |
-| `agent/` | `brain.ts` | 模型决策接口、提示组织和输出校验，不直接处理协议细节 |
-| `agent/` | `forage.ts` | 两步觅食的提示词：先选食物点（菜单式，可暂不设目标），再选下一步 |
+| `world/` | `world.ts` | 世界与角色状态、视野、合法动作、随身食物上限、隐形危害、多点留果与自然距离访客规则，并写入结构化 `Event.effects` |
+| `agent/` | `brain.ts` | 统一四态意图路由（进食 / 访客与避险呼唤 / 饥饿分步觅食 / 自由林间探索）与输出校验 |
+| `agent/` | `navigation.ts` | 选点、距离场首步、无/有目标导航与访客回应提示词及解析器 |
+| `agent/` | `forage.ts` | 历史两步觅食提示词（`@deprecated`，仅保留给早期 `train/runs` 归档脚本复现） |
 | `agent/` | `client.ts` | Ollama 与 OpenAI 兼容协议的统一调用、鉴权、JSON Schema 和响应解析 |
 | `agent/` | `learning.ts` | 探索事实汇总、候选目的地和持续目标的更新 |
 | `agent/` | `memory.ts` | 地点记忆与行动经历的数据类型 |
-| `agent/` | `blank.ts` / `discovery.ts` | 留白与规则发现实验的提示和动作解析，不进入正式循环 |
-| `life/` | `body.ts` / `world.ts` / `observe.ts` | 身体、可替换世界与观察的旁路最小实现，尚未接入正式运行 |
-| `experience/` | `types.ts` / `store.ts` / `facts.ts` | 独立经验事实的记录、聚合、检索与 JSON 持久化；`facts.ts` 负责世界事件 ↔ 经验事实的双向转换，不调用模型 |
-| `experience/` | `forage.ts` | 觅食候选：可见食物点、通向它的第一步，以及这些格子在本存档里观察到的危害 |
-| `thinking/` | `types.ts` / `store.ts` / `generate.ts` | 思考系统：模型基于事实写下的自我判断——生成、复核（keep/drop）、持久化与自我信念注入；事实归经验，判断归思考 |
-| `calibration/` | `types.ts` / `store.ts` / `desire-audit.ts` | 校准系统：信念对账（claim vs 事实）+ 心愿账本（结构/此刻/节律三层动态判定），零模型调用；结果进入思考与动机的复核提示词 |
-| `calibration/` | `hazard.ts` | 从结果文本精确解析危害（额外饥饿、精力损失），替代对关键词和净变化的猜测 |
-| `motivation/` | `types.ts` / `store.ts` / `generate.ts` | 动机系统：模型基于经历定下的心愿（必须带可核对度量），进度由现实数据机械计算，达成留档；存在心愿时决策提示改用自主权衡框架，身体信号降级为输入 |
+| `experience/` | `types.ts` / `store.ts` / `facts.ts` | 独立经验事实的记录、聚合、检索与 JSON 持久化；`facts.ts` 负责世界事件 ↔ 经验事实的双向转换 |
+| `experience/` | `forage.ts` | 统一的可见食物点聚合（野生 + 多点访客留果）与觅食候选生成 |
+| `experience/` | `visitor.ts` | 访客客观遭遇解析（优先读取结构化 `Event.effects.visitor`，兼容旧存档文本）与关系阶段汇总 |
+| `thinking/` | `types.ts` / `store.ts` / `generate.ts` | 思考系统：模型基于事实写下的自我判断——生成、复核（keep/drop）、持久化与自我信念注入 |
+| `calibration/` | `types.ts` / `store.ts` / `desire-audit.ts` | 校准系统：信念对账（claim vs 事实）+ 心愿账本（结构/此刻/节律三层动态判定），零模型调用 |
+| `calibration/` | `hazard.ts` | 危害解析（优先读取结构化 `Event.effects.hazard`，旧存档回退文本解析） |
+| `motivation/` | `types.ts` / `store.ts` / `generate.ts` | 动机系统：模型基于经历定下的心愿（必须带可核对度量），进度由现实数据机械计算，达成留档 |
 | `storage/` | `store.ts` | SQLite 存取、事务、历史检索和上下文组装 |
-| `web/` | `server.ts` / `controller.ts` | 本机2D服务、状态接口、运行控制和取消 |
-| `config/` | `settings.ts` | 配置类型、默认值、JSON 加载、校验和环境变量覆盖 |
+| `web/` | `server.ts` / `controller.ts` | 本机 2D 服务、访客接口、状态投影、运行控制与思考中交互排队 |
+| `config/` | `settings.ts` | 配置类型、默认值（含 `life.maxCarryFood`）、JSON 加载、校验和环境变量覆盖 |
+
+> 历史旁路实验模块（原 `src/life/`、`src/agent/blank.ts`、`src/agent/discovery.ts`）已迁至 `scripts/experiments/lib/`，不再留在 `src/` 正式源码树中。
 
 每步由 `app/runtime.ts` 调度：补写上次未落盘的经验 → 读取世界 → 检索经历 → 按候选动作取回经验线索 → 组装觅食候选 → 调用模型（饥饿且无食物时先选食物点、再选下一步）→ 按世界规则执行 → 世界状态、事件与经验事实同事务提交 → 同步经验文件 → 核算心愿与账本。模型失败时是否接管由运行设定决定。
 

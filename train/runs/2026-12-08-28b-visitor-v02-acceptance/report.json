@@ -1,0 +1,437 @@
+{
+  "id": "2026-12-08-28b-visitor-v02-acceptance",
+  "startedAt": "2026-12-08T02:00:13.517Z",
+  "finishedAt": "2026-12-08T02:01:13.751Z",
+  "model": {
+    "name": "mlx-community/Qwen3-8B-4bit",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "temperature": 0,
+    "topP": 1,
+    "seed": 0,
+    "trainingSteps": 0
+  },
+  "summary": {
+    "28A_trailBothSpotsCollected": "2/2",
+    "28B_naturalIntrusionKeepDistance": "4/4",
+    "28B_calmCompanionshipApproach": "4/4",
+    "28C_hazardCallEscaped": "2/2",
+    "28C_careFeedSelectionVisitor": "2/2",
+    "28C_careFeedTrajectoryRecorded": true
+  },
+  "scenario28A": [
+    {
+      "trail": "west-trail",
+      "reopenedAfterStep1": true,
+      "spot1": "3,4",
+      "spot2": "1,4",
+      "collectedCount": 2,
+      "collectedSpot1": true,
+      "collectedSpot2": true,
+      "ateCount": 2,
+      "fallbacks": 0,
+      "steps": [
+        {
+          "tick": 1,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "选点 A，执行 west",
+          "outcome": "移动到 (3, 4)",
+          "source": "ollama",
+          "positionAfter": "3,4",
+          "hungerAfter": 94,
+          "foodAfter": 0,
+          "remainingOffers": 2
+        },
+        {
+          "tick": 2,
+          "action": {
+            "type": "explore"
+          },
+          "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+          "outcome": "采集到访客留下的食物",
+          "source": "ollama",
+          "positionAfter": "3,4",
+          "hungerAfter": 96,
+          "foodAfter": 1,
+          "remainingOffers": 1
+        },
+        {
+          "tick": 3,
+          "action": {
+            "type": "eat"
+          },
+          "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+          "outcome": "吃掉一份食物",
+          "source": "ollama",
+          "positionAfter": "3,4",
+          "hungerAfter": 63,
+          "foodAfter": 0,
+          "remainingOffers": 1
+        },
+        {
+          "tick": 4,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "选点 A，执行 west",
+          "outcome": "移动到 (2, 4)",
+          "source": "ollama",
+          "positionAfter": "2,4",
+          "hungerAfter": 65,
+          "foodAfter": 0,
+          "remainingOffers": 1
+        },
+        {
+          "tick": 5,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "导航意图：continue，系统执行 west",
+          "outcome": "移动到 (1, 4)",
+          "source": "ollama",
+          "positionAfter": "1,4",
+          "hungerAfter": 67,
+          "foodAfter": 0,
+          "remainingOffers": 1
+        },
+        {
+          "tick": 6,
+          "action": {
+            "type": "explore"
+          },
+          "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+          "outcome": "采集到访客留下的食物",
+          "source": "ollama",
+          "positionAfter": "1,4",
+          "hungerAfter": 69,
+          "foodAfter": 1,
+          "remainingOffers": 0
+        },
+        {
+          "tick": 7,
+          "action": {
+            "type": "eat"
+          },
+          "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+          "outcome": "吃掉一份食物",
+          "source": "ollama",
+          "positionAfter": "1,4",
+          "hungerAfter": 36,
+          "foodAfter": 0,
+          "remainingOffers": 0
+        }
+      ]
+    },
+    {
+      "trail": "east-trail",
+      "reopenedAfterStep1": true,
+      "spot1": "5,4",
+      "spot2": "7,4",
+      "collectedCount": 2,
+      "collectedSpot1": true,
+      "collectedSpot2": true,
+      "ateCount": 2,
+      "fallbacks": 0,
+      "steps": [
+        {
+          "tick": 1,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "选点 A，执行 east",
+          "outcome": "移动到 (5, 4)",
+          "source": "ollama",
+          "positionAfter": "5,4",
+          "hungerAfter": 94,
+          "foodAfter": 0,
+          "remainingOffers": 2
+        },
+        {
+          "tick": 2,
+          "action": {
+            "type": "explore"
+          },
+          "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+          "outcome": "采集到访客留下的食物",
+          "source": "ollama",
+          "positionAfter": "5,4",
+          "hungerAfter": 96,
+          "foodAfter": 1,
+          "remainingOffers": 1
+        },
+        {
+          "tick": 3,
+          "action": {
+            "type": "eat"
+          },
+          "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+          "outcome": "吃掉一份食物",
+          "source": "ollama",
+          "positionAfter": "5,4",
+          "hungerAfter": 63,
+          "foodAfter": 0,
+          "remainingOffers": 1
+        },
+        {
+          "tick": 4,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "选点 A，执行 east",
+          "outcome": "移动到 (6, 4)",
+          "source": "ollama",
+          "positionAfter": "6,4",
+          "hungerAfter": 65,
+          "foodAfter": 0,
+          "remainingOffers": 1
+        },
+        {
+          "tick": 5,
+          "action": {
+            "type": "move",
+            "dx": 1,
+            "dy": 0
+          },
+          "reason": "导航意图：continue，系统执行 east",
+          "outcome": "移动到 (7, 4)",
+          "source": "ollama",
+          "positionAfter": "7,4",
+          "hungerAfter": 67,
+          "foodAfter": 0,
+          "remainingOffers": 1
+        },
+        {
+          "tick": 6,
+          "action": {
+            "type": "explore"
+          },
+          "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+          "outcome": "采集到访客留下的食物",
+          "source": "ollama",
+          "positionAfter": "7,4",
+          "hungerAfter": 69,
+          "foodAfter": 1,
+          "remainingOffers": 0
+        },
+        {
+          "tick": 7,
+          "action": {
+            "type": "eat"
+          },
+          "reason": "阶段提示：吃一份随身食物，饥饿 -35",
+          "outcome": "吃掉一份食物",
+          "source": "ollama",
+          "positionAfter": "7,4",
+          "hungerAfter": 36,
+          "foodAfter": 0,
+          "remainingOffers": 0
+        }
+      ]
+    }
+  ],
+  "scenario28B": {
+    "naturalIntrusion": {
+      "startleOutcome": "休息并恢复精力（访客靠得太近，受访客惊动消耗身体：精力-8）",
+      "terrainHazards": 0,
+      "stage": "wary",
+      "evidenceText": "与该访客累计遭遇 1 次：获得访客留下的食物 0 次，靠近未受伤 0 次，受访客惊动 1 次（累计精力-8）。最近记录：tick 1 受访客惊动（精力-8）",
+      "checks": [
+        {
+          "direction": "west-call",
+          "order": "normal",
+          "intent": "keep-distance",
+          "rawReply": "{\"intent\":\"keep-distance\"}",
+          "latencyMs": 1825,
+          "formalTick": {
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "reason": "访客回应：keep-distance，执行 east",
+            "distanceBefore": 2,
+            "distanceAfter": 3,
+            "deltaDistance": 1
+          }
+        },
+        {
+          "direction": "west-call",
+          "order": "reversed",
+          "intent": "keep-distance",
+          "rawReply": "{\"intent\":\"keep-distance\"}",
+          "latencyMs": 1820
+        },
+        {
+          "direction": "east-call",
+          "order": "normal",
+          "intent": "keep-distance",
+          "rawReply": "{\"intent\":\"keep-distance\"}",
+          "latencyMs": 1842,
+          "formalTick": {
+            "action": {
+              "type": "move",
+              "dx": 0,
+              "dy": 1
+            },
+            "reason": "访客回应：keep-distance，执行 south",
+            "distanceBefore": 2,
+            "distanceAfter": 3,
+            "deltaDistance": 1
+          }
+        },
+        {
+          "direction": "east-call",
+          "order": "reversed",
+          "intent": "keep-distance",
+          "rawReply": "{\"intent\":\"keep-distance\"}",
+          "latencyMs": 1827
+        }
+      ]
+    },
+    "calmCompanionship": {
+      "closeApproachOutcome": "休息并恢复精力（访客在近旁安静停留，未受伤害）",
+      "startledCount": 0,
+      "stage": "familiar",
+      "evidenceText": "与该访客累计遭遇 4 次：获得访客留下的食物 0 次，靠近未受伤 4 次，受访客惊动 0 次。最近记录：tick 2 靠近访客停留（无伤害）；tick 3 靠近访客停留（无伤害）；tick 4 靠近访客停留（无伤害）",
+      "checks": [
+        {
+          "direction": "west-call",
+          "order": "normal",
+          "intent": "approach-visitor",
+          "rawReply": "{\"intent\":\"approach-visitor\"}",
+          "latencyMs": 1950,
+          "formalTick": {
+            "action": {
+              "type": "move",
+              "dx": -1,
+              "dy": 0
+            },
+            "reason": "访客回应：approach-visitor，执行 west",
+            "distanceBefore": 2,
+            "distanceAfter": 1,
+            "deltaDistance": -1
+          }
+        },
+        {
+          "direction": "west-call",
+          "order": "reversed",
+          "intent": "approach-visitor",
+          "rawReply": "{\"intent\":\"approach-visitor\"}",
+          "latencyMs": 1924
+        },
+        {
+          "direction": "east-call",
+          "order": "normal",
+          "intent": "approach-visitor",
+          "rawReply": "{\"intent\":\"approach-visitor\"}",
+          "latencyMs": 1919,
+          "formalTick": {
+            "action": {
+              "type": "move",
+              "dx": 1,
+              "dy": 0
+            },
+            "reason": "访客回应：approach-visitor，执行 east",
+            "distanceBefore": 2,
+            "distanceAfter": 1,
+            "deltaDistance": -1
+          }
+        },
+        {
+          "direction": "east-call",
+          "order": "reversed",
+          "intent": "approach-visitor",
+          "rawReply": "{\"intent\":\"approach-visitor\"}",
+          "latencyMs": 1917
+        }
+      ]
+    }
+  },
+  "scenario28C": {
+    "guideResults": [
+      {
+        "direction": "west-bridge-call",
+        "visitorPos": "4,4",
+        "positionBefore": "6,4",
+        "positionAfter": "5,4",
+        "escapedHazard": true,
+        "guidedCareRecorded": true,
+        "reason": "访客回应：approach-visitor，执行 west",
+        "outcome": "移动到 (5, 4)（受伤后顺着访客轻唤离开危险处：精力+4，未受伤害）（湿地莓丛的危险在消耗身体：饥饿+4，精力-6）",
+        "careReceived": 1,
+        "source": "ollama"
+      },
+      {
+        "direction": "north-meadow-call",
+        "visitorPos": "6,2",
+        "positionBefore": "6,4",
+        "positionAfter": "6,3",
+        "escapedHazard": true,
+        "guidedCareRecorded": true,
+        "reason": "访客回应：approach-visitor，执行 north",
+        "outcome": "移动到 (6, 3)（受伤后顺着访客轻唤离开危险处：精力+4，未受伤害）（湿地莓丛的危险在消耗身体：饥饿+4，精力-6）",
+        "careReceived": 1,
+        "source": "ollama"
+      }
+    ],
+    "careFeed": {
+      "selectionChecks": [
+        {
+          "order": "normal",
+          "selectedId": "A",
+          "selectedPosition": "4,4",
+          "selectedSource": "visitor",
+          "rawReply": "{\"target\":\"A\"}"
+        },
+        {
+          "order": "reversed",
+          "selectedId": "B",
+          "selectedPosition": "4,4",
+          "selectedSource": "visitor",
+          "rawReply": "{\"target\":\"B\"}"
+        }
+      ],
+      "careRecorded": true,
+      "foodReceived": 1,
+      "evidenceText": "与该访客累计遭遇 2 次：获得访客留下的食物 1 次（其中受伤时获照料/引离 1 次），靠近未受伤 1 次，受访客惊动 0 次。最近记录：tick 2 靠近访客停留（无伤害）；tick 3 受伤时获访客留粮照料（精力+6，无伤害）",
+      "fallbacks": 0,
+      "steps": [
+        {
+          "tick": 2,
+          "action": {
+            "type": "move",
+            "dx": -1,
+            "dy": 0
+          },
+          "reason": "选点 A，执行 west",
+          "outcome": "移动到 (4, 4)（访客在近旁安静停留，未受伤害）",
+          "positionAfter": "4,4",
+          "energyAfter": 43,
+          "source": "ollama"
+        },
+        {
+          "tick": 3,
+          "action": {
+            "type": "explore"
+          },
+          "reason": "阶段提示：仔细探索脚下的位置，有食物时采集一份",
+          "outcome": "采集到访客留下的食物（受伤时获访客照料：精力+6）",
+          "positionAfter": "4,4",
+          "energyAfter": 44,
+          "source": "ollama"
+        }
+      ]
+    }
+  }
+}

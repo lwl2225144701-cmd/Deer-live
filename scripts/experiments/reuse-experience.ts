@@ -1,9 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadSettings, type ModelSettings } from '../../src/config/settings.ts';
-import { createBody, collapsed, type Body } from '../../src/life/body.ts';
-import { apply, validateWorld, type Position, type WorldData } from '../../src/life/world.ts';
-import { observe } from '../../src/life/observe.ts';
+import { createBody, collapsed, type Body } from './lib/life/body.ts';
+import { apply, validateWorld, type Position, type WorldData } from './lib/life/world.ts';
+import { observe } from './lib/life/observe.ts';
 import { askModel, reportModel, seedSeries } from './model.ts';
 
 const WORLD_FILE = 'worlds/cave.json';

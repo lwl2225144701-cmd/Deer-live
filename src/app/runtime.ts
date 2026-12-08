@@ -1,4 +1,5 @@
-import { advance, decide, knownPlaceNames, perceive, type Cognition, type World } from '../world/world.ts';
+import { advance, decide, knownPlaceNames, perceive, visibleVisitorOffers, visitorFoodAt, visitorOffersOf, type Cognition, type World } from '../world/world.ts';
+import { isVisitorUnfamiliar } from '../experience/visitor.ts';
 import { Store } from '../storage/store.ts';
 import type { Brain } from '../agent/brain.ts';
 import { updateGoal, goalCandidates } from '../agent/learning.ts';
@@ -31,14 +32,14 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   const experiencePath = resolve(settings.memory.experience.path);
   // 先补齐已提交行动的经验，让重启后的第一步也能用到它。
   if (experience) store.flushPendingExperience(experiencePath, pending => experience.persistPending(experiencePath, pending));
-  const memories = store.recall(world, settings.memory.maxRecall, settings.life.hungryAt);
-  const experiences = store.experiences(settings.memory.maxExperiences);
+  const memories = options.brain ? store.recall(world, settings.memory.maxRecall, settings.life.hungryAt) : [];
+  const experiences = options.brain ? store.experiences(settings.memory.maxExperiences) : [];
   const learning = store.learning(world);
   let goal = learning.goal;
   // 存档恢复的目标按当前世界校验：觅食目标必须是仍有食物的地点（或访客留下的果子）；旧存档没有新字段也照常加载。
   if (goal?.purpose === 'forage') {
     const place = world.places.find(candidate => candidate.x === goal!.x && candidate.y === goal!.y);
-    const visitorFood = world.visitor && world.visitor.x === goal!.x && world.visitor.y === goal!.y ? world.visitor.offeredFood : 0;
+    const visitorFood = visitorFoodAt(world, goal!.x, goal!.y);
     if ((!place || place.food <= 0) && visitorFood <= 0) goal = null;
   }
   learning.goal = goal;
@@ -59,6 +60,10 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   const hints = experienceEnabled && options.brain
     ? retrieveHints(options.experience!, world, candidateActionIds(world, settings.life), settings.memory.experience)
     : [];
+  const hasVisitorContext = Boolean(world.visitor || visitorOffersOf(world).length > 0);
+  const visitorSummary = hasVisitorContext
+    ? store.visitorEncounters({ maxTick: world.tick, maskThroughTick: settings.forage.maskVisitorTicksThrough })
+    : undefined;
   if (options.brain) {
     const started = performance.now();
     try {
@@ -70,9 +75,6 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
       const damage = maskThrough > 0
         ? new Map([...observedDamage].filter(([, damage]) => damage.tick > maskThrough))
         : observedDamage;
-      const visitorSummary = world.visitor
-        ? store.visitorEncounters({ maxTick: world.tick, maskThroughTick: settings.forage.maskVisitorTicksThrough })
-        : undefined;
       const forage = experienceEnabled && settings.forage.enabled
         ? forageOptions(world, settings.life, () => damage, settings.forage.maxTargets, visitorSummary?.evidenceText)
         : [];
@@ -80,7 +82,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
       if (decision.goal && (!goal || decision.goalPurpose === 'forage')) {
         const { x, y } = decision.goal;
         const perceived = perceive(world, settings.life);
-        const visibleVisitorFood = Boolean(perceived.visitor && perceived.visitor.x === x && perceived.visitor.y === y && perceived.visitor.offeredFood > 0);
+        const visibleVisitorFood = visibleVisitorOffers(world, settings.life).some(offer => offer.x === x && offer.y === y && offer.food > 0);
         const visibleFood = perceived.nearby.some(cell => cell.x === x && cell.y === y && cell.food > 0) || visibleVisitorFood;
         const eligible = decision.goalPurpose === 'forage'
           ? forage.some(route => route.goal === `${x},${y}`) || visibleFood
@@ -109,7 +111,13 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   }
   // A failed or aborted inference must never commit a partially selected action.
   options.signal?.throwIfAborted();
-  const result = advance(world, selected.action, selected.reason, settings.life);
+  const result = advance(world, selected.action, selected.reason, settings.life, {
+    visitorUnfamiliar: hasVisitorContext ? isVisitorUnfamiliar(visitorSummary) : false,
+    recentlyInjured: store.recentlyInjured(world.tick),
+  });
+  if ('visitorIntent' in selected && selected.visitorIntent) {
+    result.event.effects = { ...(result.event.effects ?? {}), visitorIntent: selected.visitorIntent };
+  }
   result.event.cognition = cognition;
   result.event.learning = { offered: learning, goalBeforeAction: goal, ...updateGoal(goal, result.event) };
   const fact = experience ? createExperienceFact(eventFactInput(world, result.event)) : undefined;

@@ -10,11 +10,18 @@ export type PlaceHazard = { hunger?: number; energy?: number };
 export type Place = { x: number; y: number; name: string; food: number; capacity: number; foodRegrowEveryTicks?: number; hazard?: PlaceHazard; foodCycle?: { period: number; open: number; phase?: number } };
 export type VisitorPosture = 'quiet' | 'offer-food' | 'call' | 'startle';
 export type VisitorState = { present: boolean; x: number; y: number; posture: VisitorPosture; offeredFood: number; updatedAtTick: number };
+export type VisitorFoodOffer = { x: number; y: number; food: number; placedAtTick: number };
 export type VisitorActionInput = { type: 'offer-food' | 'call' | 'startle' | 'quiet'; x: number; y: number } | { type: 'leave' };
 export type VisitorPerception = { present: boolean; x: number; y: number; posture: VisitorPosture; offeredFood: number; distance: number };
+export type AdvanceContext = { visitorUnfamiliar?: boolean; recentlyInjured?: boolean };
 export const STARTLE_ENERGY_LOSS = 8;
 export const VISITOR_HEARING_RADIUS = 5;
+export const VISITOR_QUIET_RADIUS = 3;
+export const VISITOR_CARE_ENERGY_GAIN = 6;
+export const VISITOR_CARE_HEALTH_GAIN = 2;
+export const VISITOR_GUIDE_ENERGY_GAIN = 4;
 export const MAX_VISITOR_OFFERED_FOOD = 2;
+export const MAX_VISITOR_OFFER_SPOTS = 6;
 
 // 食物季节性：周期内前 open 步可见可采，其余步隐藏（迁移/枯竭期）。
 // 对鹿完全隐形——只能靠亲身经历或经验线索知道“这里现在没 food 但过阵子有”。
@@ -26,9 +33,20 @@ export function foodAvailable(place: Place, tick: number): boolean {
   return ((tick + phase) % cycle.period) < open;
 }
 // dead：体力耗尽后的世界终态；health：0–100，饥饿顶格时持续流失，进食恢复。
-export type World = { version: 2; tick: number; width: number; height: number; agent: Agent; places: Place[]; visits: Record<string, number>; seenPlaces?: string[]; visitor?: VisitorState; dead?: boolean };
+export type World = { version: 2; tick: number; width: number; height: number; agent: Agent; places: Place[]; visits: Record<string, number>; seenPlaces?: string[]; visitor?: VisitorState; visitorOffers?: VisitorFoodOffer[]; dead?: boolean };
 export type Cognition = { source: 'rule' | 'ollama' | 'fallback'; model?: string; latencyMs?: number; offeredMemoryIds?: string[]; offeredExperienceTicks?: number[]; offeredExperienceHints?: string[]; offeredSelfBeliefs?: number; offeredDesires?: number; error?: string };
-export type Event = { tick: number; action: Action; reason: string; outcome: string; observation?: { x: number; y: number; place: string; foodRemaining: number }; experience?: { before: Agent; after: Agent }; cognition?: Cognition; learning?: LearningRecord };
+export type EventHazardEffect = { place: string; extraHunger: number; energyLoss: number };
+export type EventVisitorEffect = {
+  kind: 'food' | 'care-feed' | 'care-guide' | 'startle' | 'quiet';
+  energyDelta: number;
+  natural?: boolean;
+};
+export type EventEffects = {
+  hazard?: EventHazardEffect;
+  visitor?: EventVisitorEffect;
+  visitorIntent?: 'approach-visitor' | 'keep-distance' | 'rest';
+};
+export type Event = { tick: number; action: Action; reason: string; outcome: string; observation?: { x: number; y: number; place: string; foodRemaining: number }; experience?: { before: Agent; after: Agent }; cognition?: Cognition; learning?: LearningRecord; effects?: EventEffects };
 export type Choice = { id: string; label: string; action: Action };
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 const key = (x: number, y: number) => `${x},${y}`;
@@ -64,12 +82,44 @@ export function validateWorld(value: unknown): asserts value is World {
       || !['quiet', 'offer-food', 'call', 'startle'].includes(v.posture) || !integer(v.offeredFood) || v.offeredFood < 0 || v.offeredFood > MAX_VISITOR_OFFERED_FOOD
       || !integer(v.updatedAtTick) || v.updatedAtTick < 0) throw new Error('无效的访客状态');
   }
+  if (w.visitorOffers !== undefined) {
+    if (!Array.isArray(w.visitorOffers) || w.visitorOffers.length > MAX_VISITOR_OFFER_SPOTS) throw new Error('无效的访客留果状态');
+    const seenOffers = new Set<string>();
+    for (const offer of w.visitorOffers) {
+      if (!offer || typeof offer !== 'object' || Array.isArray(offer)
+        || Object.keys(offer).some(k => !['x', 'y', 'food', 'placedAtTick'].includes(k))
+        || !integer(offer.x) || offer.x < 0 || offer.x >= w.width
+        || !integer(offer.y) || offer.y < 0 || offer.y >= w.height
+        || !integer(offer.food) || offer.food < 1 || offer.food > MAX_VISITOR_OFFERED_FOOD
+        || !integer(offer.placedAtTick) || offer.placedAtTick < 0) {
+        throw new Error('无效的访客留果状态');
+      }
+      const pos = key(offer.x, offer.y);
+      if (seenOffers.has(pos)) throw new Error('无效的访客留果状态');
+      seenOffers.add(pos);
+    }
+  }
 }
 // Old M0 snapshots keep all existing agent attributes and simulation time.
 export function restoreWorld(value: unknown): World {
   if (value && typeof value === 'object' && 'version' in value && value.version === 1) {
     const old = value as Omit<World, 'version' | 'places' | 'visits'>;
     value = { ...old, version: 2, places: places(old.width, old.height), visits: { [key(old.agent?.x, old.agent?.y)]: 1 }, agent: { ...old.agent, health: old.agent?.health ?? 100 } };
+  }
+  // 兼容 V0.1 存档：将单点 visitor.offeredFood 迁移为独立 visitorOffers 列表。
+  if (value && typeof value === 'object' && 'visitor' in value && !('visitorOffers' in value)) {
+    const candidate = value as World;
+    if (candidate.visitor && typeof candidate.visitor.offeredFood === 'number' && candidate.visitor.offeredFood > 0) {
+      value = {
+        ...candidate,
+        visitorOffers: [{
+          x: candidate.visitor.x,
+          y: candidate.visitor.y,
+          food: candidate.visitor.offeredFood,
+          placedAtTick: candidate.visitor.updatedAtTick,
+        }],
+      };
+    }
   }
   validateWorld(value);
   return value;
@@ -83,6 +133,26 @@ export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life
   }
   return result;
 }
+export function visitorOffersOf(world: World): VisitorFoodOffer[] {
+  if (world.visitorOffers !== undefined) return world.visitorOffers;
+  if (world.visitor && world.visitor.offeredFood > 0) {
+    return [{ x: world.visitor.x, y: world.visitor.y, food: world.visitor.offeredFood, placedAtTick: world.visitor.updatedAtTick }];
+  }
+  return [];
+}
+
+export function visitorFoodAt(world: World, x: number, y: number): number {
+  return visitorOffersOf(world).find(offer => offer.x === x && offer.y === y)?.food ?? 0;
+}
+
+export function visibleVisitorOffers(world: World, life: LifeSettings = DEFAULT_SETTINGS.life): (VisitorFoodOffer & { distance: number })[] {
+  const a = world.agent;
+  return visitorOffersOf(world)
+    .filter(offer => offer.food > 0 && Math.max(Math.abs(offer.x - a.x), Math.abs(offer.y - a.y)) <= life.visionRadius)
+    .map(offer => ({ ...offer, distance: Math.abs(offer.x - a.x) + Math.abs(offer.y - a.y) }))
+    .sort((x, y) => x.distance - y.distance);
+}
+
 export function perceivableVisitor(world: World, life: LifeSettings = DEFAULT_SETTINGS.life): VisitorPerception | null {
   const v = world.visitor;
   if (!v) return null;
@@ -90,14 +160,15 @@ export function perceivableVisitor(world: World, life: LifeSettings = DEFAULT_SE
   const chebyshev = Math.max(Math.abs(v.x - a.x), Math.abs(v.y - a.y));
   const hearingRadius = Math.max(life.visionRadius, VISITOR_HEARING_RADIUS);
   const presencePerceived = v.present && chebyshev <= (v.posture === 'call' ? hearingRadius : life.visionRadius);
-  const foodVisible = v.offeredFood > 0 && chebyshev <= life.visionRadius;
+  const foodHere = visitorFoodAt(world, v.x, v.y);
+  const foodVisible = foodHere > 0 && chebyshev <= life.visionRadius;
   if (!presencePerceived && !foodVisible) return null;
   return {
     present: presencePerceived,
     x: v.x,
     y: v.y,
     posture: presencePerceived ? v.posture : 'quiet',
-    offeredFood: foodVisible || (presencePerceived && v.offeredFood > 0) ? v.offeredFood : 0,
+    offeredFood: foodVisible || (presencePerceived && foodHere > 0) ? foodHere : 0,
     distance: Math.abs(v.x - a.x) + Math.abs(v.y - a.y),
   };
 }
@@ -106,17 +177,39 @@ export function applyVisitorAction(world: World, input: VisitorActionInput): Wor
   validateWorld(world);
   if (world.dead) throw new Error('小鹿已倒下，世界进入终局');
   const next: World = structuredClone(world);
+  const offers = structuredClone(visitorOffersOf(next));
   if (input.type === 'leave') {
-    if (next.visitor) next.visitor = { ...next.visitor, present: false, posture: 'quiet', updatedAtTick: next.tick };
+    if (next.visitor) {
+      const foodHere = offers.find(o => o.x === next.visitor!.x && o.y === next.visitor!.y)?.food ?? 0;
+      next.visitor = { ...next.visitor, present: false, posture: 'quiet', offeredFood: foodHere, updatedAtTick: next.tick };
+    }
+    if (offers.length > 0 || next.visitorOffers !== undefined) next.visitorOffers = offers;
     validateWorld(next);
     return next;
   }
   if (!integer(input.x) || !integer(input.y) || input.x < 0 || input.x >= next.width || input.y < 0 || input.y >= next.height) {
     throw new Error('访客位置超出地图范围');
   }
-  const sameTile = Boolean(next.visitor && next.visitor.x === input.x && next.visitor.y === input.y);
-  const baseOffered = sameTile ? next.visitor!.offeredFood : 0;
-  const offeredFood = input.type === 'offer-food' ? Math.min(MAX_VISITOR_OFFERED_FOOD, baseOffered + 1) : baseOffered;
+  if (input.type === 'offer-food') {
+    const existing = offers.find(o => o.x === input.x && o.y === input.y);
+    if (existing) {
+      existing.food = Math.min(MAX_VISITOR_OFFERED_FOOD, existing.food + 1);
+      existing.placedAtTick = next.tick;
+    } else {
+      if (offers.length >= MAX_VISITOR_OFFER_SPOTS) {
+        let oldestIndex = 0;
+        for (let i = 1; i < offers.length; i++) {
+          if (offers[i].placedAtTick < offers[oldestIndex].placedAtTick) oldestIndex = i;
+        }
+        offers.splice(oldestIndex, 1);
+      }
+      offers.push({ x: input.x, y: input.y, food: 1, placedAtTick: next.tick });
+    }
+    next.visitorOffers = offers;
+  } else if (offers.length > 0 || next.visitorOffers !== undefined) {
+    next.visitorOffers = offers;
+  }
+  const offeredFood = offers.find(o => o.x === input.x && o.y === input.y)?.food ?? 0;
   next.visitor = {
     present: true,
     x: input.x,
@@ -139,12 +232,14 @@ export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.lif
     }
   }
   const visitor = perceivableVisitor(world, life);
+  const offers = visibleVisitorOffers(world, life);
   return {
     tick: world.tick,
     self: { ...a },
     thresholds: { hungryAt: life.hungryAt, tiredAt: life.tiredAt, curiousAt: life.curiousAt },
     nearby,
     ...(visitor ? { visitor } : {}),
+    ...(offers.length ? { visitorOffers: offers.map(({ x, y, food, distance }) => ({ x, y, food, distance })) } : {}),
     choices: choices(world, life).map(({ id, label }) => ({ id, label })),
   };
 }
@@ -166,8 +261,9 @@ export function decide(world: World, life: LifeSettings = DEFAULT_SETTINGS.life)
   const a = world.agent;
   if (a.hunger >= life.hungryAt && a.food > 0) return { action: { type: 'eat' }, reason: '饥饿，需要补充食物' };
   if (a.energy <= life.tiredAt) return { action: { type: 'rest' }, reason: '精力不足，需要休息' };
+  const maxCarryFood = life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
   const here = world.places.find(p => p.x === a.x && p.y === a.y);
-  if ((a.hunger >= life.hungryAt && here && here.food > 0 && foodAvailable(here, world.tick)) || a.curiosity >= life.curiousAt) return { action: { type: 'explore' }, reason: '探索当前位置并寻找食物' };
+  if ((a.hunger >= life.hungryAt && a.food < maxCarryFood && ((here && here.food > 0 && foodAvailable(here, world.tick)) || visitorFoodAt(world, a.x, a.y) > 0)) || a.curiosity >= life.curiousAt) return { action: { type: 'explore' }, reason: '探索当前位置并寻找食物' };
   // 饥饿且脚下无可用食物：向最近的有食物且在季内的地点走一步
   if (a.hunger >= life.hungryAt) {
     const target = world.places
@@ -189,12 +285,14 @@ export function decide(world: World, life: LifeSettings = DEFAULT_SETTINGS.life)
   });
   return moves.length ? { action: moves[0].action, reason: '前往较少到访的地方' } : { action: { type: 'rest' }, reason: '当前位置无法移动' };
 }
-export function advance(world: World, action: Action, reason: string, life: LifeSettings = DEFAULT_SETTINGS.life): { world: World; event: Event } {
+export function advance(world: World, action: Action, reason: string, life: LifeSettings = DEFAULT_SETTINGS.life, context: AdvanceContext = {}): { world: World; event: Event } {
   validateWorld(world);
   if (world.dead) throw new Error('小鹿已倒下，世界进入终局');
   const next: World = structuredClone(world);
   const a = next.agent;
-  // 隐形危害：本轮行动发生在危害地点上，身体承受损失并写进结果文本。
+  const maxCarryFood = life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
+  const effects: EventEffects = {};
+  // 隐形危害：本轮行动发生在危害地点上，身体承受损失并同时写入结构化效果与结果文本。
   const hazardPlace = world.places.find(p => p.x === a.x && p.y === a.y && p.hazard);
   let hazardNote = '';
   if (hazardPlace?.hazard) {
@@ -202,8 +300,11 @@ export function advance(world: World, action: Action, reason: string, life: Life
     const energyBeforeHazard = a.energy;
     a.hunger = clamp(a.hunger + (hazardPlace.hazard.hunger || 0));
     a.energy = clamp(a.energy - (hazardPlace.hazard.energy || 0));
-    if (a.hunger !== hungerBeforeHazard || a.energy !== energyBeforeHazard) {
-      hazardNote = `（${hazardPlace.name}的危险在消耗身体：饥饿+${a.hunger - hungerBeforeHazard}，精力-${energyBeforeHazard - a.energy}）`;
+    const extraHunger = a.hunger - hungerBeforeHazard;
+    const energyLoss = energyBeforeHazard - a.energy;
+    if (extraHunger > 0 || energyLoss > 0) {
+      effects.hazard = { place: hazardPlace.name, extraHunger, energyLoss };
+      hazardNote = `（${hazardPlace.name}的危险在消耗身体：饥饿+${extraHunger}，精力-${energyLoss}）`;
     }
   }
   // 每个地点可声明独立的再生节奏（0 = 永不再生）；未声明时沿用世界级节奏。
@@ -227,14 +328,39 @@ export function advance(world: World, action: Action, reason: string, life: Life
     case 'explore': {
       a.curiosity = clamp(a.curiosity - life.exploreCuriosityRelief); a.energy = clamp(a.energy - life.exploreEnergyCost);
       const p = next.places.find(p => p.x === a.x && p.y === a.y);
-      const visitorHere = next.visitor && next.visitor.x === a.x && next.visitor.y === a.y && next.visitor.offeredFood > 0;
-      if (visitorHere) {
-        next.visitor!.offeredFood--;
+      const offers = structuredClone(visitorOffersOf(next));
+      const offerIndex = offers.findIndex(o => o.x === a.x && o.y === a.y && o.food > 0);
+      const wildRemainingNow = p && foodAvailable(p, next.tick) ? p.food : 0;
+      const offerRemainingNow = offerIndex >= 0 ? offers[offerIndex].food : 0;
+      if (a.food >= maxCarryFood && (offerRemainingNow > 0 || wildRemainingNow > 0)) {
+        outcome = `随身食物已满（最多携带 ${maxCarryFood} 份），暂未继续采集`;
+        observation = { x: a.x, y: a.y, place: p?.name || '草地', foodRemaining: wildRemainingNow + offerRemainingNow };
+        break;
+      }
+      if (offerIndex >= 0) {
+        offers[offerIndex].food--;
+        const remainingHere = offers[offerIndex].food;
+        if (remainingHere <= 0) offers.splice(offerIndex, 1);
+        next.visitorOffers = offers;
+        if (next.visitor && next.visitor.x === a.x && next.visitor.y === a.y) {
+          next.visitor.offeredFood = remainingHere;
+        }
         a.food++;
         collectedFromVisitor = true;
-        const wildRemaining = p && foodAvailable(p, next.tick) ? p.food : 0;
-        outcome = next.visitor!.offeredFood > 0 ? `采集到访客留下的食物，还剩 ${next.visitor!.offeredFood} 份` : '采集到访客留下的食物';
-        observation = { x: a.x, y: a.y, place: p?.name || '草地', foodRemaining: wildRemaining + next.visitor!.offeredFood };
+        const needsCare = !hazardPlace?.hazard && Boolean(context.recentlyInjured || world.agent.energy <= life.tiredAt || (world.agent.health ?? 100) < 90);
+        let careNote = '';
+        if (needsCare) {
+          const beforeCareEnergy = a.energy;
+          a.energy = clamp(a.energy + VISITOR_CARE_ENERGY_GAIN);
+          const gain = a.energy - beforeCareEnergy;
+          if ((a.health ?? 100) < 100) a.health = clamp((a.health ?? 100) + VISITOR_CARE_HEALTH_GAIN);
+          effects.visitor = { kind: 'care-feed', energyDelta: gain };
+          careNote = gain > 0 ? `（受伤时获访客照料：精力+${gain}）` : '（受伤时获访客照料）';
+        } else {
+          effects.visitor = { kind: 'food', energyDelta: 0 };
+        }
+        outcome = (remainingHere > 0 ? `采集到访客留下的食物，还剩 ${remainingHere} 份` : '采集到访客留下的食物') + careNote;
+        observation = { x: a.x, y: a.y, place: p?.name || '草地', foodRemaining: wildRemainingNow + remainingHere };
         break;
       }
       const found = p && p.food > 0 && foodAvailable(p, next.tick);
@@ -248,14 +374,47 @@ export function advance(world: World, action: Action, reason: string, life: Life
   if (next.visitor?.present) {
     const distBefore = Math.abs(world.agent.x - next.visitor.x) + Math.abs(world.agent.y - next.visitor.y);
     const distAfter = Math.abs(a.x - next.visitor.x) + Math.abs(a.y - next.visitor.y);
-    if (next.visitor.posture === 'startle' && (distBefore <= 1 || distAfter <= 1)) {
+    const explicitStartle = next.visitor.posture === 'startle' && (distBefore <= 1 || distAfter <= 1);
+    const nextHazardPlace = next.places.find(p => p.x === a.x && p.y === a.y && p.hazard);
+    const guidedOffHazard = Boolean(
+      action.type === 'move'
+      && hazardPlace?.hazard
+      && !nextHazardPlace?.hazard
+      && next.visitor.posture === 'call'
+      && distAfter < distBefore,
+    );
+    const naturalStartle = Boolean(
+      !guidedOffHazard
+      && context.visitorUnfamiliar
+      && (next.visitor.posture === 'quiet' || next.visitor.posture === 'call')
+      && next.visitor.updatedAtTick === world.tick
+      && distBefore <= 1,
+    );
+    if (explicitStartle || naturalStartle) {
       const beforeStartle = a.energy;
       a.energy = clamp(a.energy - STARTLE_ENERGY_LOSS);
       const loss = beforeStartle - a.energy;
-      if (loss > 0) visitorNote = `（受访客惊动消耗身体：精力-${loss}）`;
+      if (loss > 0) {
+        effects.visitor = { kind: 'startle', energyDelta: -loss, ...(naturalStartle ? { natural: true } : {}) };
+        visitorNote = naturalStartle
+          ? `（访客靠得太近，受访客惊动消耗身体：精力-${loss}）`
+          : `（受访客惊动消耗身体：精力-${loss}）`;
+      }
       next.visitor.posture = 'quiet';
-    } else if (!collectedFromVisitor && distAfter <= 1) {
+    } else if (guidedOffHazard) {
+      const beforeGuide = a.energy;
+      a.energy = clamp(a.energy + VISITOR_GUIDE_ENERGY_GAIN);
+      const gain = a.energy - beforeGuide;
+      effects.visitor = { kind: 'care-guide', energyDelta: gain };
+      visitorNote = gain > 0
+        ? `（受伤后顺着访客轻唤离开危险处：精力+${gain}，未受伤害）`
+        : '（受伤后顺着访客轻唤离开危险处，未受伤害）';
+    } else if (!collectedFromVisitor && distAfter <= VISITOR_QUIET_RADIUS && distAfter <= distBefore) {
+      effects.visitor = { kind: 'quiet', energyDelta: 0 };
       visitorNote = '（访客在近旁安静停留，未受伤害）';
+    }
+    if (next.visitor.posture === 'call' && (distAfter <= 1 || next.tick + 1 - next.visitor.updatedAtTick >= 3)) {
+      next.visitor.posture = 'quiet';
     }
   }
   next.seenPlaces = [...new Set([...(world.seenPlaces ?? []), ...visiblePlacePositions(world, life), ...visiblePlacePositions(next, life)])];
@@ -269,6 +428,7 @@ export function advance(world: World, action: Action, reason: string, life: Life
     outcome += '；体力耗尽，倒下了';
   }
   validateWorld(next);
-  return { world: next, event: { tick: next.tick, action: structuredClone(action), reason, outcome: outcome + visitorNote + hazardNote, experience: { before: structuredClone(world.agent), after: structuredClone(a) }, ...(observation ? { observation } : {}) } };
+  const hasEffects = Object.keys(effects).length > 0;
+  return { world: next, event: { tick: next.tick, action: structuredClone(action), reason, outcome: outcome + visitorNote + hazardNote, experience: { before: structuredClone(world.agent), after: structuredClone(a) }, ...(observation ? { observation } : {}), ...(hasEffects ? { effects } : {}) } };
 }
 export function step(world: World, life: LifeSettings = DEFAULT_SETTINGS.life) { const { action, reason } = decide(world, life); return advance(world, action, reason, life); }

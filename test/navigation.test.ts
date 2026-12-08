@@ -69,6 +69,11 @@ test('距离场首步避开已观察危害格', () => {
   const atHazard = progressOption(near, wide, blocked, '6,3');
   assert.ok(atHazard.firstSteps.every(step => step.to !== '3,3'));
   assert.notEqual(atHazard.suggestedFirstStep, 'east');
+  // 已身处已知危害格时，距离场仍能给出离开危害并缩短剩余距离的安全首步
+  const standingOnHazard = structuredClone(world); standingOnHazard.agent.x = 3; standingOnHazard.agent.y = 3;
+  const escape = progressOption(standingOnHazard, wide, blocked, '6,3');
+  assert.equal(escape.suggestedFirstStep, 'east');
+  assert.ok(escape.firstSteps.every(step => step.to !== '3,3'));
 });
 
 test('无目标导航提示、解码 schema 与解析器认可同一组选项', () => {

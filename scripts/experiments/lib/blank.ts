@@ -1,4 +1,4 @@
-import type { World } from '../world/world.ts';
+import type { World } from '../../../src/world/world.ts';
 
 export type BlankScene = { label: string; world: World };
 export type BlankReply = { think: string; do: string };

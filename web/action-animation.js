@@ -14,6 +14,7 @@ export function actionClip(event, view, position) {
   const before = event.experience?.before ?? (type === 'move'
     ? { x: after.x - event.action.dx, y: after.y - event.action.dy } : after);
   const action = actions[type] ?? { pose: 'idle', duration: 450 };
+  const hurtReaction = Boolean(view?.damage || view?.visitorStartle);
   return {
     ...action,
     type,
@@ -21,15 +22,16 @@ export function actionClip(event, view, position) {
     after,
     tick: event.tick,
     damage: view?.damage ?? null,
+    hurtReaction,
     collected: view?.collectedAmount ?? 0,
     observation: event.observation,
-    total: action.duration + (view?.damage ? hurtDuration + recoveryDuration : 0),
+    total: action.duration + (hurtReaction ? hurtDuration + recoveryDuration : 0),
   };
 }
 
 export function actionFrame(clip, elapsed, reducedMotion = false) {
   if (elapsed < 0) return { ...clip.before, pose: 'rise', progress: 1 + elapsed / riseDuration };
-  const hurt = Boolean(clip.damage) && elapsed >= clip.duration && elapsed < clip.total;
+  const hurt = Boolean(clip.hurtReaction) && elapsed >= clip.duration && elapsed < clip.total;
   const reactionTime = elapsed - clip.duration;
   const recovering = hurt && reactionTime >= hurtDuration;
   const active = elapsed < clip.duration;

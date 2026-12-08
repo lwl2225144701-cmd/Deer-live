@@ -52,6 +52,13 @@
     <div class="game-only"><p>动作预览 · 暂停时可用</p><div class="toggles"><button id="preview-drink">饮水</button><button id="preview-sleep">睡眠</button></div></div>
     <p id="map-size"></p><p id="position"></p><p id="visited"></p><p id="model-name"></p><p id="save-status"></p></section>
   <div class="place-tooltip hidden glass" id="place-tooltip" role="status"></div>
+  <div id="visitor-bar" role="toolbar" aria-label="森林访客交互">
+    <button type="button" data-tool="inspect" aria-pressed="true" title="点击格子观察地点与经历">◎ <span>观察</span></button>
+    <button type="button" data-tool="quiet" aria-pressed="false" title="选中后点击草地走过去静候">◌ <span>走去</span></button>
+    <button type="button" data-tool="offer-food" aria-pressed="false" title="选中后点击草地放果子，可多处留果">✿ <span>放果子</span><small id="offer-count" hidden></small></button>
+    <button type="button" data-tool="call" aria-pressed="false" title="选中后点击草地轻轻唤一声">〰 <span>轻唤</span></button>
+    <button type="button" id="visitor-leave-btn" hidden title="悄然离开森林，留下的果子仍会保留">↩ <span>离开</span></button>
+  </div>
   <div class="dock"><button id="pause-button" disabled>Ⅱ　暂停</button><button id="run-button" class="primary" disabled>❧　开始生活</button><button id="step-button" disabled>▷　走一步</button></div>
   <div id="error-message" class="notice hidden" role="alert"></div><div id="toast" class="notice hidden" role="status"></div>
 </main></body></html>

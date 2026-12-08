@@ -2,6 +2,9 @@ import { paintStorybookAtmosphere } from './storybook-weather.js';
 import { drawGameTerrain } from './game-terrain.js';
 import { groundShade, paintStreamLight, streamDecor, streamRipples } from './stream-region.js';
 import { actionClip, actionFrame, riseDuration } from './action-animation.js';
+import { paintVisitorLayer, pulseVisitorSpot, visitorIdleFacing } from './visitor-layer.js';
+
+export { pulseVisitorSpot };
 
 // World coordinates stay untouched. Only the painted clearing is projected in perspective.
 let manifest, art, scene, options, canvas, lastTick, facing = 1;
@@ -253,6 +256,14 @@ function paint(now) {
   lastFrameTime = now;
   const frame = currentClip ? actionFrame(currentClip, elapsed, reducedMotion.matches)
     : { ...world.agent, pose: 'idle', progress: 0 };
+  const vis = scene.visitorView;
+  if (!currentClip) {
+    const nextFacing = visitorIdleFacing(vis, world, scene.perception?.visionRadius ?? 3);
+    if (nextFacing !== null) {
+      facing = nextFacing;
+      heading = 'side';
+    }
+  }
 
   const game = scene.scene === 'expedition';
   const riverside = Boolean(scene.scene);
@@ -374,43 +385,7 @@ function paint(now) {
     const y = player.y * h - deerHeight * .83 - 9;
     activity.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
-  const vis = scene.visitorView;
-  if (vis && vis.x !== null && vis.y !== null && (vis.present || vis.offeredFood > 0)) {
-    const vp = point(vis.x, vis.y);
-    const vx = vp.x * w, vy = vp.y * h;
-    c.save();
-    if (vis.present) {
-      const pulse = 0.5 + 0.5 * Math.sin(time * (vis.posture === 'call' ? 3.2 : 1.6));
-      const baseRadius = vis.posture === 'call' ? 22 + pulse * 14 : 15 + pulse * 4;
-      c.strokeStyle = vis.posture === 'startle' ? 'rgba(183, 123, 72, 0.72)' : 'rgba(169, 195, 190, 0.72)';
-      c.lineWidth = vis.posture === 'call' ? 2.2 : 1.6;
-      c.beginPath();
-      c.ellipse(vx, vy + 4, baseRadius, baseRadius * 0.58, 0, 0, Math.PI * 2);
-      c.stroke();
-      c.fillStyle = 'rgba(245, 240, 220, 0.55)';
-      c.beginPath();
-      c.ellipse(vx, vy + 4, 11, 6.5, 0, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#534538';
-      c.font = '11px serif';
-      c.textAlign = 'center';
-      c.fillText(vis.posture === 'call' ? '访客 · 轻唤' : vis.posture === 'startle' ? '访客 · 惊动' : '访客', vx, vy - 12);
-    }
-    if (vis.offeredFood > 0) {
-      for (let i = 0; i < vis.offeredFood; i++) {
-        const bx = vx - 4 + i * 7, by = vy + 6 - (i % 2) * 3;
-        c.fillStyle = '#b45a52';
-        c.beginPath();
-        c.arc(bx, by, 4.2, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = '#819783';
-        c.beginPath();
-        c.ellipse(bx + 2, by - 4, 3.2, 1.6, -0.5, 0, Math.PI * 2);
-        c.fill();
-      }
-    }
-    c.restore();
-  }
+  paintVisitorLayer(c, { vis, w, h, point, tile, time, now, reducedMotion: reducedMotion.matches });
   if(options.hazardLayer)for(const damage of scene.hazards??[]){
     const [x,y]=damage.position.split(',').map(Number),p=point(x,y);
     c.fillStyle='#773e25';c.beginPath();c.arc(p.x*w+13,p.y*h+3,8,0,Math.PI*2);c.fill();c.fillStyle='#fff2c7';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('!',p.x*w+13,p.y*h+7);

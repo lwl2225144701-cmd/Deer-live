@@ -1,0 +1,17 @@
+{
+  "id": "2026-12-08-28-visitor-v02-acceptance",
+  "planDoc": "docs/product/用户交互场景规划-V0.2.md",
+  "model": {
+    "name": "mlx-community/Qwen3-8B-4bit",
+    "localPath": "data/finetune/qwen3-8b-4bit",
+    "temperature": 0,
+    "topP": 1,
+    "seed": 0,
+    "trainingSteps": 0
+  },
+  "scenarios": {
+    "28A": "多点留果与访客离场后沿路引导（西向/东向两条 2 点留果路径 + 第 1 步后跨重启 SQLite 恢复）",
+    "28B": "无显式惊动按钮下的自然距离演化（陌生期 quiet dist=1 自然受惊 -> 轻唤退避；2 格静候 3 步熟悉 -> dist=1 不受惊且轻唤走近）",
+    "28C": "受伤照料与避险牵引（湿地莓丛受伤后安全处轻唤引离 + 受伤后安全留果避开危险地并触发精力照料）"
+  }
+}

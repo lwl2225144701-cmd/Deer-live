@@ -2,9 +2,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadSettings, type ModelSettings } from '../../src/config/settings.ts';
 import { askModel, reportModel } from './model.ts';
-import { createBody } from '../../src/life/body.ts';
-import { apply, nameAt, validateWorld, type Outcome, type Position, type WorldData } from '../../src/life/world.ts';
-import { observe } from '../../src/life/observe.ts';
+import { createBody } from './lib/life/body.ts';
+import { apply, nameAt, validateWorld, type Outcome, type Position, type WorldData } from './lib/life/world.ts';
+import { observe } from './lib/life/observe.ts';
 
 const WORLD_FILE = process.env.LIFE_WORLD || 'worlds/cave.json';
 const STEPS = Number(process.env.LIFE_STEPS || 15);

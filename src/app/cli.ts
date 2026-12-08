@@ -1,11 +1,8 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { Store } from '../storage/store.ts';
-import { ModelBrain } from '../agent/brain.ts';
 import { assertModelReady, describeModel } from '../agent/client.ts';
 import { tick } from './runtime.ts';
-import { initialWorld } from '../world/world.ts';
+import { createLifeSession } from './session.ts';
 import { loadSettings } from '../config/settings.ts';
 import { ExperienceStore, describePattern } from '../experience/store.ts';
 import { situationFromWorld, candidateActionIds } from '../experience/facts.ts';
@@ -62,20 +59,19 @@ async function main() {
   }
   const count = command === 'step' || command === 'live' ? positiveInteger(arg, command === 'live' ? settings.run.liveSteps : 1, command === 'live' ? 1000 : 100000) : Infinity;
   const interval = command === 'run' ? positiveInteger(arg, settings.run.intervalMs, 3600000) : 0;
-  let brain: ModelBrain | undefined;
-  if (command === 'live' || command === 'run') {
+  const needsBrain = command === 'live' || command === 'run';
+  const needsLoop = command === 'step' || needsBrain;
+  if (needsBrain) {
     // 未配置密钥时尽早停止，避免每一步静默退回规则。
     assertModelReady(settings.model);
-    brain = new ModelBrain({ modelConfig: settings.model, life: settings.life, character: settings.character, separateForageGoal: settings.forage.separateGoal });
   }
-  const path = resolve(settings.storage.path);
-  mkdirSync(dirname(path), { recursive: true });
-  const store = new Store(path);
+  const session = createLifeSession(settings, { withBrain: needsBrain, loadMind: needsLoop });
+  const { store, brain, dbPath: path } = session;
   const controller = new AbortController();
   const stop = () => controller.abort();
   process.once('SIGINT', stop); process.once('SIGTERM', stop);
   try {
-    const world = store.initialize(initialWorld(settings.initialWorld));
+    const world = store.load()!;
     if (command === 'init') { console.log(`世界已就绪：${path}`); console.log(JSON.stringify(world, null, 2)); return; }
     if (command === 'status') { console.log(JSON.stringify(store.load(), null, 2)); console.log('最近事件：', JSON.stringify(store.recentEvents(), null, 2)); return; }
     if (command === 'memories') { console.log(JSON.stringify(store.recall(world, settings.memory.maxRecall, settings.life.hungryAt), null, 2)); return; }
@@ -134,11 +130,8 @@ async function main() {
     console.log(`角色设定：${settings.character.description} 目标：${settings.character.motivation}`);
     console.log(`身体设定：饥饿 ≥${settings.life.hungryAt}；疲倦精力 ≤${settings.life.tiredAt}；好奇心 ≥${settings.life.curiousAt}（状态范围 0–100）。`);
     if (brain) console.log(`模型：${describeModel(settings.model)}；存档：${path}；${settings.run.strict ? '严格模式' : '推理失败时明确记录规则接管'}`);
-    const experience = settings.memory.experience.enabled ? ExperienceStore.load(resolve(settings.memory.experience.path)) : undefined;
+    const { experience, thinking, motivation: motivations, calibration } = session;
     if (experience) console.log(`经验库：${resolve(settings.memory.experience.path)}（事实 ${experience.facts().length} 条，模式 ${experience.patterns().length} 个）`);
-    const thinking = settings.thinking.enabled && experience ? ThinkingStore.load(resolve(settings.thinking.path)) : undefined;
-    const motivations = settings.motivation.enabled && experience ? MotivationStore.load(resolve(settings.motivation.path)) : undefined;
-    const calibration = (thinking || motivations) && settings.calibration.enabled ? CalibrationStore.load(resolve(settings.calibration.path)) : undefined;
     if (motivations) {
       const active = motivations.desires('active');
       console.log(`动机库：${resolve(settings.motivation.path)}（心愿 ${active.length} 条，每 ${settings.motivation.everyTicks} 步复核一次）`);
@@ -171,7 +164,7 @@ async function main() {
     console.log('\n世界已停止，已提交的行动均已保存。');
   } finally {
     process.removeListener('SIGINT', stop); process.removeListener('SIGTERM', stop);
-    store.close();
+    session.close();
   }
 }
 await main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exitCode = 1; });

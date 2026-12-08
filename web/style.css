@@ -1,13 +1,259 @@
-:root{color-scheme:dark;font:15px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;color:#fff9e4;background:#203829}*{box-sizing:border-box}body{margin:0}button,summary,a{color:inherit;font:inherit}button,summary{cursor:pointer}button{border:none;background:none}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #fff4a6;outline-offset:3px}button:disabled{cursor:default;opacity:.55}.hidden,[hidden]{display:none!important}#stage{height:100vh;height:100dvh;min-height:320px;position:relative;overflow:hidden;isolation:isolate}#world-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}header{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:clamp(12px,3vw,52px);min-height:66px;padding:8px 3%;background:linear-gradient(#10261cdf,#142d2370,transparent);z-index:4}.brand{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font:600 24px Georgia,serif;letter-spacing:-.6px}.brand img{width:29px}nav{display:flex;gap:7px}nav button,.dock button,.toggles button{border-radius:40px;padding:7px 16px;border:1px solid transparent}nav button[aria-pressed=true],.toggles button[aria-pressed=true]{background:#73865380;border-color:#d9e3ad85}.clock{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;white-space:nowrap}.clock b{border-left:1px solid #ffffff66;padding-left:12px}.clock i{border-radius:50%;background:#ddc47a;width:8px;height:8px}.clock i.live{background:#c1f58b}.intro{position:absolute;top:15%;left:5%;pointer-events:none;text-shadow:0 2px 10px #15230ed9,0 0 36px #16220c}.intro small{font:500 clamp(10px,1vw,15px) Georgia,serif;letter-spacing:.18em}.intro h1{font:500 clamp(30px,3.1vw,54px)/1.25 "Songti SC","STSong",Georgia,serif;margin:10px 0}.intro p{font-size:clamp(12px,1vw,15px);margin:0}.sidebar{position:absolute;top:10%;right:1.8%;width:clamp(238px,20.5vw,345px);display:grid;gap:10px;max-height:76%;overflow:auto;scrollbar-width:thin}.glass,.dock button,.notice{background:linear-gradient(125deg,#465c39db,#182d26e6);border:1px solid #dee7b88c;box-shadow:0 5px 23px #10271a35,inset 0 1px 1px #ffffff25;backdrop-filter:blur(13px);border-radius:20px}.glass summary{list-style:none}.glass summary::-webkit-details-marker{display:none}summary:after{content:'›';opacity:.65;margin-left:auto}details[open]>summary:after{content:'⌄'}.profile summary,.archive>summary,.goal summary{display:flex;align-items:center;gap:10px;padding:14px 17px}.profile summary strong{font-size:20px}.profile small{font-size:11px;font-weight:400;border-radius:20px;background:#ffffff23;padding:3px 7px}.profile summary>span>span{display:block;font-size:12px}.portrait{width:52px;height:52px;object-fit:contain;background:#f2dba1;border-radius:50%;border:2px solid #fff1ba}.needs{padding:0 17px}.need{margin:4px 0 9px}.need>div:first-child{display:flex;gap:9px;align-items:center;font-size:13px}.need i{color:var(--tone);font-size:17px;font-style:normal}.need strong{margin-left:auto}.need small{font-size:10px;font-weight:400}.meter{height:5px;border-radius:8px;margin:2px 0 0 22px;background:#ffffff25;overflow:hidden}.meter span{display:block;height:100%;background:var(--tone);border-radius:inherit}.hunger{--tone:#efba58}.energy{--tone:#b7d48b}.health{--tone:#ef8a87}.curiosity{--tone:#afa1f7}.pocket,.inset,.archive-body{padding:4px 17px 12px;font-size:12px;color:#ecebd0}.goal summary{flex-wrap:wrap;gap:4px}.goal summary span{width:100%}.goal summary b{font-weight:400;font-size:13px}.goal-event{display:inline-grid;margin-right:10px}.archive-rows{padding:0 15px 10px}.archive-rows summary{display:flex;align-items:center;border-top:1px solid #ebf4c726;padding:6px 2px;font-size:13px}.archive-rows summary b{margin-left:auto;font-weight:400}.archive-rows summary:after{margin-left:9px}.archive-body{padding:0 3px}.archive-body p{margin:5px 0}.archive-item small,.muted{opacity:.8}.dock{position:absolute;bottom:max(4%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}.dock button{font-size:15px;padding:9px 22px;background:#273f2cd9}.dock .primary{font-size:21px;padding:12px 40px;background:linear-gradient(#9ebf59,#60883f);border:2px solid #fff7c7;box-shadow:0 0 12px #f4db7a99}.drawer{position:absolute;z-index:5;top:75px;left:3%;width:min(430px,92vw);max-height:calc(100% - 175px);overflow:auto;padding:20px}.drawer-head{display:flex;justify-content:space-between;align-items:center}.drawer h2{font:500 24px "Songti SC",serif;margin:0}.drawer>p{font-size:13px}.close{font-size:24px}.event-row{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid #ffffff28;cursor:pointer}.event-tick,.event-source{font-size:10px;opacity:.8}.event-outcome{flex:1;display:grid;font-size:12px}.event-outcome small,.damage,.tip-hazard{color:#ffc6a2}.event-detail{font-size:12px;padding-bottom:10px}.event-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}.event-detail-grid small{margin-right:6px}.place-tooltip{position:absolute;max-width:250px;padding:12px 16px;pointer-events:none;font-size:12px}.tip-title,.tip-line{display:block}.tip-tag{font-size:10px;margin-left:9px}.notice{position:absolute;bottom:16%;left:50%;transform:translateX(-50%);padding:10px 15px;z-index:8}.toggles{display:flex;flex-wrap:wrap}.toggles button{border-color:#ffffff40}
-@media(max-width:760px){header{padding:8px 12px;gap:8px;flex-wrap:wrap;background:#183325ae}.brand{font-size:20px}.brand img{width:21px}.clock{order:1}.clock b{font-size:12px}nav{order:2;width:100%;justify-content:space-between}nav button{padding:4px 6px;font-size:12px}.intro{top:13%;left:5%}.intro h1{font-size:28px}.intro p{font-size:11px}.intro small{font-size:9px}.sidebar{top:auto;bottom:76px;left:3%;right:3%;width:auto;max-height:32vh;grid-template-columns:1fr 1fr;align-items:start;gap:6px}.glass{border-radius:14px}.profile summary,.goal summary,.archive>summary{padding:8px 10px}.profile summary strong{font-size:15px}.profile summary>span>span{font-size:10px}.portrait{width:35px;height:35px}.needs{padding:0 9px}.profile .need{margin:1px 0 3px}.need i{font-size:12px}.need>div:first-child{font-size:11px}.pocket{padding:3px 10px 5px}.archive{grid-column:2}.profile{grid-row:span 2}.dock{bottom:15px;gap:6px}.dock button{padding:7px 12px;font-size:12px}.dock .primary{padding:10px 20px;font-size:16px}.drawer{top:90px;max-height:65vh}.sidebar.archive-focus{display:block}.sidebar.archive-focus>.profile,.sidebar.archive-focus>.goal{display:none}}
-@media(max-height:560px){.intro{top:18%}.intro h1{font-size:25px}.sidebar{top:68px;max-height:65%;bottom:auto}.dock{bottom:8px}}
+/* ==========================================================================
+   DeerLive 2D 样式表：语义化主题变量统一暗色默认森林与 Woodland Storybook 绘本模式
+   ========================================================================== */
 
+:root {
+  color-scheme: dark;
+  font: 15px/1.5 "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #fff9e4;
+  background: #203829;
+
+  /* 默认暗色森林主题变量 */
+  --ink: #fff9e4;
+  --ink-soft: #ecebd0;
+  --ink-muted: #d6ddb7;
+  --ink-danger: #ffc6a2;
+  --surface: linear-gradient(125deg, #465c39db, #182d26e6);
+  --surface-pill: #273f2cd9;
+  --surface-active: #73865380;
+  --surface-hover: rgba(169, 195, 190, .28);
+  --stroke: #dee7b88c;
+  --stroke-soft: rgba(166, 179, 152, .34);
+  --shadow: 0 5px 23px #10271a35, inset 0 1px 1px #ffffff25;
+  --activity-bg: #20372bed;
+  --activity-border: #e7ebbc9c;
+  --activity-detail: #e1e6c4;
+  --btn-bg: rgba(129, 151, 131, .35);
+  --btn-hover: rgba(169, 195, 190, .52);
+  --btn-border: rgba(245, 240, 220, .38);
+  --badge-bg: rgba(217, 177, 173, .36);
+  --badge-ink: #fff6e6;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, summary, a { color: inherit; font: inherit; }
+button, summary { cursor: pointer; }
+button { border: none; background: none; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid #fff4a6; outline-offset: 3px; }
+button:disabled { cursor: default; opacity: .55; }
+.hidden, [hidden] { display: none !important; }
+
+/* 舞台与画布 */
+#stage {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 320px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+#world-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+#stage.visitor-tool-active #world-canvas { cursor: pointer; }
+
+/* 顶栏与导航 */
+header {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 52px);
+  min-height: 66px;
+  padding: 8px 3%;
+  background: linear-gradient(#10261cdf, #142d2370, transparent);
+  z-index: 4;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #fff;
+  text-decoration: none;
+  font: 600 24px Georgia, serif;
+  letter-spacing: -.6px;
+}
+.brand img { width: 29px; }
+nav { display: flex; gap: 7px; }
+nav button, .dock button, .toggles button {
+  border-radius: 40px;
+  padding: 7px 16px;
+  border: 1px solid transparent;
+}
+nav button[aria-pressed=true], .toggles button[aria-pressed=true] {
+  background: var(--surface-active);
+  border-color: var(--stroke);
+}
+.clock {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.clock b { border-left: 1px solid #ffffff66; padding-left: 12px; }
+.clock i { border-radius: 50%; background: #ddc47a; width: 8px; height: 8px; }
+.clock i.live { background: #c1f58b; }
+
+/* 默认首页标语与侧栏 */
+.intro {
+  position: absolute;
+  top: 15%;
+  left: 5%;
+  pointer-events: none;
+  text-shadow: 0 2px 10px #15230ed9, 0 0 36px #16220c;
+}
+.intro small { font: 500 clamp(10px, 1vw, 15px) Georgia, serif; letter-spacing: .18em; }
+.intro h1 { font: 500 clamp(30px, 3.1vw, 54px)/1.25 "Songti SC", "STSong", Georgia, serif; margin: 10px 0; }
+.intro p { font-size: clamp(12px, 1vw, 15px); margin: 0; }
+
+.sidebar {
+  position: absolute;
+  top: 10%;
+  right: 1.8%;
+  width: clamp(238px, 20.5vw, 345px);
+  display: grid;
+  gap: 10px;
+  max-height: 76%;
+  overflow: auto;
+  scrollbar-width: thin;
+  z-index: 2;
+}
+.glass, .dock button, .notice {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(13px);
+  border-radius: 20px;
+}
+.glass summary { list-style: none; }
+.glass summary::-webkit-details-marker { display: none; }
+summary:after { content: '›'; opacity: .65; margin-left: auto; }
+details[open] > summary:after { content: '⌄'; }
+.profile summary, .archive > summary, .goal summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 17px;
+}
+.profile summary strong { font-size: 20px; }
+.profile small {
+  font-size: 11px;
+  font-weight: 400;
+  border-radius: 20px;
+  background: #ffffff23;
+  padding: 3px 7px;
+}
+.profile summary > span > span { display: block; font-size: 12px; }
+.portrait {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  background: #f2dba1;
+  border-radius: 50%;
+  border: 2px solid #fff1ba;
+}
+
+/* 身体指标与档案 */
+.needs { padding: 0 17px; }
+.need { margin: 4px 0 9px; }
+.need > div:first-child { display: flex; gap: 9px; align-items: center; font-size: 13px; }
+.need i { color: var(--tone); font-size: 17px; font-style: normal; }
+.need strong { margin-left: auto; }
+.need small { font-size: 10px; font-weight: 400; }
+.meter { height: 5px; border-radius: 8px; margin: 2px 0 0 22px; background: #ffffff25; overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--tone); border-radius: inherit; }
+.hunger { --tone: #efba58; }
+.energy { --tone: #b7d48b; }
+.health { --tone: #ef8a87; }
+.curiosity { --tone: #afa1f7; }
+
+.pocket, .inset, .archive-body { padding: 4px 17px 12px; font-size: 12px; color: var(--ink-soft); }
+.goal summary { flex-wrap: wrap; gap: 4px; }
+.goal summary span { width: 100%; }
+.goal summary b { font-weight: 400; font-size: 13px; }
+.goal-event { display: inline-grid; margin-right: 10px; }
+.archive-rows { padding: 0 15px 10px; }
+.archive-rows summary {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid #ebf4c726;
+  padding: 6px 2px;
+  font-size: 13px;
+}
+.archive-rows summary b { margin-left: auto; font-weight: 400; }
+.archive-rows summary:after { margin-left: 9px; }
+.archive-body { padding: 0 3px; }
+.archive-body p { margin: 5px 0; }
+.archive-item small, .muted { opacity: .8; }
+
+/* 底部播放控制与抽屉 */
+.dock {
+  position: absolute;
+  bottom: max(4%, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  white-space: nowrap;
+  z-index: 2;
+}
+.dock button { font-size: 15px; padding: 9px 22px; background: var(--surface-pill); }
+.dock .primary {
+  font-size: 21px;
+  padding: 12px 40px;
+  background: linear-gradient(#9ebf59, #60883f);
+  border: 2px solid #fff7c7;
+  box-shadow: 0 0 12px #f4db7a99;
+}
+
+.drawer {
+  position: absolute;
+  z-index: 5;
+  top: 75px;
+  left: 3%;
+  width: min(430px, 92vw);
+  max-height: calc(100% - 175px);
+  overflow: auto;
+  padding: 20px;
+}
+.drawer-head { display: flex; justify-content: space-between; align-items: center; }
+.drawer h2 { font: 500 24px "Songti SC", serif; margin: 0; }
+.drawer > p { font-size: 13px; }
+.close { font-size: 24px; }
+.event-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0;
+  border-top: 1px solid #ffffff28;
+  cursor: pointer;
+}
+.event-tick, .event-source { font-size: 10px; opacity: .8; }
+.event-outcome { flex: 1; display: grid; font-size: 12px; }
+.event-outcome small, .damage, .tip-hazard { color: var(--ink-danger); }
+.event-detail { font-size: 12px; padding-bottom: 10px; }
+.event-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.event-detail-grid small { margin-right: 6px; }
+.notice { position: absolute; bottom: 16%; left: 50%; transform: translateX(-50%); padding: 10px 15px; z-index: 8; }
+.toggles { display: flex; flex-wrap: wrap; }
+.toggles button { border-color: #ffffff40; }
+
+/* 场景气泡、目的地标与观察弹层 */
 #deer-activity, #scene-destination {
   position: absolute;
   z-index: 1;
-  color: #fff9e4;
-  background: #20372bed;
-  border: 1px solid #e7ebbc9c;
+  color: var(--ink);
+  background: var(--activity-bg);
+  border: 1px solid var(--activity-border);
   box-shadow: 0 3px 12px #15291962;
 }
 #deer-activity {
@@ -20,7 +266,7 @@
   font-size: 13px;
 }
 #deer-activity:disabled { opacity: 1; }
-#deer-activity-detail { display: block; color: #e1e6c4; font-size: 11px; }
+#deer-activity-detail { display: block; color: var(--activity-detail); font-size: 11px; }
 #deer-activity-detail:empty { display: none; }
 #deer-activity.injured { border-color: #ffc19d; }
 #deer-activity.injured #deer-activity-detail { color: #ffd0b2; }
@@ -32,8 +278,75 @@
   white-space: nowrap;
 }
 #scene-destination::before { content: '⚑ '; color: #ffe199; }
-.sidebar, .dock { z-index: 2; }
-.place-tooltip { z-index: 3; pointer-events: auto; }
+
+.place-tooltip {
+  position: absolute;
+  max-width: 255px;
+  padding: 12px 16px;
+  font-size: 12px;
+  z-index: 3;
+  pointer-events: auto;
+}
+.tip-title { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.tip-line { display: block; }
+.tip-tag { font-size: 10px; margin-left: 9px; }
+.tip-close { margin-left: auto; padding: 0 4px; font-size: 16px; line-height: 1; opacity: .65; }
+.tip-close:hover { opacity: 1; }
+.tip-visitor { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--stroke-soft); }
+.tip-visitor-head { display: block; font-size: 11px; color: var(--ink-muted); margin-bottom: 6px; }
+.tip-visitor-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.tip-visitor-actions button, .archive-leave-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+.archive-leave-btn { margin-top: 6px; padding: 5px 11px; }
+.tip-visitor-actions button:hover:not(:disabled), .archive-leave-btn:hover { background: var(--btn-hover); }
+.tip-visitor-actions button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* 极简绘本森林访客工具栏 */
+#visitor-bar {
+  position: absolute;
+  left: 16px;
+  bottom: max(4%, env(safe-area-inset-bottom));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 36px;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(11px);
+}
+#visitor-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+#visitor-bar button:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--stroke-soft); }
+#visitor-bar button[aria-pressed="true"] { background: var(--surface-active); border-color: var(--stroke); }
+#offer-count {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--badge-bg);
+  color: var(--badge-ink);
+}
 
 #scene-region {
   position: absolute;
@@ -50,68 +363,42 @@
   pointer-events: none;
 }
 
+/* 探索场景专属可见性与 Woodland Storybook 浅色水彩纸感变量覆盖 */
 .game-only { display: none; }
 .game-view .game-only { display: initial; }
 .game-view .intro { display: none; }
-.game-view header {
-  min-height: 56px;
-  padding: 8px 18px;
-  gap: 18px;
-  background: linear-gradient(#131d17d9, #15221a00);
-}
-.game-view .brand { font-size: 19px; }
-.game-view nav { gap: 2px; }
-.game-view nav button { padding: 5px 9px; font-size: 13px; }
-.game-view #scene-region {
-  top: 70px;
-  left: 18px;
-  font: 500 20px "Songti SC", Georgia, serif;
-  padding: 3px 11px;
-  background: #192619b8;
-}
-.game-view .sidebar { display: none; }
-.game-view .sidebar.deer-focus, .game-view .sidebar.archive-focus { display: grid; }
-.game-view .sidebar.deer-focus > .archive, .game-view .sidebar.archive-focus > .profile,
-.game-view .sidebar.archive-focus > .goal { display: none; }
-.game-view .dock { bottom: 18px; }
-.game-view .dock button, .game-view .dock .primary { font-size: 13px; padding: 7px 15px; }
-.game-view #deer-activity { border-color: #dfdbb255; font-size: 12px; background: #15231bc9; }
-.game-view #field-map {
-  position: absolute;
-  top: 70px;
-  right: 18px;
-  max-width: 22vw;
-  padding: 5px;
-  color: #fff2cf;
-  font-size: 11px;
-  background: #16291edc;
-  border: 1px solid #dce2a880;
-  border-radius: 8px;
-  pointer-events: none;
-}
-#field-map canvas { display: block; width: 100%; border-radius: 4px; }
-.game-view .sidebar { top: 156px; right: 18px; }
-
-@media (max-width: 760px) {
-  .game-view header { padding: 7px 9px; gap: 2px 8px; }
-  .game-view nav button { padding: 3px 5px; font-size: 11px; }
-  .game-view #scene-region { top: 80px; left: 9px; font-size: 16px; }
-  .game-view #field-map { top: 77px; right: 9px; max-width: 29vw; }
-  .game-view .sidebar { top: 135px; right: 9px; left: auto; width: min(240px, 78vw); bottom: auto; grid-template-columns: 1fr; }
-  .game-view .sidebar > * { grid-column: 1; grid-row: auto; }
-}
-
-/* Woodland Storybook, sized to the approved exploration screen. */
 .game-view {
   --paper: #f5f0dc;
   --paper-ink: #4d4936;
   --paper-stroke: #8d796557;
   --paper-shadow: 0 3px 14px #45493627;
+
+  --ink: #4d4936;
+  --ink-soft: #53634e;
+  --ink-muted: #5d5642;
+  --ink-danger: #8a4d37;
+  --surface: #f5f0dcf2;
+  --surface-pill: #f5f0dcef;
+  --surface-active: #d6ddb7;
+  --surface-hover: #e5e8d1;
+  --stroke: #8d796557;
+  --stroke-soft: #81978377;
+  --shadow: 0 3px 14px #45493627;
+  --activity-bg: #f5f0dcd9;
+  --activity-border: #8d79653d;
+  --activity-detail: #735b46;
+  --btn-bg: #d6ddb7;
+  --btn-hover: #a9c3be;
+  --btn-border: #81978388;
+  --badge-bg: #d9b1ad78;
+  --badge-ink: #5c3a32;
 }
 .game-view header {
+  min-height: 56px;
   align-items: flex-start;
   justify-content: space-between;
   padding: 14px 16px;
+  gap: 18px;
   background: none;
   pointer-events: none;
 }
@@ -119,7 +406,7 @@
 .game-view .brand, .game-view .clock, .game-view #scene-region,
 .game-view nav button, .game-view .dock button {
   color: var(--paper-ink);
-  background: #f5f0dceF;
+  background: var(--surface-pill);
   border: 1px solid var(--paper-stroke);
   border-radius: 30px;
   box-shadow: var(--paper-shadow);
@@ -146,8 +433,8 @@
 }
 .game-view nav button { padding: 6px 10px; font-size: 13px; }
 .game-view nav button[data-panel="home"] { display: none; }
-.game-view nav button[aria-pressed="true"] { background: #d6ddb7; }
 .game-view .dock { bottom: 18px; gap: 7px; }
+.game-view .dock button, .game-view .dock .primary { font-size: 13px; padding: 7px 15px; }
 .game-view .dock .primary {
   color: var(--paper-ink);
   background: #d6ddb7;
@@ -156,26 +443,34 @@
 }
 .game-view.world-running #run-button,
 .game-view:not(.world-running) #pause-button { display: none; }
-.game-view .glass, .game-view .notice {
-  color: var(--paper-ink);
-  background: #f5f0dcf2;
-  border-color: var(--paper-stroke);
-  box-shadow: var(--paper-shadow);
-}
-.game-view .mood, .game-view .inset, .game-view .archive-body, .game-view .pocket { color: #53634e; }
+.game-view .sidebar { display: none; top: 156px; right: 18px; }
+.game-view .sidebar.deer-focus, .game-view .sidebar.archive-focus { display: grid; }
+.game-view .sidebar.deer-focus > .archive,
+.game-view .sidebar.archive-focus > .profile,
+.game-view .sidebar.archive-focus > .goal { display: none; }
 .game-view .meter { background: #8d79652b; }
 .game-view .need { --tone: #819783; }
 .game-view .health { --tone: #b77b48; }
-.game-view .damage, .game-view .tip-hazard, .game-view .event-outcome small { color: #8a4d37; }
-.game-view #deer-activity, .game-view #scene-destination {
-  color: var(--paper-ink);
-  background: #f5f0dcd9;
-  border-color: #8d79653d;
-  box-shadow: var(--paper-shadow);
-}
-.game-view #deer-activity-detail, .game-view #deer-activity.injured #deer-activity-detail { color: #735b46; }
+.game-view #deer-activity { font-size: 12px; box-shadow: var(--paper-shadow); }
+.game-view #deer-activity.injured #deer-activity-detail { color: #735b46; }
+.game-view #scene-destination { box-shadow: var(--paper-shadow); }
 .game-view #scene-destination::before { color: #53634e; }
-.game-view #field-map { color: var(--paper-ink); background: var(--paper); border-color: var(--paper-stroke); }
+.game-view #visitor-bar { bottom: 18px; backdrop-filter: blur(8px); }
+.game-view #visitor-bar button { padding: 5px 10px; }
+.game-view #field-map {
+  position: absolute;
+  top: 70px;
+  right: 18px;
+  max-width: 22vw;
+  padding: 5px;
+  color: var(--paper-ink);
+  font-size: 11px;
+  background: var(--paper);
+  border: 1px solid var(--paper-stroke);
+  border-radius: 8px;
+  pointer-events: none;
+}
+#field-map canvas { display: block; width: 100%; border-radius: 4px; }
 .game-view .atmosphere-settings {
   padding: 10px;
   margin: 14px 0 4px;
@@ -191,11 +486,26 @@
   padding: 4px;
 }
 .game-view .toggles button { border-color: var(--paper-stroke); }
-.game-view .toggles button[aria-pressed='true'] { background: #d6ddb7; }
+
+/* 响应式适配 */
+@media (max-width: 1040px) {
+  .game-view #visitor-bar {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+}
 @media (max-width: 800px) {
+  #visitor-bar {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+  }
   .game-view header { padding: 8px 9px; }
   .game-view #scene-region { top: 44px; left: 9px; }
-  .game-view #field-map { top: 44px; }
+  .game-view #field-map { top: 44px; right: 9px; max-width: 29vw; }
   .game-view nav {
     bottom: max(7px, env(safe-area-inset-bottom));
     right: 8px;
@@ -205,47 +515,63 @@
   }
   .game-view nav button { padding: 5px 8px; font-size: 12px; }
   .game-view .dock { bottom: calc(45px + env(safe-area-inset-bottom)); }
+  .game-view #visitor-bar { bottom: calc(88px + env(safe-area-inset-bottom)); }
+  #visitor-bar button { padding: 4px 8px; font-size: 12px; }
 }
-
-/* 森林访客微交互（遵循 Woodland Storybook 极简配色体系，适配暗色默认页与浅色绘本页） */
-.tip-title { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
-.tip-close { margin-left: auto; padding: 0 4px; font-size: 16px; line-height: 1; opacity: .65; }
-.tip-close:hover { opacity: 1; }
-.tip-visitor { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(166, 179, 152, .32); }
-.tip-visitor-head { display: block; font-size: 11px; color: #d6ddb7; opacity: .92; margin-bottom: 6px; }
-.tip-visitor-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.tip-visitor-actions button {
-  padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(245, 240, 220, .38);
-  background: rgba(129, 151, 131, .35); color: #fff9e4; font-size: 12px; font-weight: 500; cursor: pointer;
-  transition: background .16s ease, border-color .16s ease;
+@media (max-width: 760px) {
+  header { padding: 8px 12px; gap: 8px; flex-wrap: wrap; background: #183325ae; }
+  .brand { font-size: 20px; }
+  .brand img { width: 21px; }
+  .clock { order: 1; }
+  .clock b { font-size: 12px; }
+  nav { order: 2; width: 100%; justify-content: space-between; }
+  nav button { padding: 4px 6px; font-size: 12px; }
+  .intro { top: 13%; left: 5%; }
+  .intro h1 { font-size: 28px; }
+  .intro p { font-size: 11px; }
+  .intro small { font-size: 9px; }
+  .sidebar {
+    top: auto;
+    bottom: 76px;
+    left: 3%;
+    right: 3%;
+    width: auto;
+    max-height: 32vh;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 6px;
+  }
+  .glass { border-radius: 14px; }
+  .profile summary, .goal summary, .archive > summary { padding: 8px 10px; }
+  .profile summary strong { font-size: 15px; }
+  .profile summary > span > span { font-size: 10px; }
+  .portrait { width: 35px; height: 35px; }
+  .needs { padding: 0 9px; }
+  .profile .need { margin: 1px 0 3px; }
+  .need i { font-size: 12px; }
+  .need > div:first-child { font-size: 11px; }
+  .pocket { padding: 3px 10px 5px; }
+  .archive { grid-column: 2; }
+  .profile { grid-row: span 2; }
+  .dock { bottom: 15px; gap: 6px; }
+  .dock button { padding: 7px 12px; font-size: 12px; }
+  .dock .primary { padding: 10px 20px; font-size: 16px; }
+  .drawer { top: 90px; max-height: 65vh; }
+  .sidebar.archive-focus { display: block; }
+  .sidebar.archive-focus > .profile, .sidebar.archive-focus > .goal { display: none; }
+  .game-view .sidebar {
+    top: 135px;
+    right: 9px;
+    left: auto;
+    width: min(240px, 78vw);
+    bottom: auto;
+    grid-template-columns: 1fr;
+  }
+  .game-view .sidebar > * { grid-column: 1; grid-row: auto; }
 }
-.tip-visitor-actions button:hover:not(:disabled) { background: rgba(169, 195, 190, .52); border-color: rgba(245, 240, 220, .72); }
-.tip-visitor-actions button.warn { background: rgba(183, 123, 72, .42); border-color: rgba(217, 177, 173, .55); }
-.tip-visitor-actions button.warn:hover:not(:disabled) { background: rgba(183, 123, 72, .65); }
-.tip-visitor-actions button:disabled { opacity: .45; cursor: not-allowed; }
-.archive-leave-btn {
-  margin-top: 6px; padding: 5px 11px; border-radius: 999px;
-  border: 1px solid rgba(245, 240, 220, .38); background: rgba(141, 121, 101, .38);
-  color: #fff9e4; font-size: 12px; cursor: pointer;
+@media (max-height: 560px) {
+  .intro { top: 18%; }
+  .intro h1 { font-size: 25px; }
+  .sidebar { top: 68px; max-height: 65%; bottom: auto; }
+  .dock { bottom: 8px; }
 }
-.archive-leave-btn:hover { background: rgba(141, 121, 101, .58); }
-
-/* 浅色水彩绘本模式（.game-view）下的高可读配色 */
-.game-view .tip-visitor { border-top-color: var(--paper-stroke); }
-.game-view .tip-visitor-head { color: #5d5642; opacity: 1; }
-.game-view .tip-visitor-actions button {
-  background: #d6ddb7; color: var(--paper-ink); border-color: #81978388;
-}
-.game-view .tip-visitor-actions button:hover:not(:disabled) {
-  background: #a9c3be; border-color: #53634e99;
-}
-.game-view .tip-visitor-actions button.warn {
-  background: #e9cbc5; color: #6e3523; border-color: #b77b4877;
-}
-.game-view .tip-visitor-actions button.warn:hover:not(:disabled) {
-  background: #dfb4ab; border-color: #8a4d37aa;
-}
-.game-view .archive-leave-btn {
-  background: #e4dec8; color: var(--paper-ink); border-color: var(--paper-stroke);
-}
-.game-view .archive-leave-btn:hover { background: #d6ddb7; }

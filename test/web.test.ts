@@ -309,3 +309,55 @@ test('小鹿思考中也可点击访客交互，思考结束后自动落盘生�
     f.store.close();
   }
 });
+
+test('V0.2 极简工具栏无显式惊动按钮，支持多点留果持久化与陌生期自然贴近受惊', async () => {
+  const f = fixture({ decide: async () => decision });
+  const server = createWebServer(f.controller);
+  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  const port = (server.address() as { port: number }).port;
+  const url = `http://127.0.0.1:${port}`;
+  try {
+    const html = await (await fetch(`${url}/`)).text();
+    assert.match(html, /id="visitor-bar"/);
+    assert.match(html, /data-tool="quiet"/);
+    assert.match(html, /data-tool="offer-food"/);
+    assert.match(html, /data-tool="call"/);
+    assert.doesNotMatch(html, /data-tool="startle"/);
+    const appJs = await (await fetch(`${url}/app.js`)).text();
+    assert.doesNotMatch(appJs, /\['惊动'/);
+
+    // 多处放果子后离开，两个点位仍保留在 visitorView.offers 中
+    await fetch(`${url}/api/visitor`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Origin: url },
+      body: JSON.stringify({ type: 'offer-food', x: 0, y: 0 }),
+    });
+    await fetch(`${url}/api/visitor`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Origin: url },
+      body: JSON.stringify({ type: 'offer-food', x: 4, y: 4 }),
+    });
+    const afterLeave = await (await fetch(`${url}/api/visitor`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Origin: url },
+      body: JSON.stringify({ type: 'leave' }),
+    })).json() as any;
+    assert.equal(afterLeave.visitorView.present, false);
+    assert.equal(afterLeave.visitorView.offers.length, 2);
+
+    // 陌生期直接 quiet 走到小鹿旁边 (dist=1) -> 下一步自然受惊且不污染地形旧伤
+    const agent = afterLeave.world.agent;
+    const adjX = agent.x > 0 ? agent.x - 1 : agent.x + 1;
+    await fetch(`${url}/api/visitor`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Origin: url },
+      body: JSON.stringify({ type: 'quiet', x: adjX, y: agent.y }),
+    });
+    await f.controller.step();
+    const snap = f.controller.snapshot();
+    assert.equal(snap.eventViews.at(-1)?.visitorStartle?.energyLoss, 8);
+    assert.equal(snap.relationshipView.stage, 'wary');
+    assert.equal(snap.hazards.length, 0);
+  } finally {
+    await f.controller.close();
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    f.store.close();
+  }
+});
