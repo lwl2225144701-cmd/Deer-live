@@ -396,7 +396,16 @@ function render(next){
 let atmosphereKey='';
 function syncAtmosphere(env){
   if(!env)return;
-  const key=`${env.weather}|${env.daylight}|${env.season}`;
+  const stage=$('stage');
+  stage.classList.toggle('clear-day', env.daylight==='day' && env.weather==='clear');
+  stage.classList.toggle('time-dusk', env.daylight==='dusk');
+  stage.classList.toggle('time-night', env.daylight==='night');
+  const lampBtn=$('lamp-toggle');
+  if(lampBtn){
+    lampBtn.setAttribute('aria-pressed', String(Boolean(env.cottageLampOn)));
+    lampBtn.textContent=env.cottageLampOn?'小屋暖灯 · 亮':'小屋暖灯 · 灭';
+  }
+  const key=`${env.weather}|${env.daylight}|${env.season}|${Boolean(env.cottageLampOn)}`;
   if(key===atmosphereKey)return;
   atmosphereKey=key;
   for(const field of ['weather','daylight','season']){const select=$(field+'-preset');if(select&&document.activeElement!==select)select.value=env[field];}
@@ -503,19 +512,34 @@ $('map-toggle').addEventListener('click', () => {
   $('map-toggle').setAttribute('aria-pressed', String(!map.hidden));
 });
 
+async function postEnvironment(patch) {
+  try {
+    const response = await fetch('/api/environment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '环境调整未完成');
+    render(data);
+  } catch (error) { toast(error.message); }
+}
 const atmosphereFields = ['weather', 'daylight', 'season'];
 for (const field of atmosphereFields) {
-  $(field + '-preset').addEventListener('change', async () => {
+  $(field + '-preset').addEventListener('change', () => {
     const patch = Object.fromEntries(atmosphereFields.map(key => [key, $(key + '-preset').value]));
     setStorybookAtmosphere(patch);
-    try {
-      const response = await fetch('/api/environment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || '环境调整未完成');
-      render(data);
-    } catch (error) { toast(error.message); }
+    void postEnvironment(patch);
   });
 }
+const timePresetPatches = {
+  day: { daylight: 'day', weather: 'clear', cottageLampOn: false },
+  dusk: { daylight: 'dusk', weather: 'clear' },
+  night: { daylight: 'night', weather: 'clear', cottageLampOn: true },
+};
+for (const btn of document.querySelectorAll('[data-time-preset]')) {
+  btn.addEventListener('click', () => {
+    const patch = timePresetPatches[btn.dataset.timePreset];
+    if (patch) void postEnvironment(patch);
+  });
+}
+$('lamp-toggle')?.addEventListener('click', () => { void visitorAction({ type: 'toggle-lamp' }); });
 for (const pose of ['drink', 'sleep']) {
   $('preview-' + pose).addEventListener('click', () => {
     showPanel('home');

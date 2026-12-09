@@ -1,0 +1,30 @@
+; Engine configuration file.
+; DeerLive Godot 4.7 Woodland Storybook Client
+
+config_version=5
+
+[application]
+
+config/name="DeerLive · 林间小鹿"
+config/description="Woodland Storybook 2.5D client for DeerLive autonomous digital life core."
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1360
+window/size/viewport_height=820
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=1
+environment/defaults/default_clear_color=Color(0.839216, 0.866667, 0.717647, 1)

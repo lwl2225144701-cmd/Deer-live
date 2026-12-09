@@ -3,6 +3,7 @@ import { drawGameTerrain } from './game-terrain.js';
 import { groundShade, paintStreamLight, streamDecor, streamRipples } from './stream-region.js';
 import { actionClip, actionFrame, riseDuration } from './action-animation.js';
 import { paintVisitorLayer, pulseVisitorSpot, visitorIdleFacing } from './visitor-layer.js';
+import { breezeSkewRad, CONTACT_SHADOW, DEER_RIM_LIGHT, gradedSpriteImage, paintContactShadow, paintRiverShimmer, paintWarmLampHalo } from './visual-tuning.js';
 
 export { pulseVisitorSpot };
 
@@ -118,10 +119,16 @@ function environment(ctx, w, h) {
   }
   ctx.drawImage(backgroundCache,0,0);
 }
-function sprite(ctx,key,x,y,height,index=0,flip=1,sway=0) {
-  const image=art[key][index], meta=manifest.assets[key], width=height*meta.width/meta.height;
-  ctx.save();ctx.translate(x,y);ctx.rotate(sway);ctx.scale(flip,1);
-  ctx.drawImage(image,-width*meta.anchor[0],-height*meta.anchor[1],width,height);ctx.restore();
+function sprite(ctx,key,x,y,height,index=0,flip=1,skewRad=0,gradeSeed=null,filterStr=null) {
+  const raw=art[key][index], meta=manifest.assets[key], width=height*meta.width/meta.height;
+  const image=gradeSeed ? gradedSpriteImage(key, raw, gradeSeed[0], gradeSeed[1]) : raw;
+  ctx.save();
+  ctx.translate(x,y);
+  if(skewRad) ctx.transform(1,0,Math.tan(skewRad),1,0,0);
+  ctx.scale(flip,1);
+  if(filterStr) ctx.filter = filterStr;
+  ctx.drawImage(image,-width*meta.anchor[0],-height*meta.anchor[1],width,height);
+  ctx.restore();
 }
 function overlays(c,w,h,point) {
   const {world}=scene;
@@ -289,9 +296,14 @@ function paint(now) {
   }
   const { point } = projection(world);
   const tile = (point(1, 0).x - point(0, 0).x) * w;
+  const env = scene.environmentView ?? { daylight: 'day', weather: 'clear', season: 'spring', cottageLampOn: false };
+  const daylight = env.daylight ?? 'day';
+  const lampOn = Boolean(env.cottageLampOn);
+  const time = reducedMotion.matches ? 0 : now / 1000;
   if (game) {
     drawGameTerrain(c, art, w, h, point);
     paintStreamLight(c, w, h, point, tile);
+    paintRiverShimmer(c, point, w, h, tile, time, daylight);
     const bridge = point(4.94, 3.05);
     const bridgeArt = manifest.assets.footbridge;
     for (const [x, y] of streamRipples) {
@@ -301,14 +313,18 @@ function paint(now) {
         reducedMotion.matches ? 0 : Math.floor(now/270+y) % 4);
       c.globalAlpha = 1;
     }
-    sprite(c, 'footbridge', bridge.x*w, bridge.y*h, tile * 1.75 * bridgeArt.height / bridgeArt.width);
+    const bridgeW = tile * 1.75;
+    const bridgeH = bridgeW * bridgeArt.height / bridgeArt.width;
+    // 木桥正下方略深水影 + 岸边柔边接触阴影
+    paintContactShadow(c, bridge.x*w, bridge.y*h, bridgeW * .34, bridgeH * .28, CONTACT_SHADOW.alphaBridgeWater, bridgeW * .04, bridgeH * .28, daylight);
+    paintContactShadow(c, bridge.x*w, bridge.y*h, bridgeW * .46, bridgeH * .24, CONTACT_SHADOW.alphaBridge, bridgeW * CONTACT_SHADOW.offsetRatioX, bridgeH * .22, daylight);
+    sprite(c, 'footbridge', bridge.x*w, bridge.y*h, bridgeH);
   }
   overlays(c,w,h,point);
-  const time = reducedMotion.matches ? 0 : now / 1000;
   const propsScale = game ? Math.min(h, w * .96) : h;
   const entries = (game ? [...streamDecor, ...gameDecor.filter(([,x]) => x > 8.3)]
     : riverside ? riversideDecor : decor).map(([key, x, y, size]) => ({
-    key, ...(riverside ? point(x,y) : { x,y }), height: propsScale * size, contact: game && x < 8.5,
+    key, ...(riverside ? point(x,y) : { x,y }), gridX: x, gridY: y, height: propsScale * size, contact: game,
   }));
   for(const p of world.places){
     const observation = currentClip?.observation;
@@ -324,7 +340,7 @@ function paint(now) {
     // Leave the cottage threshold open for the deer in both camera layouts.
     const pos = key === 'cottage' ? point(p.x + (riverside ? -1.1 : .43), p.y - .46)
       : key.startsWith('berry_') || key === 'oak' ? point(p.x, p.y - .28) : point(p.x, p.y);
-    entries.push({key,...pos,height:propsScale*size*(.76+.35*(p.y+.5)/world.height),contact:game && p.x < 8.5});
+    entries.push({key,...pos,gridX:p.x,gridY:p.y,height:propsScale*size*(.76+.35*(p.y+.5)/world.height),contact:game});
     if(key==='pond'||key==='stream')entries.push({key:'water_ripple',x:pos.x,y:pos.y+.001,height:h*.038,index:Math.floor(time*4)%4});
   }
   const player = point(frame.x, frame.y);
@@ -349,20 +365,31 @@ function paint(now) {
   if (game) {
     for (const item of entries) {
       if (!item.contact || item.x < -.15 || item.x > 1.15 || item.y < -.15 || item.y > 1.15 || /water|pond/.test(item.key)) continue;
-      const radius = item.height * (/oak|willow|pine|cottage/.test(item.key) ? .19 : .27);
-      groundShade(c,item.x*w,item.y*h,radius,radius*.33,'#3c4b3452');
+      const isTree = /oak|willow|pine|stream_old_grove/.test(item.key);
+      const isCottage = item.key === 'cottage';
+      const rx = item.height * (isCottage ? .30 : isTree ? .24 : .28);
+      const alpha = isTree ? CONTACT_SHADOW.alphaTree : isCottage ? CONTACT_SHADOW.alphaProp : CONTACT_SHADOW.alphaShrub;
+      paintContactShadow(c, item.x*w, item.y*h, rx, rx * .34, alpha, null, null, daylight);
     }
-    groundShade(c,player.x*w,player.y*h,deerHeight*.27,deerHeight*.065,'#37473261');
+    const deerRx = deerHeight * .29;
+    paintContactShadow(c, player.x*w, player.y*h, deerRx, deerHeight * .082, CONTACT_SHADOW.alphaDeer, deerRx * 2 * CONTACT_SHADOW.offsetRatioX, 3, daylight);
   } else {
     groundShade(c,player.x*w,player.y*h,deerHeight*.22,deerHeight*.057,'#24291166');
   }
-  entries.push({key,...player,y:player.y+.0001,height:deerHeight*(pose==='idle'&&!reducedMotion.matches?1+.006*Math.sin(now/820):1),index,flip:diagonalWalk ? 1 : facing});
+  entries.push({key,...player,y:player.y+.0001,height:deerHeight*(pose==='idle'&&!reducedMotion.matches?1+.006*Math.sin(now/820):1),index,flip:diagonalWalk ? 1 : facing, isDeer: true});
+  const deerFilter = !game ? null
+    : daylight === 'night' ? (lampOn ? DEER_RIM_LIGHT.filterNightLamp : DEER_RIM_LIGHT.filterNight)
+      : daylight === 'dusk' ? DEER_RIM_LIGHT.filterDusk : DEER_RIM_LIGHT.filterDay;
+  let cottagePos = null;
   for(const item of entries.sort((a,b)=>a.y-b.y)){
     if (item.x < -.3 || item.x > 1.3 || item.y < -.2 || item.y > 1.4) continue;
-    const sway = game && !reducedMotion.matches && /fern|flower|willow|grass/.test(item.key)
-      ? Math.sin(time * 1.3 + item.x * 8) * .015 : 0;
-    sprite(c,item.key,item.x*w,item.y*h,item.height,item.index??0,item.flip??1,sway);
-    if (item.key === key && currentClip && !preview) {
+    if (item.key === 'cottage') cottagePos = { x: item.x * w, y: item.y * h - item.height * 0.36, r: item.height * 1.15 };
+    const skew = game && !reducedMotion.matches && item.gridX !== undefined
+      ? breezeSkewRad(item.key, item.gridX, item.gridY, time) : 0;
+    sprite(c,item.key,item.x*w,item.y*h,item.height,item.index??0,item.flip??1,skew,
+      game && item.gridX !== undefined ? [item.gridX, item.gridY] : null,
+      item.isDeer ? deerFilter : null);
+    if (item.isDeer && currentClip && !preview) {
       drawActionEffects(c, player.x*w, player.y*h, deerHeight, frame, index);
     }
   }
@@ -372,7 +399,16 @@ function paint(now) {
     sprite(c,name,(x+.028*Math.sin(time*speed))*w,(y+.022*Math.cos(time*.8*speed))*h,h*size,Math.floor(time*manifest.assets[name].fps)%4);
   }
   if (!game) c.drawImage(art.forest_foreground[0],-w*.065,-h*.10,w*1.13,h*1.20);
-  if (game) paintStorybookAtmosphere(c, w, h, now, reducedMotion.matches, art);
+  if (game) {
+    paintStorybookAtmosphere(c, w, h, now, reducedMotion.matches, art);
+    // 夜晚/黄昏且小屋暖灯开启：小屋窗户与小鹿周围暖黄光晕（screen 混合，形成冷暖对比）
+    if (lampOn && daylight !== 'day') {
+      const lampStrength = daylight === 'night' ? 1.0 : 0.55;
+      const flicker = reducedMotion.matches ? 1 : 0.96 + 0.04 * Math.sin(time * 3.8);
+      if (cottagePos) paintWarmLampHalo(c, cottagePos.x, cottagePos.y, cottagePos.r, lampStrength * flicker);
+      paintWarmLampHalo(c, player.x * w, player.y * h - deerHeight * 0.42, deerHeight * 0.95, lampStrength * 0.82 * flicker);
+    }
+  }
   if (riverside && scene.learning.goal) {
     const marker = document.getElementById('scene-destination');
     const target = point(scene.learning.goal.x, scene.learning.goal.y);

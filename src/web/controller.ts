@@ -70,7 +70,7 @@ function eventView(event: Event, model: string) {
   const source = event.cognition?.source ?? 'history';
   const sourceLabel = source === 'ollama' ? (event.cognition?.model || model)
     : source === 'fallback' ? '规则接管'
-      : source === 'rule' ? '规则行动' : '历史事件';
+      : source === 'rule' ? (event.reason?.includes('巡航') ? '沿目标巡航' : '规则行动') : '历史事件';
   return {
     tick: event.tick,
     actionType,
@@ -146,6 +146,8 @@ export class WorldController {
   private timer?: ReturnType<typeof setTimeout>;
   private inference?: AbortController;
   private pending?: Promise<void>;
+  private reflection?: Promise<void>;
+  private reflectionAbort?: AbortController;
   private queuedVisitorActions: QueuedWorldInput[] = [];
   private listeners = new Set<(event: ControllerStreamEvent) => void>();
   private store: Store;
@@ -284,7 +286,22 @@ export class WorldController {
     this.pending = (async () => {
       let failed = false;
       try {
-        await tick(this.store, { brain: this.brain, settings: this.settings, strict: this.settings.run.strict, signal: inference.signal, experience: this.experience, thinking: this.thinking, calibration: this.calibration, motivation: this.motivation });
+        const reflectionAbort = this.reflectionAbort ?? new AbortController();
+        this.reflectionAbort = reflectionAbort;
+        await tick(this.store, {
+          brain: this.brain, settings: this.settings, strict: this.settings.run.strict, signal: inference.signal,
+          experience: this.experience, thinking: this.thinking, calibration: this.calibration, motivation: this.motivation,
+          backgroundReflection: true,
+          skipReflection: Boolean(this.reflection),
+          reflectionSignal: reflectionAbort.signal,
+          onBackgroundTask: task => {
+            const tracked = task.finally(() => {
+              if (this.reflection === tracked) this.reflection = undefined;
+              this.emit('snapshot');
+            });
+            this.reflection = tracked;
+          },
+        });
       } catch (error) {
         if (!inference.signal.aborted) {
           this.error = error instanceof Error ? error.message : String(error);
@@ -311,5 +328,10 @@ export class WorldController {
     })();
     return this.pending;
   }
-  async close() { this.pause(); await this.pending; }
+  async close() {
+    this.pause();
+    this.reflectionAbort?.abort();
+    await this.pending;
+    await this.reflection;
+  }
 }

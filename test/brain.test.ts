@@ -148,3 +148,47 @@ test('默认模型请求携带自我判断，空判断时省略字段和说明',
   assert.equal(requests[1].selfBeliefs, undefined);
   assert.doesNotMatch(requests[1].task, /selfBeliefs/);
 });
+
+test('目标巡航：已选目标后途中不逐格调用模型，达到上限或身体变累才唤醒模型', async () => {
+  const { ModelBrain } = await import('../src/agent/brain.ts');
+  const { advance } = await import('../src/world/world.ts');
+  const { DEFAULT_SETTINGS } = await import('../src/config/settings.ts');
+  const life = { ...DEFAULT_SETTINGS.life, visionRadius: 6 };
+  const make = () => initialWorld({ width: 12, height: 3, places: [{ x: 6, y: 1, name: '远处果丛', food: 2, capacity: 2 }],
+    agent: { name: '小鹿', x: 1, y: 1, hunger: 20, energy: 80, curiosity: 10, food: 0 } });
+  const goal = { x: 6, y: 1, selectedAt: 0, source: 'ollama' as const, stalledMoves: 0, bestDistance: 5, purpose: 'forage' as const };
+  const learning = { facts: [], recentMoves: [], immediateReversals: 0, goal };
+  let calls = 0;
+  const fetcher = (async () => { calls++; return new Response(JSON.stringify({ done: true, done_reason: 'stop', message: { content: '{"intent":"continue"}' } })); }) as typeof fetch;
+  const brain = new ModelBrain({ life, fetcher, cruiseSteps: 2 });
+  let world = make();
+  const step = async () => {
+    const d = await brain.decide(world, [], undefined, [], learning, [], [], [], [], new Map());
+    world = advance(world, d.action, d.reason, life).world;
+    return d;
+  };
+  const d1 = await step(); const d2 = await step();
+  assert.equal(calls, 0);
+  assert.ok(d1.cruise && d2.cruise);
+  assert.equal(world.agent.x, 3);
+  const d3 = await step();
+  assert.equal(calls, 1, '达到连续巡航上限后交回模型');
+  assert.ok(!d3.cruise);
+  const d4 = await step();
+  assert.equal(calls, 1);
+  assert.ok(d4.cruise, '模型决策后可重新开始新一轮巡航');
+
+  // 精力降到疲惫线以下：不巡航，交给模型
+  const tired = new ModelBrain({ life, fetcher, cruiseSteps: 4 });
+  const w2 = make(); w2.agent.energy = life.tiredAt;
+  calls = 0;
+  const d5 = await tired.decide(w2, [], undefined, [], learning, [], [], [], [], new Map());
+  assert.equal(calls, 1);
+  assert.ok(!d5.cruise);
+
+  // 默认关闭（cruiseSteps=0）时行为与旧版一致
+  const off = new ModelBrain({ life, fetcher });
+  calls = 0;
+  await off.decide(make(), [], undefined, [], learning, [], [], [], [], new Map());
+  assert.equal(calls, 1);
+});

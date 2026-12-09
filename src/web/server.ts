@@ -27,6 +27,10 @@ export function createWebServer(controller: WorldController) {
       }
       if (url.pathname === '/api/state' && req.method === 'GET') { json(res, 200, controller.snapshot()); return; }
       if (url.pathname === '/api/events' && req.method === 'GET') {
+        // 长连接 SSE 禁用 Node 默认请求超时，并开启 TCP Keep-Alive 防止本机客户端长静默断流
+        req.setTimeout(0);
+        res.setTimeout(0);
+        req.socket?.setKeepAlive(true, 10000);
         res.writeHead(200, {
           'Content-Type': 'text/event-stream; charset=utf-8',
           'Cache-Control': 'no-cache, no-transform',
@@ -119,7 +123,9 @@ async function main() {
   if (scene) settings.life.visionRadius = Math.max(3, settings.life.visionRadius);
   const port = Number(process.env.DEER_LIVE_PORT || 4317);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error('DEER_LIVE_PORT 必须是 1–65535 的整数');
-  const session = createLifeSession(settings, { withBrain: true });
+  // 实时观察（森林场景）默认最多连续巡航 4 格；DEER_LIVE_CRUISE_STEPS=0 可关闭，回到逐格模型决策。
+  const cruiseEnv = Number(process.env.DEER_LIVE_CRUISE_STEPS ?? (scene ? 4 : 0));
+  const session = createLifeSession(settings, { withBrain: true, cruiseSteps: Number.isFinite(cruiseEnv) ? cruiseEnv : 0 });
   const { dbPath: path, store, brain, experience, thinking, calibration, motivation } = session;
   const controller = new WorldController(store, settings, brain!, experience, thinking, calibration, motivation, scene);
   const server = createWebServer(controller);

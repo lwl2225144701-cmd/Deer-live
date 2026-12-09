@@ -82,3 +82,54 @@ test('云端模型在完整 tick 中完成决策并原子保存', async () => {
     assert.equal(store.load()?.agent.x, 1);
   } finally { store.close(); }
 });
+
+test('OpenAI 兼容模型因 reasoning 过长触发 length 截断时，自动降档 reasoning_effort=low 并简短重试恢复', async () => {
+  const model = { ...cloud(), numPredict: 2048, reasoningEffort: '' as const };
+  const calls: Array<Record<string, unknown>> = [];
+  const fetcher = (async (_url: unknown, init: RequestInit) => {
+    const parsed = JSON.parse(init.body as string) as Record<string, unknown>;
+    calls.push(parsed);
+    if (calls.length === 1) {
+      return new Response(JSON.stringify({
+        choices: [{ finish_reason: 'length', message: { content: '', reasoning_content: '想'.repeat(6690) } }],
+      }));
+    }
+    return new Response(JSON.stringify({
+      choices: [{ finish_reason: 'stop', message: { content: '{"choice":"rest"}' } }],
+      usage: { completion_tokens: 18 },
+    }));
+  }) as typeof fetch;
+  const reply = await chat(model, { messages: [{ role: 'user', content: '决定下一步' }] }, { fetcher });
+  assert.equal(reply.content, '{"choice":"rest"}');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].reasoning_effort, undefined);
+  assert.equal(calls[1].reasoning_effort, 'low');
+  assert.equal(calls[1].max_tokens, 6144);
+  const retryMsg = (calls[1].messages as Array<{ content: string }>)[0].content;
+  assert.match(retryMsg, /简短思考/);
+});
+
+test('若服务商不支持 reasoning_effort（重试返回 HTTP 400），自动去掉该字段保留简短提示继续完成', async () => {
+  const model = { ...cloud(), reasoningEffort: '' as const };
+  const calls: Array<Record<string, unknown>> = [];
+  const fetcher = (async (_url: unknown, init: RequestInit) => {
+    const parsed = JSON.parse(init.body as string) as Record<string, unknown>;
+    calls.push(parsed);
+    if (calls.length === 1) {
+      return new Response(JSON.stringify({
+        choices: [{ finish_reason: 'length', message: { content: '', reasoning_content: '很长的推理' } }],
+      }));
+    }
+    if (calls.length === 2) {
+      return new Response('unknown field: reasoning_effort', { status: 400 });
+    }
+    return new Response(JSON.stringify({
+      choices: [{ finish_reason: 'stop', message: { content: '{"choice":"east"}' } }],
+    }));
+  }) as typeof fetch;
+  const reply = await chat(model, { messages: [{ role: 'user', content: '决定下一步' }] }, { fetcher });
+  assert.equal(reply.content, '{"choice":"east"}');
+  assert.equal(calls.length, 3);
+  assert.equal(calls[1].reasoning_effort, 'low');
+  assert.equal(calls[2].reasoning_effort, undefined);
+});

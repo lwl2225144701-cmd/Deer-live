@@ -4,6 +4,7 @@
 <body>
 <main id="stage">
   <canvas id="world-canvas" aria-label="森林全景。点击格子观察地点、资源与经历"></canvas>
+  <div id="sunlight-wash" aria-hidden="true"></div>
   <button id="deer-activity" type="button" hidden aria-label="查看小鹿最近一次行动">
     <strong id="deer-activity-title"></strong>
     <span id="deer-activity-detail"></span>
@@ -45,9 +46,15 @@
   <section id="settings-panel" class="glass drawer" hidden><div class="drawer-head"><h2>世界设置</h2><button class="close" aria-label="关闭设置">×</button></div><p>观察图层</p><div class="toggles"><button id="trail-toggle" aria-pressed="true">足迹</button><button id="grid-toggle" aria-pressed="false">网格</button><button id="vision-toggle" aria-pressed="false">视野</button><button id="hazard-toggle" aria-pressed="true">旧伤</button><button id="map-toggle" class="game-only" aria-pressed="false">地图</button></div>
     <fieldset class="game-only atmosphere-settings">
       <legend>画面氛围</legend>
+      <div class="toggles" aria-label="时段氛围预设">
+        <button type="button" data-time-preset="day">日间·晴朗</button>
+        <button type="button" data-time-preset="dusk">黄昏·落日</button>
+        <button type="button" data-time-preset="night">夜晚·静谧</button>
+      </div>
       <label>天气 <select id="weather-preset"><option value="clear">晴朗</option><option value="rain">细雨</option><option value="snow">落雪</option></select></label>
       <label>光线 <select id="daylight-preset"><option value="day">日间</option><option value="dusk">黄昏</option><option value="night">夜晚</option></select></label>
       <label>季节设色 <select id="season-preset"><option value="spring">春绿</option><option value="autumn">秋色</option><option value="winter">冬白</option></select></label>
+      <button type="button" id="lamp-toggle" aria-pressed="false">小屋暖灯 · 灭</button>
     </fieldset>
     <div class="game-only"><p>动作预览 · 暂停时可用</p><div class="toggles"><button id="preview-drink">饮水</button><button id="preview-sleep">睡眠</button></div></div>
     <p id="map-size"></p><p id="position"></p><p id="visited"></p><p id="model-name"></p><p id="save-status"></p></section>

@@ -24,7 +24,7 @@ function placeVisits(world: World): Record<string, number> {
   return Object.fromEntries(visits);
 }
 
-export async function tick(store: Store, options: { brain?: Brain; strict?: boolean; signal?: AbortSignal; settings?: Settings; experience?: ExperienceStore; thinking?: ThinkingStore; calibration?: CalibrationStore; motivation?: MotivationStore; fetcher?: typeof fetch } = {}) {
+export async function tick(store: Store, options: { brain?: Brain; strict?: boolean; signal?: AbortSignal; settings?: Settings; experience?: ExperienceStore; thinking?: ThinkingStore; calibration?: CalibrationStore; motivation?: MotivationStore; fetcher?: typeof fetch; backgroundReflection?: boolean; skipReflection?: boolean; reflectionSignal?: AbortSignal; onBackgroundTask?: (task: Promise<void>) => void } = {}) {
   const world = store.load();
   if (!world) throw new Error('请先初始化世界');
   const settings = options.settings || DEFAULT_SETTINGS;
@@ -95,7 +95,10 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
       }
       selected = decision;
       const usedForagePrompt = decision.goalPurpose === 'forage';
-      cognition = { source: 'ollama', model: decision.model, latencyMs: decision.latencyMs,
+      // 巡航步没有调用模型：如实记为规则行动（沿模型此前选定的目标），不冒充模型推理。
+      cognition = decision.cruise
+        ? { source: 'rule', model: decision.model, latencyMs: 0 }
+        : { source: 'ollama', model: decision.model, latencyMs: decision.latencyMs,
         offeredMemoryIds: usedForagePrompt ? [] : memories.map(m => m.id),
         offeredExperienceTicks: usedForagePrompt ? [] : experiences.map(e => e.tick),
         ...(experienceEnabled ? { offeredExperienceHints: usedForagePrompt ? [] : hints.map(h => h.action) } : {}),
@@ -170,52 +173,65 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
       console.log(`[校准] 第 ${result.event.tick} 步对账失败：${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  // 思考复核：定期让模型面对自己的事实，复核旧判断并写下新判断。
-  // 复核失败不阻塞生存循环，只在日志可见。
-  if (options.brain && thinkingEnabled && result.event.tick % settings.thinking.everyTicks === 0) {
-    try {
-      const review = await reviewThinking(settings.model, {
-        experience: options.experience!,
-        thinking: options.thinking!,
-        maxActive: settings.thinking.maxActive,
-        signal: options.signal,
-        ...(options.calibration && settings.calibration.enabled ? { calibration: options.calibration } : {}),
-        ...(options.fetcher ? { fetcher: options.fetcher } : {}),
-      });
-      console.log(`[思考] 第 ${result.event.tick} 步复核：新增 ${review.added.length}，保留 ${review.kept}，放弃 ${review.dropped}，未处理 ${review.skipped}${review.unknownIds.length ? `，未知ID ${review.unknownIds.length}` : ''}`);
-      for (const belief of review.added) console.log(`[思考] 新判断：${belief.statement}（置信度 ${belief.confidence}）`);
-      options.thinking!.save(resolve(settings.thinking.path));
-      if (calibrationEnabled && review.added.length) {
-        options.calibration!.update(options.thinking!, options.experience!, result.event.tick, { placeNames: result.world.places.map(p => p.name) });
-        options.calibration!.save(resolve(settings.calibration.path));
+  // 思考与动机复核：实时 2D/Godot 观察模式下允许后台异步运行，避免长推理复核把小鹿动作冻住数分钟；
+  // CLI 与测试默认同步执行以保持确定性。
+  const needThinkingReview = Boolean(!options.skipReflection && options.brain && thinkingEnabled && result.event.tick % settings.thinking.everyTicks === 0);
+  const needMotivationReview = Boolean(!options.skipReflection && options.brain && motivationEnabled && result.event.tick % settings.motivation.everyTicks === 0);
+  if (needThinkingReview || needMotivationReview) {
+    const reflectSignal = options.backgroundReflection ? options.reflectionSignal : options.signal;
+    const runReflections = async () => {
+      if (needThinkingReview) {
+        try {
+          const review = await reviewThinking(settings.model, {
+            experience: options.experience!,
+            thinking: options.thinking!,
+            maxActive: settings.thinking.maxActive,
+            signal: reflectSignal,
+            ...(options.calibration && settings.calibration.enabled ? { calibration: options.calibration } : {}),
+            ...(options.fetcher ? { fetcher: options.fetcher } : {}),
+          });
+          console.log(`[思考] 第 ${result.event.tick} 步复核：新增 ${review.added.length}，保留 ${review.kept}，放弃 ${review.dropped}，未处理 ${review.skipped}${review.unknownIds.length ? `，未知ID ${review.unknownIds.length}` : ''}`);
+          for (const belief of review.added) console.log(`[思考] 新判断：${belief.statement}（置信度 ${belief.confidence}）`);
+          options.thinking!.save(resolve(settings.thinking.path));
+          if (calibrationEnabled && review.added.length) {
+            options.calibration!.update(options.thinking!, options.experience!, result.event.tick, { placeNames: result.world.places.map(p => p.name) });
+            options.calibration!.save(resolve(settings.calibration.path));
+          }
+        } catch (error) {
+          if (reflectSignal?.aborted) { if (!options.backgroundReflection) throw error; return; }
+          console.log(`[思考] 第 ${result.event.tick} 步复核失败：${error instanceof Error ? error.message : String(error)}`);
+        }
       }
-    } catch (error) {
-      if (options.signal?.aborted) throw error;
-      console.log(`[思考] 第 ${result.event.tick} 步复核失败：${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-  // 动机复核：模型面对身体、现实进度和经历，复核旧心愿并写下新心愿。失败不阻塞生存。
-  if (options.brain && motivationEnabled && result.event.tick % settings.motivation.everyTicks === 0) {
-    try {
-      const review = await reviewMotivation(settings.model, {
-        experience: options.experience!,
-        motivation: options.motivation!,
-        body: { hunger: result.world.agent.hunger, energy: result.world.agent.energy, food: result.world.agent.food, health: result.world.agent.health ?? 100 },
-        visits: placeVisits(result.world),
-        exploreCount: options.experience!.facts().filter(f => f.action === 'explore').length,
-        knownPlaces,
-        tick: result.event.tick,
-        maxActive: settings.motivation.maxActive,
-        ...(desireCalibrationEnabled ? { audits: options.calibration!.desireAudits() } : {}),
-        signal: options.signal,
-        ...(options.fetcher ? { fetcher: options.fetcher } : {}),
-      });
-      console.log(`[动机] 第 ${result.event.tick} 步复核：新增 ${review.added}，保留 ${review.kept}，调整 ${review.adjusted}，放弃 ${review.dropped}，未处理 ${review.skipped}`);
-      for (const desire of options.motivation!.desires('active', knownPlaces)) console.log(`[动机] 心愿：${desire.statement}（优先级 ${desire.priority}，进度 ${desire.progress}%）`);
-      options.motivation!.save(resolve(settings.motivation.path));
-    } catch (error) {
-      if (options.signal?.aborted) throw error;
-      console.log(`[动机] 第 ${result.event.tick} 步复核失败：${error instanceof Error ? error.message : String(error)}`);
+      if (needMotivationReview) {
+        try {
+          const review = await reviewMotivation(settings.model, {
+            experience: options.experience!,
+            motivation: options.motivation!,
+            body: { hunger: result.world.agent.hunger, energy: result.world.agent.energy, food: result.world.agent.food, health: result.world.agent.health ?? 100 },
+            visits: placeVisits(result.world),
+            exploreCount: options.experience!.facts().filter(f => f.action === 'explore').length,
+            knownPlaces,
+            tick: result.event.tick,
+            maxActive: settings.motivation.maxActive,
+            ...(desireCalibrationEnabled ? { audits: options.calibration!.desireAudits() } : {}),
+            signal: reflectSignal,
+            ...(options.fetcher ? { fetcher: options.fetcher } : {}),
+          });
+          console.log(`[动机] 第 ${result.event.tick} 步复核：新增 ${review.added}，保留 ${review.kept}，调整 ${review.adjusted}，放弃 ${review.dropped}，未处理 ${review.skipped}`);
+          for (const desire of options.motivation!.desires('active', knownPlaces)) console.log(`[动机] 心愿：${desire.statement}（优先级 ${desire.priority}，进度 ${desire.progress}%）`);
+          options.motivation!.save(resolve(settings.motivation.path));
+        } catch (error) {
+          if (reflectSignal?.aborted) { if (!options.backgroundReflection) throw error; return; }
+          console.log(`[动机] 第 ${result.event.tick} 步复核失败：${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+    };
+    if (options.backgroundReflection) {
+      const bg = runReflections();
+      if (options.onBackgroundTask) options.onBackgroundTask(bg);
+      else void bg;
+    } else {
+      await runReflections();
     }
   }
   return result;

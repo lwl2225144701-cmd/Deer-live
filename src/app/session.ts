@@ -23,7 +23,7 @@ export type LifeSession = {
 // 统一装配生命会话（SQLite 存档 + 可选四层心智库 + ModelBrain），供 CLI 与 Web 服务复用。
 export function createLifeSession(
   settings: Settings,
-  options: { withBrain?: boolean; initializeWorld?: boolean; loadMind?: boolean } = {},
+  options: { withBrain?: boolean; initializeWorld?: boolean; loadMind?: boolean; cruiseSteps?: number } = {},
 ): LifeSession {
   const dbPath = resolve(settings.storage.path);
   mkdirSync(dirname(dbPath), { recursive: true });
@@ -50,6 +50,7 @@ export function createLifeSession(
       life: settings.life,
       character: settings.character,
       separateForageGoal: settings.forage.separateGoal,
+      cruiseSteps: options.cruiseSteps ?? 0,
     })
     : undefined;
   return {

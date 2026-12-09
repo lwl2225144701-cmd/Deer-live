@@ -15,6 +15,7 @@
     "diagnose:step18": "node scripts/diagnostics/diagnose-step18.ts",
     "verify:compact": "node scripts/diagnostics/verify-compact.ts",
     "web": "node src/web/server.ts",
-    "web:forest": "node src/web/server.ts --expedition"
+    "web:forest": "node src/web/server.ts --expedition",
+    "godot": "godot --path godot"
   }
 }

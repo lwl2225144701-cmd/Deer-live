@@ -15,7 +15,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 // 先原样重试一次；中止信号始终立即生效。
 const RETRY_DELAY_MS = 1000;
 
-export type Decision = { action: Action; reason: string; model: string; latencyMs: number; choice: string; goal?: { x: number; y: number } | null; goalPurpose?: 'forage'; visitorIntent?: VisitorEncounterIntent };
+export type Decision = { action: Action; reason: string; model: string; latencyMs: number; choice: string; goal?: { x: number; y: number } | null; goalPurpose?: 'forage'; visitorIntent?: VisitorEncounterIntent; cruise?: boolean };
 export type Brain = { readonly model?: string; decide(world: World, memories: Memory[], signal?: AbortSignal, experiences?: Experience[], learning?: LearningContext, hints?: ExperienceHint[], beliefs?: string[], desires?: SelfDesire[], forage?: ForageOption[], damage?: ReadonlyMap<string, PlaceDamage>, visitorSummary?: VisitorEncounterSummary): Promise<Decision> };
 
 const forageGuide = 'forage 把当前可见食物点、通往它的所有合法移动和你在这些格子遇到过的危害放在一起。firstActions 里 toward=false 表示暂时远离目标（绕路），可以用来避开 observedDamage 记录的危害；缺少记录表示尚未观察到危害。选定食物点后从它的 firstActions 选一步，到了脚下再 explore 采集。若需要填写 goal，用你要去的食物点坐标。';
@@ -113,7 +113,11 @@ export class ModelBrain implements Brain {
   private life: LifeSettings;
   private character: CharacterSettings;
   private separateForageGoal: boolean;
-  constructor(options: { model?: string; baseUrl?: string; timeoutMs?: number; fetcher?: typeof fetch; modelConfig?: ModelSettings; life?: LifeSettings; character?: CharacterSettings; separateForageGoal?: boolean } = {}) {
+  // 已选定目标后的途中逐格行走不再每格联网推理：0 关闭；>0 为最多连续巡航格数，达上限或任何唤醒条件都交回模型。
+  private cruiseSteps: number;
+  private cruiseStreak = 0;
+  private cruiseWorldTick = -10;
+  constructor(options: { model?: string; baseUrl?: string; timeoutMs?: number; fetcher?: typeof fetch; modelConfig?: ModelSettings; life?: LifeSettings; character?: CharacterSettings; separateForageGoal?: boolean; cruiseSteps?: number } = {}) {
     this.modelConfig = structuredClone(options.modelConfig || DEFAULT_SETTINGS.model);
     if (options.model) this.modelConfig.name = options.model;
     if (options.baseUrl) this.modelConfig.baseUrl = options.baseUrl;
@@ -129,6 +133,42 @@ export class ModelBrain implements Brain {
     if (!Number.isSafeInteger(this.timeoutMs) || this.timeoutMs < 1) throw new Error('模型超时必须是正整数毫秒');
     this.fetcher = options.fetcher || fetch;
     this.separateForageGoal = options.separateForageGoal ?? true;
+    this.cruiseSteps = Math.max(0, Math.min(8, Math.floor(options.cruiseSteps ?? 0)));
+  }
+  // 已有目标、身体平稳、没有新事件时，沿既定目标巡航一格，不调用模型。返回 null 表示需要模型重新思考。
+  private tryCruise(world: World, learning: LearningContext | undefined, damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, underfootFood: boolean, started: number): Decision | null {
+    const goal = learning?.goal;
+    if (!this.cruiseSteps || !goal || goal.stalledMoves > 0 || underfootFood) return null;
+    const continuing = this.cruiseWorldTick === world.tick - 1;
+    const streak = continuing ? this.cruiseStreak : 0;
+    if (streak >= this.cruiseSteps) return null;
+    const { hungryAt, tiredAt } = this.life;
+    if (world.agent.energy <= tiredAt) return null;
+    if (goal.purpose !== 'forage' && world.agent.hunger >= hungryAt) return null;
+    const goalKey = `${goal.x},${goal.y}`;
+    if (world.agent.x === goal.x && world.agent.y === goal.y) return null;
+    if (goal.purpose === 'forage' && !visibleFoodTargets(world, this.life, damage, visitorSummary).some(target => target.position === goalKey)) return null;
+    const progress = progressOption(world, this.life, damage, goalKey);
+    let stepId = progress.suggestedFirstStep;
+    if (!stepId) {
+      // 目标超出视野时按已知坐标直线推进：只走会缩短曼哈顿距离且不踩已知旧伤格的合法移动。
+      const distance = (x: number, y: number) => Math.abs(goal.x - x) + Math.abs(goal.y - y);
+      const hereDistance = distance(world.agent.x, world.agent.y);
+      let best: { id: string; d: number } | null = null;
+      for (const { id, action } of choices(world, this.life)) {
+        if (action.type !== 'move') continue;
+        const nx = world.agent.x + action.dx, ny = world.agent.y + action.dy;
+        if (damage.has(`${nx},${ny}`)) continue;
+        const d = distance(nx, ny);
+        if (d < hereDistance && (!best || d < best.d)) best = { id, d };
+      }
+      stepId = best?.id ?? null;
+    }
+    if (!stepId) return null;
+    this.cruiseStreak = streak + 1;
+    this.cruiseWorldTick = world.tick;
+    const decision = this.actionDecision(world, stepId, `沿既定目标巡航（第 ${this.cruiseStreak}/${this.cruiseSteps} 格），执行 ${stepId}`, started);
+    return { ...decision, latencyMs: 0, cruise: true };
   }
   private requestModel(request: DecisionPrompt, signal?: AbortSignal) {
     return chat(this.modelConfig, {
@@ -270,6 +310,9 @@ export class ModelBrain implements Brain {
         if (visitorTarget) {
           return await this.visitorDecision(world, visitorTarget, damage, visitorSummary, signal, started);
         }
+        // 2.5) 已选定目标、身体平稳且无新事件：沿目标巡航，省去逐格联网推理
+        const cruise = this.tryCruise(world, learning, damage, visitorSummary, (wildFood + visitorFood) > 0 && world.agent.food < maxCarryFood, started);
+        if (cruise) return cruise;
         // 3) 分步觅食与导航：空包饥饿或延续活跃觅食目标
         if (this.separateForageGoal && world.agent.food === 0) {
           if ((wildFood + visitorFood) > 0 && world.agent.food < maxCarryFood) {

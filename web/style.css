@@ -28,6 +28,18 @@
   --btn-border: rgba(245, 240, 220, .38);
   --badge-bg: rgba(217, 177, 173, .36);
   --badge-ink: #fff6e6;
+
+  /* 场景调色、接触阴影与三时段全局光层变量（便于统一微调） */
+  --foliage-filter: brightness(0.88) contrast(1.12) saturate(1.3) sepia(0.22) hue-rotate(-10deg);
+  --shadow-contact-color: #383B1B;
+  --shadow-contact-alpha: 0.43;
+  --sunlight-origin: 18% 12%;
+  --sunlight-core: rgba(255, 244, 206, 0.22);
+  --sunlight-mid: rgba(255, 244, 206, 0.06);
+  --sunlight-edge: rgba(45, 58, 36, 0.08);
+  --dusk-warm: rgba(255, 145, 77, 0.25);
+  --dusk-cool: rgba(120, 60, 90, 0.18);
+  --night-veil: rgba(20, 32, 68, 0.55);
 }
 
 * { box-sizing: border-box; }
@@ -54,6 +66,36 @@ button:disabled { cursor: default; opacity: .55; }
   width: 100%;
   height: 100%;
   touch-action: manipulation;
+}
+/* 多时段全局环境光层：位于场景之上、UI 之下，不阻挡点击 */
+#sunlight-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(
+    circle at var(--sunlight-origin),
+    var(--sunlight-core) 0%,
+    var(--sunlight-mid) 46%,
+    var(--sunlight-edge) 100%
+  );
+  opacity: 0;
+  transition: opacity .6s ease, background .6s ease;
+}
+#stage.game-view.clear-day #sunlight-wash {
+  mix-blend-mode: soft-light;
+  opacity: 1;
+}
+#stage.game-view.time-dusk #sunlight-wash {
+  mix-blend-mode: soft-light;
+  background: linear-gradient(135deg, var(--dusk-warm) 0%, var(--dusk-cool) 100%);
+  opacity: 1;
+}
+#stage.game-view.time-night #sunlight-wash {
+  mix-blend-mode: multiply;
+  background: var(--night-veil);
+  opacity: 1;
 }
 #stage.visitor-tool-active #world-canvas { cursor: pointer; }
 

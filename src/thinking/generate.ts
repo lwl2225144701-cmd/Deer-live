@@ -10,8 +10,8 @@ import type { CalibrationStore } from '../calibration/store.ts';
 // 调用失败向上抛出，由调用方决定是否忽略——思考不阻塞生存。
 
 const MAX_NEW_BELIEFS = 3;
-const MAX_FACTS_IN_PROMPT = 20;
-const MAX_PATTERNS_IN_PROMPT = 15;
+const MAX_FACTS_IN_PROMPT = 12;
+const MAX_PATTERNS_IN_PROMPT = 8;
 
 const responseSchema = {
   type: 'object', additionalProperties: false,
@@ -51,7 +51,7 @@ export async function reviewThinking(model: ModelSettings, deps: {
   const beliefs = thinking.beliefs('active');
   const calibrationByBelief = new Map((deps.calibration?.summaries() || []).map(s => [s.beliefId, s]));
   const payload = {
-    task: 'recentFacts 是你亲身经历的事实（带ID），patterns 是按情境聚合的模式，currentBeliefs 是你此前写下的自我判断，calibration 是每条判断写下之后的现实对账记录（violated 表示判断写下后现实仍在反着发生）。请：1) 对照 calibration 与事实，对每条已有判断给出 verdict：仍成立 keep，不再成立或与现实冲突 drop；2) 若事实中存在值得长期记住、可被后续经历检验的规律，补充最多 3 条新判断：statement 不超过 100 字、必须引用 recentFacts 里的ID、confidence 0–1；如果判断是关于某个地点的回避或偏好，请填写 claim（kind: avoid|prefer，place），现实会持续对账。不要复述事实，不要空泛口号，判断要能指导以后的行动。只按 responseSchema 输出 JSON。',
+    task: 'recentFacts 是你亲身经历的事实（带ID），patterns 是按情境聚合的模式，currentBeliefs 是你此前写下的自我判断，calibration 是现实对账记录（violated 表示现实与判断相反）。请：1) 对每条已有判断给出 verdict（仍成立 keep，冲突或过时 drop）；2) 若发现值得记住的新规律，补充最多 3 条新判断（statement ≤ 100 字、引用 recentFacts ID、confidence 0–1；若涉及地点回避或偏好填 claim）。不要复述事实，推理务必简短，直接按 responseSchema 输出紧凑 JSON。',
     recentFacts: facts.map(f => ({ id: f.id, tick: f.tick, action: f.action, situation: f.situation, effect: f.effect })),
     patterns: patterns.map(p => ({ action: p.action, text: describePattern(p) })),
     currentBeliefs: beliefs.map(b => ({ id: b.id, statement: b.statement, confidence: b.confidence, claim: b.claim, ...(calibrationByBelief.get(b.id) ? { calibration: calibrationByBelief.get(b.id) } : {}) })),

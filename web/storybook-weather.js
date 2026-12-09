@@ -1,4 +1,7 @@
-// Presentation presets are local to the viewer and never affect world ticks.
+import { paintPollenMotes } from './visual-tuning.js';
+
+// 同步世界环境状态：驱动季节轻染、中层漂浮光尘/花粉与雨雪笔触；
+// 三套日间/黄昏/夜晚全局混合滤镜由 #sunlight-wash（CSS soft-light / multiply）承担。
 let weather = 'clear';
 let daylight = 'day';
 let season = 'spring';
@@ -10,27 +13,19 @@ export function setStorybookAtmosphere(next) {
 export function paintStorybookAtmosphere(ctx, width, height, now, reducedMotion, art) {
   ctx.save();
   if (season !== 'spring') {
-    ctx.fillStyle = season === 'autumn' ? '#c8974a2b' : '#ecedee64';
+    ctx.fillStyle = season === 'autumn' ? '#c8974a26' : '#ecedee52';
     ctx.fillRect(0, 0, width, height);
   }
-  if (daylight !== 'day') {
-    const light = ctx.createLinearGradient(0, 0, width, height);
-    if (daylight === 'night') {
-      light.addColorStop(0, '#35496385');
-      light.addColorStop(1, '#23394e62');
-    } else {
-      light.addColorStop(0, '#eec08940');
-      light.addColorStop(1, '#715d8450');
-    }
-    ctx.fillStyle = light;
-    ctx.fillRect(0, 0, width, height);
+  // 日间·晴朗（及晴朗黄昏弱化）中层漂浮暖黄光尘/花粉
+  if (!reducedMotion && weather === 'clear' && daylight !== 'night') {
+    paintPollenMotes(ctx, width, height, now / 1000, daylight === 'day' ? 1.0 : 0.45);
   }
   if (weather === 'clear') {
     ctx.restore();
     return;
   }
   const snow = weather === 'snow';
-  ctx.fillStyle = snow ? '#fffdf598' : '#a9c3be42';
+  ctx.fillStyle = snow ? '#fffdf588' : '#a9c3be3a';
   ctx.fillRect(0, 0, width, height);
   if (!reducedMotion) {
     for (let i = 0; i < 42; i++) {
