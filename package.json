@@ -16,6 +16,7 @@
     "verify:compact": "node scripts/diagnostics/verify-compact.ts",
     "web": "node src/web/server.ts",
     "web:forest": "node src/web/server.ts --expedition",
-    "godot": "godot --path godot"
+    "godot": "godot --path godot",
+    "play": "node scripts/launch-godot.ts"
   }
 }

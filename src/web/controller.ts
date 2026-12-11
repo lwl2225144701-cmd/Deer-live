@@ -139,10 +139,18 @@ function applyQueued(world: World, input: QueuedWorldInput): World {
   return input.type === 'environment' ? applyEnvironmentPatch(world, input.patch) : applyVisitorAction(world, input);
 }
 
+function isTransientModelError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  const name = error instanceof Error ? error.name : '';
+  if (name === 'TimeoutError' || name === 'LengthTruncatedError') return true;
+  return /超时|timeout|不完整|length|HTTP 5\d\d|ECONNRESET|fetch failed|网络|temporarily/i.test(msg);
+}
+
 export class WorldController {
   private running = false;
   private busy = false;
   private error: string | null = null;
+  private consecutiveErrors = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private inference?: AbortController;
   private pending?: Promise<void>;
@@ -265,11 +273,14 @@ export class WorldController {
     if (this.running) return;
     if (this.busy) throw new Error('请等待当前行动结束');
     this.running = true;
+    this.consecutiveErrors = 0;
+    this.error = null;
     this.emit('control');
     void this.cycle();
   }
   pause() {
     this.running = false;
+    this.consecutiveErrors = 0;
     if (this.timer) clearTimeout(this.timer);
     this.inference?.abort();
     this.emit('control');
@@ -277,7 +288,10 @@ export class WorldController {
   private async cycle() {
     if (!this.running) return;
     await this.perform();
-    if (this.running) this.timer = setTimeout(() => void this.cycle(), this.settings.run.intervalMs);
+    if (this.running) {
+      const delayMs = this.consecutiveErrors > 0 ? Math.max(2000, this.settings.run.intervalMs) : this.settings.run.intervalMs;
+      this.timer = setTimeout(() => void this.cycle(), delayMs);
+    }
   }
   private perform(): Promise<void> {
     this.busy = true; this.error = null;
@@ -302,12 +316,24 @@ export class WorldController {
             this.reflection = tracked;
           },
         });
+        this.consecutiveErrors = 0;
       } catch (error) {
         if (!inference.signal.aborted) {
-          this.error = error instanceof Error ? error.message : String(error);
-          failed = true;
+          const message = error instanceof Error ? error.message : String(error);
+          // 连续运行遇到单次瞬态超时/截断时自动重试一次，避免偶发波动直接把小鹿停死。
+          if (this.running && this.consecutiveErrors < 1 && isTransientModelError(error)) {
+            this.consecutiveErrors += 1;
+            this.error = `模型偶发波动（${message}），2 秒后自动重试…`;
+            failed = true;
+          } else {
+            this.error = message;
+            this.consecutiveErrors = 0;
+            this.running = false;
+            failed = true;
+          }
+        } else {
+          this.running = false;
         }
-        this.running = false;
       } finally {
         if (this.queuedVisitorActions.length) {
           const actions = this.queuedVisitorActions.splice(0);

@@ -43,15 +43,52 @@ var _last_pose: String = "idle"
 var _current_clip: Dictionary = {}
 var _queued_clips: Array[Dictionary] = []
 var _elapsed: float = 0.0
+var _atmosphere: AtmosphereLayer
+var _rng := RandomNumberGenerator.new()
 var _time: float = 0.0
+var _idle_time: float = 0.0
+var _rest_idle_time: float = 0.0
+var _micro_anim: String = ""
+var _micro_elapsed: float = 0.0
+var _micro_duration: float = 0.0
+var _next_micro_in: float = 3.8
+var _last_micro_anim: String = ""
+var _pending_micro_anim: String = ""
+var _cluster_left: int = 0
+var _critter_cooldown: float = 0.0
+
+# 连续内在情绪与生理需求（0.0 ~ 1.0），驱动自然而非固定规则的肢体语言
+var _arousal: float = 0.20      # 警觉/紧张度（陌生人、深林、受惊拉高，安全后平滑衰减）
+var _comfort: float = 0.65      # 惬意/愉悦度（吃饱、熟人安抚、小屋旁拉高）
+var _wetness: float = 0.0       # 潮湿感（淋雨/涉水累积，抖毛后释放清零）
+var _groom_need: float = 0.25   # 理毛欲（悠闲时间与进食后累积，理毛后清零）
+var _thirst: float = 0.35       # 饮水欲（随活动累积，溪边喝水后清零）
+
+var _daylight: String = "day"
+var _weather: String = "clear"
+var _energy: float = 80.0
+var _hunger: float = 20.0
+var _health: float = 100.0
+var _relationship_stage: String = "stranger"
+var _visitor_intent: String = ""
+var _visitor_nearby: bool = false
+var _was_visitor_nearby: bool = false
+var _near_water: bool = false
+var _was_in_stream: bool = false
 var _thinking: bool = false
+var _thinking_elapsed: float = 0.0
 var _bubble_text: String = ""
 var _preview_pose: String = ""
 var _preview_timer: float = 0.0
 
 
+func set_atmosphere(atmo: AtmosphereLayer) -> void:
+	_atmosphere = atmo
+
+
 func setup(art: ArtRegistry, ui_font: Font) -> void:
 	_art = art
+	_rng.randomize()
 
 	# Grounded multiply contact shadow tight beneath the fawn's four hooves (#383B1B, ~9% bottom-right)
 	var shadow_rx := DEER_HEIGHT * 0.29
@@ -141,9 +178,20 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 			view_by_tick[int(v["tick"])] = v
 
 	var sim: Dictionary = snapshot.get("simulation", {})
+	var was_thinking := _thinking
 	_thinking = bool(sim.get("busy", false))
+	if _thinking and not was_thinking:
+		_thinking_elapsed = 0.0
+	elif not _thinking:
+		_thinking_elapsed = 0.0
+	_energy = float(agent.get("energy", 80.0))
+	_hunger = float(agent.get("hunger", 20.0))
+	_health = float(agent.get("health", 100.0))
+	_relationship_stage = String(snapshot.get("relationshipView", {}).get("stage", "stranger"))
 	var env: Dictionary = snapshot.get("environmentView", {})
 	var daylight := String(env.get("daylight", "day"))
+	_daylight = daylight
+	_weather = String(env.get("weather", "clear"))
 	var lamp_on := bool(env.get("cottageLampOn", false))
 	VisualPalette.update_shadow_for_daylight(_shadow, daylight)
 	if _rim_mat != null:
@@ -168,7 +216,9 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 				continue
 			var ev_tick := int(ev.get("tick", -1))
 			if ev_tick > _last_tick and ev_tick <= tick_num:
-				_queued_clips.append(_make_clip(ev, view_by_tick.get(ev_tick, {}), agent))
+				var ev_view: Dictionary = view_by_tick.get(ev_tick, {})
+				_visitor_intent = String(ev_view.get("visitorIntent", "") if ev_view.get("visitorIntent") != null else "")
+				_queued_clips.append(_make_clip(ev, ev_view, agent))
 		if _queued_clips.size() > 4:
 			_queued_clips = _queued_clips.slice(_queued_clips.size() - 4)
 		_preview_pose = ""
@@ -180,18 +230,48 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 
 	_last_tick = tick_num
 
-	# Idle curiosity facing toward nearby visitor
-	if _current_clip.is_empty() and _queued_clips.is_empty():
-		var vis: Dictionary = snapshot.get("visitorView", {})
-		var vision_r: int = int(snapshot.get("perception", {}).get("visionRadius", 3))
-		if bool(vis.get("present", false)) and vis.get("x") != null and vis.get("y") != null:
-			var vx := int(vis["x"])
-			var vy := int(vis["y"])
-			var ax := int(agent.get("x", 0))
-			var ay := int(agent.get("y", 0))
-			if vx != ax and maxi(absi(vx - ax), absi(vy - ay)) <= vision_r:
+	# 感知涉水/上岸与访客关系（驱动连续内在情绪与自然反应）
+	var ax := int(agent.get("x", 0))
+	var ay := int(agent.get("y", 0))
+	var in_stream := (ax == 5)
+	if in_stream:
+		_wetness = minf(1.0, _wetness + 0.42)
+	elif _was_in_stream and _wetness >= 0.35 and _pending_micro_anim.is_empty():
+		_pending_micro_anim = "shake"
+	_was_in_stream = in_stream
+
+	_near_water = (ax >= 4 and ax <= 6)
+	var places: Array = world.get("places", [])
+	for p in places:
+		if typeof(p) == TYPE_DICTIONARY:
+			var pname := String(p.get("name", ""))
+			if ("溪" in pname or "塘" in pname or "池" in pname or "河" in pname):
+				if maxi(absi(int(p.get("x", -99)) - ax), absi(int(p.get("y", -99)) - ay)) <= 1:
+					_near_water = true
+					break
+
+	var vis: Dictionary = snapshot.get("visitorView", {})
+	var vision_r: int = int(snapshot.get("perception", {}).get("visionRadius", 3))
+	_was_visitor_nearby = _visitor_nearby
+	_visitor_nearby = false
+	if bool(vis.get("present", false)) and vis.get("x") != null and vis.get("y") != null:
+		var vx := int(vis["x"])
+		var vy := int(vis["y"])
+		if maxi(absi(vx - ax), absi(vy - ay)) <= vision_r:
+			_visitor_nearby = true
+			if _current_clip.is_empty() and _queued_clips.is_empty() and vx != ax:
 				_facing = -1.0 if vx > ax else 1.0
 				_heading = "side"
+	if _visitor_nearby and not _was_visitor_nearby:
+		if _relationship_stage == "familiar" or _visitor_intent == "approach-visitor":
+			_comfort = minf(1.0, _comfort + 0.30)
+			_arousal = maxf(0.0, _arousal - 0.15)
+			if _pending_micro_anim.is_empty():
+				_pending_micro_anim = "happy"
+		else:
+			_arousal = minf(1.0, _arousal + 0.45)
+			if _pending_micro_anim.is_empty():
+				_pending_micro_anim = "alert"
 
 	_update_bubble_text(snapshot, view_by_tick)
 
@@ -263,16 +343,50 @@ func _process(delta: float) -> void:
 		_elapsed = minf(float(_current_clip["total"]), _elapsed + minf(0.06, delta) * speed)
 
 	if not _queued_clips.is_empty() and (_current_clip.is_empty() or _elapsed >= float(_current_clip["total"])):
-		var was_resting := _last_pose == "rest" or _last_pose == "sleep"
+		var was_resting := _last_pose == "rest" or _last_pose == "rest_idle" or _last_pose == "sleep"
 		_current_clip = _queued_clips.pop_front()
-		_elapsed = -RISE_DURATION if (was_resting and String(_current_clip["type"]) != "rest") else 0.0
+		var clip_type := String(_current_clip["type"])
+		_elapsed = -RISE_DURATION if (was_resting and clip_type != "rest") else 0.0
+		_micro_anim = ""
+		_micro_elapsed = 0.0
+		# 根据刚发生的真实事件调节内在情绪，并触发自然衔接动作
+		if bool(_current_clip.get("hurt", false)):
+			_arousal = minf(1.0, _arousal + 0.65)
+			_comfort = maxf(0.0, _comfort - 0.35)
+		if bool(_current_clip.get("care", false)):
+			_comfort = minf(1.0, _comfort + 0.45)
+			_arousal = maxf(0.0, _arousal - 0.30)
+			_pending_micro_anim = "happy"
+		elif was_resting and clip_type != "rest":
+			_comfort = minf(1.0, _comfort + 0.15)
+			_pending_micro_anim = "stretch"
+		elif clip_type == "eat":
+			_comfort = minf(1.0, _comfort + 0.28)
+			_groom_need = minf(1.0, _groom_need + 0.38)
+			if _energy >= 45.0:
+				_pending_micro_anim = "happy" if _rng.randf() < 0.55 else "groom"
+		elif clip_type == "move":
+			_thirst = minf(1.0, _thirst + 0.08)
 		var b: Vector2 = _current_clip["before"]
 		var a: Vector2 = _current_clip["after"]
 		if not is_equal_approx(b.x, a.x):
 			_facing = -1.0 if a.x > b.x else 1.0
-			_heading = "side"
-		elif not is_equal_approx(b.y, a.y):
-			_heading = "south" if a.y > b.y else "north"
+		# 统一保持 3/4 侧面绘本视角，避免切回旧版正/背面画风造成割裂
+		_heading = "side"
+		# 用连续活力分（精力+惬意-警觉+访客亲近意图）平滑决定小跑 vs 慢步
+		if clip_type == "move" and _sprite.sprite_frames.has_animation("trot"):
+			var liveliness := (_energy / 100.0) * 0.55 + _comfort * 0.35 - _arousal * 0.30
+			if _visitor_intent == "approach-visitor":
+				liveliness += 0.25
+			elif _visitor_intent == "keep-distance" or _daylight == "night":
+				liveliness -= 0.30
+			if liveliness >= 0.52 or not _queued_clips.is_empty():
+				_current_clip["pose"] = "trot"
+				_current_clip["duration"] = 0.58
+				_current_clip["total"] = 0.58 + (HURT_DURATION + RECOVERY_DURATION if bool(_current_clip["hurt"]) else 0.0)
+
+	# 连续演化内在情绪与生理需求（累积 -> 触发 -> 释放）
+	_update_internal_drives(delta)
 
 	var pose := "idle"
 	var progress := 0.0
@@ -306,9 +420,15 @@ func _process(delta: float) -> void:
 				pose = "hurt"
 				progress = clampf(react_t / HURT_DURATION, 0.0, 1.0)
 				hurt_active = true
-			elif active or String(_current_clip["type"]) == "rest":
+			elif active:
 				pose = String(_current_clip["pose"])
 				progress = clampf(_elapsed / maxf(0.01, dur), 0.0, 1.0)
+			elif String(_current_clip["type"]) == "rest":
+				if _daylight == "night" and _rest_idle_time >= 7.5 and _sprite.sprite_frames.has_animation("sleep"):
+					pose = "sleep"
+				else:
+					pose = "rest_idle" if _sprite.sprite_frames.has_animation("rest_idle") else "rest"
+				progress = 1.0
 			else:
 				pose = "idle"
 				progress = 1.0
@@ -318,23 +438,81 @@ func _process(delta: float) -> void:
 		pose = _preview_pose
 		progress = clampf(1.0 - _preview_timer / 2.4, 0.0, 1.0)
 
+	# 连续需求 + 场景微事件（蝴蝶/萤火虫飞近）+ 聚簇有机节奏
+	var waiting_for_model := _thinking and not active and _queued_clips.is_empty()
+	if waiting_for_model:
+		_thinking_elapsed += delta
+	if _critter_cooldown > 0.0:
+		_critter_cooldown = maxf(0.0, _critter_cooldown - delta)
+
+	if pose == "idle":
+		_idle_time += delta
+		_rest_idle_time = 0.0
+		if _heading != "side" and (_idle_time >= 0.9 or waiting_for_model or not _pending_micro_anim.is_empty()):
+			_heading = "side"
+		if not _micro_anim.is_empty():
+			_micro_elapsed += delta
+			if _micro_elapsed >= _micro_duration:
+				_on_micro_finished(_micro_anim, waiting_for_model)
+		else:
+			# 1) 真实画面刺激：蝴蝶或萤火虫飞到附近时，转头抬头看一眼
+			var triggered_by_critter := false
+			if _pending_micro_anim.is_empty() and _critter_cooldown <= 0.0 and _atmosphere != null and _idle_time >= 1.2:
+				var critter_pos: Variant = _atmosphere.get_nearest_critter_pos(position + Vector2(0.0, -DEER_HEIGHT * 0.45), 165.0)
+				if typeof(critter_pos) == TYPE_VECTOR2 and _sprite.sprite_frames.has_animation("look_up"):
+					var cp := critter_pos as Vector2
+					if absf(cp.x - position.x) > 8.0:
+						_facing = -1.0 if cp.x > position.x else 1.0
+					_start_micro_anim("look_up")
+					_critter_cooldown = _rng.randf_range(9.0, 16.0)
+					triggered_by_critter = true
+			# 2) 内在需求爆发或自然聚簇节奏
+			if not triggered_by_critter:
+				var urgent_wet := _wetness >= 0.72 and _last_micro_anim != "shake"
+				var trigger_at := 0.25 if (not _pending_micro_anim.is_empty() or urgent_wet) else (1.7 if waiting_for_model else _next_micro_in)
+				if _idle_time >= trigger_at:
+					var chosen := _pick_next_micro_anim(waiting_for_model)
+					if not chosen.is_empty() and _sprite.sprite_frames.has_animation(chosen):
+						_start_micro_anim(chosen)
+	elif pose == "rest_idle" or pose == "sleep":
+		_rest_idle_time += delta
+		_idle_time = 0.0
+		_micro_anim = ""
+		_micro_elapsed = 0.0
+	else:
+		_idle_time = 0.0
+		_rest_idle_time = 0.0
+		_micro_anim = ""
+		_micro_elapsed = 0.0
+
+	var render_pose := _micro_anim if (pose == "idle" and not _micro_anim.is_empty()) else pose
 	_last_pose = pose
 	position = WorldCoords.grid_vec_to_world(grid_pos)
 
-	var use_dir := (pose == "walk" or pose == "idle") and _heading != "side"
-	var anim_name := pose + ("_" + _heading if use_dir else "")
+	var use_dir := (render_pose == "walk" or render_pose == "idle") and _heading != "side"
+	var anim_name := render_pose + ("_" + _heading if use_dir else "")
 	if not _sprite.sprite_frames.has_animation(anim_name):
-		anim_name = pose if _sprite.sprite_frames.has_animation(pose) else "idle"
+		anim_name = render_pose if _sprite.sprite_frames.has_animation(render_pose) else "idle"
 
 	_sprite.animation = anim_name
 	var frame_count := maxi(1, _sprite.sprite_frames.get_frame_count(anim_name))
 	var frame_idx := mini(frame_count - 1, int(floor(progress * float(frame_count))))
-	if pose == "idle":
-		frame_idx = int(floor(_time * 2.0)) % frame_count
+	if anim_name == "idle":
+		frame_idx = _art.sample_timed_frame("deer_idle", _idle_time, true, frame_count)
+	elif anim_name == "rest_idle":
+		frame_idx = _art.sample_timed_frame("deer_rest_idle", _rest_idle_time, true, frame_count)
+	elif anim_name == "sleep":
+		frame_idx = _art.sample_timed_frame("deer_sleep", _rest_idle_time, true, frame_count)
+	elif anim_name == "trot" or anim_name == "walk":
+		frame_idx = _art.sample_timed_frame("deer_" + anim_name, _elapsed, true, frame_count)
+	elif pose == "idle" and not _micro_anim.is_empty():
+		frame_idx = _art.sample_timed_frame("deer_" + anim_name, _micro_elapsed, false, frame_count)
 	_sprite.frame = frame_idx
 
 	var base_scale := DEER_HEIGHT / 256.0
-	var breath := 1.0 + 0.008 * sin(_time * 2.4) if pose == "idle" else 1.0
+	var breath := 1.0
+	if (anim_name == "idle_south" or anim_name == "idle_north" or (pose == "rest" and not active)) and frame_count <= 1:
+		breath = 1.0 + 0.010 * sin(_time * 2.0)
 	var flip_x := 1.0 if use_dir else _facing
 	_sprite.scale = Vector2(base_scale * flip_x, base_scale * breath)
 
@@ -343,10 +521,141 @@ func _process(delta: float) -> void:
 
 	# Keep floating micro-bubble centered gently above fawn's head
 	if _bubble_panel.visible:
+		if _thinking:
+			var dots := ".".repeat(1 + (int(floor(_time * 2.0)) % 3))
+			var sec := int(floor(_thinking_elapsed))
+			_bubble_label.text = "竖起耳朵思考中%s (%ds)" % [dots, sec] if sec >= 4 else "竖起耳朵思考中%s" % dots
 		var bob := sin(_time * 2.8) * 2.0 if _thinking else 0.0
 		var sz := _bubble_panel.get_combined_minimum_size()
 		_bubble_panel.size = sz
 		_bubble_panel.position = Vector2(-sz.x * 0.5, -DEER_HEIGHT * 0.94 - sz.y - 6.0 + bob)
+
+
+func _update_internal_drives(delta: float) -> void:
+	# 潮湿感：雨雪天缓慢累积，晴天慢慢风干
+	if _weather == "rain":
+		_wetness = minf(1.0, _wetness + delta * 0.065)
+	elif _weather == "snow":
+		_wetness = minf(1.0, _wetness + delta * 0.040)
+	else:
+		_wetness = maxf(0.0, _wetness - delta * 0.015)
+
+	# 警觉度：深林/陌生访客拉高基线，安全草地逐渐平复
+	var target_arousal := 0.12
+	if grid_pos.x >= 11.0:
+		target_arousal += 0.25
+	if _visitor_nearby and _relationship_stage != "familiar":
+		target_arousal += 0.28
+	if _daylight == "night":
+		target_arousal += 0.12
+	_arousal = lerpf(_arousal, clampf(target_arousal, 0.0, 1.0), minf(1.0, delta * 0.08))
+
+	# 惬意度：结合精力、饱腹、晴日与小屋附近平滑漂移
+	var target_comfort := clampf((_energy / 100.0) * 0.45 + (1.0 - _hunger / 100.0) * 0.35, 0.0, 0.85)
+	if grid_pos.x <= 3.5:
+		target_comfort += 0.12
+	if _visitor_nearby and _relationship_stage == "familiar":
+		target_comfort += 0.18
+	if _weather == "rain":
+		target_comfort -= 0.15
+	_comfort = lerpf(_comfort, clampf(target_comfort, 0.0, 1.0), minf(1.0, delta * 0.10))
+
+	# 生理小需求缓慢累积
+	_groom_need = minf(1.0, _groom_need + delta * (0.018 if _comfort >= 0.45 else 0.006))
+	_thirst = minf(1.0, _thirst + delta * 0.010)
+
+
+func _start_micro_anim(anim_key: String) -> void:
+	_heading = "side"
+	_micro_anim = anim_key
+	_micro_elapsed = 0.0
+	_micro_duration = _art.get_clip_duration_sec("deer_" + anim_key, 2.2)
+	if anim_key == "drink":
+		_micro_duration = 1.6
+
+
+func _on_micro_finished(finished_anim: String, waiting_for_model: bool) -> void:
+	# 做完对应动作立刻释放内在需求，避免重复死板抽签
+	match finished_anim:
+		"shake":
+			_wetness = 0.05
+		"groom":
+			_groom_need = 0.0
+			_comfort = minf(1.0, _comfort + 0.08)
+		"drink":
+			_thirst = 0.0
+			_comfort = minf(1.0, _comfort + 0.10)
+		"stretch":
+			_comfort = minf(1.0, _comfort + 0.06)
+		"alert":
+			_arousal = maxf(0.10, _arousal - 0.12)
+
+	_last_micro_anim = finished_anim
+	_micro_anim = ""
+	_micro_elapsed = 0.0
+	_idle_time = 0.0
+
+	# 聚簇有机节奏：偶尔连做 2 个小动作（短停顿），随后进入一段安静发呆（长停顿）
+	if waiting_for_model:
+		_next_micro_in = _rng.randf_range(2.2, 4.2)
+		if finished_anim == "sniff" or finished_anim == "alert":
+			_facing = -_facing
+	elif _cluster_left > 0:
+		_cluster_left -= 1
+		_next_micro_in = _rng.randf_range(0.9, 2.0)
+	else:
+		if _rng.randf() < 0.35:
+			_cluster_left = 1
+		_next_micro_in = _rng.randf_range(5.0, 12.5)
+
+
+func _pick_next_micro_anim(waiting_for_model: bool) -> String:
+	if not _pending_micro_anim.is_empty():
+		var forced := _pending_micro_anim
+		_pending_micro_anim = ""
+		if _sprite.sprite_frames.has_animation(forced):
+			return forced
+
+	# 基于连续需求与情绪分计算每个动作的软权重（概率抽样，而非硬切换）
+	var weights: Dictionary = {}
+	if waiting_for_model:
+		weights["sniff"] = 1.6
+		weights["alert"] = 0.8 + _arousal * 1.6
+		weights["look_up"] = 0.9 + _comfort * 0.6
+		if _wetness >= 0.45:
+			weights["shake"] = _wetness * 2.2
+	else:
+		weights["sniff"] = 0.75 + _arousal * 0.4
+		weights["look_up"] = (0.7 + _comfort * 0.6) if _daylight != "night" else 0.35
+		weights["groom"] = maxf(0.05, _groom_need * 2.0 + _comfort * 0.6 - _arousal * 0.9)
+		weights["stretch"] = maxf(0.05, _comfort * 0.75 - _arousal * 0.5)
+		weights["alert"] = 0.15 + _arousal * 2.4
+		weights["happy"] = maxf(0.0, (_comfort - 0.50) * 2.2 + (0.9 if (_visitor_nearby and _relationship_stage == "familiar") else 0.0))
+		if _wetness >= 0.35:
+			weights["shake"] = _wetness * 3.0
+		if _near_water and _thirst >= 0.30:
+			weights["drink"] = _thirst * 2.6 + 0.6
+
+	# 降低刚做过的动作权重，防止机械重复
+	if weights.has(_last_micro_anim):
+		weights[_last_micro_anim] = float(weights[_last_micro_anim]) * 0.12
+
+	var total_w := 0.0
+	var candidates: Array[String] = []
+	for key in weights.keys():
+		var w := float(weights[key])
+		if w > 0.01 and _sprite.sprite_frames.has_animation(key):
+			candidates.append(key)
+			total_w += w
+	if total_w <= 0.0:
+		return ""
+	var roll := _rng.randf() * total_w
+	var acc := 0.0
+	for key in candidates:
+		acc += float(weights[key])
+		if roll <= acc:
+			return key
+	return candidates.back()
 
 
 func _update_berry_attachment(pose: String, active: bool, frame_idx: int, progress: float) -> void:

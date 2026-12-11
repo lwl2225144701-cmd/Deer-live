@@ -128,6 +128,15 @@ func build_deer_sprite_frames() -> SpriteFrames:
 		["drink", "deer_drink", 5.0, false],
 		["sleep", "deer_sleep", 4.0, true],
 		["rest", "deer_rest", 4.0, false],
+		["rest_idle", "deer_rest_idle", 1.0, true],
+		["sniff", "deer_sniff", 2.0, false],
+		["groom", "deer_groom", 2.0, false],
+		["stretch", "deer_stretch", 2.0, false],
+		["shake", "deer_shake", 4.0, false],
+		["look_up", "deer_look_up", 2.0, false],
+		["happy", "deer_happy", 3.0, false],
+		["alert", "deer_alert", 2.0, false],
+		["trot", "deer_trot", 9.0, true],
 		["rise", "deer_rise", 6.0, false],
 		["hurt", "deer_hurt", 7.0, false],
 		["recover", "deer_recover", 7.0, false],
@@ -151,6 +160,41 @@ func build_deer_sprite_frames() -> SpriteFrames:
 			sf.add_frame(anim_name, tex)
 
 	return sf
+
+
+func get_clip_duration_sec(asset_key: String, fallback_sec: float = 2.0) -> float:
+	var durations: Variant = get_asset_meta(asset_key).get("frameDurationsMs", null)
+	if typeof(durations) != TYPE_ARRAY or (durations as Array).is_empty():
+		return fallback_sec
+	var total_ms := 0.0
+	for ms in durations:
+		total_ms += maxf(1.0, float(ms))
+	return maxf(0.1, total_ms / 1000.0)
+
+
+func sample_timed_frame(asset_key: String, elapsed_sec: float, should_loop: bool, fallback_count: int) -> int:
+	var count := maxi(1, fallback_count)
+	var durations: Variant = get_asset_meta(asset_key).get("frameDurationsMs", null)
+	if typeof(durations) != TYPE_ARRAY or (durations as Array).size() != count:
+		var fps := maxf(1.0, float(get_asset_meta(asset_key).get("fps", 2.0)))
+		var idx := int(floor(maxf(0.0, elapsed_sec) * fps))
+		return (idx % count) if should_loop else mini(count - 1, idx)
+	var total_ms := 0.0
+	for ms in durations:
+		total_ms += maxf(1.0, float(ms))
+	if total_ms <= 0.0:
+		return 0
+	var t_ms := maxf(0.0, elapsed_sec * 1000.0)
+	if should_loop:
+		t_ms = fposmod(t_ms, total_ms)
+	else:
+		t_ms = minf(t_ms, total_ms - 0.001)
+	var acc := 0.0
+	for i in range(count):
+		acc += maxf(1.0, float(durations[i]))
+		if t_ms < acc:
+			return i
+	return count - 1
 
 
 func _read_json(path: String) -> Dictionary:

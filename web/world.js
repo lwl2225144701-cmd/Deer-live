@@ -198,7 +198,13 @@ const gameDecor = [
   ['reeds', 4.58, 4.28, .064], ['flowers', 4.37, 5.05, .064],
   ['oak', 7.5, -.2, .33], ['oak', 8.7, .4, .35], ['grass', 8.6, 2.6, .055], ['oak', 10.6, 6.9, .4],
   ['pine', 12.8, .4, .3], ['pine', 14.65, 0, .36], ['pine', 15.6, 2.3, .32],
-  ['sapling', 10.3, 5.3, .16], ['roots', 14.4, 5.3, .09], ['fern', 15.3, 5.48, .06], ['moss_rock', 16.2, 6.3, .10],
+  ['sapling', 10.3, 5.3, .16], ['moss_stump', 9.15, 4.75, .105], ['moss_stump', 10.85, 2.35, .098],
+  ['lantern_post', 12.35, 2.75, .135], ['moss_stump', 13.15, 5.15, .105], ['moss_stump', 14.65, 2.35, .095],
+  ['roots', 14.4, 5.3, .09], ['fern', 15.3, 5.48, .06], ['moss_rock', 16.2, 6.3, .10],
+  ['cairn_stones', 16.35, 2.45, .105], ['cairn_stones', 17.95, 5.15, .098],
+  ['meadow_blossoms', 19.35, 2.25, .115], ['meadow_blossoms', 20.75, 4.35, .120],
+  ['meadow_blossoms', 21.45, 2.15, .108], ['meadow_blossoms', 19.85, 6.15, .115],
+  ['picnic_basket', 20.15, 3.85, .086],
   ['flowers_pink', 19.25, 1.3, .06], ['flowers', 20.9, 6.8, .10], ['grass', 21.2, 2.79, .055],
 ];
 
@@ -326,6 +332,44 @@ function paint(now) {
     : riverside ? riversideDecor : decor).map(([key, x, y, size]) => ({
     key, ...(riverside ? point(x,y) : { x,y }), gridX: x, gridY: y, height: propsScale * size, contact: game,
   }));
+  if (game && daylight !== 'night') {
+    const timedIdx = (assetKey, phase) => {
+      const m = manifest.assets[assetKey];
+      if (!m) return 0;
+      if (reducedMotion.matches) return 0;
+      const durs = m.frameDurationsMs;
+      if (Array.isArray(durs) && durs.length === m.frames) {
+        const total = durs.reduce((s, v) => s + Math.max(1, v), 0);
+        let t = (((time + phase) * 1000) % total + total) % total;
+        for (let i = 0; i < durs.length; i++) { if (t < durs[i]) return i; t -= durs[i]; }
+        return m.frames - 1;
+      }
+      return Math.floor((time + phase) * (m.fps || 2)) % m.frames;
+    };
+    const worldCritters = [
+      ['robin_hop', 2.65, 2.95, .052, 0.0, true], ['robin_hop', 9.35, 4.55, .052, 2.35, true], ['robin_hop', 19.75, 3.65, .052, 4.7, true],
+      ['squirrel_idle', 10.75, 2.28, .058, 0.0, false], ['squirrel_idle', 13.18, 5.05, .058, 1.85, false], ['squirrel_idle', 14.62, 2.28, .058, 3.7, false],
+      ['duckling_swim', 4.98, 1.85, .055, 0.0, true], ['duckling_swim', 5.08, 4.75, .055, 2.7, true],
+    ];
+    for (const [ckey, cx, cy, csize, ph, skipSnow] of worldCritters) {
+      if (!art[ckey] || (skipSnow && env.weather === 'snow')) continue;
+      const idx = timedIdx(ckey, ph);
+      let gx = cx, gy = cy, flip = 1;
+      if (ckey === 'robin_hop' && !reducedMotion.matches) {
+        gx += Math.sin(time * .35 + ph) * .14;
+        flip = Math.cos(time * .35 + ph) > 0 ? -1 : 1;
+      } else if (ckey === 'duckling_swim' && !reducedMotion.matches) {
+        gx += Math.sin(time * .42 + ph) * .11;
+        gy += Math.sin(time * .26 + ph * 1.4) * .32;
+        flip = Math.cos(time * .42 + ph) > 0 ? -1 : 1;
+      } else if (ckey === 'squirrel_idle' && !reducedMotion.matches) {
+        flip = Math.sin(time * .14 + ph) > .35 ? -1 : 1;
+      }
+      const p = point(gx, gy);
+      const hopOffset = (ckey === 'robin_hop' && idx === 1 && !reducedMotion.matches) ? -.006 : 0;
+      entries.push({ key: ckey, x: p.x, y: p.y + hopOffset, height: propsScale * csize, index: idx, flip, contact: ckey !== 'duckling_swim' });
+    }
+  }
   for(const p of world.places){
     const observation = currentClip?.observation;
     const showingHarvest = frame.active && currentClip.collected && observation?.x === p.x && observation?.y === p.y;
@@ -346,25 +390,40 @@ function paint(now) {
   const player = point(frame.x, frame.y);
   if (viewPreview && now - viewPreview.start >= 2550) viewPreview = undefined;
   const preview = game && viewPreview && !scene.simulation.running && !scene.simulation.busy ? viewPreview : null;
-  const pose = preview?.pose ?? frame.pose;
+  const rawPose = preview?.pose ?? frame.pose;
+  const pose = (rawPose === 'rest' && !frame.active && manifest.assets.deer_rest_idle) ? 'rest_idle' : rawPose;
   lastPose = frame.pose;
-  const diagonalWalk = game && (pose === 'walk' || pose === 'idle') && heading !== 'side';
-  const key = 'deer_' + pose + (diagonalWalk ? '_' + heading : '');
+  const diagonalWalk = false;
+  const key = 'deer_' + pose;
   const meta = manifest.assets[key];
   const progress = preview ? Math.min(1, (now - preview.start) / 1800) : frame.progress;
   let index = Math.min(meta.frames - 1, Math.floor(progress * meta.frames));
-  if (pose === 'idle') index = Math.floor(time * 2) % meta.frames;
+  if (pose === 'idle' || pose === 'rest_idle') {
+    const durs = meta.frameDurationsMs;
+    if (Array.isArray(durs) && durs.length === meta.frames) {
+      const totalMs = durs.reduce((sum, ms) => sum + Math.max(1, ms), 0);
+      let t = ((time * 1000) % totalMs + totalMs) % totalMs;
+      index = meta.frames - 1;
+      for (let i = 0; i < durs.length; i++) {
+        if (t < durs[i]) { index = i; break; }
+        t -= durs[i];
+      }
+    } else {
+      index = Math.floor(time * (meta.fps || 2)) % meta.frames;
+    }
+  }
   if (reducedMotion.matches) {
     index = pose === 'rest' || pose === 'sleep' ? meta.frames - 1
-      : pose === 'hurt' ? 1
-        : pose === 'eat' || pose === 'gather' || pose === 'drink' ? Math.floor(meta.frames / 2) : 0;
+      : pose === 'rest_idle' ? 0
+        : pose === 'hurt' ? 1
+          : pose === 'eat' || pose === 'gather' || pose === 'drink' ? Math.floor(meta.frames / 2) : 0;
   }
   // The concept was measured at approximately 12% of viewport height.
   const deerHeight = game ? Math.min(h * .12 * 1.18 / .80, w * .34)
     : Math.min(h * .216, w * .22) * (.79 + .46 * (frame.y + .5) / world.height);
   if (game) {
     for (const item of entries) {
-      if (!item.contact || item.x < -.15 || item.x > 1.15 || item.y < -.15 || item.y > 1.15 || /water|pond/.test(item.key)) continue;
+      if (!item.contact || item.x < -.15 || item.x > 1.15 || item.y < -.15 || item.y > 1.15 || /water|pond|lily_pads|duckling/.test(item.key)) continue;
       const isTree = /oak|willow|pine|stream_old_grove/.test(item.key);
       const isCottage = item.key === 'cottage';
       const rx = item.height * (isCottage ? .30 : isTree ? .24 : .28);
@@ -376,7 +435,8 @@ function paint(now) {
   } else {
     groundShade(c,player.x*w,player.y*h,deerHeight*.22,deerHeight*.057,'#24291166');
   }
-  entries.push({key,...player,y:player.y+.0001,height:deerHeight*(pose==='idle'&&!reducedMotion.matches?1+.006*Math.sin(now/820):1),index,flip:diagonalWalk ? 1 : facing, isDeer: true});
+  const idleStretch = pose === 'idle' && meta.frames <= 1 && !reducedMotion.matches ? 1 + .006 * Math.sin(now / 820) : 1;
+  entries.push({key,...player,y:player.y+.0001,height:deerHeight*idleStretch,index,flip:diagonalWalk ? 1 : facing, isDeer: true});
   const deerFilter = !game ? null
     : daylight === 'night' ? (lampOn ? DEER_RIM_LIGHT.filterNightLamp : DEER_RIM_LIGHT.filterNight)
       : daylight === 'dusk' ? DEER_RIM_LIGHT.filterDusk : DEER_RIM_LIGHT.filterDay;

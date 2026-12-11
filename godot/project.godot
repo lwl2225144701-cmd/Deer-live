@@ -1,14 +1,14 @@
 ; Engine configuration file.
-; DeerLive Godot 4.7 Woodland Storybook Client
+; DeerLive Godot 4.7 True 3D Forward+ Woodland Client
 
 config_version=5
 
 [application]
 
-config/name="DeerLive · 林间小鹿"
-config/description="Woodland Storybook 2.5D client for DeerLive autonomous digital life core."
+config/name="DeerLive · 林间小鹿 3D"
+config/description="True 3D Forward+ Woodland client for DeerLive autonomous digital life core."
 run/main_scene="res://scenes/Main.tscn"
-config/features=PackedStringArray("4.7", "GL Compatibility")
+config/features=PackedStringArray("4.7", "Forward Plus")
 
 [display]
 
@@ -24,7 +24,8 @@ theme/default_font_multichannel_signed_distance_field=false
 
 [rendering]
 
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="forward_plus"
 textures/canvas_textures/default_texture_filter=1
-environment/defaults/default_clear_color=Color(0.839216, 0.866667, 0.717647, 1)
+environment/defaults/default_clear_color=Color(0.55, 0.68, 0.72, 1)
+anti_aliasing/quality/msaa_3d=2

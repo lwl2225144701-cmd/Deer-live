@@ -8,7 +8,9 @@ DeerLive 是一个生活在小世界里、能够逐渐熟悉用户的数字小�
 
 ```bash
 DEER_LIVE_DB=data/newborn.sqlite npm run web  # 打开本地2D世界：http://127.0.0.1:4317
-npm run web:forest        # 六区森林，使用独立存档由模型逐步决策
+npm run web:forest        # 六区森林（网页版），使用独立存档由模型逐步决策
+npm run play              # 一键启动六区森林内核 + Godot 4 窗口（关窗同步退出）
+npm run godot             # 直接打开 Godot 4 客户端（未检测到内核时自动后台拉起）
 npm start -- init         # 初始化或读取已有世界
 npm start -- live 6       # 让配置的模型选择并执行 6 次动作
 npm start -- run 1000     # 持续运行，每次决策完成后等待 1000 毫秒

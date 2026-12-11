@@ -7,9 +7,11 @@ extends Node
 signal connected_changed(is_connected: bool, status_text: String)
 signal state_received(event_type: String, snapshot: Dictionary)
 signal action_error(message: String)
+signal local_core_launching(message: String)
 
 @export var host: String = "127.0.0.1"
 @export var port: int = 4317
+@export var auto_launch_local_core: bool = true
 
 var is_connected: bool = false
 var last_snapshot: Dictionary = {}
@@ -23,6 +25,8 @@ var _reconnect_delay: float = 1.0
 var _disconnect_grace: float = 0.0
 var _ever_connected: bool = false
 var _managed_core_pid: int = -1
+var _auto_launch_attempted: bool = false
+var _auto_launch_expedition: bool = true
 
 
 func _ready() -> void:
@@ -42,6 +46,9 @@ func _apply_runtime_overrides() -> void:
 		var parsed := env_port.to_int()
 		if parsed >= 1 and parsed <= 65535:
 			port = parsed
+	var no_auto_env := OS.get_environment("DEER_LIVE_NO_AUTO_CORE").strip_edges().to_lower()
+	if no_auto_env == "1" or no_auto_env == "true":
+		auto_launch_local_core = false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--port="):
 			var v := arg.substr(7)
@@ -49,6 +56,12 @@ func _apply_runtime_overrides() -> void:
 				port = clampi(v.to_int(), 1, 65535)
 		elif arg.begins_with("--host="):
 			host = arg.substr(7)
+		elif arg == "--no-auto-core":
+			auto_launch_local_core = false
+		elif arg == "--riverside":
+			_auto_launch_expedition = false
+		elif arg == "--expedition":
+			_auto_launch_expedition = true
 
 
 func base_url() -> String:
@@ -113,6 +126,13 @@ func _schedule_reconnect(reason: String) -> void:
 	_sse.close()
 	_sse_requested = false
 	_sse_bytes.clear()
+	if not _ever_connected and auto_launch_local_core and not _auto_launch_attempted and can_launch_local_core():
+		_auto_launch_attempted = true
+		if launch_local_core(_auto_launch_expedition):
+			var scene_label := "22×9 六区森林" if _auto_launch_expedition else "溪边三区森林"
+			local_core_launching.emit("正在自动启动本地森林内核（%s）…" % scene_label)
+			_set_connected(false, "正在启动本地森林内核 (%s:%d)…" % [host, port])
+			return
 	_set_connected(false, reason)
 	_reconnect_timer = _reconnect_delay
 	_reconnect_delay = minf(_reconnect_delay * 1.5, 4.0)
@@ -261,19 +281,46 @@ func can_launch_local_core() -> bool:
 	return host == "127.0.0.1" or host == "localhost"
 
 
+func _resolve_node_binary() -> String:
+	var env_node := OS.get_environment("DEER_LIVE_NODE_BIN").strip_edges()
+	if not env_node.is_empty() and FileAccess.file_exists(env_node):
+		return env_node
+	var home := OS.get_environment("HOME")
+	var candidates := PackedStringArray([
+		"/opt/homebrew/bin/node",
+		"/usr/local/bin/node",
+		home.path_join(".volta/bin/node"),
+		home.path_join(".nvm/current/bin/node"),
+		home.path_join(".asdf/shims/node"),
+		"/usr/bin/node",
+	])
+	for path in candidates:
+		if not path.is_empty() and FileAccess.file_exists(path):
+			return path
+	var out: Array = []
+	if OS.execute("zsh", PackedStringArray(["-lc", "which node"]), out, false) == 0 and out.size() > 0:
+		var resolved := String(out[0]).strip_edges()
+		if not resolved.is_empty() and FileAccess.file_exists(resolved):
+			return resolved
+	return "node"
+
+
 func launch_local_core(expedition: bool = true) -> bool:
 	if _managed_core_pid > 0 and OS.is_process_running(_managed_core_pid):
 		return true
 	var repo_dir := ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
 	var server_script := repo_dir.path_join("src/web/server.ts")
 	if not FileAccess.file_exists(server_script):
-		action_error.emit("未找到 src/web/server.ts，请在仓库根目录手动运行 npm run web:forest")
+		action_error.emit("未找到 src/web/server.ts，请在仓库根目录手动运行 npm run play")
 		return false
-	var mode_flag := " --expedition" if expedition else ""
-	var cmd := "cd \"%s\" && DEER_LIVE_PORT=%d exec node src/web/server.ts%s" % [repo_dir.replace("\"", "\\\""), port, mode_flag]
-	var pid := OS.create_process("/bin/sh", PackedStringArray(["-c", cmd]), false)
+	var node_bin := _resolve_node_binary()
+	var mode_flag := "--expedition" if expedition else "--riverside"
+	var escaped_dir := repo_dir.replace("\"", "\\\"")
+	var escaped_node := node_bin.replace("\"", "\\\"")
+	var cmd := "cd \"%s\" && DEER_LIVE_PORT=%d exec \"%s\" src/web/server.ts %s" % [escaped_dir, port, escaped_node, mode_flag]
+	var pid := OS.create_process("sh", PackedStringArray(["-c", cmd]), false)
 	if pid <= 0:
-		action_error.emit("未能拉起 node 进程，请在终端运行 npm run web:forest")
+		action_error.emit("未能拉起 node 进程，请在终端运行 npm run play")
 		return false
 	_managed_core_pid = pid
 	_reconnect_delay = 0.6
@@ -282,7 +329,18 @@ func launch_local_core(expedition: bool = true) -> bool:
 
 
 func stop_managed_core() -> void:
-	if _managed_core_pid > 0:
-		if OS.is_process_running(_managed_core_pid):
-			OS.kill(_managed_core_pid)
-		_managed_core_pid = -1
+	if _managed_core_pid <= 0:
+		return
+	var pid := _managed_core_pid
+	_managed_core_pid = -1
+	if not OS.is_process_running(pid):
+		return
+	var os_name := OS.get_name()
+	if os_name == "macOS" or os_name == "Linux" or os_name == "FreeBSD":
+		OS.execute("kill", PackedStringArray(["-TERM", str(pid)]))
+		for _i in range(15):
+			if not OS.is_process_running(pid):
+				return
+			OS.delay_msec(100)
+	if OS.is_process_running(pid):
+		OS.kill(pid)

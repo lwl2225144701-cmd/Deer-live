@@ -47,7 +47,7 @@ const GRADED_FOLIAGE_KEYS: Array[String] = [
 const BREEZE_FOLIAGE_KEYS: Array[String] = [
 	"oak", "willow", "pine", "sapling", "stream_old_grove", "stream_bank_group",
 	"berry_empty", "berry_sparse", "berry_full",
-	"fern", "flowers", "flowers_pink", "reeds", "grass",
+	"fern", "flowers", "flowers_pink", "meadow_blossoms", "reeds", "grass",
 ]
 
 # --- 2. Grounded Contact Shadows (Multiply, Deep Olive-Brown) ---

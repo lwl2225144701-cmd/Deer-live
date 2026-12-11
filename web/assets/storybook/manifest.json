@@ -262,15 +262,15 @@
     },
     "stump": {
       "paths": [
-        "/assets/storybook/plants/log.webp"
+        "/assets/storybook/plants/moss_stump.webp"
       ],
-      "width": 309,
-      "height": 171,
+      "width": 384,
+      "height": 384,
       "frames": 1,
       "fps": 0,
       "anchor": [
         0.5,
-        0.95
+        0.9
       ]
     },
     "cottage": {
@@ -390,6 +390,14 @@
       "height": 256,
       "frames": 6,
       "fps": 8,
+      "frameDurationsMs": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
       "anchor": [
         0.5,
         0.945
@@ -397,12 +405,21 @@
     },
     "deer_idle": {
       "paths": [
-        "/assets/storybook/deer/deer_idle.webp"
+        "/assets/storybook/deer/deer_idle-00.webp",
+        "/assets/storybook/deer/deer_idle-01.webp",
+        "/assets/storybook/deer/deer_idle-02.webp",
+        "/assets/storybook/deer/deer_idle-03.webp"
       ],
       "width": 256,
       "height": 256,
-      "frames": 1,
-      "fps": 0,
+      "frames": 4,
+      "fps": 2,
+      "frameDurationsMs": [
+        1700,
+        700,
+        200,
+        1400
+      ],
       "anchor": [
         0.5,
         0.945
@@ -482,7 +499,15 @@
       "width": 256,
       "height": 256,
       "frames": 6,
-      "fps": 6,
+      "fps": 4,
+      "frameDurationsMs": [
+        220,
+        240,
+        320,
+        340,
+        240,
+        200
+      ],
       "anchor": [
         0.5,
         0.945
@@ -493,43 +518,43 @@
         "frames": [
           {
             "mouth": [
-              0.140625,
-              0.3515625
+              0.14,
+              0.42
             ],
             "assetFrame": 0
           },
           {
             "mouth": [
-              0.1328125,
-              0.6328125
+              0.18,
+              0.68
             ],
             "assetFrame": 0
           },
           {
             "mouth": [
-              0.1640625,
-              0.859375
+              0.19,
+              0.87
             ],
             "assetFrame": 0
           },
           {
             "mouth": [
-              0.171875,
-              0.90625
+              0.16,
+              0.87
             ],
             "assetFrame": 1
           },
           {
             "mouth": [
-              0.125,
-              0.625
+              0.14,
+              0.62
             ],
             "assetFrame": 2
           },
           {
             "mouth": [
-              0.125,
-              0.34375
+              0.14,
+              0.42
             ],
             "assetFrame": 3
           }
@@ -542,12 +567,21 @@
         "/assets/storybook/deer/deer_gather-01.webp",
         "/assets/storybook/deer/deer_gather-02.webp",
         "/assets/storybook/deer/deer_gather-03.webp",
-        "/assets/storybook/deer/deer_gather-04.webp"
+        "/assets/storybook/deer/deer_gather-04.webp",
+        "/assets/storybook/deer/deer_gather-05.webp"
       ],
       "width": 256,
       "height": 256,
-      "frames": 5,
-      "fps": 6,
+      "frames": 6,
+      "fps": 5,
+      "frameDurationsMs": [
+        180,
+        180,
+        220,
+        200,
+        160,
+        160
+      ],
       "anchor": [
         0.5,
         0.945
@@ -558,21 +592,28 @@
         "frames": [
           null,
           null,
-          null,
           {
             "mouth": [
-              0.125,
-              0.625
+              0.17,
+              0.74
             ],
             "assetFrame": 0
           },
           {
             "mouth": [
-              0.125,
-              0.34375
+              0.16,
+              0.56
             ],
             "assetFrame": 0
-          }
+          },
+          {
+            "mouth": [
+              0.15,
+              0.45
+            ],
+            "assetFrame": 0
+          },
+          null
         ]
       }
     },
@@ -588,7 +629,15 @@
       "width": 256,
       "height": 256,
       "frames": 6,
-      "fps": 5,
+      "fps": 4,
+      "frameDurationsMs": [
+        240,
+        260,
+        420,
+        460,
+        260,
+        220
+      ],
       "anchor": [
         0.5,
         0.945
@@ -599,14 +648,18 @@
         "/assets/storybook/deer/deer_sleep-00.webp",
         "/assets/storybook/deer/deer_sleep-01.webp",
         "/assets/storybook/deer/deer_sleep-02.webp",
-        "/assets/storybook/deer/deer_sleep-03.webp",
-        "/assets/storybook/deer/deer_sleep-04.webp",
-        "/assets/storybook/deer/deer_sleep-05.webp"
+        "/assets/storybook/deer/deer_sleep-03.webp"
       ],
       "width": 256,
       "height": 256,
-      "frames": 6,
-      "fps": 4,
+      "frames": 4,
+      "fps": 1,
+      "frameDurationsMs": [
+        1100,
+        900,
+        1100,
+        900
+      ],
       "anchor": [
         0.5,
         0.945
@@ -622,7 +675,235 @@
       "width": 256,
       "height": 256,
       "frames": 4,
+      "fps": 3,
+      "frameDurationsMs": [
+        280,
+        320,
+        360,
+        380
+      ],
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_rest_idle": {
+      "paths": [
+        "/assets/storybook/deer/deer_rest_idle-00.webp",
+        "/assets/storybook/deer/deer_rest_idle-01.webp",
+        "/assets/storybook/deer/deer_rest_idle-02.webp",
+        "/assets/storybook/deer/deer_rest_idle-03.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 4,
+      "fps": 1,
+      "frameDurationsMs": [
+        1300,
+        1000,
+        700,
+        1000
+      ],
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_sniff": {
+      "paths": [
+        "/assets/storybook/deer/deer_sniff-00.webp",
+        "/assets/storybook/deer/deer_sniff-01.webp",
+        "/assets/storybook/deer/deer_sniff-02.webp",
+        "/assets/storybook/deer/deer_sniff-03.webp",
+        "/assets/storybook/deer/deer_sniff-04.webp",
+        "/assets/storybook/deer/deer_sniff-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 2,
+      "frameDurationsMs": [
+        700,
+        300,
+        500,
+        700,
+        400,
+        1400
+      ],
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_groom": {
+      "paths": [
+        "/assets/storybook/deer/deer_groom-00.webp",
+        "/assets/storybook/deer/deer_groom-01.webp",
+        "/assets/storybook/deer/deer_groom-02.webp",
+        "/assets/storybook/deer/deer_groom-03.webp",
+        "/assets/storybook/deer/deer_groom-04.webp",
+        "/assets/storybook/deer/deer_groom-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 2,
+      "frameDurationsMs": [
+        350,
+        400,
+        900,
+        800,
+        400,
+        450
+      ],
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_stretch": {
+      "paths": [
+        "/assets/storybook/deer/deer_stretch-00.webp",
+        "/assets/storybook/deer/deer_stretch-01.webp",
+        "/assets/storybook/deer/deer_stretch-02.webp",
+        "/assets/storybook/deer/deer_stretch-03.webp",
+        "/assets/storybook/deer/deer_stretch-04.webp",
+        "/assets/storybook/deer/deer_stretch-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 2,
+      "frameDurationsMs": [
+        300,
+        450,
+        1100,
+        750,
+        450,
+        400
+      ],
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_shake": {
+      "paths": [
+        "/assets/storybook/deer/deer_shake-00.webp",
+        "/assets/storybook/deer/deer_shake-01.webp",
+        "/assets/storybook/deer/deer_shake-02.webp",
+        "/assets/storybook/deer/deer_shake-03.webp",
+        "/assets/storybook/deer/deer_shake-04.webp",
+        "/assets/storybook/deer/deer_shake-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
       "fps": 4,
+      "frameDurationsMs": [
+        260,
+        160,
+        160,
+        180,
+        320,
+        400
+      ],
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_look_up": {
+      "paths": [
+        "/assets/storybook/deer/deer_look_up-00.webp",
+        "/assets/storybook/deer/deer_look_up-01.webp",
+        "/assets/storybook/deer/deer_look_up-02.webp",
+        "/assets/storybook/deer/deer_look_up-03.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 4,
+      "fps": 2,
+      "frameDurationsMs": [
+        400,
+        500,
+        1200,
+        450
+      ],
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_happy": {
+      "paths": [
+        "/assets/storybook/deer/deer_happy-00.webp",
+        "/assets/storybook/deer/deer_happy-01.webp",
+        "/assets/storybook/deer/deer_happy-02.webp",
+        "/assets/storybook/deer/deer_happy-03.webp",
+        "/assets/storybook/deer/deer_happy-04.webp",
+        "/assets/storybook/deer/deer_happy-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 3,
+      "frameDurationsMs": [
+        280,
+        220,
+        300,
+        260,
+        450,
+        400
+      ],
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_alert": {
+      "paths": [
+        "/assets/storybook/deer/deer_alert-00.webp",
+        "/assets/storybook/deer/deer_alert-01.webp",
+        "/assets/storybook/deer/deer_alert-02.webp",
+        "/assets/storybook/deer/deer_alert-03.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 4,
+      "fps": 2,
+      "frameDurationsMs": [
+        300,
+        320,
+        1100,
+        450
+      ],
+      "anchor": [
+        0.5,
+        0.945
+      ]
+    },
+    "deer_trot": {
+      "paths": [
+        "/assets/storybook/deer/deer_trot-00.webp",
+        "/assets/storybook/deer/deer_trot-01.webp",
+        "/assets/storybook/deer/deer_trot-02.webp",
+        "/assets/storybook/deer/deer_trot-03.webp",
+        "/assets/storybook/deer/deer_trot-04.webp",
+        "/assets/storybook/deer/deer_trot-05.webp"
+      ],
+      "width": 256,
+      "height": 256,
+      "frames": 6,
+      "fps": 9,
+      "frameDurationsMs": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
       "anchor": [
         0.5,
         0.945
@@ -633,13 +914,18 @@
         "/assets/storybook/deer/deer_rise-00.webp",
         "/assets/storybook/deer/deer_rise-01.webp",
         "/assets/storybook/deer/deer_rise-02.webp",
-        "/assets/storybook/deer/deer_rise-03.webp",
-        "/assets/storybook/deer/deer_rise-04.webp"
+        "/assets/storybook/deer/deer_rise-03.webp"
       ],
       "width": 256,
       "height": 256,
-      "frames": 5,
-      "fps": 6,
+      "frames": 4,
+      "fps": 8,
+      "frameDurationsMs": [
+        120,
+        120,
+        120,
+        120
+      ],
       "anchor": [
         0.5,
         0.945
@@ -649,12 +935,19 @@
       "paths": [
         "/assets/storybook/deer/deer_hurt-00.webp",
         "/assets/storybook/deer/deer_hurt-01.webp",
-        "/assets/storybook/deer/deer_hurt-02.webp"
+        "/assets/storybook/deer/deer_hurt-02.webp",
+        "/assets/storybook/deer/deer_hurt-03.webp"
       ],
       "width": 256,
       "height": 256,
-      "frames": 3,
+      "frames": 4,
       "fps": 7,
+      "frameDurationsMs": [
+        110,
+        140,
+        200,
+        170
+      ],
       "anchor": [
         0.5,
         0.945
@@ -670,7 +963,13 @@
       "width": 256,
       "height": 256,
       "frames": 4,
-      "fps": 7,
+      "fps": 8,
+      "frameDurationsMs": [
+        120,
+        130,
+        130,
+        120
+      ],
       "anchor": [
         0.5,
         0.945
@@ -794,6 +1093,150 @@
       "anchor": [
         0.5,
         0.84
+      ]
+    },
+    "moss_stump": {
+      "paths": [
+        "/assets/storybook/plants/moss_stump.webp"
+      ],
+      "width": 384,
+      "height": 384,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.9
+      ]
+    },
+    "meadow_blossoms": {
+      "paths": [
+        "/assets/storybook/plants/meadow_blossoms.webp"
+      ],
+      "width": 384,
+      "height": 384,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.9
+      ]
+    },
+    "lantern_post": {
+      "paths": [
+        "/assets/storybook/props/lantern_post.webp"
+      ],
+      "width": 384,
+      "height": 384,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.92
+      ]
+    },
+    "picnic_basket": {
+      "paths": [
+        "/assets/storybook/props/picnic_basket.webp"
+      ],
+      "width": 384,
+      "height": 384,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.9
+      ]
+    },
+    "lily_pads": {
+      "paths": [
+        "/assets/storybook/props/lily_pads.webp"
+      ],
+      "width": 384,
+      "height": 384,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.52
+      ]
+    },
+    "cairn_stones": {
+      "paths": [
+        "/assets/storybook/props/cairn_stones.webp"
+      ],
+      "width": 384,
+      "height": 384,
+      "frames": 1,
+      "fps": 0,
+      "anchor": [
+        0.5,
+        0.91
+      ]
+    },
+    "robin_hop": {
+      "paths": [
+        "/assets/storybook/ambient/robin_hop-00.webp",
+        "/assets/storybook/ambient/robin_hop-01.webp",
+        "/assets/storybook/ambient/robin_hop-02.webp",
+        "/assets/storybook/ambient/robin_hop-03.webp"
+      ],
+      "width": 192,
+      "height": 192,
+      "frames": 4,
+      "fps": 3,
+      "frameDurationsMs": [
+        1200,
+        260,
+        420,
+        1400
+      ],
+      "anchor": [
+        0.5,
+        0.88
+      ]
+    },
+    "squirrel_idle": {
+      "paths": [
+        "/assets/storybook/ambient/squirrel_idle-00.webp",
+        "/assets/storybook/ambient/squirrel_idle-01.webp",
+        "/assets/storybook/ambient/squirrel_idle-02.webp",
+        "/assets/storybook/ambient/squirrel_idle-03.webp"
+      ],
+      "width": 192,
+      "height": 192,
+      "frames": 4,
+      "fps": 2,
+      "frameDurationsMs": [
+        1300,
+        750,
+        900,
+        1100
+      ],
+      "anchor": [
+        0.5,
+        0.9
+      ]
+    },
+    "duckling_swim": {
+      "paths": [
+        "/assets/storybook/ambient/duckling_swim-00.webp",
+        "/assets/storybook/ambient/duckling_swim-01.webp",
+        "/assets/storybook/ambient/duckling_swim-02.webp",
+        "/assets/storybook/ambient/duckling_swim-03.webp"
+      ],
+      "width": 192,
+      "height": 192,
+      "frames": 4,
+      "fps": 2,
+      "frameDurationsMs": [
+        900,
+        750,
+        850,
+        900
+      ],
+      "anchor": [
+        0.5,
+        0.78
       ]
     }
   }

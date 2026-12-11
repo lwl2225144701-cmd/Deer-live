@@ -27,6 +27,9 @@ var _conn_label: Label
 var _launch_btn: Button
 
 var _status_label: Label
+var _error_banner: PanelContainer
+var _error_label: Label
+var _last_error_text: String = ""
 var _step_btn: Button
 var _run_btn: Button
 var _pause_btn: Button
@@ -146,8 +149,19 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	_lamp_btn.button_pressed = lamp_on
 	_leave_btn.disabled = not bool(vis.get("present", false))
 
-	if sim.get("error") != null and not String(sim.get("error")).is_empty():
-		show_toast("内核提示：" + String(sim.get("error")), 4.5)
+	var err_text := String(sim.get("error", "")) if sim.get("error") != null else ""
+	if not err_text.is_empty():
+		if _error_banner != null:
+			var suffix := "" if running else "（点「开始生活」继续）"
+			_error_label.text = "⚠ %s%s" % [err_text, suffix]
+			_error_banner.visible = true
+		if err_text != _last_error_text:
+			_last_error_text = err_text
+			show_toast("内核提示：" + err_text, 4.5)
+	else:
+		_last_error_text = ""
+		if _error_banner != null:
+			_error_banner.visible = false
 
 	_update_cell_card()
 	if not _active_drawer.is_empty():
@@ -263,7 +277,12 @@ func _build_ui() -> void:
 	tr_anchor.add_theme_constant_override("margin_right", 18)
 	root.add_child(tr_anchor)
 
+	var tr_v := VBoxContainer.new()
+	tr_v.alignment = BoxContainer.ALIGNMENT_END
+	tr_v.add_theme_constant_override("separation", 6)
+
 	var status_pill := PanelContainer.new()
+	status_pill.size_flags_horizontal = Control.SIZE_SHRINK_END
 	status_pill.add_theme_stylebox_override("panel", _make_pill_style(Color(0.96, 0.94, 0.86, 0.92), Color(0.55, 0.47, 0.39, 0.45)))
 	_status_label = Label.new()
 	_status_label.text = "等待森林状态…"
@@ -271,7 +290,19 @@ func _build_ui() -> void:
 	_status_label.add_theme_font_size_override("font_size", 14)
 	_status_label.add_theme_color_override("font_color", WorldCoords.COL_INK)
 	status_pill.add_child(_status_label)
-	tr_anchor.add_child(status_pill)
+	tr_v.add_child(status_pill)
+
+	_error_banner = PanelContainer.new()
+	_error_banner.visible = false
+	_error_banner.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_error_banner.add_theme_stylebox_override("panel", _make_pill_style(Color(0.97, 0.91, 0.86, 0.96), Color(0.76, 0.40, 0.29, 0.72), 14, 12, 6))
+	_error_label = Label.new()
+	_error_label.add_theme_font_override("font", ui_font)
+	_error_label.add_theme_font_size_override("font_size", 13)
+	_error_label.add_theme_color_override("font_color", Color("#7a3522"))
+	_error_banner.add_child(_error_label)
+	tr_v.add_child(_error_banner)
+	tr_anchor.add_child(tr_v)
 
 	# --- BOTTOM-LEFT: Minimal V0.2 Visitor Toolbar ---
 	var bl_anchor := MarginContainer.new()
@@ -617,9 +648,9 @@ func _build_deer_drawer() -> void:
 	])
 
 	_drawer_body.add_child(HSeparator.new())
-	_add_section_heading("本地绘本动作预览（不影响世界步数）")
+	_add_section_heading("本地动作预览（不影响世界步数）")
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	var b_drink := Button.new()
 	b_drink.text = "溪边饮水"
 	_style_button(b_drink, false)
@@ -628,9 +659,38 @@ func _build_deer_drawer() -> void:
 	b_sleep.text = "草地小憩"
 	_style_button(b_sleep, false)
 	b_sleep.pressed.connect(func() -> void: preview_action_requested.emit("sleep"))
+	var b_stretch := Button.new()
+	b_stretch.text = "伸懒腰"
+	_style_button(b_stretch, false)
+	b_stretch.pressed.connect(func() -> void: preview_action_requested.emit("stretch"))
+	var b_shake := Button.new()
+	b_shake.text = "抖水珠"
+	_style_button(b_shake, false)
+	b_shake.pressed.connect(func() -> void: preview_action_requested.emit("shake"))
 	row.add_child(b_drink)
 	row.add_child(b_sleep)
+	row.add_child(b_stretch)
+	row.add_child(b_shake)
 	_drawer_body.add_child(row)
+
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 6)
+	var b_groom := Button.new()
+	b_groom.text = "理毛"
+	_style_button(b_groom, false)
+	b_groom.pressed.connect(func() -> void: preview_action_requested.emit("groom"))
+	var b_happy := Button.new()
+	b_happy.text = "欢喜蹦跳"
+	_style_button(b_happy, false)
+	b_happy.pressed.connect(func() -> void: preview_action_requested.emit("happy"))
+	var b_alert := Button.new()
+	b_alert.text = "警觉张望"
+	_style_button(b_alert, false)
+	b_alert.pressed.connect(func() -> void: preview_action_requested.emit("alert"))
+	row2.add_child(b_groom)
+	row2.add_child(b_happy)
+	row2.add_child(b_alert)
+	_drawer_body.add_child(row2)
 
 	_add_note("心智模型：%s" % String(sim.get("model", "—")), 12, Color(0.42, 0.39, 0.31, 0.85))
 

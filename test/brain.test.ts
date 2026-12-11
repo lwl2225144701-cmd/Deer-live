@@ -192,3 +192,18 @@ test('目标巡航：已选目标后途中不逐格调用模型，达到上限�
   await off.decide(make(), [], undefined, [], learning, [], [], [], [], new Map());
   assert.equal(calls, 1);
 });
+
+test('刚发生原路折返时在自由探索候选标签中标注折返方向且不删减合法动作', () => {
+  const world = initialWorld();
+  const payload = JSON.parse(decisionRequest(world, [], {
+    learning: {
+      facts: [],
+      immediateReversals: 1,
+      goal: null,
+      recentMoves: [{ tick: 1, from: { x: world.agent.x + 1, y: world.agent.y }, to: { x: world.agent.x, y: world.agent.y }, source: 'ollama' }],
+    },
+  }).messages[0].content);
+  const east = payload.observation.choices.find((c: { id: string; label: string }) => c.id === 'east');
+  assert.ok(east);
+  assert.match(east.label, /刚从该格折返/);
+});

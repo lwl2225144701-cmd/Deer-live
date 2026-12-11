@@ -1,6 +1,6 @@
 # Local worlds, generated reports and model/training artifacts
 data/
-models/
+/models/
 adapters/
 checkpoints/
 *.sqlite
@@ -31,3 +31,10 @@ deerlive.config.json
 godot/.godot/
 godot/**/*.import
 godot/**/*.uid
+godot/assets/world3d/models/*.jpg
+godot/assets/world3d/models/*.png
+
+# Local asset generation reference / concept scratch folders
+web/assets/references/fawn-motion*/
+web/assets/references/world-3d/
+web/assets/references/world-enrich/

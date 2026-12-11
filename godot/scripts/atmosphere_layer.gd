@@ -39,6 +39,9 @@ var _target_lamp_w: float = 0.0
 var _butterflies: Array[Dictionary] = []
 var _fireflies: Array[Dictionary] = []
 var _leaves: Array[Dictionary] = []
+var _robins: Array[Dictionary] = []
+var _squirrels: Array[Dictionary] = []
+var _ducklings: Array[Dictionary] = []
 var _time: float = 0.0
 
 
@@ -60,6 +63,12 @@ func setup(art: ArtRegistry, world_root: ForestWorld, host_root: Node) -> void:
 	_screen_layer = CanvasLayer.new()
 	_screen_layer.layer = 5
 	host_root.add_child(_screen_layer)
+
+
+func set_active(enabled: bool) -> void:
+	if _screen_layer != null:
+		_screen_layer.visible = enabled
+	process_mode = Node.PROCESS_MODE_INHERIT if enabled else Node.PROCESS_MODE_DISABLED
 
 	_tint_rect = ColorRect.new()
 	_tint_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -194,6 +203,44 @@ func _spawn_world_critters() -> void:
 			_world_ambient_parent.add_child(sp)
 			_leaves.append({"sprite": sp, "home": WorldCoords.grid_vec_to_world(leaf_spots[i]), "phase": float(i) * 1.9})
 
+	# Woodland critters: robins (cottage / berry grove / meadow), squirrels (berry / pine), ducklings (stream)
+	var robin_spots := [Vector2(2.65, 2.95), Vector2(9.35, 4.55), Vector2(19.75, 3.65)]
+	for i in range(robin_spots.size()):
+		var sp := Sprite2D.new()
+		if _art.configure_sprite(sp, "robin_hop", 34.0, 0):
+			var holder := Node2D.new()
+			var home := WorldCoords.grid_vec_to_world(robin_spots[i])
+			holder.position = home
+			var sh := VisualPalette.create_contact_shadow(9.0, 3.2, 0.30)
+			holder.add_child(sh)
+			holder.add_child(sp)
+			_world_ref.add_critter_node(holder, false)
+			_robins.append({"root": holder, "sprite": sp, "home": home, "phase": float(i) * 2.35})
+
+	var squirrel_spots := [Vector2(10.75, 2.28), Vector2(13.18, 5.05), Vector2(14.62, 2.28)]
+	for i in range(squirrel_spots.size()):
+		var sp := Sprite2D.new()
+		if _art.configure_sprite(sp, "squirrel_idle", 38.0, 0):
+			var holder := Node2D.new()
+			var home := WorldCoords.grid_vec_to_world(squirrel_spots[i])
+			holder.position = home
+			var sh := VisualPalette.create_contact_shadow(11.0, 3.8, 0.32)
+			holder.add_child(sh)
+			holder.add_child(sp)
+			_world_ref.add_critter_node(holder, false)
+			_squirrels.append({"root": holder, "sprite": sp, "home": home, "phase": float(i) * 1.85})
+
+	var duck_spots := [Vector2(4.98, 1.85), Vector2(5.08, 4.75)]
+	for i in range(duck_spots.size()):
+		var sp := Sprite2D.new()
+		if _art.configure_sprite(sp, "duckling_swim", 36.0, 0):
+			var holder := Node2D.new()
+			var home := WorldCoords.grid_vec_to_world(duck_spots[i])
+			holder.position = home
+			holder.add_child(sp)
+			_world_ref.add_critter_node(holder, true)
+			_ducklings.append({"root": holder, "sprite": sp, "home": home, "phase": float(i) * 2.7})
+
 
 func _world_to_screen_uv(world_pos: Variant) -> Vector2:
 	if typeof(world_pos) != TYPE_VECTOR2 or _world_ref == null:
@@ -269,6 +316,69 @@ func _process(delta: float) -> void:
 			sp.position = home + Vector2(sin(_time * 1.2 + ph) * 36.0 + fall * 52.0, -50.0 + fall * 130.0)
 			sp.modulate = Color(1.0, 1.0, 1.0, sin(fall * PI) * 0.75)
 			sp.texture = _art.get_texture("falling_leaf", int(floor(_time * 3.0 + ph)) % 4)
+
+	var show_day_critters := _daylight != "night" and _weather != "snow"
+	for item in _robins:
+		var root: Node2D = item["root"]
+		var sp: Sprite2D = item["sprite"]
+		root.visible = show_day_critters
+		if show_day_critters:
+			var ph := float(item["phase"])
+			var home: Vector2 = item["home"]
+			var fidx := _art.sample_timed_frame("robin_hop", _time + ph, true, 4)
+			sp.texture = _art.get_texture("robin_hop", fidx)
+			var hop_y := -5.5 if fidx == 1 else 0.0
+			var drift_x := sin(_time * 0.35 + ph) * 18.0
+			sp.flip_h = cos(_time * 0.35 + ph) > 0.0
+			root.position = home + Vector2(drift_x, cos(_time * 0.28 + ph) * 5.0)
+			sp.position = Vector2(0.0, hop_y)
+
+	var show_squirrels := _daylight != "night"
+	for item in _squirrels:
+		var root: Node2D = item["root"]
+		var sp: Sprite2D = item["sprite"]
+		root.visible = show_squirrels
+		if show_squirrels:
+			var ph := float(item["phase"])
+			var fidx := _art.sample_timed_frame("squirrel_idle", _time + ph, true, 4)
+			sp.texture = _art.get_texture("squirrel_idle", fidx)
+			sp.flip_h = sin(_time * 0.14 + ph) > 0.35
+
+	for item in _ducklings:
+		var root: Node2D = item["root"]
+		var sp: Sprite2D = item["sprite"]
+		root.visible = show_day_critters
+		if show_day_critters:
+			var ph := float(item["phase"])
+			var home: Vector2 = item["home"]
+			var fidx := _art.sample_timed_frame("duckling_swim", _time + ph, true, 4)
+			sp.texture = _art.get_texture("duckling_swim", fidx)
+			var sx := sin(_time * 0.42 + ph) * 14.0
+			var sy := sin(_time * 0.26 + ph * 1.4) * 26.0
+			sp.flip_h = cos(_time * 0.42 + ph) > 0.0
+			root.position = home + Vector2(sx, sy)
+
+
+func get_nearest_critter_pos(world_pos: Vector2, max_dist: float = 170.0) -> Variant:
+	var best_pos: Variant = null
+	var best_d := max_dist
+	for list in [_butterflies, _fireflies]:
+		for item in list:
+			var sp: Sprite2D = item["sprite"]
+			if sp != null and sp.visible:
+				var d := world_pos.distance_to(sp.position)
+				if d < best_d:
+					best_d = d
+					best_pos = sp.position
+	for list in [_robins, _squirrels, _ducklings]:
+		for item in list:
+			var root: Node2D = item["root"]
+			if root != null and root.visible:
+				var d := world_pos.distance_to(root.position)
+				if d < best_d:
+					best_d = d
+					best_pos = root.position
+	return best_pos
 
 
 class _PollenMotesCanvas:

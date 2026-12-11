@@ -78,6 +78,17 @@ test('四次移动未改善距离时释放目标，吃饭休息不消耗移动�
   }
 });
 
+test('已到达目标格却主动移离时立即释放僵尸目标，避免空拖四步', () => {
+  const world = initialWorld();
+  const arrivedGoal: ExplorationGoal = { x: world.agent.x, y: world.agent.y, source: 'ollama', selectedAt: 1, stalledMoves: 0, bestDistance: 0 };
+  const rested = advance(world, { type: 'rest' }, 'rest at goal');
+  assert.ok(updateGoal(arrivedGoal, rested.event).goalAfter, '原地休息仍保留目标');
+  const left = advance(rested.world, { type: 'move', dx: 1, dy: 0 }, 'leave goal');
+  const released = updateGoal(arrivedGoal, left.event);
+  assert.equal(released.goalAfter, null);
+  assert.equal(released.goalEnd, 'stalled');
+});
+
 test('目标不得引用未知远处，失败或中止不写入；累计信息不删减合法动作', async () => {
   const store = new Store(':memory:'); store.initialize();
   try {

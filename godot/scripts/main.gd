@@ -1,16 +1,21 @@
 class_name DeerLiveMain
 extends Node
 
-# Root scene coordinator wiring CoreClient <-> ForestWorld <-> AtmosphereLayer <-> StorybookHUD.
+# Root scene coordinator wiring CoreClient <-> ForestWorld3D (default) / ForestWorld (2D) <-> StorybookHUD.
 # Keeps all simulation, memory, SQLite persistence, and LLM logic inside Node/TS Core (src/).
+
+const ForestWorld3DScript = preload("res://scripts/forest_world_3d.gd")
 
 var art: ArtRegistry
 var core: CoreClient
-var world: ForestWorld
+var world3d: Node3D
+var world2d: ForestWorld
 var atmosphere: AtmosphereLayer
 var hud: StorybookHUD
 
+var _use_3d: bool = true
 var _last_snapshot: Dictionary = {}
+var _overlays: Array[bool] = [false, false, true, false]
 var _smoke_exit_timer: float = -1.0
 var _smoke_live_test: bool = false
 var _smoke_stage: int = 0
@@ -26,22 +31,20 @@ func _ready() -> void:
 			_smoke_live_test = true
 			if _smoke_exit_timer < 0.0:
 				_smoke_exit_timer = 5.0
+		elif arg == "--mode=2d":
+			_use_3d = false
+		elif arg == "--mode=3d":
+			_use_3d = true
 
 	art = ArtRegistry.new()
 	if not art.load_all():
-		push_error("DeerLive: 加载森林素材失败，请确认仓库存在 web/assets/storybook/manifest.json")
+		push_warning("DeerLive: 2D绘本素材未能完整加载（3D模式不受影响）")
 
 	hud = StorybookHUD.new()
 	add_child(hud)
 	hud.setup()
 
-	world = ForestWorld.new()
-	add_child(world)
-	world.setup(art, hud.ui_font)
-
-	atmosphere = AtmosphereLayer.new()
-	atmosphere.setup(art, world, self)
-	add_child(atmosphere)
+	_set_world_mode(_use_3d, false)
 
 	core = CoreClient.new()
 	add_child(core)
@@ -50,30 +53,131 @@ func _ready() -> void:
 	core.connected_changed.connect(_on_connected_changed)
 	core.state_received.connect(_on_state_received)
 	core.action_error.connect(func(msg: String) -> void: hud.show_toast(msg, 4.0))
+	core.local_core_launching.connect(func(msg: String) -> void: hud.show_toast(msg, 3.5))
 
-	# Wire ForestWorld -> Main / HUD
-	world.zone_changed.connect(func(zone_name: String) -> void: hud.set_zone_name(zone_name))
-	world.cell_clicked.connect(_on_cell_clicked)
-
-	# Wire HUD -> CoreClient / ForestWorld
+	# Wire HUD -> CoreClient / Active World
 	hud.control_requested.connect(func(action: String) -> void: core.send_control(action))
 	hud.tool_selected.connect(func(tool_name: String) -> void:
-		world.left_drag_pan_enabled = (tool_name == "inspect")
+		var pan_ok := (tool_name == "inspect")
+		if world3d != null:
+			world3d.left_drag_pan_enabled = pan_ok
+		if world2d != null:
+			world2d.left_drag_pan_enabled = pan_ok
 		if tool_name != "inspect":
-			world.set_selected_cell(Vector2i(-1, -1))
+			_set_selected_cell(Vector2i(-1, -1))
 			hud.set_selected_cell(Vector2i(-1, -1))
 	)
 	hud.lamp_toggle_requested.connect(func() -> void: core.send_visitor({"type": "toggle-lamp"}))
 	hud.visitor_leave_requested.connect(func() -> void: core.send_visitor({"type": "leave"}))
 	hud.environment_patch_requested.connect(func(patch: Dictionary) -> void: core.send_environment(patch))
-	hud.overlay_changed.connect(func(g: bool, v: bool, t: bool, h: bool) -> void: world.set_overlays(g, v, t, h))
-	hud.preview_action_requested.connect(func(pose: String) -> void: world.deer.preview_action(pose))
-	hud.recenter_requested.connect(func() -> void: world.recenter_camera())
-	hud.zone_jump_requested.connect(func(gx: float, gy: float) -> void: world.focus_cell(gx, gy))
+	hud.overlay_changed.connect(func(g: bool, v: bool, t: bool, h: bool) -> void:
+		_overlays = [g, v, t, h]
+		if world3d != null:
+			world3d.set_overlays(g, v, t, h)
+		if world2d != null:
+			world2d.set_overlays(g, v, t, h)
+	)
+	hud.preview_action_requested.connect(func(pose: String) -> void:
+		if _use_3d and world3d != null:
+			world3d.preview_action(pose)
+		elif world2d != null and world2d.deer != null:
+			world2d.deer.preview_action(pose)
+	)
+	hud.recenter_requested.connect(func() -> void:
+		if _use_3d and world3d != null:
+			world3d.recenter_camera()
+		elif world2d != null:
+			world2d.recenter_camera()
+	)
+	hud.zone_jump_requested.connect(func(gx: float, gy: float) -> void:
+		if _use_3d and world3d != null:
+			world3d.focus_cell(gx, gy)
+		elif world2d != null:
+			world2d.focus_cell(gx, gy)
+	)
 	hud.launch_core_requested.connect(func() -> void:
 		if core.launch_local_core(true):
 			hud.show_toast("正在启动本地森林内核（22×9 六区森林）…", 4.0)
 	)
+
+
+func _ensure_world3d() -> void:
+	if world3d != null:
+		return
+	world3d = ForestWorld3DScript.new()
+	add_child(world3d)
+	world3d.setup(art, hud.ui_font)
+	world3d.zone_changed.connect(func(zone_name: String) -> void:
+		if _use_3d:
+			hud.set_zone_name(zone_name)
+	)
+	world3d.cell_clicked.connect(_on_cell_clicked)
+
+
+func _ensure_world2d() -> void:
+	if world2d != null:
+		return
+	world2d = ForestWorld.new()
+	add_child(world2d)
+	world2d.setup(art, hud.ui_font)
+	atmosphere = AtmosphereLayer.new()
+	atmosphere.setup(art, world2d, self)
+	add_child(atmosphere)
+	if world2d.deer != null:
+		world2d.deer.set_atmosphere(atmosphere)
+	world2d.zone_changed.connect(func(zone_name: String) -> void:
+		if not _use_3d:
+			hud.set_zone_name(zone_name)
+	)
+	world2d.cell_clicked.connect(_on_cell_clicked)
+
+
+func _set_world_mode(enable_3d: bool, show_hint: bool = true) -> void:
+	_use_3d = enable_3d
+	if _use_3d:
+		_ensure_world3d()
+		world3d.visible = true
+		world3d.process_mode = Node.PROCESS_MODE_INHERIT
+		world3d.left_drag_pan_enabled = (hud.active_tool == "inspect")
+		world3d.set_overlays(_overlays[0], _overlays[1], _overlays[2], _overlays[3])
+		if not _last_snapshot.is_empty():
+			world3d.apply_snapshot(_last_snapshot)
+		if world2d != null:
+			world2d.visible = false
+			world2d.process_mode = Node.PROCESS_MODE_DISABLED
+		if atmosphere != null:
+			atmosphere.set_active(false)
+		if show_hint:
+			hud.show_toast("已切换至 3D 森林实景（右键旋转视角，滚轮缩放，按 M 切回 2D）", 3.2)
+	else:
+		_ensure_world2d()
+		world2d.visible = true
+		world2d.process_mode = Node.PROCESS_MODE_INHERIT
+		world2d.left_drag_pan_enabled = (hud.active_tool == "inspect")
+		world2d.set_overlays(_overlays[0], _overlays[1], _overlays[2], _overlays[3])
+		if atmosphere != null:
+			atmosphere.set_active(true)
+		if not _last_snapshot.is_empty():
+			world2d.apply_snapshot(_last_snapshot)
+			if atmosphere != null:
+				atmosphere.apply_environment(_last_snapshot.get("environmentView", {}))
+		if world3d != null:
+			world3d.visible = false
+			world3d.process_mode = Node.PROCESS_MODE_DISABLED
+		if show_hint:
+			hud.show_toast("已切换至 2D 绘本森林（按 M 切回 3D 实景）", 2.8)
+
+
+func _set_selected_cell(cell: Vector2i) -> void:
+	if world3d != null:
+		world3d.set_selected_cell(cell)
+	if world2d != null:
+		world2d.set_selected_cell(cell)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and core != null:
+		core.stop_managed_core()
 
 
 func _process(delta: float) -> void:
@@ -82,7 +186,8 @@ func _process(delta: float) -> void:
 		if _smoke_exit_timer <= 0.0:
 			var env: Dictionary = _last_snapshot.get("environmentView", {})
 			var offers: Array = _last_snapshot.get("visitorView", {}).get("offers", [])
-			print("SMOKE_OK assets=%d extra=%d connected=%s snapshot=%s tick=%d offers=%d lamp=%s daylight=%s weather=%s events=%s" % [
+			print("SMOKE_OK mode=%s assets=%d extra=%d connected=%s snapshot=%s tick=%d offers=%d lamp=%s daylight=%s weather=%s events=%s" % [
+				"3d" if _use_3d else "2d",
 				art.textures.size(),
 				art.extra.size(),
 				str(core.is_connected),
@@ -104,6 +209,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not ke.pressed or ke.echo:
 		return
 	match ke.keycode:
+		KEY_M:
+			_set_world_mode(not _use_3d, true)
 		KEY_SPACE:
 			var running := bool(_last_snapshot.get("simulation", {}).get("running", false))
 			core.send_control("pause" if running else "run")
@@ -111,16 +218,28 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			core.send_control("step")
 		KEY_1:
 			hud.set_active_tool("inspect")
-			world.left_drag_pan_enabled = true
+			if world3d != null:
+				world3d.left_drag_pan_enabled = true
+			if world2d != null:
+				world2d.left_drag_pan_enabled = true
 		KEY_2:
 			hud.set_active_tool("quiet")
-			world.left_drag_pan_enabled = false
+			if world3d != null:
+				world3d.left_drag_pan_enabled = false
+			if world2d != null:
+				world2d.left_drag_pan_enabled = false
 		KEY_3:
 			hud.set_active_tool("offer-food")
-			world.left_drag_pan_enabled = false
+			if world3d != null:
+				world3d.left_drag_pan_enabled = false
+			if world2d != null:
+				world2d.left_drag_pan_enabled = false
 		KEY_4:
 			hud.set_active_tool("call")
-			world.left_drag_pan_enabled = false
+			if world3d != null:
+				world3d.left_drag_pan_enabled = false
+			if world2d != null:
+				world2d.left_drag_pan_enabled = false
 		KEY_L:
 			core.send_visitor({"type": "toggle-lamp"})
 		KEY_G:
@@ -132,12 +251,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_H:
 			hud.toggle_overlay("hazards")
 		KEY_R:
-			world.recenter_camera()
+			if _use_3d and world3d != null:
+				world3d.recenter_camera()
+			elif world2d != null:
+				world2d.recenter_camera()
 		KEY_ESCAPE:
 			hud.close_drawers()
 			hud.set_active_tool("inspect")
-			world.left_drag_pan_enabled = true
-			world.set_selected_cell(Vector2i(-1, -1))
+			if world3d != null:
+				world3d.left_drag_pan_enabled = true
+			if world2d != null:
+				world2d.left_drag_pan_enabled = true
+			_set_selected_cell(Vector2i(-1, -1))
 			hud.set_selected_cell(Vector2i(-1, -1))
 
 
@@ -152,8 +277,12 @@ func _on_state_received(event_type: String, snapshot: Dictionary) -> void:
 	if _smoke_live_test and not _smoke_events_seen.has(event_type):
 		_smoke_events_seen.append(event_type)
 	_last_snapshot = snapshot
-	world.apply_snapshot(snapshot)
-	atmosphere.apply_environment(snapshot.get("environmentView", {}))
+	if _use_3d and world3d != null:
+		world3d.apply_snapshot(snapshot)
+	elif world2d != null:
+		world2d.apply_snapshot(snapshot)
+		if atmosphere != null:
+			atmosphere.apply_environment(snapshot.get("environmentView", {}))
 	hud.apply_snapshot(snapshot)
 	if _smoke_live_test and _smoke_stage == 0 and event_type == "snapshot":
 		_smoke_stage = 1
@@ -173,11 +302,14 @@ func _on_cell_clicked(gx: int, gy: int) -> void:
 	var tool := hud.active_tool
 	if tool == "inspect":
 		var cell := Vector2i(gx, gy)
-		world.set_selected_cell(cell)
+		_set_selected_cell(cell)
 		hud.set_selected_cell(cell)
 		return
 
-	world.pulse_visitor_spot(gx, gy, tool)
+	if _use_3d and world3d != null:
+		world3d.pulse_visitor_spot(gx, gy, tool)
+	elif world2d != null:
+		world2d.pulse_visitor_spot(gx, gy, tool)
 	core.send_visitor({"type": tool, "x": gx, "y": gy})
 
 	var agent: Dictionary = _last_snapshot.get("world", {}).get("agent", {})

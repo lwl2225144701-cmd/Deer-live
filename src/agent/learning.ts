@@ -42,10 +42,16 @@ export function updateGoal(goal: ExplorationGoal | null, event: Event): Pick<Lea
   const after = event.experience!.after;
   if (event.action.type === 'explore' && after.x === goal.x && after.y === goal.y) return { goalAfter: null, goalEnd: 'explored' };
   const distance = (a: { x: number; y: number }) => Math.abs(a.x - goal.x) + Math.abs(a.y - goal.y);
+  const distAfter = distance(after);
+  // 已经到达过目标格（bestDistance === 0）却未探索并主动移离，立即释放僵尸目标，
+  // 避免继续空耗 4 步并阻断巡航。
+  if (goal.bestDistance === 0 && event.action.type === 'move' && distAfter > 0) {
+    return { goalAfter: null, goalEnd: 'stalled' };
+  }
   // Rest/eating can interrupt a journey without losing the destination. Four
   // consecutive moves without a new best distance abandon it; actions stay legal.
-  const improved = distance(after) < goal.bestDistance;
-  const next = { ...goal, bestDistance: Math.min(goal.bestDistance, distance(after)), stalledMoves: event.action.type === 'move' ? (improved ? 0 : goal.stalledMoves + 1) : goal.stalledMoves };
+  const improved = distAfter < goal.bestDistance;
+  const next = { ...goal, bestDistance: Math.min(goal.bestDistance, distAfter), stalledMoves: event.action.type === 'move' ? (improved ? 0 : goal.stalledMoves + 1) : goal.stalledMoves };
   if (next.stalledMoves >= 4) return { goalAfter: null, goalEnd: 'stalled' };
   return { goalAfter: next };
 }

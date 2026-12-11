@@ -23,16 +23,21 @@ const STREAM_UNDERSTORY: Array[Array] = [
 	["fern", 6.41, 5.77, 0.074], ["log", 7.05, 6.18, 0.100], ["berry_empty", 7.34, 5.81, 0.082],
 	["fern", 7.77, 6.47, 0.076], ["flowers", 6.85, 5.37, 0.065], ["flowers_pink", 8.18, 5.65, 0.063],
 	["fence", 1.49, 1.98, 0.086], ["fence", 0.49, 2.25, 0.079],
+	["picnic_basket", 2.25, 2.55, 0.088], ["lantern_post", 3.55, 2.35, 0.145],
 	["flowers", 2.79, 2.20, 0.042], ["grass", 3.05, 2.94, 0.037],
 	["grass", 3.69, 3.24, 0.041], ["flowers", 6.19, 3.57, 0.049],
 	["grass", 7.05, 3.23, 0.043], ["flowers_pink", 7.76, 4.03, 0.059],
+	["lantern_post", 7.85, 2.55, 0.138],
 	["reeds", 4.47, 0.98, 0.088], ["moss_rock", 5.27, 1.46, 0.061], ["reeds", 5.65, 1.50, 0.076],
+	["lily_pads", 4.95, 1.38, 0.082],
 	["flowers_pink", 4.05, 2.16, 0.062], ["moss_rock", 4.65, 2.11, 0.050],
 	["reeds", 5.45, 2.65, 0.051], ["moss_rock", 5.69, 3.55, 0.062],
 	["reeds", 4.75, 3.85, 0.072], ["moss_rock", 5.19, 4.30, 0.078],
+	["lily_pads", 5.12, 4.48, 0.088],
 	["stream_bank_group", 5.97, 4.89, 0.220],
 	["flowers_pink", 4.43, 4.90, 0.061], ["moss_rock", 4.72, 5.47, 0.072],
 	["reeds", 4.18, 5.75, 0.087], ["reeds", 5.22, 6.25, 0.062],
+	["lily_pads", 4.72, 6.28, 0.085],
 	["fern", 4.47, 7.00, 0.078], ["flowers", 5.82, 7.29, 0.058],
 ]
 
@@ -64,17 +69,19 @@ const EAST_DECOR: Array[Array] = [
 	["oak", 9.15, 7.65, 0.36], ["pine", 11.45, 7.45, 0.35], ["sapling", 10.25, 5.45, 0.16],
 	["log", 9.65, 5.55, 0.105], ["fern", 8.55, 5.15, 0.09], ["fern", 9.35, 5.85, 0.088],
 	["berry_empty", 10.45, 6.05, 0.088], ["flowers_pink", 8.95, 4.95, 0.06], ["moss_rock", 10.15, 6.35, 0.07],
+	["moss_stump", 9.15, 4.75, 0.105], ["moss_stump", 10.85, 2.35, 0.098],
 	["flowers", 11.25, 6.15, 0.065],
 
 	# --- Zone 4: 针叶松林 (layered conifer canopy, fallen logs, roots & shady ferns) ---
 	["pine", 12.15, 0.25, 0.36], ["pine", 12.95, -0.55, 0.38], ["pine", 13.75, 0.35, 0.37],
 	["pine", 14.65, -0.35, 0.39], ["pine", 15.25, 0.75, 0.36], ["pine", 12.45, 1.55, 0.32],
 	["pine", 13.35, 2.05, 0.31], ["pine", 15.35, 2.15, 0.33], ["sapling", 14.35, 1.15, 0.16],
+	["lantern_post", 12.35, 2.75, 0.135], ["moss_stump", 14.65, 2.35, 0.095],
 	["fern", 12.15, 2.15, 0.085], ["moss_rock", 12.75, 2.45, 0.068], ["roots", 13.75, 2.65, 0.095],
 	["fern", 14.85, 2.65, 0.082], ["grass", 12.95, 3.15, 0.055], ["flowers", 13.65, 4.55, 0.055],
 	["pine", 12.35, 6.45, 0.37], ["pine", 13.25, 6.05, 0.34], ["pine", 14.25, 6.75, 0.38],
 	["pine", 15.15, 7.25, 0.36], ["pine", 12.75, 7.85, 0.37], ["pine", 13.95, 7.95, 0.35],
-	["sapling", 12.05, 5.25, 0.16], ["roots", 14.35, 5.35, 0.105], ["log", 13.65, 5.65, 0.10],
+	["sapling", 12.05, 5.25, 0.16], ["moss_stump", 13.15, 5.15, 0.105], ["roots", 14.35, 5.35, 0.105], ["log", 13.65, 5.65, 0.10],
 	["fern", 12.45, 5.45, 0.09], ["fern", 14.55, 6.05, 0.092], ["fern", 15.25, 5.35, 0.08],
 	["moss_rock", 12.85, 6.05, 0.075], ["moss_rock", 14.95, 5.15, 0.07], ["berry_empty", 12.25, 4.75, 0.082],
 
@@ -82,6 +89,7 @@ const EAST_DECOR: Array[Array] = [
 	["pine", 16.05, 0.15, 0.37], ["oak", 16.95, -0.45, 0.35], ["pine", 17.75, 0.35, 0.36],
 	["pine", 18.45, -0.25, 0.34], ["oak", 18.65, 0.85, 0.32],
 	["moss_rock", 15.75, 1.55, 0.15], ["moss_rock", 16.45, 1.25, 0.18], ["moss_rock", 17.25, 1.55, 0.16],
+	["cairn_stones", 16.35, 2.45, 0.105], ["cairn_stones", 17.95, 5.15, 0.098],
 	["moss_rock", 17.75, 3.65, 0.15], ["moss_rock", 16.95, 3.25, 0.11], ["roots", 15.75, 4.35, 0.11],
 	["log", 16.45, 4.55, 0.105], ["fern", 16.15, 5.25, 0.095], ["fern", 17.55, 4.45, 0.085],
 	["moss_rock", 16.25, 6.25, 0.12], ["moss_rock", 18.15, 5.85, 0.11], ["moss_rock", 17.35, 6.45, 0.10],
@@ -94,6 +102,9 @@ const EAST_DECOR: Array[Array] = [
 	["oak", 22.55, 5.75, 0.37], ["pine", 22.85, 0.15, 0.35], ["sapling", 19.25, 0.85, 0.17],
 	["sapling", 21.35, 1.55, 0.16], ["sapling", 21.85, 5.15, 0.16],
 	# Wildflower meadow carpets (keeping clearings open for (19,4), (20,2), (21,6))
+	["meadow_blossoms", 19.35, 2.25, 0.115], ["meadow_blossoms", 20.75, 4.35, 0.120],
+	["meadow_blossoms", 21.45, 2.15, 0.108], ["meadow_blossoms", 19.85, 6.15, 0.115],
+	["picnic_basket", 20.15, 3.85, 0.086],
 	["flowers_pink", 19.15, 1.55, 0.075], ["flowers", 19.65, 2.35, 0.085], ["flowers_pink", 20.65, 1.55, 0.072],
 	["flowers", 21.15, 2.45, 0.082], ["grass", 21.35, 2.95, 0.06], ["flowers_pink", 19.35, 3.15, 0.068],
 	["flowers", 20.35, 3.15, 0.078], ["flowers_pink", 21.05, 3.65, 0.074], ["grass", 20.05, 4.45, 0.058],
@@ -123,6 +134,7 @@ var _ground_fx: Node2D
 var _overlay: _WorldOverlay
 var _ysort: Node2D
 var _static_shadows: Array[Sprite2D] = []
+var _lantern_lights: Array[Dictionary] = []
 var _place_nodes: Dictionary = {} # "x,y" -> Dictionary {root, sprite, shadow, key, glow, light}
 var _cottage_world_pos: Vector2 = Vector2(-9999.0, -9999.0)
 var _has_cottage: bool = false
@@ -199,10 +211,18 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 
 	var env: Dictionary = snapshot.get("environmentView", {})
 	var daylight := String(env.get("daylight", "day"))
+	var weather := String(env.get("weather", "clear"))
 	if terrain != null:
 		terrain.apply_daylight(daylight)
 	for sh in _static_shadows:
 		VisualPalette.update_shadow_for_daylight(sh, daylight)
+	var lantern_lit := daylight == "night" or daylight == "dusk" or weather != "clear"
+	var lantern_base := 1.35 if daylight == "night" else (0.85 if daylight == "dusk" else 0.45)
+	for l_entry in _lantern_lights:
+		var lnode: PointLight2D = l_entry.get("light", null)
+		if lnode != null:
+			lnode.visible = lantern_lit
+		l_entry["light_base"] = lantern_base
 
 	_sync_places(world, env)
 	deer.apply_snapshot(snapshot)
@@ -218,6 +238,15 @@ func get_deer_glow_world_pos() -> Variant:
 	if deer == null:
 		return null
 	return deer.position + Vector2(0.0, -DeerActor.DEER_HEIGHT * 0.42)
+
+
+func add_critter_node(node: Node2D, on_water: bool = false) -> void:
+	if on_water and _ground_fx != null:
+		_ground_fx.add_child(node)
+	elif _ysort != null:
+		_ysort.add_child(node)
+	else:
+		add_child(node)
 
 
 func set_overlays(grid_on: bool, vision_on: bool, trail_on: bool, hazards_on: bool) -> void:
@@ -303,12 +332,18 @@ func _process(delta: float) -> void:
 			_last_zone = zone
 			zone_changed.emit(zone)
 
-	# Gentle candle flicker for any lit cottage lamp
+	# Gentle candle flicker for any lit cottage lamp and trailside lantern posts
 	for entry in _place_nodes.values():
 		var light: PointLight2D = entry.get("light", null)
 		if light != null and light.visible:
 			var base_e := float(entry.get("light_base", 0.9))
 			light.energy = base_e + sin(_time * 4.4) * 0.06 + sin(_time * 9.1) * 0.03
+	for l_entry in _lantern_lights:
+		var light: PointLight2D = l_entry.get("light", null)
+		if light != null and light.visible:
+			var base_e := float(l_entry.get("light_base", 0.85))
+			var ph := float(l_entry.get("phase", 0.0))
+			light.energy = base_e + sin(_time * 3.9 + ph) * 0.06 + sin(_time * 8.3 + ph) * 0.03
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -411,7 +446,8 @@ func _build_static_decor() -> void:
 		var target_h := WorldCoords.PROPS_REF_H * size_ratio
 
 		# Grounded multiply contact shadow (#383B1B, offset bottom-right ~9%)
-		if key != "water_ripple" and key != "pond":
+		var is_water_flat := key == "water_ripple" or key == "pond" or key == "lily_pads"
+		if not is_water_flat:
 			var is_tree := key == "oak" or key == "willow" or key == "pine" or key == "stream_old_grove"
 			var rx := target_h * (0.24 if is_tree else 0.29)
 			var ry := rx * 0.34
@@ -424,7 +460,23 @@ func _build_static_decor() -> void:
 		_art.configure_sprite(sp, key, target_h, 0)
 		VisualPalette.apply_foliage_material(sp, key, gx, gy)
 		holder.add_child(sp)
-		_ysort.add_child(holder)
+
+		if key == "lantern_post":
+			var rad_tex := _art.get_extra("light_radial")
+			if rad_tex != null:
+				var lamp := PointLight2D.new()
+				lamp.texture = rad_tex
+				lamp.color = Color("#ffd278")
+				lamp.texture_scale = 2.4
+				lamp.position = Vector2(0.0, -target_h * 0.66)
+				lamp.visible = false
+				holder.add_child(lamp)
+				_lantern_lights.append({"light": lamp, "light_base": 0.85, "phase": gx * 1.7 + gy * 0.9})
+
+		if key == "lily_pads":
+			_ground_fx.add_child(holder)
+		else:
+			_ysort.add_child(holder)
 
 
 func _sync_places(world: Dictionary, env: Dictionary) -> void:

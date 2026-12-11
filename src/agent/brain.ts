@@ -48,7 +48,16 @@ function buildDecisionPayload(world: World, memories: Memory[], context: Decisio
   const lastExperienceInWords = latest
     ? `第${latest.tick}步在(${latest.before.x},${latest.before.y})执行${latest.action.type}，结果：${latest.outcome}。随后位于(${latest.after.x},${latest.after.y})，随身食物从${latest.before.food}变为${latest.after.food}，精力从${latest.before.energy}变为${latest.after.energy}。`
     : '尚无可提供的行动经历。';
-  const perceived = perceive(world, life);
+  const rawPerceived = perceive(world, life);
+  // 近期刚发生原路折返时，在对应方向选项旁标注“刚从该格折返”，帮助模型跳出两格横跳（不删减合法动作）。
+  const lastMove = context.learning?.recentMoves?.at(-1);
+  const reverseChoiceId = context.learning && context.learning.immediateReversals >= 1 && lastMove
+    && lastMove.to.x === world.agent.x && lastMove.to.y === world.agent.y
+    ? (lastMove.from.x > world.agent.x ? 'east' : lastMove.from.x < world.agent.x ? 'west' : lastMove.from.y > world.agent.y ? 'south' : lastMove.from.y < world.agent.y ? 'north' : null)
+    : null;
+  const perceived = reverseChoiceId
+    ? { ...rawPerceived, choices: rawPerceived.choices.map(c => c.id === reverseChoiceId ? { ...c, label: `${c.label}（刚从该格折返）` } : c) }
+    : rawPerceived;
   const hasVisitorObs = Boolean(perceived.visitor || perceived.visitorOffers?.length);
   const observation = perceived.visitor && context.visitorSummary
     ? { ...perceived, visitor: { ...perceived.visitor, visitorEvidence: context.visitorSummary.evidenceText } }
@@ -138,7 +147,7 @@ export class ModelBrain implements Brain {
   // 已有目标、身体平稳、没有新事件时，沿既定目标巡航一格，不调用模型。返回 null 表示需要模型重新思考。
   private tryCruise(world: World, learning: LearningContext | undefined, damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, underfootFood: boolean, started: number): Decision | null {
     const goal = learning?.goal;
-    if (!this.cruiseSteps || !goal || goal.stalledMoves > 0 || underfootFood) return null;
+    if (!this.cruiseSteps || !goal || goal.stalledMoves > 1 || underfootFood) return null;
     const continuing = this.cruiseWorldTick === world.tick - 1;
     const streak = continuing ? this.cruiseStreak : 0;
     if (streak >= this.cruiseSteps) return null;
