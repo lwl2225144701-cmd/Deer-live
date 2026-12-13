@@ -14,6 +14,7 @@ var atmosphere: AtmosphereLayer
 var hud: StorybookHUD
 
 var _use_3d: bool = true
+var _audio_muted: bool = false
 var _last_snapshot: Dictionary = {}
 var _overlays: Array[bool] = [false, false, true, false]
 var _smoke_exit_timer: float = -1.0
@@ -99,6 +100,12 @@ func _ready() -> void:
 		if core.launch_local_core(true):
 			hud.show_toast("正在启动本地森林内核（22×9 六区森林）…", 4.0)
 	)
+	hud.audio_mute_toggled.connect(func(muted: bool) -> void:
+		_audio_muted = muted
+		if world3d != null and world3d.has_method("set_audio_muted"):
+			world3d.call("set_audio_muted", muted)
+		hud.show_toast("已静音林间声景（按 N 恢复）" if muted else "已开启林间空间声景", 2.0)
+	)
 
 
 func _ensure_world3d() -> void:
@@ -134,10 +141,15 @@ func _ensure_world2d() -> void:
 
 func _set_world_mode(enable_3d: bool, show_hint: bool = true) -> void:
 	_use_3d = enable_3d
+	hud.set_preview_3d(enable_3d)
 	if _use_3d:
 		_ensure_world3d()
 		world3d.visible = true
 		world3d.process_mode = Node.PROCESS_MODE_INHERIT
+		if world3d.has_method("set_audio_active"):
+			world3d.call("set_audio_active", true)
+		if world3d.has_method("set_audio_muted"):
+			world3d.call("set_audio_muted", _audio_muted)
 		world3d.left_drag_pan_enabled = (hud.active_tool == "inspect")
 		world3d.set_overlays(_overlays[0], _overlays[1], _overlays[2], _overlays[3])
 		if not _last_snapshot.is_empty():
@@ -162,6 +174,8 @@ func _set_world_mode(enable_3d: bool, show_hint: bool = true) -> void:
 			if atmosphere != null:
 				atmosphere.apply_environment(_last_snapshot.get("environmentView", {}))
 		if world3d != null:
+			if world3d.has_method("set_audio_active"):
+				world3d.call("set_audio_active", false)
 			world3d.visible = false
 			world3d.process_mode = Node.PROCESS_MODE_DISABLED
 		if show_hint:
@@ -178,6 +192,12 @@ func _set_selected_cell(cell: Vector2i) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and core != null:
 		core.stop_managed_core()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if world3d != null and world3d.has_method("set_window_focused"):
+			world3d.call("set_window_focused", false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		if world3d != null and world3d.has_method("set_window_focused"):
+			world3d.call("set_window_focused", true)
 
 
 func _process(delta: float) -> void:
@@ -211,6 +231,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match ke.keycode:
 		KEY_M:
 			_set_world_mode(not _use_3d, true)
+		KEY_N:
+			_audio_muted = not _audio_muted
+			hud.set_audio_muted(_audio_muted)
+			if world3d != null and world3d.has_method("set_audio_muted"):
+				world3d.call("set_audio_muted", _audio_muted)
+			hud.show_toast("已静音林间声景（按 N 恢复）" if _audio_muted else "已开启林间空间声景", 2.0)
 		KEY_SPACE:
 			var running := bool(_last_snapshot.get("simulation", {}).get("running", false))
 			core.send_control("pause" if running else "run")

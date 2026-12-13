@@ -24,6 +24,12 @@ export function placeAt(world: World, x: number, y: number): string {
   return world.places.find(p => p.x === x && p.y === y)?.name || '草地';
 }
 
+function envSituationOf(world: World): Pick<Situation, 'daylight' | 'weather' | 'cottageLampOn'> {
+  const env = world.environment;
+  if (!env) return {};
+  return { daylight: env.daylight, weather: env.weather, cottageLampOn: env.cottageLampOn };
+}
+
 export function situationFromWorld(world: World): Situation {
   return {
     hunger: world.agent.hunger,
@@ -31,12 +37,14 @@ export function situationFromWorld(world: World): Situation {
     condition: world.dead ? 'cannot_move' : 'can_move',
     place: placeAt(world, world.agent.x, world.agent.y),
     inventory: world.agent.food > 0 ? [{ id: 'food', name: '随身食物', count: world.agent.food }] : [],
+    ...envSituationOf(world),
   };
 }
 
 export function eventFactInput(world: World, event: Event): ExperienceInput {
   const before = event.experience!.before;
   const after = event.experience!.after;
+  const keepsakeItem = event.effects?.keepsake?.name;
   return {
     tick: event.tick,
     action: actionIdOf(event.action),
@@ -46,6 +54,7 @@ export function eventFactInput(world: World, event: Event): ExperienceInput {
       condition: 'can_move',
       place: placeAt(world, before.x, before.y),
       inventory: before.food > 0 ? [{ id: 'food', name: '随身食物', count: before.food }] : [],
+      ...envSituationOf(world),
     },
     effect: {
       hungerDelta: after.hunger - before.hunger,
@@ -54,6 +63,7 @@ export function eventFactInput(world: World, event: Event): ExperienceInput {
       healthDelta: (after.health ?? 100) - (before.health ?? 100),
       conditionAfter: after.health === 0 ? 'cannot_move' : 'can_move',
       outcome: event.outcome,
+      ...(keepsakeItem ? { item: keepsakeItem } : {}),
     },
   };
 }

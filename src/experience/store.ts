@@ -47,12 +47,24 @@ function inventoryOf(value: unknown, field: string): InventoryItem[] {
 
 function situationOf(value: unknown, field = 'situation'): Situation {
   if (!isObject(value)) throw new Error(`${field} 必须是对象`);
+  if (value.daylight !== undefined && value.daylight !== 'day' && value.daylight !== 'dusk' && value.daylight !== 'night') {
+    throw new Error(`${field}.daylight 必须是 day、dusk 或 night`);
+  }
+  if (value.weather !== undefined && value.weather !== 'clear' && value.weather !== 'rain' && value.weather !== 'snow') {
+    throw new Error(`${field}.weather 必须是 clear、rain 或 snow`);
+  }
+  if (value.cottageLampOn !== undefined && typeof value.cottageLampOn !== 'boolean') {
+    throw new Error(`${field}.cottageLampOn 必须是布尔值`);
+  }
   return {
     hunger: integerIn(value.hunger, 0, 100, `${field}.hunger`),
     energy: integerIn(value.energy, 0, 100, `${field}.energy`),
     condition: conditionOf(value.condition, `${field}.condition`),
     ...(value.place === undefined ? {} : { place: textIn(value.place, `${field}.place`, 100, true) }),
     ...(value.inventory === undefined ? {} : { inventory: inventoryOf(value.inventory, `${field}.inventory`) }),
+    ...(value.daylight === undefined ? {} : { daylight: value.daylight }),
+    ...(value.weather === undefined ? {} : { weather: value.weather }),
+    ...(value.cottageLampOn === undefined ? {} : { cottageLampOn: value.cottageLampOn }),
   };
 }
 
@@ -108,7 +120,10 @@ export function bucketOf(value: number): number {
 
 export function situationKey(situation: Situation): string {
   const inventory = (situation.inventory || []).map(item => item.id).sort();
-  return JSON.stringify([situation.condition, bucketOf(situation.hunger), bucketOf(situation.energy), situation.place || '', inventory]);
+  const hasEnv = situation.daylight !== undefined || situation.weather !== undefined || situation.cottageLampOn !== undefined;
+  return hasEnv
+    ? JSON.stringify([situation.condition, bucketOf(situation.hunger), bucketOf(situation.energy), situation.place || '', inventory, situation.daylight || '', situation.weather || '', Boolean(situation.cottageLampOn)])
+    : JSON.stringify([situation.condition, bucketOf(situation.hunger), bucketOf(situation.energy), situation.place || '', inventory]);
 }
 
 function effectKey(effect: ObservedEffect): string {
@@ -125,6 +140,9 @@ function scoreOf(pattern: ExperiencePattern, situation: Situation): number {
   const distance = (a: number, b: number) => Math.abs(bucketOf(a) - bucketOf(b));
   let score = 100 - distance(pattern.situation.hunger, situation.hunger) * 20 - distance(pattern.situation.energy, situation.energy) * 10;
   if (pattern.situation.place && situation.place && pattern.situation.place === situation.place) score += 10;
+  if (pattern.situation.weather && situation.weather && pattern.situation.weather === situation.weather) score += 4;
+  if (pattern.situation.daylight && situation.daylight && pattern.situation.daylight === situation.daylight) score += 3;
+  if (pattern.situation.cottageLampOn !== undefined && situation.cottageLampOn !== undefined && pattern.situation.cottageLampOn === situation.cottageLampOn) score += 4;
   score += Math.min(sharedInventory(pattern.situation.inventory, situation.inventory), 3) * 3;
   score += Math.min(pattern.total, 5) * 2;
   return score;
@@ -140,7 +158,16 @@ export function describePattern(pattern: ExperiencePattern): string {
     const bucket = bucketOf(value);
     return `${bucket * BUCKET}–${bucket === 3 ? 100 : bucket * BUCKET + BUCKET - 1}`;
   };
-  const place = pattern.situation.place ? `在${pattern.situation.place}，` : '';
+  const envTags: string[] = [];
+  if (pattern.situation.daylight && pattern.situation.daylight !== 'day') {
+    envTags.push(pattern.situation.daylight === 'night' ? '夜晚' : '黄昏');
+  }
+  if (pattern.situation.weather && pattern.situation.weather !== 'clear') {
+    envTags.push(pattern.situation.weather === 'rain' ? '雨天' : '雪天');
+  }
+  if (pattern.situation.cottageLampOn) envTags.push('小屋暖灯亮');
+  const envPrefix = envTags.length ? `（${envTags.join('·')}）` : '';
+  const place = pattern.situation.place ? `在${pattern.situation.place}${envPrefix}，` : (envPrefix ? `${envPrefix}` : '');
   const variants = pattern.variants.map(variant => {
     const delta = [`饥饿${signed(variant.effect.hungerDelta)}`, `精力${signed(variant.effect.energyDelta)}`, `食物${signed(variant.effect.foodDelta)}`];
     if (variant.effect.healthDelta) delta.push(`体力${signed(variant.effect.healthDelta)}`);

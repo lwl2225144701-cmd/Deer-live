@@ -135,10 +135,12 @@ func apply_environment(env: Dictionary) -> void:
 		_:
 			base_mod = Color(1.0, 1.0, 1.0, 1.0)
 
-	if _season == "autumn":
-		base_mod = base_mod * Color(1.02, 0.95, 0.85, 1.0)
+	if _season == "summer":
+		base_mod = base_mod * Color(0.96, 1.03, 0.93, 1.0)
+	elif _season == "autumn":
+		base_mod = base_mod * Color(1.03, 0.94, 0.82, 1.0)
 	elif _season == "winter":
-		base_mod = base_mod * Color(0.95, 0.98, 1.03, 1.0)
+		base_mod = base_mod * Color(0.90, 0.95, 1.04, 1.0)
 
 	if _weather == "rain":
 		base_mod = base_mod * Color(0.90, 0.94, 0.97, 1.0)
@@ -151,10 +153,12 @@ func apply_environment(env: Dictionary) -> void:
 		_target_tint = Color(1.0, 0.99, 0.96, 0.22)
 	elif _weather == "rain":
 		_target_tint = Color(0.66, 0.76, 0.75, 0.16)
+	elif _season == "summer":
+		_target_tint = Color(0.24, 0.46, 0.26, 0.06)
 	elif _season == "autumn":
-		_target_tint = Color(0.78, 0.59, 0.29, 0.08)
+		_target_tint = Color(0.78, 0.59, 0.29, 0.10)
 	elif _season == "winter":
-		_target_tint = Color(0.92, 0.93, 0.94, 0.14)
+		_target_tint = Color(0.86, 0.91, 0.96, 0.18)
 	else:
 		_target_tint = Color(1.0, 1.0, 1.0, 0.0)
 
@@ -283,7 +287,7 @@ func _process(delta: float) -> void:
 			_grade_mat.set_shader_parameter("deer_uv", _world_to_screen_uv(_world_ref.get_deer_glow_world_pos()))
 		_grade_rect.visible = (_day_w + _dusk_w + _night_w + _lamp_w) > 0.005
 
-	var show_butterflies := _daylight == "day" and _weather == "clear"
+	var show_butterflies := _daylight == "day" and _weather == "clear" and (_season == "spring" or _season == "summer")
 	for item in _butterflies:
 		var sp: Sprite2D = item["sprite"]
 		sp.visible = show_butterflies
@@ -293,7 +297,8 @@ func _process(delta: float) -> void:
 			sp.position = home + Vector2(sin(_time * 0.9 + ph) * 42.0, cos(_time * 1.3 + ph) * 22.0)
 			sp.texture = _art.get_texture("butterfly", int(floor(_time * 6.0 + ph)) % 4)
 
-	var show_fireflies := _daylight != "day" and _weather != "snow"
+	var show_fireflies := _daylight != "day" and _weather != "snow" and _season != "winter"
+	var ff_season_boost := 1.0 if _season == "summer" else (0.72 if _season == "spring" else 0.42)
 	for item in _fireflies:
 		var sp: Sprite2D = item["sprite"]
 		sp.visible = show_fireflies
@@ -302,7 +307,7 @@ func _process(delta: float) -> void:
 			var home: Vector2 = item["home"]
 			sp.position = home + Vector2(sin(_time * 0.7 + ph) * 34.0, cos(_time * 1.1 + ph) * 20.0)
 			var glow := 0.35 + 0.65 * (0.5 + 0.5 * sin(_time * 2.4 + ph * 2.0))
-			sp.modulate = Color(1.0, 0.96, 0.78, glow * (1.0 if _daylight == "night" else 0.55))
+			sp.modulate = Color(1.0, 0.96, 0.78, glow * ff_season_boost * (1.0 if _daylight == "night" else 0.55))
 			sp.texture = _art.get_texture("firefly", int(floor(_time * 4.0 + ph)) % 4)
 
 	var show_leaves := _season == "autumn" or _weather == "rain"

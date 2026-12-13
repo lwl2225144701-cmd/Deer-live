@@ -3,44 +3,92 @@ render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_burley, specular
 
 uniform vec3 shallow_color : source_color = vec3(0.32, 0.54, 0.50);
 uniform vec3 deep_color : source_color = vec3(0.11, 0.25, 0.28);
-uniform vec3 foam_color : source_color = vec3(0.90, 0.95, 0.92);
-uniform float flow_speed = 0.48;
+uniform sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_nearest;
+#include "res://shaders/woodland_precipitation.gdshaderinc"
+uniform float flow_time = 0.0;
+uniform float rise = 0.0;
+uniform float runoff = 0.0;
 uniform float opacity = 0.78;
 uniform float dusk_factor : hint_range(0.0, 1.0) = 0.0;
 uniform float night_factor : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 v_world_pos;
+uniform vec4 splashes[12];
+uniform int splash_count = 0;
+uniform vec4 duck_a;
+uniform vec4 duck_b;
+
+// A narrowing bow wave and paired trailing crests, in metres relative to the swimmer.
+vec3 wake(vec2 p, vec4 duck) {
+	vec2 d = p - duck.xy;
+	float speed = length(duck.zw);
+	if (dot(d,d) > 3.0 || speed < 0.025) return vec3(0.0);
+	vec2 axis = duck.zw / speed;
+	vec2 side = vec2(-axis.y, axis.x);
+	float behind = -dot(d, axis);
+	float lateral = dot(d, side);
+	float u = abs(lateral) - 0.085 - 0.37 * behind;
+	float gain = smoothstep(-0.17, 0.08, behind) * (1.0 - smoothstep(0.1, 1.45, behind))
+		* smoothstep(0.02, 0.82, speed) * exp(-47.0 * u * u);
+	float phase = 54.0 * u + 0.7 * sin(TIME * 4.2 - 9.0 * behind);
+	vec2 slope = (sign(lateral) * side + 0.37 * axis) * sin(phase);
+	return vec3(slope * 0.39, smoothstep(0.25, 1.0, cos(phase)) * 0.78) * gain;
+}
+
+// Local wave packets advect downstream. Their slopes bend the reflected sky.
+vec3 contact_waves(vec2 p) {
+	vec3 result = vec3(0.0);
+	for (int i = 0; i < splash_count; i++) {
+		vec4 hit = splashes[i];
+		float age = hit.z;
+		vec2 delta = p - hit.xy - vec2(0.0, 0.11 * age);
+		if (dot(delta, delta) > 1.96) continue;
+		float r = max(length(delta), 0.001);
+		float front = r - 0.055 - age * 0.98;
+		float envelope = (1.0 - smoothstep(0.01, 0.24, abs(front))) *
+			(1.0 - smoothstep(0.0, 1.15, age)) * hit.w;
+		float wave = cos(47.0 * front);
+		result.xy += (delta / r) * wave * envelope * 0.37;
+		result.z += envelope * smoothstep(0.15, 1.0, wave);
+	}
+	return result;
+}
 
 float wave_height(vec2 p, float t) {
 	float w1 = sin(p.x * 2.4 + p.y * 1.9 + t * 2.2) * 0.5;
 	float w2 = cos(p.x * 3.8 - p.y * 2.7 - t * 1.7) * 0.35;
 	float w3 = sin((p.x + p.y) * 5.2 + t * 3.1) * 0.15;
-	return (w1 + w2 + w3) * 0.025;
+	float ripple = sin(p.y * 16.0 + p.x * 3.4 + 4.5 * w2 + 3.0 * w1 + t * 3.0)
+		* cos(p.y * 7.0 - p.x * 5.0 + t * 1.3);
+	return ((w1 + w2 + w3) * 0.016 + ripple * 0.008) * (1.0 + 0.62 * runoff);
 }
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float h = wave_height(v_world_pos.xz, TIME * flow_speed);
-	VERTEX.y += h;
+	VERTEX.y += rise + wave_height(v_world_pos.xz, flow_time);
 }
 
 void fragment() {
-	float t = TIME * flow_speed;
+	float t = flow_time;
 	vec2 p = v_world_pos.xz;
 	float eps = 0.08;
 	float h0 = wave_height(p, t);
 	float hx = wave_height(p + vec2(eps, 0.0), t);
 	float hz = wave_height(p + vec2(0.0, eps), t);
 
-	vec3 n_wave = normalize(vec3((h0 - hx) * 7.8, 1.0, (h0 - hz) * 7.8));
+	vec3 contact = contact_waves(p) + wake(p, duck_a) + wake(p, duck_b);
+	if (rainfall > 0.01) {
+		contact += rain_ripples(p, TIME) * vec3(0.32, 0.32, 0.67);
+	}
+	vec3 n_wave = normalize(vec3((h0 - hx) * 7.8 + contact.x, 1.0, (h0 - hz) * 7.8 + contact.y));
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(n_wave, 0.0)).xyz, 0.68));
 
 	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	float sparkle = smoothstep(0.014, 0.024, h0) * 0.42;
-
-	// Edge foam softly hugs UV.x near 0 or 1 (stream banks)
-	float bank_edge = 1.0 - smoothstep(0.0, 0.15, min(UV.x, 1.0 - UV.x));
-	float foam = clamp(bank_edge * 0.46 + sparkle * 0.55, 0.0, 0.78);
+	// Forward+ reverse-Z depth gives a continuous shallow margin around banks and rocks.
+	float depth = textureLod(scene_depth, SCREEN_UV, 0.0).r;
+	vec4 floor_view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
+	float thickness = max(0.0, VERTEX.z - floor_view.z / max(floor_view.w, 0.00001));
+	float depth_mix = smoothstep(0.0, 1.65, thickness);
 
 	// Daylight -> Dusk warm sunset glow -> Night moonlit silver-blue shift
 	vec3 shallow_lit = mix(shallow_color, vec3(0.46, 0.34, 0.28), dusk_factor * 0.65);
@@ -52,17 +100,13 @@ void fragment() {
 	vec3 sky_refl = mix(vec3(0.88, 0.93, 0.94), vec3(0.96, 0.62, 0.40), dusk_factor);
 	sky_refl = mix(sky_refl, vec3(0.42, 0.56, 0.82), night_factor);
 
-	vec3 foam_lit = mix(foam_color, vec3(0.98, 0.82, 0.68), dusk_factor * 0.65);
-	foam_lit = mix(foam_lit, vec3(0.62, 0.74, 0.92), night_factor * 0.78);
-
-	vec3 col = mix(shallow_lit, deep_lit, clamp(0.35 + (1.0 - bank_edge) * 0.45, 0.0, 1.0));
-	col = mix(col, foam_lit, foam * 0.55);
-	col = mix(col, sky_refl, fresnel * 0.46);
-
-	ALBEDO = col;
-	EMISSION = sky_refl * sparkle * mix(0.28, 0.52, max(dusk_factor, night_factor));
-	ROUGHNESS = 0.07;
-	METALLIC = 0.06;
-	SPECULAR = 0.88;
-	ALPHA = clamp(opacity + fresnel * 0.18 + foam * 0.12, 0.48, 0.94);
+	vec3 col = mix(shallow_lit, deep_lit, depth_mix);
+	col = mix(col, vec3(0.16, 0.175, 0.113), 0.27 * runoff);
+	float reflection = fresnel * 0.42 + 0.062 * smoothstep(0.01, 0.11, n_wave.z);
+	float crest = min(contact.z, 1.0) * smoothstep(0.0, 0.10, thickness);
+	ALBEDO = mix(col, sky_refl, reflection + crest * 0.19);
+	ROUGHNESS = 0.21 + 0.08 * rainfall;
+	METALLIC = 0.0;
+	SPECULAR = 0.48;
+	ALPHA = min(1.0, mix(0.05, opacity, smoothstep(0.0, 1.25, thickness)) + fresnel * 0.12 + crest * 0.29);
 }

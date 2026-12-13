@@ -17,6 +17,7 @@ signal preview_action_requested(pose: String)
 signal recenter_requested()
 signal zone_jump_requested(gx: float, gy: float)
 signal launch_core_requested()
+signal audio_mute_toggled(muted: bool)
 
 var ui_font: Font
 var active_tool: String = "inspect"
@@ -44,9 +45,12 @@ var _drawer_title: Label
 var _drawer_scroll: ScrollContainer
 var _drawer_body: VBoxContainer
 var _active_drawer: String = ""
+var _preview_3d := false
 var _nav_buttons: Dictionary = {}
 var _zone_bar: PanelContainer
 var _map_btn: Button
+var _audio_btn: Button
+var _audio_muted: bool = false
 var _zone_buttons: Dictionary = {}
 
 var _cell_card: PanelContainer
@@ -101,11 +105,21 @@ func set_selected_cell(cell: Vector2i) -> void:
 	_update_cell_card()
 
 
+func set_audio_muted(muted: bool) -> void:
+	_audio_muted = muted
+	if _audio_btn != null:
+		_audio_btn.button_pressed = not muted
+		_audio_btn.text = "静音" if muted else "声景"
+
+
 func toggle_overlay(kind: String) -> void:
 	match kind:
 		"grid": _grid_on = not _grid_on
 		"vision": _vision_on = not _vision_on
-		"trail": _trail_on = not _trail_on
+		"trail":
+			if _preview_3d:
+				return
+			_trail_on = not _trail_on
 		"hazards": _hazards_on = not _hazards_on
 	overlay_changed.emit(_grid_on, _vision_on, _trail_on, _hazards_on)
 	if _active_drawer == "settings":
@@ -133,7 +147,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	var dead := bool(world.get("dead", false))
 
 	var state_text := "林间归于寂静" if dead else ("小鹿正在思考" if busy else ("世界运行中" if running else "世界已暂停"))
-	var env_tag := "%s · %s" % [_daylight_zh(String(env.get("daylight", "day"))), _weather_zh(String(env.get("weather", "clear")))]
+	var env_tag := "%s · %s · %s" % [_season_zh(String(env.get("season", "spring"))), _daylight_zh(String(env.get("daylight", "day"))), _weather_zh(String(env.get("weather", "clear")))]
 	_status_label.text = "%s  |  第 %d 步  ·  %s" % [state_text, tick_num, env_tag]
 
 	_run_btn.disabled = running or busy or dead
@@ -426,6 +440,18 @@ func _build_ui() -> void:
 	_style_button(recenter_btn, false)
 	recenter_btn.pressed.connect(func() -> void: recenter_requested.emit())
 	nav_h.add_child(recenter_btn)
+
+	_audio_btn = Button.new()
+	_audio_btn.text = "声景"
+	_style_button(_audio_btn, true, WorldCoords.COL_FOREST_GREEN)
+	_audio_btn.button_pressed = true
+	_audio_btn.tooltip_text = "林间声景开关（快捷键 N）"
+	_audio_btn.pressed.connect(func() -> void:
+		var muted: bool = not _audio_btn.button_pressed
+		set_audio_muted(muted)
+		audio_mute_toggled.emit(muted)
+	)
+	nav_h.add_child(_audio_btn)
 	br_anchor.add_child(nav_h)
 
 	# --- TOP-CENTER COLLAPSIBLE 6-ZONE QUICK JUMP BAR ---
@@ -638,61 +664,69 @@ func _build_deer_drawer() -> void:
 
 	_drawer_body.add_child(HSeparator.new())
 	_add_section_heading("林间访客关系（由真实经历自然演化）")
-	var stage_map := {"stranger": "初遇陌生", "wary": "谨慎观望", "familiar": "彼此熟络"}
-	var stage_zh := String(stage_map.get(String(rel.get("stage", "stranger")), "初遇陌生"))
+	var stage_map: Dictionary = {"stranger": "初遇陌生", "cautious": "慢慢熟悉", "wary": "谨慎观望", "familiar": "彼此熟络"}
+	var raw_stage: Variant = rel.get("stage", "stranger")
+	var stage_key: String = str(raw_stage) if raw_stage != null else "stranger"
+	var stage_zh: String = String(stage_map.get(stage_key, "初遇陌生"))
 	_add_note("阶段：%s · 曾取食留果 %d 次 · 受惊 %d 次 · 安静陪伴 %d 次" % [
 		stage_zh,
-		int(rel.get("foodCount", 0)),
-		int(rel.get("startleCount", 0)),
+		int(rel.get("foodReceived", rel.get("foodCount", 0))),
+		int(rel.get("startledCount", rel.get("startleCount", 0))),
 		int(rel.get("quietCount", 0)),
 	])
 
+	var raw_ms: Variant = _snapshot.get("meetingSpot", _snapshot.get("visitorView", {}).get("meetingSpot", null))
+	var raw_ks: Variant = _snapshot.get("keepsakes", _snapshot.get("visitorView", {}).get("keepsakes", []))
+	var ks_list: Array = raw_ks as Array if typeof(raw_ks) == TYPE_ARRAY else []
+	if typeof(raw_ms) == TYPE_DICTIONARY or not ks_list.is_empty():
+		_drawer_body.add_child(HSeparator.new())
+		_add_section_heading("常遇地标与小鹿回赠")
+		if typeof(raw_ms) == TYPE_DICTIONARY:
+			var ms: Dictionary = raw_ms
+			var ms_name: String = str(ms.get("name", "林间草地"))
+			_add_note("常遇地标：%s（%d, %d） · 曾在此相遇 %d 次" % [
+				ms_name, int(ms.get("x", 0)), int(ms.get("y", 0)), int(ms.get("count", 0))
+			])
+		if not ks_list.is_empty():
+			for item in ks_list:
+				if typeof(item) == TYPE_DICTIONARY:
+					var kdict: Dictionary = item
+					_add_note("· %s（第 %d 步，自%s → %s）" % [
+						str(kdict.get("name", "林间小物")),
+						int(kdict.get("placedAtTick", 0)),
+						str(kdict.get("fromPlace", "林间")),
+						str(kdict.get("dropPlace", "小屋门口")),
+					])
+
 	_drawer_body.add_child(HSeparator.new())
 	_add_section_heading("本地动作预览（不影响世界步数）")
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var b_drink := Button.new()
-	b_drink.text = "溪边饮水"
-	_style_button(b_drink, false)
-	b_drink.pressed.connect(func() -> void: preview_action_requested.emit("drink"))
-	var b_sleep := Button.new()
-	b_sleep.text = "草地小憩"
-	_style_button(b_sleep, false)
-	b_sleep.pressed.connect(func() -> void: preview_action_requested.emit("sleep"))
-	var b_stretch := Button.new()
-	b_stretch.text = "伸懒腰"
-	_style_button(b_stretch, false)
-	b_stretch.pressed.connect(func() -> void: preview_action_requested.emit("stretch"))
-	var b_shake := Button.new()
-	b_shake.text = "抖水珠"
-	_style_button(b_shake, false)
-	b_shake.pressed.connect(func() -> void: preview_action_requested.emit("shake"))
-	row.add_child(b_drink)
-	row.add_child(b_sleep)
-	row.add_child(b_stretch)
-	row.add_child(b_shake)
-	_drawer_body.add_child(row)
-
-	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 6)
-	var b_groom := Button.new()
-	b_groom.text = "理毛"
-	_style_button(b_groom, false)
-	b_groom.pressed.connect(func() -> void: preview_action_requested.emit("groom"))
-	var b_happy := Button.new()
-	b_happy.text = "欢喜蹦跳"
-	_style_button(b_happy, false)
-	b_happy.pressed.connect(func() -> void: preview_action_requested.emit("happy"))
-	var b_alert := Button.new()
-	b_alert.text = "警觉张望"
-	_style_button(b_alert, false)
-	b_alert.pressed.connect(func() -> void: preview_action_requested.emit("alert"))
-	row2.add_child(b_groom)
-	row2.add_child(b_happy)
-	row2.add_child(b_alert)
-	_drawer_body.add_child(row2)
+	_add_preview_row({"drink": "溪边饮水", "sleep": "草地小憩"})
+	if _preview_3d:
+		_add_preview_row({"gather": "低头采集", "eat": "进食咀嚼", "hurt": "受惊恢复"})
+		_add_preview_row({"stretch": "伸懒腰", "shake": "抖水珠", "groom": "理毛"})
+		_add_preview_row({"happy": "欢喜蹦跳", "alert": "警觉张望"})
 
 	_add_note("心智模型：%s" % String(sim.get("model", "—")), 12, Color(0.42, 0.39, 0.31, 0.85))
+
+
+func set_preview_3d(enabled: bool) -> void:
+	if _preview_3d == enabled:
+		return
+	_preview_3d = enabled
+	if _active_drawer in ["deer", "settings"]:
+		_rebuild_drawer_content()
+
+
+func _add_preview_row(poses: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	for pose in poses:
+		var button := Button.new()
+		button.text = poses[pose]
+		_style_button(button, false)
+		button.pressed.connect(preview_action_requested.emit.bind(pose))
+		row.add_child(button)
+	_drawer_body.add_child(row)
 
 
 func _build_journal_drawer() -> void:
@@ -801,17 +835,17 @@ func _build_settings_drawer() -> void:
 	_add_choice_row("天气", [["clear", "晴朗"], ["rain", "细雨"], ["snow", "落雪"]], cur_weather, func(v: String) -> void:
 		environment_patch_requested.emit({"weather": v})
 	)
-	_add_choice_row("季节", [["spring", "春绿"], ["autumn", "秋色"], ["winter", "冬白"]], cur_season, func(v: String) -> void:
+	_add_choice_row("季节", [["spring", "春绿"], ["summer", "盛夏"], ["autumn", "秋色"], ["winter", "冬白"]], cur_season, func(v: String) -> void:
 		environment_patch_requested.emit({"season": v})
 	)
 	if manual:
 		var auto_btn := Button.new()
-		auto_btn.text = "恢复昼夜与天气自然节律"
+		auto_btn.text = "恢复昼夜、天气与四季自然节律"
 		_style_button(auto_btn, false)
 		auto_btn.pressed.connect(func() -> void: environment_patch_requested.emit({"manualOverride": false}))
 		_drawer_body.add_child(auto_btn)
 	else:
-		_add_note("当前按步数自然轮转（24 步一昼夜 · 36 步一天气）", 12, Color(0.42, 0.39, 0.31, 0.85))
+		_add_note("当前按步数自然轮转（24 步一昼夜 · 36 步一天气 · 96 步一季节）", 12, Color(0.42, 0.39, 0.31, 0.85))
 
 	_drawer_body.add_child(HSeparator.new())
 	_add_section_heading("观察图层")
@@ -823,6 +857,8 @@ func _build_settings_drawer() -> void:
 	]
 	for item in layers:
 		var k: String = item[0]
+		if _preview_3d and k == "trail":
+			continue
 		var cb := CheckButton.new()
 		cb.text = item[1]
 		cb.button_pressed = bool(item[2])
@@ -834,7 +870,7 @@ func _build_settings_drawer() -> void:
 		_drawer_body.add_child(cb)
 
 	_drawer_body.add_child(HSeparator.new())
-	_add_note("快捷键：左键拖拽/触控板双指滑动/方向键 游览六大区 · 滚轮/捏合缩放 · R 回焦 · 空格 开始/暂停 · . 走一步 · 1–4 切换工具 · L 暖灯", 12, Color(0.42, 0.39, 0.31, 0.85))
+	_add_note("快捷键：左键拖拽/触控板双指滑动/方向键 游览六大区 · 滚轮/捏合缩放 · R 回焦 · 空格 开始/暂停 · . 走一步 · 1–4 切换工具 · L 暖灯 · N 声景开关 · M 切换 2D/3D", 12, Color(0.42, 0.39, 0.31, 0.85))
 
 
 func _add_choice_row(title: String, options: Array, active_val: String, on_pick: Callable) -> void:
@@ -864,16 +900,36 @@ func _update_cell_card() -> void:
 		_cell_card.visible = false
 		return
 	var world: Dictionary = _snapshot.get("world", {})
+	var env: Dictionary = _snapshot.get("environmentView", {})
 	var lines: PackedStringArray = ["格位 (%d, %d) · %s" % [_selected_cell.x, _selected_cell.y, WorldCoords.zone_name_for_x(float(_selected_cell.x))]]
 	for p in world.get("places", []):
 		if typeof(p) == TYPE_DICTIONARY and int(p.get("x", -1)) == _selected_cell.x and int(p.get("y", -1)) == _selected_cell.y:
-			var line := String(p.get("name", ""))
+			var pname: String = String(p.get("name", ""))
+			var line: String = pname
 			if int(p.get("capacity", 0)) > 0:
 				line += " · 野果 %d/%d" % [int(p.get("food", 0)), int(p.get("capacity", 0))]
 			lines.append(line)
+			if (pname.ends_with("小屋") or pname.ends_with("木屋") or pname.ends_with("住所")) and bool(env.get("cottageLampOn", false)):
+				lines.append("小屋暖灯：已点亮（夜晚或雨雪时旁歇可避风）")
 	for offer in _snapshot.get("visitorView", {}).get("offers", []):
 		if typeof(offer) == TYPE_DICTIONARY and int(offer.get("x", -1)) == _selected_cell.x and int(offer.get("y", -1)) == _selected_cell.y:
 			lines.append("访客留下的果子 ×%d" % int(offer.get("food", 1)))
+	var raw_ms: Variant = _snapshot.get("meetingSpot", _snapshot.get("visitorView", {}).get("meetingSpot", null))
+	if typeof(raw_ms) == TYPE_DICTIONARY:
+		var ms: Dictionary = raw_ms
+		if int(ms.get("x", -1)) == _selected_cell.x and int(ms.get("y", -1)) == _selected_cell.y:
+			lines.append("常遇地标：%s（曾在此相遇 %d 次）" % [str(ms.get("name", "林间草地")), int(ms.get("count", 0))])
+	var raw_ks: Variant = _snapshot.get("keepsakes", _snapshot.get("visitorView", {}).get("keepsakes", []))
+	if typeof(raw_ks) == TYPE_ARRAY:
+		for item in (raw_ks as Array):
+			if typeof(item) == TYPE_DICTIONARY:
+				var ks: Dictionary = item
+				if int(ks.get("x", -1)) == _selected_cell.x and int(ks.get("y", -1)) == _selected_cell.y:
+					lines.append("小鹿回赠：%s（第 %d 步从%s衔回）" % [
+						str(ks.get("name", "林间小物")),
+						int(ks.get("placedAtTick", 0)),
+						str(ks.get("fromPlace", "林间")),
+					])
 	var pos_key := "%d,%d" % [_selected_cell.x, _selected_cell.y]
 	for hz in _snapshot.get("hazards", []):
 		if typeof(hz) == TYPE_DICTIONARY and String(hz.get("position", "")) == pos_key:
@@ -894,3 +950,11 @@ func _weather_zh(w: String) -> String:
 		"rain": return "细雨"
 		"snow": return "落雪"
 		_: return "晴朗"
+
+
+func _season_zh(s: String) -> String:
+	match s:
+		"summer": return "盛夏"
+		"autumn": return "金秋"
+		"winter": return "冬日"
+		_: return "春日"

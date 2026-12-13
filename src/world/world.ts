@@ -1,7 +1,9 @@
 import { DEFAULT_SETTINGS, type InitialWorldSettings, type LifeSettings } from '../config/settings.ts';
 import type { LearningRecord } from '../agent/learning.ts';
 
-export type Action = { type: 'move'; dx: number; dy: number } | { type: 'rest' | 'eat' | 'explore' };
+export type Action =
+  | { type: 'move'; dx: number; dy: number }
+  | { type: 'rest' | 'eat' | 'explore' | 'gift' };
 export type Agent = { name: string; x: number; y: number; hunger: number; energy: number; curiosity: number; food: number; health?: number };
 // foodRegrowEveryTicks 缺省时沿用世界级节奏；0 表示该地点永不再生（一次性资源）。
 // hazard 是隐形危害：视野和观察里看不到，只有身在其中行动时才承受损失——
@@ -13,7 +15,7 @@ export type VisitorState = { present: boolean; x: number; y: number; posture: Vi
 export type VisitorFoodOffer = { x: number; y: number; food: number; placedAtTick: number };
 export type DaylightPhase = 'day' | 'dusk' | 'night';
 export type WeatherKind = 'clear' | 'rain' | 'snow';
-export type SeasonKind = 'spring' | 'autumn' | 'winter';
+export type SeasonKind = 'spring' | 'summer' | 'autumn' | 'winter';
 export type WorldEnvironment = {
   daylight: DaylightPhase;
   weather: WeatherKind;
@@ -28,7 +30,19 @@ export type VisitorActionInput =
   | { type: 'toggle-lamp' }
   | { type: 'set-lamp'; on: boolean };
 export type VisitorPerception = { present: boolean; x: number; y: number; posture: VisitorPosture; offeredFood: number; distance: number };
-export type AdvanceContext = { visitorUnfamiliar?: boolean; recentlyInjured?: boolean };
+export type KeepsakeKind = 'wildflower' | 'pinecone' | 'pebble';
+export type Keepsake = {
+  id: string;
+  kind: KeepsakeKind;
+  name: string;
+  fromPlace: string;
+  dropPlace: string;
+  x: number;
+  y: number;
+  placedAtTick: number;
+};
+export type MeetingSpot = { x: number; y: number; name: string; count: number };
+export type AdvanceContext = { visitorUnfamiliar?: boolean; visitorFamiliar?: boolean; recentlyInjured?: boolean };
 export const STARTLE_ENERGY_LOSS = 8;
 export const VISITOR_HEARING_RADIUS = 5;
 export const VISITOR_QUIET_RADIUS = 3;
@@ -36,10 +50,15 @@ export const VISITOR_CARE_ENERGY_GAIN = 6;
 export const VISITOR_CARE_HEALTH_GAIN = 2;
 export const VISITOR_GUIDE_ENERGY_GAIN = 4;
 export const VISITOR_LAMP_REST_BONUS = 5;
+export const HARSH_WEATHER_EXTRA_ENERGY_COST = 1;
 export const DAY_CYCLE_TICKS = 24;
 export const WEATHER_CYCLE_TICKS = 36;
+export const SEASON_CYCLE_TICKS = 96;
 export const MAX_VISITOR_OFFERED_FOOD = 2;
 export const MAX_VISITOR_OFFER_SPOTS = 6;
+export const MEETING_SPOT_MIN_COUNT = 3;
+export const MAX_KEEPSAKES = 4;
+export const KEEPSAKE_COOLDOWN_TICKS = 10;
 
 // 食物季节性：周期内前 open 步可见可采，其余步隐藏（迁移/枯竭期）。
 // 对鹿完全隐形——只能靠亲身经历或经验线索知道“这里现在没 food 但过阵子有”。
@@ -51,7 +70,22 @@ export function foodAvailable(place: Place, tick: number): boolean {
   return ((tick + phase) % cycle.period) < open;
 }
 // dead：体力耗尽后的世界终态；health：0–100，饥饿顶格时持续流失，进食恢复。
-export type World = { version: 2; tick: number; width: number; height: number; agent: Agent; places: Place[]; visits: Record<string, number>; seenPlaces?: string[]; visitor?: VisitorState; visitorOffers?: VisitorFoodOffer[]; environment?: WorldEnvironment; dead?: boolean };
+export type World = {
+  version: 2;
+  tick: number;
+  width: number;
+  height: number;
+  agent: Agent;
+  places: Place[];
+  visits: Record<string, number>;
+  seenPlaces?: string[];
+  visitor?: VisitorState;
+  visitorOffers?: VisitorFoodOffer[];
+  visitorLandmarks?: Record<string, number>;
+  keepsakes?: Keepsake[];
+  environment?: WorldEnvironment;
+  dead?: boolean;
+};
 export type Cognition = { source: 'rule' | 'ollama' | 'fallback'; model?: string; latencyMs?: number; offeredMemoryIds?: string[]; offeredExperienceTicks?: number[]; offeredExperienceHints?: string[]; offeredSelfBeliefs?: number; offeredDesires?: number; error?: string };
 export type EventHazardEffect = { place: string; extraHunger: number; energyLoss: number };
 export type EventVisitorEffect = {
@@ -59,10 +93,28 @@ export type EventVisitorEffect = {
   energyDelta: number;
   natural?: boolean;
 };
+export type EventEnvironmentEffect = {
+  kind: 'lamp-shelter' | 'weather-drain';
+  energyDelta: number;
+  weather: WeatherKind;
+  daylight: DaylightPhase;
+  place?: string;
+};
+export type EventKeepsakeEffect = {
+  id: string;
+  kind: KeepsakeKind;
+  name: string;
+  fromPlace: string;
+  dropPlace: string;
+  x: number;
+  y: number;
+};
 export type EventEffects = {
   hazard?: EventHazardEffect;
   visitor?: EventVisitorEffect;
   visitorIntent?: 'approach-visitor' | 'keep-distance' | 'rest';
+  environment?: EventEnvironmentEffect;
+  keepsake?: EventKeepsakeEffect;
 };
 export type Event = { tick: number; action: Action; reason: string; outcome: string; observation?: { x: number; y: number; place: string; foodRemaining: number }; experience?: { before: Agent; after: Agent }; cognition?: Cognition; learning?: LearningRecord; effects?: EventEffects };
 export type Choice = { id: string; label: string; action: Action };
@@ -123,10 +175,38 @@ export function validateWorld(value: unknown): asserts value is World {
       || Object.keys(env).some(k => !['daylight', 'weather', 'season', 'cottageLampOn', 'manualOverride'].includes(k))
       || !['day', 'dusk', 'night'].includes(env.daylight)
       || !['clear', 'rain', 'snow'].includes(env.weather)
-      || !['spring', 'autumn', 'winter'].includes(env.season)
+      || !['spring', 'summer', 'autumn', 'winter'].includes(env.season)
       || typeof env.cottageLampOn !== 'boolean'
       || (env.manualOverride !== undefined && typeof env.manualOverride !== 'boolean')) {
       throw new Error('无效的环境状态');
+    }
+  }
+  if (w.visitorLandmarks !== undefined) {
+    if (!w.visitorLandmarks || typeof w.visitorLandmarks !== 'object' || Array.isArray(w.visitorLandmarks)
+      || Object.entries(w.visitorLandmarks).some(([position, count]) => {
+        const match = /^(\d+),(\d+)$/.exec(position);
+        return !match || Number(match[1]) >= w.width || Number(match[2]) >= w.height || !integer(count) || count < 1;
+      })) {
+      throw new Error('无效的常遇地标记录');
+    }
+  }
+  if (w.keepsakes !== undefined) {
+    if (!Array.isArray(w.keepsakes) || w.keepsakes.length > MAX_KEEPSAKES) throw new Error('无效的回赠小物状态');
+    const seenIds = new Set<string>();
+    for (const ks of w.keepsakes) {
+      if (!ks || typeof ks !== 'object' || Array.isArray(ks)
+        || Object.keys(ks).some(k => !['id', 'kind', 'name', 'fromPlace', 'dropPlace', 'x', 'y', 'placedAtTick'].includes(k))
+        || typeof ks.id !== 'string' || !ks.id.trim() || seenIds.has(ks.id)
+        || !['wildflower', 'pinecone', 'pebble'].includes(ks.kind)
+        || typeof ks.name !== 'string' || !ks.name.trim()
+        || typeof ks.fromPlace !== 'string' || !ks.fromPlace.trim()
+        || typeof ks.dropPlace !== 'string' || !ks.dropPlace.trim()
+        || !integer(ks.x) || ks.x < 0 || ks.x >= w.width
+        || !integer(ks.y) || ks.y < 0 || ks.y >= w.height
+        || !integer(ks.placedAtTick) || ks.placedAtTick < 0) {
+        throw new Error('无效的回赠小物状态');
+      }
+      seenIds.add(ks.id);
     }
   }
 }
@@ -154,10 +234,113 @@ export function restoreWorld(value: unknown): World {
   validateWorld(value);
   return value;
 }
-export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life): Choice[] {
+export function isShelterPlace(place: Place | undefined): boolean {
+  return Boolean(place && /小屋$|木屋$|住所$/.test(place.name));
+}
+
+export function cottageOf(world: World): Place | null {
+  return world.places.find(p => isShelterPlace(p)) ?? null;
+}
+
+export function keepsakesOf(world: World): Keepsake[] {
+  return world.keepsakes ? structuredClone(world.keepsakes) : [];
+}
+
+export function visitorLandmarksOf(world: World): Record<string, number> {
+  return world.visitorLandmarks ? { ...world.visitorLandmarks } : {};
+}
+
+export function resolveLandmarkSpot(world: World, x: number, y: number): { key: string; x: number; y: number; name: string } {
+  const exact = world.places.find(p => p.x === x && p.y === y);
+  if (exact) return { key: key(exact.x, exact.y), x: exact.x, y: exact.y, name: exact.name };
+
+  // 六区森林木桥区域（溪畔木桥头）优先聚合成自然地标
+  if (world.width >= 14 && x >= 4 && x <= 6 && y >= 3 && y <= 5) {
+    const bridgeSpot = world.places.find(p => p.x === 5 && p.y === 3);
+    if (y === 4 || !bridgeSpot) {
+      return { key: key(5, 4), x: 5, y: 4, name: '溪畔木桥头' };
+    }
+  }
+
+  let nearest: { place: Place; dist: number } | null = null;
+  for (const place of world.places) {
+    const dist = Math.abs(place.x - x) + Math.abs(place.y - y);
+    if (dist <= 2 && (!nearest || dist < nearest.dist)) {
+      nearest = { place, dist };
+    }
+  }
+  if (nearest) {
+    return { key: key(nearest.place.x, nearest.place.y), x: nearest.place.x, y: nearest.place.y, name: nearest.place.name };
+  }
+  return { key: key(x, y), x, y, name: '林间草地' };
+}
+
+function landmarkNameAt(world: World, x: number, y: number): string {
+  const exact = world.places.find(p => p.x === x && p.y === y);
+  if (exact) return exact.name;
+  if (world.width >= 14 && x === 5 && y === 4) return '溪畔木桥头';
+  return '林间草地';
+}
+
+export function emergentMeetingSpot(world: World): MeetingSpot | null {
+  const counts = world.visitorLandmarks;
+  if (!counts) return null;
+  let best: MeetingSpot | null = null;
+  for (const [posKey, count] of Object.entries(counts)) {
+    if (count < MEETING_SPOT_MIN_COUNT) continue;
+    const match = /^(\d+),(\d+)$/.exec(posKey);
+    if (!match) continue;
+    const x = Number(match[1]);
+    const y = Number(match[2]);
+    const candidate: MeetingSpot = { x, y, name: landmarkNameAt(world, x, y), count };
+    if (!best || candidate.count > best.count || (candidate.count === best.count && posKey < key(best.x, best.y))) {
+      best = candidate;
+    }
+  }
+  return best;
+}
+
+export function keepsakeForCurrentLocation(world: World): { kind: KeepsakeKind; name: string; fromPlace: string } | null {
+  const a = world.agent;
+  const here = world.places.find(p => p.x === a.x && p.y === a.y);
+  if (isShelterPlace(here)) return null;
+  const pname = here?.name ?? '';
+
+  if (/花甸|草莓|向阳/.test(pname) || (world.width >= 14 && a.x >= 18)) {
+    return { kind: 'wildflower', name: '高地野花', fromPlace: pname || '高地花甸' };
+  }
+  if (/松林|松根|倒木/.test(pname) || (world.width >= 14 && a.x >= 12 && a.x <= 15)) {
+    return { kind: 'pinecone', name: '松林松果', fromPlace: pname || '针叶松林' };
+  }
+  if (/溪|浅滩|池塘|湿地|苔岩/.test(pname) || (world.width >= 14 && a.x >= 4 && a.x <= 6)) {
+    return { kind: 'pebble', name: '溪畔鹅卵石', fromPlace: pname || '溪边浅滩' };
+  }
+  if (here && !here.hazard) {
+    return { kind: 'wildflower', name: '林间野花', fromPlace: here.name };
+  }
+  return null;
+}
+
+export function canOfferKeepsake(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, visitorFamiliar = false): boolean {
+  if (!visitorFamiliar || world.dead) return false;
+  if (world.agent.hunger >= life.hungryAt || world.agent.energy <= life.tiredAt) return false;
+  const current = keepsakesOf(world);
+  if (current.length >= MAX_KEEPSAKES) return false;
+  const lastTick = current.reduce((maxT, item) => Math.max(maxT, item.placedAtTick), -KEEPSAKE_COOLDOWN_TICKS);
+  if (world.tick - lastTick < KEEPSAKE_COOLDOWN_TICKS) return false;
+  return keepsakeForCurrentLocation(world) !== null;
+}
+
+export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, options: { canGift?: boolean } = {}): Choice[] {
   const { agent: a } = world;
   const result: Choice[] = [{ id: 'explore', label: '仔细探索脚下的位置，有食物时采集一份', action: { type: 'explore' } }, { id: 'rest', label: `休息恢复精力 +${life.restEnergyGain}`, action: { type: 'rest' } }];
   if (a.food > 0) result.push({ id: 'eat', label: `吃一份随身食物，饥饿 -${life.eatHungerRelief}`, action: { type: 'eat' } });
+  if (options.canGift) {
+    const ks = keepsakeForCurrentLocation(world);
+    if (ks) {
+      result.push({ id: 'gift', label: `顺路衔回一件${ks.name}放到小屋门口或常遇地标（非强制）`, action: { type: 'gift' } });
+    }
+  }
   for (const [id, dx, dy] of [['east', 1, 0], ['south', 0, 1], ['west', -1, 0], ['north', 0, -1]] as const) {
     if (a.x + dx >= 0 && a.x + dx < world.width && a.y + dy >= 0 && a.y + dy < world.height) result.push({ id, label: `移动到 (${a.x + dx},${a.y + dy})，到访 ${world.visits[key(a.x + dx, a.y + dy)] || 0} 次`, action: { type: 'move', dx, dy } });
   }
@@ -210,6 +393,14 @@ export function naturalDaylight(tick: number): DaylightPhase {
   return 'night';
 }
 
+const SEASON_ORDER: readonly SeasonKind[] = ['spring', 'summer', 'autumn', 'winter'];
+
+export function naturalSeason(tick: number): SeasonKind {
+  const yearTicks = SEASON_CYCLE_TICKS * SEASON_ORDER.length;
+  const step = ((tick % yearTicks) + yearTicks) % yearTicks;
+  return SEASON_ORDER[Math.floor(step / SEASON_CYCLE_TICKS)];
+}
+
 export function naturalWeather(tick: number, season: SeasonKind = 'spring'): WeatherKind {
   const step = ((tick % WEATHER_CYCLE_TICKS) + WEATHER_CYCLE_TICKS) % WEATHER_CYCLE_TICKS;
   if (step < 26) return 'clear';
@@ -218,10 +409,11 @@ export function naturalWeather(tick: number, season: SeasonKind = 'spring'): Wea
 
 export function environmentOf(world: World): WorldEnvironment {
   if (world.environment) return structuredClone(world.environment);
+  const season = naturalSeason(world.tick);
   return {
     daylight: naturalDaylight(world.tick),
-    weather: naturalWeather(world.tick, 'spring'),
-    season: 'spring',
+    weather: naturalWeather(world.tick, season),
+    season,
     cottageLampOn: false,
   };
 }
@@ -232,10 +424,10 @@ export function applyEnvironmentPatch(world: World, patch: EnvironmentPatch): Wo
   const next: World = structuredClone(world);
   const current = environmentOf(next);
   const manualTouched = patch.daylight !== undefined || patch.weather !== undefined || patch.season !== undefined;
-  const season = patch.season ?? current.season;
   const manualOverride = patch.manualOverride !== undefined
     ? patch.manualOverride
     : (manualTouched ? true : current.manualOverride);
+  const season = manualOverride === false ? (patch.season ?? naturalSeason(next.tick)) : (patch.season ?? current.season);
   next.environment = {
     daylight: manualOverride === false ? naturalDaylight(next.tick) : (patch.daylight ?? current.daylight),
     weather: manualOverride === false ? naturalWeather(next.tick, season) : (patch.weather ?? current.weather),
@@ -299,11 +491,18 @@ export function applyVisitorAction(world: World, input: VisitorActionInput): Wor
     offeredFood,
     updatedAtTick: next.tick,
   };
+  // 统计访客在主要地标的真实陪伴/留果频次，自然涌现常遇地标（惊动不计入）
+  if (input.type === 'quiet' || input.type === 'offer-food' || input.type === 'call') {
+    const spot = resolveLandmarkSpot(next, input.x, input.y);
+    const landmarks = visitorLandmarksOf(next);
+    landmarks[spot.key] = (landmarks[spot.key] || 0) + 1;
+    next.visitorLandmarks = landmarks;
+  }
   validateWorld(next);
   return next;
 }
 
-export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.life) {
+export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, options: { canGift?: boolean } = {}) {
   const a = world.agent;
   const nearby = [];
   for (let y = Math.max(0, a.y - life.visionRadius); y <= Math.min(world.height - 1, a.y + life.visionRadius); y++) {
@@ -314,6 +513,20 @@ export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.lif
   }
   const visitor = perceivableVisitor(world, life);
   const offers = visibleVisitorOffers(world, life);
+  const cottage = cottageOf(world);
+  const envView = world.environment
+    ? {
+        daylight: world.environment.daylight,
+        weather: world.environment.weather,
+        season: world.environment.season,
+        cottageLampOn: world.environment.cottageLampOn,
+        ...(cottage ? { cottage: { name: cottage.name, x: cottage.x, y: cottage.y, distance: Math.abs(cottage.x - a.x) + Math.abs(cottage.y - a.y) } } : {}),
+      }
+    : null;
+  const meetingSpot = emergentMeetingSpot(world);
+  const meetingView = meetingSpot
+    ? { ...meetingSpot, distance: Math.abs(meetingSpot.x - a.x) + Math.abs(meetingSpot.y - a.y) }
+    : null;
   return {
     tick: world.tick,
     self: { ...a },
@@ -321,7 +534,9 @@ export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.lif
     nearby,
     ...(visitor ? { visitor } : {}),
     ...(offers.length ? { visitorOffers: offers.map(({ x, y, food, distance }) => ({ x, y, food, distance })) } : {}),
-    choices: choices(world, life).map(({ id, label }) => ({ id, label })),
+    ...(envView ? { environment: envView } : {}),
+    ...(meetingView ? { meetingSpot: meetingView } : {}),
+    choices: choices(world, life, { canGift: options.canGift }).map(({ id, label }) => ({ id, label })),
   };
 }
 function visiblePlacePositions(world: World, life: LifeSettings): string[] {
@@ -396,6 +611,7 @@ export function advance(world: World, action: Action, reason: string, life: Life
   let outcome: string;
   let observation: Event['observation'];
   let collectedFromVisitor = false;
+  let envNote = '';
   switch (action?.type) {
     case 'move':
       if (!Number.isInteger(action.dx) || !Number.isInteger(action.dy) || Math.abs(action.dx) + Math.abs(action.dy) !== 1 || a.x + action.dx < 0 || a.x + action.dx >= next.width || a.y + action.dy < 0 || a.y + action.dy >= next.height) throw new Error('非法移动');
@@ -405,19 +621,59 @@ export function advance(world: World, action: Action, reason: string, life: Life
     case 'rest': {
       a.energy = clamp(a.energy + life.restEnergyGain);
       outcome = '休息并恢复精力';
-      const shelter = next.places.find(p => p.x === a.x && p.y === a.y && /小屋$|木屋$|住所$/.test(p.name));
+      const shelter = next.places.find(p => p.x === a.x && p.y === a.y && isShelterPlace(p));
       const env = next.environment;
       if (shelter && env?.cottageLampOn && (env.daylight !== 'day' || env.weather !== 'clear')) {
         const beforeBonus = a.energy;
         a.energy = clamp(a.energy + VISITOR_LAMP_REST_BONUS);
         const bonus = a.energy - beforeBonus;
+        effects.environment = { kind: 'lamp-shelter', energyDelta: bonus, weather: env.weather, daylight: env.daylight, place: shelter.name };
         if (bonus > 0) outcome += `（在暖灯亮起的${shelter.name}旁避风休息：额外精力+${bonus}）`;
+        else outcome += `（在暖灯亮起的${shelter.name}旁安心避风休息）`;
       }
       break;
     }
     case 'eat':
       if (a.food < 1) throw new Error('没有食物');
       a.food--; a.hunger = clamp(a.hunger - life.eatHungerRelief); outcome = '吃掉一份食物'; break;
+    case 'gift': {
+      if (!context.visitorFamiliar) throw new Error('小鹿尚未熟络，不会主动回赠小物');
+      const spec = keepsakeForCurrentLocation(next);
+      if (!spec) throw new Error('当前位置没有可衔回的林间风物');
+      const currentKeepsakes = keepsakesOf(next);
+      if (currentKeepsakes.length >= MAX_KEEPSAKES) throw new Error('小屋旁的回赠小物已放满');
+      const cottage = cottageOf(next);
+      const meeting = emergentMeetingSpot(next);
+      let dropX = cottage ? cottage.x : (meeting ? meeting.x : a.x);
+      let dropY = cottage ? cottage.y : (meeting ? meeting.y : a.y);
+      let dropPlace = cottage ? cottage.name : (meeting ? meeting.name : '林间草地');
+      // 若既有林间小屋又有独立的常遇地标，且小屋门口已有小物，则交替放到常遇地标旁
+      if (cottage && meeting && (meeting.x !== cottage.x || meeting.y !== cottage.y)) {
+        const atCottage = currentKeepsakes.filter(k => k.x === cottage.x && k.y === cottage.y).length;
+        const atMeeting = currentKeepsakes.filter(k => k.x === meeting.x && k.y === meeting.y).length;
+        if (atCottage > atMeeting) {
+          dropX = meeting.x;
+          dropY = meeting.y;
+          dropPlace = meeting.name;
+        }
+      }
+      a.energy = clamp(a.energy - life.moveEnergyCost);
+      const ks: Keepsake = {
+        id: `ks_${next.tick + 1}_${spec.kind}`,
+        kind: spec.kind,
+        name: spec.name,
+        fromPlace: spec.fromPlace,
+        dropPlace,
+        x: dropX,
+        y: dropY,
+        placedAtTick: next.tick + 1,
+      };
+      currentKeepsakes.push(ks);
+      next.keepsakes = currentKeepsakes;
+      effects.keepsake = { id: ks.id, kind: ks.kind, name: ks.name, fromPlace: ks.fromPlace, dropPlace: ks.dropPlace, x: ks.x, y: ks.y };
+      outcome = `从${ks.fromPlace}衔回一件${ks.name}，轻轻放在${ks.dropPlace}旁`;
+      break;
+    }
     case 'explore': {
       a.curiosity = clamp(a.curiosity - life.exploreCuriosityRelief); a.energy = clamp(a.energy - life.exploreEnergyCost);
       const p = next.places.find(p => p.x === a.x && p.y === a.y);
@@ -462,6 +718,29 @@ export function advance(world: World, action: Action, reason: string, life: Life
       observation = { x: a.x, y: a.y, place: p?.name || '草地', foodRemaining: p && foodAvailable(p, next.tick) ? p.food : 0 }; break;
     }
     default: throw new Error('未知行动');
+  }
+  // 场景 5：雨雪或夜晚在外移动/探索会带来轻微的额外精力消耗，记录为客观环境经历（在亮灯小屋旁不受此消耗）。
+  if (next.environment && (action.type === 'move' || action.type === 'explore')) {
+    const env = next.environment;
+    const atLitShelter = Boolean(
+      env.cottageLampOn
+      && next.places.some(p => p.x === a.x && p.y === a.y && isShelterPlace(p)),
+    );
+    const harshOutdoor = env.weather === 'rain' || env.weather === 'snow' || env.daylight === 'night';
+    if (harshOutdoor && !atLitShelter) {
+      const beforeDrain = a.energy;
+      a.energy = clamp(a.energy - HARSH_WEATHER_EXTRA_ENERGY_COST);
+      const loss = beforeDrain - a.energy;
+      if (loss > 0) {
+        effects.environment = { kind: 'weather-drain', energyDelta: -loss, weather: env.weather, daylight: env.daylight };
+        const reasonText = env.weather === 'snow'
+          ? '雪天在外奔波有些受寒'
+          : env.weather === 'rain'
+            ? '雨天在外奔波有些受凉'
+            : '夜里在外奔波更耗精力';
+        envNote = `（${reasonText}：额外精力-${loss}）`;
+      }
+    }
   }
   let visitorNote = '';
   if (next.visitor?.present) {
@@ -513,10 +792,12 @@ export function advance(world: World, action: Action, reason: string, life: Life
   next.seenPlaces = [...new Set([...(world.seenPlaces ?? []), ...visiblePlacePositions(world, life), ...visiblePlacePositions(next, life)])];
   a.hunger = clamp(a.hunger + life.hungerPerTick); a.curiosity = clamp(a.curiosity + life.curiosityPerTick); next.tick++;
   if (next.environment && !next.environment.manualOverride) {
+    const season = naturalSeason(next.tick);
     next.environment = {
       ...next.environment,
       daylight: naturalDaylight(next.tick),
-      weather: naturalWeather(next.tick, next.environment.season),
+      season,
+      weather: naturalWeather(next.tick, season),
     };
   }
   // 体力：饥饿顶格（100）时每步流失，进食后回升；归零即死亡，世界进入终态。
@@ -529,6 +810,6 @@ export function advance(world: World, action: Action, reason: string, life: Life
   }
   validateWorld(next);
   const hasEffects = Object.keys(effects).length > 0;
-  return { world: next, event: { tick: next.tick, action: structuredClone(action), reason, outcome: outcome + visitorNote + hazardNote, experience: { before: structuredClone(world.agent), after: structuredClone(a) }, ...(observation ? { observation } : {}), ...(hasEffects ? { effects } : {}) } };
+  return { world: next, event: { tick: next.tick, action: structuredClone(action), reason, outcome: outcome + envNote + visitorNote + hazardNote, experience: { before: structuredClone(world.agent), after: structuredClone(a) }, ...(observation ? { observation } : {}), ...(hasEffects ? { effects } : {}) } };
 }
 export function step(world: World, life: LifeSettings = DEFAULT_SETTINGS.life) { const { action, reason } = decide(world, life); return advance(world, action, reason, life); }

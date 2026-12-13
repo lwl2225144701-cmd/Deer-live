@@ -13,7 +13,7 @@ export function setStorybookAtmosphere(next) {
 export function paintStorybookAtmosphere(ctx, width, height, now, reducedMotion, art) {
   ctx.save();
   if (season !== 'spring') {
-    ctx.fillStyle = season === 'autumn' ? '#c8974a26' : '#ecedee52';
+    ctx.fillStyle = season === 'summer' ? '#3a7a4218' : (season === 'autumn' ? '#c8974a26' : '#dfe8f256');
     ctx.fillRect(0, 0, width, height);
   }
   // 日间·晴朗（及晴朗黄昏弱化）中层漂浮暖黄光尘/花粉

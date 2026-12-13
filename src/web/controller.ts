@@ -1,4 +1,4 @@
-import { applyEnvironmentPatch, applyVisitorAction, environmentOf, initialWorld, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
+import { applyEnvironmentPatch, applyVisitorAction, emergentMeetingSpot, environmentOf, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
@@ -11,7 +11,7 @@ import { CalibrationStore } from '../calibration/store.ts';
 import type { MotivationStore } from '../motivation/store.ts';
 
 // 页面只读投影：世界规则、危害解析、感知范围都在服务端算好，前端不重复实现。
-const ACTION_LABELS: Record<string, string> = { move: '移动', explore: '采集', rest: '休息', eat: '进食' };
+const ACTION_LABELS: Record<string, string> = { move: '移动', explore: '采集', rest: '休息', eat: '进食', gift: '回赠' };
 const HAZARD_NOTE = /（[^（）]*危险在消耗身体[^（）]*）\s*$/;
 const VISITOR_STARTLE_NOTE = /（(?:[^（）]*，)?受访客惊动消耗身体：精力-\d+）/;
 const VISITOR_QUIET_NOTE = /（访客在近旁安静停留，未受伤害）/;
@@ -50,12 +50,24 @@ function eventView(event: Event, model: string) {
         : event.reason?.includes('访客回应：rest')
           ? 'rest'
           : null);
+  const structuredEnv = event.effects?.environment;
+  const lampShelter = structuredEnv?.kind === 'lamp-shelter'
+    ? { energyGain: Math.max(0, structuredEnv.energyDelta), place: structuredEnv.place ?? '林间小屋' }
+    : (outcome.includes('暖灯亮起的') ? { energyGain: 0, place: '林间小屋' } : null);
+  const weatherDrain = structuredEnv?.kind === 'weather-drain'
+    ? { energyLoss: Math.max(0, -structuredEnv.energyDelta), weather: structuredEnv.weather, daylight: structuredEnv.daylight }
+    : null;
+  const keepsake = event.effects?.keepsake ?? null;
   const collected = Boolean(before && after && after.food > before.food);
   const collectedAmount = before && after ? Math.max(0, after.food - before.food) : 0;
   const actionType = event.action?.type ?? 'unknown';
   const actionLabel = ACTION_LABELS[actionType] ?? '行动';
   let summary = outcome;
-  if (visitorCare?.type === 'feed') {
+  if (keepsake) {
+    summary = `从${keepsake.fromPlace}衔回${keepsake.name}，放在${keepsake.dropPlace}旁`;
+  } else if (lampShelter) {
+    summary = `在暖灯亮起的${lampShelter.place}旁避风休息${lampShelter.energyGain > 0 ? `（额外精力+${lampShelter.energyGain}）` : ''}`;
+  } else if (visitorCare?.type === 'feed') {
     summary = `受伤时获访客留果照料${visitorCare.energyGain > 0 ? `（精力+${visitorCare.energyGain}）` : ''}`;
   } else if (visitorCare?.type === 'guide') {
     summary = `${outcome.replace(VISITOR_GUIDE_NOTE, '').replace(HAZARD_NOTE, '')} · 顺着访客轻唤离开危险处${visitorCare.energyGain > 0 ? `（精力+${visitorCare.energyGain}）` : ''}`;
@@ -85,6 +97,9 @@ function eventView(event: Event, model: string) {
     visitorStartle: visitorStartle ?? null,
     visitorQuiet,
     visitorIntent,
+    lampShelter,
+    weatherDrain,
+    keepsake,
     source,
     sourceLabel,
     model: event.cognition?.model ?? (source === 'ollama' ? model : null),
@@ -187,6 +202,8 @@ export class WorldController {
     const effectiveVisitor = effectiveWorld.visitor;
     const effectiveOffers = visitorOffersOf(effectiveWorld);
     const relationshipView = this.store.visitorEncounters({ recentLimit: 6 });
+    const meetingSpot = emergentMeetingSpot(effectiveWorld);
+    const keepsakes = keepsakesOf(effectiveWorld);
     const visitorView = {
       present: Boolean(effectiveVisitor?.present),
       x: effectiveVisitor?.x ?? null,
@@ -198,6 +215,9 @@ export class WorldController {
       maxPerSpot: MAX_VISITOR_OFFERED_FOOD,
       updatedAtTick: effectiveVisitor?.updatedAtTick ?? null,
       pending: this.queuedVisitorActions.some(action => action.type !== 'environment'),
+      meetingSpot,
+      keepsakes,
+      maxKeepsakes: MAX_KEEPSAKES,
     };
     const facts = this.experience?.facts() ?? [];
     const beliefs = this.thinking?.beliefs('active') ?? [];
@@ -215,6 +235,8 @@ export class WorldController {
       environmentView: environmentOf(effectiveWorld),
       visitorView,
       relationshipView,
+      meetingSpot,
+      keepsakes,
       memories: this.store.recall(world, this.settings.memory.maxRecall, this.settings.life.hungryAt),
       learning,
       life: { steps: world.tick, lastEventTick: events.at(-1)?.tick ?? null },

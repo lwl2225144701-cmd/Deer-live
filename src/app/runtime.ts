@@ -1,4 +1,4 @@
-import { advance, decide, knownPlaceNames, perceive, visibleVisitorOffers, visitorFoodAt, visitorOffersOf, type Cognition, type World } from '../world/world.ts';
+import { advance, decide, keepsakesOf, knownPlaceNames, perceive, visibleVisitorOffers, visitorFoodAt, visitorLandmarksOf, visitorOffersOf, type Cognition, type World } from '../world/world.ts';
 import { isVisitorUnfamiliar } from '../experience/visitor.ts';
 import { Store } from '../storage/store.ts';
 import type { Brain } from '../agent/brain.ts';
@@ -60,7 +60,12 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   const hints = experienceEnabled && options.brain
     ? retrieveHints(options.experience!, world, candidateActionIds(world, settings.life), settings.memory.experience)
     : [];
-  const hasVisitorContext = Boolean(world.visitor || visitorOffersOf(world).length > 0);
+  const hasVisitorContext = Boolean(
+    world.visitor
+    || visitorOffersOf(world).length > 0
+    || Object.keys(visitorLandmarksOf(world)).length > 0
+    || keepsakesOf(world).length > 0,
+  );
   const visitorSummary = hasVisitorContext
     ? store.visitorEncounters({ maxTick: world.tick, maskThroughTick: settings.forage.maskVisitorTicksThrough })
     : undefined;
@@ -116,6 +121,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   options.signal?.throwIfAborted();
   const result = advance(world, selected.action, selected.reason, settings.life, {
     visitorUnfamiliar: hasVisitorContext ? isVisitorUnfamiliar(visitorSummary) : false,
+    visitorFamiliar: hasVisitorContext ? visitorSummary?.stage === 'familiar' : false,
     recentlyInjured: store.recentlyInjured(world.tick),
   });
   if ('visitorIntent' in selected && selected.visitorIntent) {

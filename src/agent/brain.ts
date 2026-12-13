@@ -1,4 +1,4 @@
-import { choices, foodAvailable, perceivableVisitor, perceive, visibleVisitorOffers, visitorFoodAt, type Action, type VisitorPerception, type World } from '../world/world.ts';
+import { canOfferKeepsake, choices, foodAvailable, perceivableVisitor, perceive, visibleVisitorOffers, visitorFoodAt, type Action, type VisitorPerception, type World } from '../world/world.ts';
 import type { Memory, Experience } from './memory.ts';
 import { goalCandidates, type LearningContext } from './learning.ts';
 import { DEFAULT_SETTINGS, type LifeSettings, type CharacterSettings, type ModelSettings } from '../config/settings.ts';
@@ -29,10 +29,12 @@ type DecisionContext = {
 function buildDecisionPayload(world: World, memories: Memory[], context: DecisionContext = {}) {
   const life = context.life || DEFAULT_SETTINGS.life;
   const character = context.character || DEFAULT_SETTINGS.character;
+  const visitorFamiliar = context.visitorSummary?.stage === 'familiar';
+  const canGift = canOfferKeepsake(world, life, visitorFamiliar);
   const candidates = context.learning && !context.learning.goal ? goalCandidates(world, context.learning, life) : null;
   const format = {
     type: 'object', additionalProperties: false,
-    properties: { choice: { type: 'string', enum: choices(world, life).map(c => c.id) }, ...(candidates ? { goal: { type: 'string', enum: ['none', ...candidates.map(c => c.id)] } } : {}) }, required: candidates ? ['choice', 'goal'] : ['choice'],
+    properties: { choice: { type: 'string', enum: choices(world, life, { canGift }).map(c => c.id) }, ...(candidates ? { goal: { type: 'string', enum: ['none', ...candidates.map(c => c.id)] } } : {}) }, required: candidates ? ['choice', 'goal'] : ['choice'],
   };
   // Route hints apply only to a remembered food source. An empty-place fact
   // must not become an instruction to return there or explore it again.
@@ -48,7 +50,7 @@ function buildDecisionPayload(world: World, memories: Memory[], context: Decisio
   const lastExperienceInWords = latest
     ? `第${latest.tick}步在(${latest.before.x},${latest.before.y})执行${latest.action.type}，结果：${latest.outcome}。随后位于(${latest.after.x},${latest.after.y})，随身食物从${latest.before.food}变为${latest.after.food}，精力从${latest.before.energy}变为${latest.after.energy}。`
     : '尚无可提供的行动经历。';
-  const rawPerceived = perceive(world, life);
+  const rawPerceived = perceive(world, life, { canGift });
   // 近期刚发生原路折返时，在对应方向选项旁标注“刚从该格折返”，帮助模型跳出两格横跳（不删减合法动作）。
   const lastMove = context.learning?.recentMoves?.at(-1);
   const reverseChoiceId = context.learning && context.learning.immediateReversals >= 1 && lastMove
@@ -59,21 +61,23 @@ function buildDecisionPayload(world: World, memories: Memory[], context: Decisio
     ? { ...rawPerceived, choices: rawPerceived.choices.map(c => c.id === reverseChoiceId ? { ...c, label: `${c.label}（刚从该格折返）` } : c) }
     : rawPerceived;
   const hasVisitorObs = Boolean(perceived.visitor || perceived.visitorOffers?.length);
+  const hasEnvObs = Boolean(perceived.environment);
+  const hasMeetingSpot = Boolean(perceived.meetingSpot);
   const observation = perceived.visitor && context.visitorSummary
     ? { ...perceived, visitor: { ...perceived.visitor, visitorEvidence: context.visitorSummary.evidenceText } }
     : perceived.visitorOffers?.length && context.visitorSummary
       ? { ...perceived, visitorEvidence: context.visitorSummary.evidenceText }
       : perceived;
   const identity = { name: world.agent.name, species: character.species, lifeStage: character.lifeStage, description: character.description, motivation: character.motivation };
-  return { format, candidates, recalled, experiences, lastExperienceInWords, hasVisitorObs, observation, identity };
+  return { format, candidates, recalled, experiences, lastExperienceInWords, hasVisitorObs, hasEnvObs, hasMeetingSpot, canGift, observation, identity };
 }
 
 export function compactDecisionRequest(world: World, memories: Memory[], context: DecisionContext = {}) {
-  const { format, candidates, recalled, experiences, lastExperienceInWords, hasVisitorObs, observation, identity } = buildDecisionPayload(world, memories, context);
+  const { format, candidates, recalled, experiences, lastExperienceInWords, hasVisitorObs, hasEnvObs, hasMeetingSpot, canGift, observation, identity } = buildDecisionPayload(world, memories, context);
   return {
     messages: [{ role: 'user' as const, content: JSON.stringify({
       identity,
-      task: '根据真实经历和眼前环境选择行动。hunger越高越饿，energy越低越累；先照顾身体需求，再探索少去的地方。explore只检查脚下不移动；脚下没有食物且已探索过时，尝试其他地方。历史无食物不代表永久没有，资源可能恢复。' + (hasVisitorObs ? 'observation.visitor/visitorOffers表示附近可感知的森林访客或访客留下的果子及其visitorEvidence（你过往与该访客相处的客观记录），靠近、领取留果、观望或远离由你自主决定。' : '') + (context.selfBeliefs?.length ? 'selfBeliefs是你此前基于亲身经历写下的自我判断，像自己的经验之谈一样对待它们，可以用新的经历修正。' : '') + '只按responseSchema输出JSON，不解释。' + (candidates ? 'goal是计划探索的目的地，从goalCandidates选择坐标，也可none暂不设目标。' : context.learning?.goal ? 'goal是你此前选定的目的地，照顾身体后继续前往并探索，到达不算完成。' : '') + (context.experienceHints?.length ? 'experienceHints是按当前身体状态、位置和候选动作，从过去实际发生的事情里检索到的摘要，只描述过去的观察，不保证现在适用，也不限制你的选择。' : ''),
+      task: '根据真实经历和眼前环境选择行动。hunger越高越饿，energy越低越累；先照顾身体需求，再探索少去的地方。explore只检查脚下不移动；脚下没有食物且已探索过时，尝试其他地方。历史无食物不代表永久没有，资源可能恢复。' + (hasEnvObs ? 'observation.environment表示当前天色、天气与小屋暖灯状态：雨雪或夜晚在外活动会多耗一点精力，小屋暖灯亮起时在小屋旁休息可避风并额外恢复精力，是否回屋由你自主决定。' : '') + (hasVisitorObs ? 'observation.visitor/visitorOffers表示附近可感知的森林访客或访客留下的果子及其visitorEvidence（你过往与该访客相处的客观记录），靠近、领取留果、观望或远离由你自主决定。' : '') + (hasMeetingSpot ? 'observation.meetingSpot是你此前与访客多次相遇的常遇地标（客观记录），是否前往张望由你自主决定。' : '') + (canGift ? '你与访客已熟络且身处风物处，候选动作gift可顺路衔回一件林间小物放到小屋门口或常遇地标（非强制，可自由选其他行动）。' : '') + (context.selfBeliefs?.length ? 'selfBeliefs是你此前基于亲身经历写下的自我判断，像自己的经验之谈一样对待它们，可以用新的经历修正。' : '') + '只按responseSchema输出JSON，不解释。' + (candidates ? 'goal是计划探索的目的地，从goalCandidates选择坐标，也可none暂不设目标。' : context.learning?.goal ? 'goal是你此前选定的目的地，照顾身体后继续前往并探索，到达不算完成。' : '') + (context.experienceHints?.length ? 'experienceHints是按当前身体状态、位置和候选动作，从过去实际发生的事情里检索到的摘要，只描述过去的观察，不保证现在适用，也不限制你的选择。' : ''),
       observation,
       ...(context.forage?.length ? { forage: context.forage, forageGuide } : {}),
       memories: recalled, experiences, lastExperienceInWords,
@@ -94,14 +98,14 @@ export function compactDecisionRequest(world: World, memories: Memory[], context
 
 // 默认自由探索提示词（直接基于共享 payload 组装，避免先序列化再反序列化）。
 export function decisionRequest(world: World, memories: Memory[], context: DecisionContext = {}) {
-  const { format, candidates, recalled, experiences, hasVisitorObs, observation, identity } = buildDecisionPayload(world, memories, context);
+  const { format, candidates, recalled, experiences, hasVisitorObs, hasEnvObs, hasMeetingSpot, canGift, observation, identity } = buildDecisionPayload(world, memories, context);
   const hasDesires = Boolean(context.selfDesires?.length);
   const hasBeliefs = Boolean(context.selfBeliefs?.length);
   const hasHints = Boolean(context.experienceHints?.length);
   return {
     messages: [{ role: 'user' as const, content: JSON.stringify({
       identity,
-      task: "根据眼前观察、地点记忆和行动经历选择下一步。hunger越高越饿，energy越低越累，food是随身食物数量。" + (hasDesires ? "bodySignals是身体的客观状态：hunger顶格会持续耗体力、体力归零你会死；desires是你此前基于亲身经历定下的心愿。先照顾身体还是追求心愿、按什么顺序，由你自主权衡，你对后果负责。" : "以自身生存为首要目标：有基本的寻找食物和休息本能，依据身体阈值照顾需求。") + (hasVisitorObs ? "observation.visitor/visitorOffers表示附近可感知的森林访客或访客留下的果子及其visitorEvidence（你过往与该访客相处的客观记录），是否靠近、领取其留下的食物或保持距离由你自主权衡。" : "") + "通过experiences里的实际身体变化和探索结果积累经验，调整下一步；不要虚构没有发生过的经历。" + (hasBeliefs ? "selfBeliefs是你此前基于亲身经历写下的自我判断，像自己的经验之谈一样对待它们，可以用新的经历修正。" : "") + (hasHints ? "experienceHints是按当前身体状态、位置和候选动作从过往经历检索到的事实摘要，只描述过去的观察，不保证现在适用，也不限制你的选择。" : "") + "状态良好时尝试少去的地方。explore只检查脚下，不移动；脚下没食物且已探索过时，尝试其他地方。记忆可能过期；nextAction是前往该记忆位置的第一步。只输出动作JSON，例如{\"choice\":\"rest\"}，不要解释。",
+      task: "根据眼前观察、地点记忆和行动经历选择下一步。hunger越高越饿，energy越低越累，food是随身食物数量。" + (hasDesires ? "bodySignals是身体的客观状态：hunger顶格会持续耗体力、体力归零你会死；desires是你此前基于亲身经历定下的心愿。先照顾身体还是追求心愿、按什么顺序，由你自主权衡，你对后果负责。" : "以自身生存为首要目标：有基本的寻找食物和休息本能，依据身体阈值照顾需求。") + (hasEnvObs ? "observation.environment表示当前天色、天气与小屋暖灯状态：雨雪或夜晚在外奔波会多耗一点精力，小屋暖灯亮起时在小屋旁休息可避风并额外恢复精力，是否回屋由你自主决定。" : "") + (hasVisitorObs ? "observation.visitor/visitorOffers表示附近可感知的森林访客或访客留下的果子及其visitorEvidence（你过往与该访客相处的客观记录），是否靠近、领取其留下的食物或保持距离由你自主权衡。" : "") + (hasMeetingSpot ? "observation.meetingSpot是你此前与访客多次相遇的常遇地标（客观记录），是否前往张望由你自主决定。" : "") + (canGift ? "你与访客已熟络且身处风物处，候选动作gift允许你顺路衔回一件野花/松果/鹅卵石放到小屋门口或常遇地标（非强制，可自由选择其他行动）。" : "") + "通过experiences里的实际身体变化和探索结果积累经验，调整下一步；不要虚构没有发生过的经历。" + (hasBeliefs ? "selfBeliefs是你此前基于亲身经历写下的自我判断，像自己的经验之谈一样对待它们，可以用新的经历修正。" : "") + (hasHints ? "experienceHints是按当前身体状态、位置和候选动作从过往经历检索到的事实摘要，只描述过去的观察，不保证现在适用，也不限制你的选择。" : "") + "状态良好时尝试少去的地方。explore只检查脚下，不移动；脚下没食物且已探索过时，尝试其他地方。记忆可能过期；nextAction是前往该记忆位置的第一步。只输出动作JSON，例如{\"choice\":\"rest\"}，不要解释。",
       ...(context.forage?.length ? { forage: context.forage, forageGuide } : {}),
       observation, memories: recalled, experiences,
       ...(hasDesires ? { selfDesires: context.selfDesires, bodySignals: { hunger: observation.self.hunger, energy: observation.self.energy, food: observation.self.food } } : {}),
@@ -251,10 +255,11 @@ export class ModelBrain implements Brain {
     return { action: choice.action, choice: choice.id, reason: `阶段提示：${choice.label}`, model: this.model, latencyMs: Math.round(performance.now() - started) };
   }
   private async generalDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], visitorSummary: VisitorEncounterSummary | undefined, started: number): Promise<Decision> {
+    const canGift = canOfferKeepsake(world, this.life, visitorSummary?.stage === 'familiar');
     const request = decisionRequest(world, memories, { life: this.life, character: this.character, experiences, learning, experienceHints: hints, selfBeliefs: beliefs, selfDesires: desires, forage, visitorSummary });
     const reply = await this.requestModel(request, signal);
     const parsed = JSON.parse(reply.content) as { choice?: unknown; goal?: unknown };
-    const choice = choices(world, this.life).find(c => c.id === parsed?.choice);
+    const choice = choices(world, this.life, { canGift }).find(c => c.id === parsed?.choice);
     const candidates = learning && !learning.goal ? goalCandidates(world, learning, this.life) : null;
     const goal = candidates?.find(c => c.id === parsed?.goal);
     if (!choice || Object.keys(parsed).length !== (candidates ? 2 : 1) || (candidates && parsed.goal !== 'none' && !goal) || (!candidates && 'goal' in parsed)) throw new Error('模型输出了非法动作、目标或多余字段');

@@ -10,6 +10,9 @@ export type Situation = {
   condition: Condition;
   place?: string;
   inventory?: InventoryItem[];
+  daylight?: 'day' | 'dusk' | 'night';
+  weather?: 'clear' | 'rain' | 'snow';
+  cottageLampOn?: boolean;
 };
 
 export type ObservedEffect = {

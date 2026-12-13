@@ -1,27 +1,23 @@
 class_name FawnActor3D
 extends Node3D
 
-# Expressive 3D Hero Fawn actor for DeerLive (林间小鹿).
-# Drives the 14-bone fawn_3d_hero.glb skeleton with anatomically verified quadruped kinematics:
-#   - Stride-locked 4-beat lateral walk & springy 2-beat diagonal trot (zero foot skating)
-#   - Smooth ease-in/ease-out locomotion, turn-in-place head anticipation, and slope/bridge pitch alignment
-#   - Choreographed rest_down <-> rest <-> rise transitions (never slides while curled)
-#   - Continuous living internal drives (wetness, arousal, comfort, groom_need, thirst)
-#   - Additive real-time Look-At head/neck/ear tracking toward visitor, calls, and berries
-#   - Soft olive contact shadow + hoofstep meadow dust / stream wading ripples / wet shake droplets
+# Visual response to the world snapshot. All leg targets are in metres.
+signal water_contact(point: Vector3, strength: float)
+signal branch_contact(point: Vector3)
+signal footstep_triggered(surface_type: String, world_pos: Vector3, intensity: float)
+signal action_sfx_triggered(kind: String, world_pos: Vector3)
 
-signal trail_point_added(world_pos: Vector3)
-
+const LEG_ORDER := ["BL", "FL", "BR", "FR"]
 const FAWN_MODEL_SCALE := 1.18
 const WALK_MAX_SPEED := 2.65        # m/s (~0.88 tiles/s, calm woodland stroll)
 const TROT_MAX_SPEED := 4.75        # m/s (~1.58 tiles/s, startled or hurried multi-tile trot)
 const WALK_STRIDE_LEN := 0.94       # meters per full 4-beat walk cycle (locked to hoof sweep)
 const TROT_STRIDE_LEN := 1.48       # meters per full 2-beat trot cycle
-const ACCEL_RATE := 5.2             # m/s^2 smooth acceleration
-const DECEL_DIST := 1.15            # meters over which fawn eases smoothly to a stop
+const ACCEL_RATE := 5.6             # m/s^2 smooth acceleration
+const DECEL_DIST := 0.62            # meters over which fawn eases smoothly to a stop without choppy tile-to-tile braking
 
-const REST_DOWN_DURATION := 0.68
-const RISE_DURATION := 0.62
+const REST_DOWN_DURATION := 1.04
+const RISE_DURATION := 0.90
 
 # References
 var _lib: RefCounted
@@ -40,6 +36,15 @@ var _visual_pitch: float = 0.0
 var _visual_roll: float = 0.0
 var _shadow_mesh: MeshInstance3D
 var _bubble: Label3D
+var _coat: ShaderMaterial
+var _expression_rng := RandomNumberGenerator.new()
+var _blink_remaining := 1.95
+var _chew_weight := 0.0
+var _feed_weight := 0.0
+var _ground_weight := 1.0
+var _step_weight := 0.0
+var _planted := [false, false, false, false]
+var _anchors: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 
 # Locomotion state
 var _grid_pos: Vector2 = Vector2(2.0, 4.0)
@@ -49,7 +54,6 @@ var _yaw: float = 0.6
 var _speed: float = 0.0
 var _trot_blend: float = 0.0
 var _stride_phase: float = 0.0
-var _prev_leg_phases: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _turn_rate: float = 0.0
 var _hurry_move: bool = false
 var _in_water: bool = false
@@ -93,6 +97,10 @@ var _visitor_world: Vector3 = Vector3.ZERO
 var _visitor_dist_tiles: float = 99.0
 var _nearest_offer_world: Vector3 = Vector3.ZERO
 var _has_nearby_offer: bool = false
+var _has_meeting_spot: bool = false
+var _meeting_spot_grid: Vector2 = Vector2.ZERO
+var _meeting_spot_world: Vector3 = Vector3.ZERO
+var _meeting_spot_name: String = ""
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # Real-time Look-At stimulus tracking
@@ -106,14 +114,21 @@ var _ear_focus_r: float = 0.0
 
 # Lightweight pooled/transient 3D FX (dust puffs, water splash rings, shake droplets, sparkles)
 var _fx_items: Array[Dictionary] = []
-var _dust_mesh: SphereMesh
+var _dust_mesh: QuadMesh
+var _dust_texture: ImageTexture
 var _droplet_mesh: SphereMesh
 var _sparkle_mesh: SphereMesh
-var _ring_mesh_proto: Mesh
+var _fruit_target := Vector3.ZERO
+var _reaching_for_fruit := false
+var _touched_branch := false
+var _picked_fruit: MeshInstance3D
+var _grip_time := 0.0
 var _shake_fx_accum: float = 0.0
 var _drink_fx_accum: float = 0.0
 var _sparkle_fx_accum: float = 0.0
-var _last_trail_pos: Vector3 = Vector3(9999.0, 0.0, 9999.0)
+var _eat_sfx_accum: float = 0.0
+var _drink_sfx_accum: float = 0.0
+var _shake_sfx_accum: float = 0.0
 
 
 func setup(lib: RefCounted, ui_font: Font, world_ref: Node3D, fx_root: Node3D) -> void:
@@ -128,6 +143,8 @@ func setup(lib: RefCounted, ui_font: Font, world_ref: Node3D, fx_root: Node3D) -
 	if _visual != null:
 		_visual.scale = Vector3.ONE * FAWN_MODEL_SCALE
 		add_child(_visual)
+		_setup_coat()
+		_expression_rng.seed = 8421
 		_skel = _find_skeleton(_visual)
 		if _skel != null:
 			for i in range(_skel.get_bone_count()):
@@ -141,6 +158,89 @@ func setup(lib: RefCounted, ui_font: Font, world_ref: Node3D, fx_root: Node3D) -
 	_build_thought_bubble()
 	_build_fx_meshes()
 	_snap_to_grid(_grid_pos)
+
+
+func _setup_coat() -> void:
+	_coat = ShaderMaterial.new()
+	_coat.shader = preload("res://shaders/fawn_coat.gdshader")
+	var eye := ShaderMaterial.new()
+	eye.shader = preload("res://shaders/fawn_eye.gdshader")
+	for child in _visual.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		for index in range(mesh.mesh.get_surface_count()):
+			var source := mesh.get_active_material(index) as StandardMaterial3D
+			if source == null:
+				continue
+			match source.resource_name:
+				"Dappled_Coat":
+					_coat.set_shader_parameter("coat", source.albedo_texture)
+					mesh.set_surface_override_material(index, _coat)
+				"Eye_Glossy":
+					mesh.set_surface_override_material(index, eye)
+
+
+func _update_expression(dt: float, pose: String) -> void:
+	var alive := pose != "dead"
+	_coat.set_shader_parameter("wetness", _wetness)
+	_blink_remaining -= dt
+	if _blink_remaining < -0.12:
+		_blink_remaining = _expression_rng.randf_range(2.6, 6.3)
+	var blink := 1.0 - smoothstep(0.025, 0.13, absf(_blink_remaining))
+	var sleepy := smoothstep(0.65, 1.0, _lie_progress)
+	var closure := maxf(blink, sleepy) if alive else 1.0
+	for side in ["L", "R"]:
+		var eye: int = _bones["Eye" + side]
+		_skel.set_bone_pose_scale(eye, Vector3(1.0, 1.0 - closure * 0.93, 1.0))
+		_skel.set_bone_pose_rotation(eye, Quaternion(Vector3.UP, _look_yaw * 0.12))
+	var breath := sin(_anim_t * lerpf(2.4 + _arousal, 1.45, sleepy)) if alive else 0.0
+	_skel.set_bone_pose_scale(_bones.Chest, Vector3(1.0 + 0.025 * breath, 1.0 + 0.009 * breath, 1.0))
+	var feeding := pose in ["eat", "gather", "forage", "drink"]
+	_chew_weight = move_toward(_chew_weight, 1.0 if feeding else 0.0, dt * 5.0)
+	var cycle := _anim_t * (6.5 if pose == "drink" else 10.8)
+	var opening := (0.5 + 0.5 * sin(cycle)) * _chew_weight
+	_skel.set_bone_pose_rotation(_bones.Jaw, Quaternion.from_euler(Vector3(opening * 0.105, 0.025 * cos(cycle) * _chew_weight, 0)))
+	var flick := smoothstep(0.84, 1.0, sin(_anim_t * 1.73 + sin(_anim_t * 0.71)))
+	var tail := Vector3(0.23 * flick + 0.18 * _trot_blend, sin(13.0 * _anim_t) * flick * 0.52, 0)
+	_skel.set_bone_pose_rotation(_bones.Tail, Quaternion.from_euler(tail * (1.0 - sleepy) if alive else Vector3.ZERO))
+
+
+func _update_muzzle(dt: float, pose: String) -> void:
+	var head := _skel.get_bone_global_pose(_bones.Head)
+	var muzzle := _skel.global_transform * (head * Vector3(0.0, 0.0, 0.234))
+	if pose == "gather" and _reaching_for_fruit and not _touched_branch and _preview_pose.is_empty():
+		if muzzle.distance_to(_fruit_target) < 0.085:
+			_touched_branch = true
+			branch_contact.emit(muzzle)
+	if _picked_fruit != null:
+		_grip_time += dt
+		if pose != "gather" or not _reaching_for_fruit or _grip_time >= 0.95:
+			_picked_fruit.queue_free()
+			_picked_fruit = null
+		else:
+			# Keep the fruit just below the lower lip as the head lifts.
+			var scale_factor := 0.66 * (1.0 - smoothstep(0.65, 0.95, _grip_time))
+			var grip := _skel.global_transform * head
+			var center := _picked_fruit.get_aabb().get_center()
+			_picked_fruit.global_transform = grip.scaled_local(Vector3.ONE * scale_factor)
+			_picked_fruit.global_position = grip * Vector3(0, -0.032, 0.225) - _picked_fruit.global_basis * center
+	if pose == "eat":
+		_eat_sfx_accum += dt
+		if _eat_sfx_accum >= 0.92:
+			_eat_sfx_accum = 0.0
+			action_sfx_triggered.emit("eat", muzzle)
+	if pose != "drink":
+		return
+	_drink_fx_accum += dt
+	_drink_sfx_accum += dt
+	if not _query_in_water(muzzle.x, muzzle.z) or absf(muzzle.y - _world.stream_level()) > 0.045:
+		return
+	muzzle.y = _world.stream_level() + 0.022
+	if _drink_fx_accum >= 0.48:
+		_drink_fx_accum = 0.0
+		water_contact.emit(muzzle, 0.42)
+	if _drink_sfx_accum >= 0.92:
+		_drink_sfx_accum = 0.0
+		action_sfx_triggered.emit("drink", muzzle)
 
 
 func _find_skeleton(root: Node) -> Skeleton3D:
@@ -196,7 +296,7 @@ func _build_thought_bubble() -> void:
 	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bubble.no_depth_test = true
 	_bubble.font_size = 34
-	_bubble.pixel_size = 0.0064
+	_bubble.pixel_size = 0.0049
 	_bubble.modulate = Color(0.99, 0.97, 0.90, 0.97)
 	_bubble.outline_modulate = Color(0.22, 0.19, 0.14, 0.94)
 	_bubble.outline_size = 8
@@ -207,38 +307,26 @@ func _build_thought_bubble() -> void:
 
 
 func _build_fx_meshes() -> void:
-	_dust_mesh = SphereMesh.new()
-	_dust_mesh.radius = 0.075
-	_dust_mesh.height = 0.12
-	_dust_mesh.radial_segments = 7
-	_dust_mesh.rings = 4
-
+	_dust_mesh = QuadMesh.new()
+	_dust_mesh.size = Vector2(0.23, 0.17)
+	var dust := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		for x in range(32):
+			var r := Vector2(x - 15.5, y - 15.5).length() / 15.5
+			dust.set_pixel(x, y, Color(1, 1, 1, pow(maxf(0.0, 1.0 - r * r), 3.0)))
+	_dust_texture = ImageTexture.create_from_image(dust)
 	_droplet_mesh = SphereMesh.new()
-	_droplet_mesh.radius = 0.032
-	_droplet_mesh.height = 0.072
+	_droplet_mesh.radius = 0.012
+	_droplet_mesh.height = 0.031
 	_droplet_mesh.radial_segments = 6
 	_droplet_mesh.rings = 4
 
 	_sparkle_mesh = SphereMesh.new()
-	_sparkle_mesh.radius = 0.042
-	_sparkle_mesh.height = 0.084
+	_sparkle_mesh.radius = 0.012
+	_sparkle_mesh.height = 0.024
 	_sparkle_mesh.radial_segments = 6
 	_sparkle_mesh.rings = 4
 
-	# Ring prototype for water wading/drinking ripples
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 24
-	for i in range(segs):
-		var a0 := float(i) / float(segs) * TAU
-		var a1 := float(i + 1) / float(segs) * TAU
-		var p0 := Vector3(cos(a0) * 0.18, 0.0, sin(a0) * 0.18)
-		var p1 := Vector3(cos(a0) * 0.27, 0.0, sin(a0) * 0.27)
-		var p2 := Vector3(cos(a1) * 0.27, 0.0, sin(a1) * 0.27)
-		var p3 := Vector3(cos(a1) * 0.18, 0.0, sin(a1) * 0.18)
-		st.add_vertex(p0); st.add_vertex(p1); st.add_vertex(p2)
-		st.add_vertex(p0); st.add_vertex(p2); st.add_vertex(p3)
-	_ring_mesh_proto = st.commit()
 
 
 # ---------------------------------------------------------------------------
@@ -257,15 +345,46 @@ func is_moving() -> bool:
 	return _speed > 0.12
 
 
+func is_live_walk() -> bool:
+	return _preview_pose.is_empty() and not _dead and _speed > 0.14
+
+
+func is_bedded() -> bool:
+	return _preview_pose.is_empty() and not _dead and _is_resting_state and _lie_progress >= 0.98 and not is_moving()
+
+
+# The world supplies a visual anchor only for a confirmed wild-fruit collection.
+func reach_for_fruit(point: Vector3) -> void:
+	if _base_pose == "gather" and not _dead:
+		_fruit_target = point
+		_reaching_for_fruit = true
+		_touched_branch = false
+
+
+func hold_picked_fruit(cluster: MeshInstance3D) -> void:
+	if _picked_fruit != null:
+		_picked_fruit.queue_free()
+	_picked_fruit = MeshInstance3D.new()
+	_picked_fruit.mesh = cluster.mesh
+	for i in range(cluster.mesh.get_surface_count()):
+		_picked_fruit.set_surface_override_material(i, cluster.get_active_material(i))
+	add_child(_picked_fruit)
+	_grip_time = 0.0
+
+
 func preview_action(pose: String) -> void:
 	if _dead:
 		return
+	_reaching_for_fruit = false
 	var norm: String = pose.to_lower()
 	if norm == "sleep":
 		norm = "rest"
 	_preview_pose = norm
 	_preview_duration = 3.4 if norm != "rest" else 4.2
 	_preview_timer = _preview_duration
+	_eat_sfx_accum = 0.85
+	_drink_sfx_accum = 0.90
+	_shake_sfx_accum = 0.90
 	if norm == "rest" and _lie_progress < 0.85:
 		_transition = "rest_down"
 		_transition_t = _lie_progress * REST_DOWN_DURATION
@@ -295,12 +414,24 @@ func notify_visitor_stimulus(world_pos: Vector3, kind: String) -> void:
 			_start_micro_pose("sniff", 1.9)
 
 
+func notify_lamp_lit(cottage_world_pos: Vector3) -> void:
+	if _dead:
+		return
+	_stimulus_world = cottage_world_pos + Vector3(0.0, 0.9, 0.0)
+	_stimulus_timer = 3.4
+	_stimulus_priority = 1.2
+	if _lie_progress < 0.25 and _micro_pose.is_empty() and _speed < 0.1:
+		_start_micro_pose("look_up", 1.7)
+
+
 func apply_snapshot(snapshot: Dictionary) -> void:
 	var world_data: Dictionary = snapshot.get("world", {})
 	if world_data.is_empty():
 		return
 
 	var tick_num: int = int(world_data.get("tick", 0))
+	if tick_num != _last_tick:
+		_reaching_for_fruit = false
 	_dead = bool(world_data.get("dead", false))
 
 	var sim: Dictionary = snapshot.get("simulation", {})
@@ -365,6 +496,21 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 			_has_nearby_offer = true
 			_nearest_offer_world = _sample_world_pos(ox, oy) + Vector3(0.0, 0.25, 0.0)
 
+	# Sync emergent meeting spot (Scene 6) for gentle cross-restart gaze & storybook whisper
+	var raw_ms: Variant = snapshot.get("meetingSpot", vis.get("meetingSpot", null))
+	if typeof(raw_ms) == TYPE_DICTIONARY and (raw_ms as Dictionary).has("x") and (raw_ms as Dictionary).has("y"):
+		var ms: Dictionary = raw_ms
+		var mx: float = float(ms.get("x", 0))
+		var my: float = float(ms.get("y", 0))
+		_has_meeting_spot = true
+		_meeting_spot_grid = Vector2(mx, my)
+		_meeting_spot_world = _sample_world_pos(mx, my) + Vector3(0.0, 0.72, 0.0)
+		var raw_mname: Variant = ms.get("name", "")
+		_meeting_spot_name = str(raw_mname) if raw_mname != null else ""
+	else:
+		_has_meeting_spot = false
+		_meeting_spot_name = ""
+
 	# Parse latest event & view for pose + bubble
 	var events: Array = snapshot.get("events", [])
 	var event_views: Array = snapshot.get("eventViews", [])
@@ -378,6 +524,9 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		var ev_tick: int = int(latest.get("tick", -1))
 		var ev_view: Dictionary = view_by_tick.get(ev_tick, {})
 		if tick_num > _last_tick or _last_tick < 0:
+			# A new world action takes precedence over a local demonstration.
+			_preview_pose = ""
+			_preview_timer = 0.0
 			var action_dict: Dictionary = latest.get("action", {})
 			var action_type: String = String(action_dict.get("type", "idle")).to_lower()
 			if ev_view.get("damage") != null or ev_view.get("visitorStartle") != null:
@@ -385,10 +534,18 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 				_hurry_move = true
 				_arousal = minf(1.0, _arousal + 0.55)
 				_spawn_hoof_burst(_world_pos, 6)
+			elif ev_view.get("keepsake") != null:
+				_set_backend_pose("happy", 2.4)
+				_comfort = minf(1.0, _comfort + 0.25)
+				_spawn_golden_sparkles(_world_pos + Vector3(0.0, 0.85, 0.0), 6)
 			elif ev_view.get("visitorCare") != null:
 				_set_backend_pose("happy", 2.8)
 				_comfort = minf(1.0, _comfort + 0.35)
 				_spawn_golden_sparkles(_world_pos + Vector3(0.0, 0.95, 0.0), 6)
+			elif ev_view.get("lampShelter") != null:
+				_set_backend_pose("rest", 0.0)
+				_comfort = minf(1.0, _comfort + 0.30)
+				_spawn_golden_sparkles(_world_pos + Vector3(0.0, 0.70, 0.0), 5)
 			elif action_type == "eat":
 				_set_backend_pose("eat", 2.5)
 				_spawn_golden_sparkles(_world_pos + Vector3(0.0, 0.55, 0.0), 3)
@@ -438,6 +595,9 @@ func _start_micro_pose(pose: String, duration: float) -> void:
 	_shake_fx_accum = 0.0
 	_drink_fx_accum = 0.0
 	_sparkle_fx_accum = 0.0
+	_eat_sfx_accum = 0.85
+	_drink_sfx_accum = 0.90
+	_shake_sfx_accum = 0.90
 
 
 # ---------------------------------------------------------------------------
@@ -472,6 +632,12 @@ func _query_in_water(wx: float, wz: float) -> bool:
 	return false
 
 
+func _query_surface_type(wx: float, wz: float) -> String:
+	if _world != null and _world.has_method("sample_surface_type"):
+		return String(_world.call("sample_surface_type", wx, wz))
+	return "water" if _in_water else "grass"
+
+
 func _query_stream_distance(wx: float, wz: float) -> float:
 	if _world != null and _world.has_method("distance_to_stream_edge"):
 		return float(_world.call("distance_to_stream_edge", wx, wz))
@@ -480,10 +646,11 @@ func _query_stream_distance(wx: float, wz: float) -> float:
 
 func _snap_to_grid(g: Vector2) -> void:
 	_grid_pos = g
+	_planted.fill(false)
+	_step_weight = 0.0
 	_world_pos = _sample_world_pos(g.x, g.y)
 	position = _world_pos
 	rotation.y = _yaw
-	_last_trail_pos = _world_pos
 
 
 # ---------------------------------------------------------------------------
@@ -512,18 +679,27 @@ func _process(delta: float) -> void:
 		_update_contact_shadow(active_pose)
 
 
+func waiting_for_interaction() -> bool:
+	# Rising and finishing a step take priority over the next feeding animation.
+	return _base_pose in ["eat", "gather"] and (_transition != "" or _speed > 0.14)
+
+
 func _update_preview_and_pose_timers(dt: float) -> void:
 	if _preview_timer > 0.0:
 		_preview_timer -= dt
 		if _preview_timer <= 0.0:
 			var ended_preview := _preview_pose
 			_preview_pose = ""
-			if ended_preview == "rest" and not _is_resting_state and _lie_progress > 0.05:
+			if _is_resting_state and _lie_progress < 0.95:
+				_transition = "rest_down"
+				_transition_t = _lie_progress * REST_DOWN_DURATION
+			elif ended_preview == "rest" and not _is_resting_state and _lie_progress > 0.05:
 				_transition = "rise"
 				_transition_t = (1.0 - _lie_progress) * RISE_DURATION
-	if _pose_timer > 0.0:
+	if _pose_timer > 0.0 and not waiting_for_interaction():
 		_pose_timer -= dt
 		if _pose_timer <= 0.0:
+			_reaching_for_fruit = false
 			if _base_pose == "hurt":
 				_base_pose = "recover"
 				_pose_timer = 1.2
@@ -585,8 +761,8 @@ func _update_locomotion(dt: float) -> void:
 		if _in_water:
 			base_max = minf(base_max, 2.25) # Gentle careful wading through shallow stream
 
-		# Graceful deceleration ramp into arrival
-		var arrive_factor := clampf(dist_m / DECEL_DIST, 0.16, 1.0)
+		# Graceful deceleration ramp into arrival (high enough floor so multi-step walks stay fluid)
+		var arrive_factor := clampf(dist_m / DECEL_DIST, 0.36, 1.0)
 		var desired_speed := base_max * arrive_factor * turn_throttle
 		_speed = move_toward(_speed, desired_speed, ACCEL_RATE * dt)
 
@@ -597,16 +773,19 @@ func _update_locomotion(dt: float) -> void:
 		var target_trot := clampf((_speed - 2.95) / 1.35, 0.0, 1.0)
 		_trot_blend = lerpf(_trot_blend, target_trot, clampf(dt * 6.0, 0.0, 1.0))
 
-		# STRIDE-LOCKED PHASE: every meter moved advances exact stride cycle -> zero foot skating!
+		# Keep the gait in phase with distance travelled, including acceleration.
 		var eff_stride := lerpf(WALK_STRIDE_LEN, TROT_STRIDE_LEN, _trot_blend)
 		_stride_phase = fmod(_stride_phase + step_m * (TAU / eff_stride), TAU)
-		_check_hoof_contacts()
 	else:
 		_speed = move_toward(_speed, 0.0, ACCEL_RATE * 1.45 * dt)
 		_trot_blend = lerpf(_trot_blend, 0.0, clampf(dt * 7.5, 0.0, 1.0))
 		if dist_m <= 0.06:
 			_hurry_move = false
 		_idle_t += dt
+
+		if _reaching_for_fruit and _base_pose == "gather":
+			var to_fruit := _fruit_target - _world_pos
+			_yaw = lerp_angle(_yaw, atan2(to_fruit.x, to_fruit.z), 1.0 - exp(-8.0 * dt))
 
 		# Gentle idle turn toward strong close stimulus if standing idle & relaxed
 		if not _dead and _lie_progress < 0.05 and _stimulus_timer > 0.0 and _base_pose == "idle":
@@ -645,38 +824,17 @@ func _update_locomotion(dt: float) -> void:
 		_visual.rotation.x = _visual_pitch
 		_visual.rotation.z = _visual_roll
 
-	# Emit trail points cleanly on land/bridge
-	if _speed > 0.15 and _last_trail_pos.distance_to(_world_pos) > 0.85:
-		_last_trail_pos = _world_pos
-		trail_point_added.emit(_world_pos + Vector3(0.0, 0.09, 0.0))
 
-
-func _check_hoof_contacts() -> void:
-	# Check when each leg enters contact stance (crosses phase ~ 0.12*TAU) to fire dust/splash FX!
-	var offsets := PackedFloat32Array([
-		0.0,                                      # BL
-		lerpf(0.25, 0.50, _trot_blend),           # FL (0.25 in walk, 0.50 diagonal in trot)
-		lerpf(0.50, 0.50, _trot_blend),           # BR
-		lerpf(0.75, 0.00, _trot_blend),           # FR
-	])
-	var local_hooves: Array[Vector3] = [
-		Vector3(0.10, 0.02, -0.42),
-		Vector3(0.10, 0.02, 0.18),
-		Vector3(-0.10, 0.02, -0.42),
-		Vector3(-0.10, 0.02, 0.18),
-	]
-	for i in range(4):
-		var ph := fmod(_stride_phase / TAU + offsets[i], 1.0)
-		var prev := _prev_leg_phases[i]
-		_prev_leg_phases[i] = ph
-		# Detect crossing 0.15 (hoof plant!)
-		if prev < 0.15 and ph >= 0.15:
-			var wp := _world_pos + local_hooves[i].rotated(Vector3.UP, _yaw)
-			if _in_water:
-				_spawn_water_ripple(Vector3(wp.x, -0.20, wp.z), 0.72, 1.0)
-				_spawn_water_droplets(Vector3(wp.x, -0.14, wp.z), 3, 1.35)
-			elif _speed > 1.35:
-				_spawn_hoof_dust(wp, 1 if _trot_blend < 0.35 else 2)
+func _hoof_contact(wp: Vector3) -> void:
+	var surface: String = _query_surface_type(wp.x, wp.z)
+	var intensity: float = clampf(_speed / WALK_MAX_SPEED, 0.45, 1.35)
+	footstep_triggered.emit(surface, wp, intensity)
+	if surface == "water":
+		var surface_pos := Vector3(wp.x, _world.stream_level(), wp.z)
+		water_contact.emit(surface_pos, intensity)
+		_spawn_water_droplets(surface_pos, roundi(4.0 * intensity), intensity * 0.68)
+	elif _speed > 1.35 and surface == "grass" and _world.ground_is_dry():
+		_spawn_hoof_dust(wp, 1 if _trot_blend < 0.35 else 2)
 
 
 # ---------------------------------------------------------------------------
@@ -753,7 +911,8 @@ func _update_drives_and_micro_actions(dt: float) -> void:
 		candidates.append({"pose": "groom", "w": 0.9 + _groom_need * 1.8, "dur": _rng.randf_range(2.5, 3.4)})
 	if _comfort > 0.58 and _energy > 55.0:
 		candidates.append({"pose": "stretch", "w": 0.75 + _comfort * 1.1, "dur": 2.6})
-	if stream_d < 2.9 and _thirst > 0.30 and not _in_water:
+	var reach := _world_pos + Vector3(sin(_yaw), 0.0, cos(_yaw)) * 0.54
+	if _thirst > 0.30 and _query_in_water(reach.x, reach.z) and _world_pos.y <= _world.stream_level() + 0.035:
 		candidates.append({"pose": "drink", "w": 2.2 + _thirst * 2.0, "dur": 2.8})
 
 	var total_w := 0.0
@@ -793,6 +952,9 @@ func _update_look_at(dt: float) -> void:
 	elif _has_nearby_offer:
 		has_target = true
 		target_w = _nearest_offer_world
+	elif _has_meeting_spot and not _visitor_present and _grid_pos.distance_to(_meeting_spot_grid) <= 2.4:
+		has_target = true
+		target_w = _meeting_spot_world + Vector3(sin(_anim_t * 0.55) * 0.9, 0.15, cos(_anim_t * 0.45) * 0.9)
 
 	var desired_yaw := 0.0
 	var desired_pitch := 0.0
@@ -835,7 +997,10 @@ func _update_thought_bubble() -> void:
 			_bubble.text = "竖起耳朵思考中%s" % dots
 	elif not _preview_pose.is_empty():
 		var labels := {
-			"drink": "溪边轻饮清泉…",
+			"drink": "预览 · 低头饮水",
+			"eat": "预览 · 进食咀嚼",
+			"gather": "预览 · 低头采集",
+			"hurt": "预览 · 受惊恢复",
 			"rest": "蜷在草地上打盹…",
 			"stretch": "舒舒服服伸个懒腰…",
 			"shake": "哗啦啦抖落水珠！",
@@ -844,6 +1009,8 @@ func _update_thought_bubble() -> void:
 			"alert": "竖起耳朵警觉张望…",
 		}
 		_bubble.text = String(labels.get(_preview_pose, _last_bubble_summary))
+	elif _has_meeting_spot and not _visitor_present and _speed < 0.08 and _base_pose == "idle" and _grid_pos.distance_to(_meeting_spot_grid) <= 1.35:
+		_bubble.text = "你常在这里停一会儿"
 	else:
 		_bubble.text = _last_bubble_summary
 
@@ -857,6 +1024,8 @@ func _resolve_active_pose() -> String:
 	if not _transition.is_empty():
 		return _transition
 	if not _preview_pose.is_empty():
+		if _preview_pose == "hurt" and _preview_timer <= 1.6:
+			return "recover"
 		return _preview_pose
 	if _speed > 0.14:
 		return "move"
@@ -870,85 +1039,126 @@ func _resolve_active_pose() -> String:
 
 
 # ---------------------------------------------------------------------------
-# 14-Bone Anatomically Verified Procedural Animation Engine
+# Pose composition and terrain contact
 # ---------------------------------------------------------------------------
 
-func _eval_front_leg(cycle_01: float, trot: float) -> Vector2:
-	# Returns Vector2(upper_x, lower_x).
-	# Front Upper: -X = swing forward (+Z), +X = push back (-Z)
-	# Front Lower (carpus/knee): +X = fold lower leg backward (-Z), always >= 0.0
-	var p := fmod(cycle_01, 1.0)
-	if p < 0.0:
-		p += 1.0
-	var swing_amp := lerpf(0.35, 0.52, trot)
-	var knee_lift := lerpf(0.86, 1.18, trot)
-	var duty := lerpf(0.58, 0.44, trot) # 58% stance in walk, 44% in springy trot
-
-	if p < duty:
-		# Stance phase: hoof planted, smoothly sweeps from forward (-amp) to backward (+amp)
-		var u := p / duty
-		var upper := lerpf(-swing_amp, swing_amp, u)
-		# Tiny knee cushion on impact, straight through midstance, slight push-off bend at toe-off
-		var impact := sin(minf(u * 4.0, 1.0) * PI) * 0.08
-		var toe_off := smoothstep(0.72, 1.0, u) * 0.22
-		return Vector2(upper, impact + toe_off)
-	else:
-		# Swing phase: lift knee high early, then reach forward and extend cleanly before plant
-		var u := (p - duty) / (1.0 - duty)
-		var upper := lerpf(swing_amp, -swing_amp, smoothstep(0.0, 0.92, u))
-		var lower := sin(pow(u, 0.82) * PI) * knee_lift
-		return Vector2(upper, maxf(0.02, lower))
+func _leg_phase(index: int) -> float:
+	# Hind legs stay half a cycle apart. The forelegs converge on diagonal pairs.
+	var offset := 0.5 if index >= 2 else 0.0
+	if index % 2 == 1:
+		offset += lerpf(0.25, 0.50, _trot_blend)
+	return fposmod(_stride_phase / TAU + offset, 1.0)
 
 
-func _eval_hind_leg(cycle_01: float, trot: float) -> Vector2:
-	# Returns Vector2(upper_x, lower_x).
-	# Hind Upper: -X = swing forward (+Z), +X = push back (-Z)
-	# Hind Lower (hock/tarsus): -X = flex hock FORWARD (+Z, anatomical deer swing!), +X = extend back
-	var p := fmod(cycle_01, 1.0)
-	if p < 0.0:
-		p += 1.0
-	var swing_amp := lerpf(0.32, 0.50, trot)
-	var hock_flex := lerpf(0.68, 0.96, trot)
-	var duty := lerpf(0.58, 0.44, trot)
+func _ground_legs(pose: String, dt: float) -> void:
+	var walking := pose == "move"
+	var free_pose := pose in ["dead", "happy", "play", "greet", "stretch"]
+	_ground_weight = move_toward(_ground_weight, 0.0 if free_pose else 1.0, dt * 7.0)
+	var stride := lerpf(WALK_STRIDE_LEN, TROT_STRIDE_LEN, _trot_blend)
+	var duty := lerpf(0.58, 0.44, _trot_blend)
+	var approach := smoothstep(0.0, 0.55, _speed) if walking else 0.0
+	_step_weight = move_toward(_step_weight, approach, dt * 7.0)
+	var tuck := smoothstep(0.31, 0.42, -_pelvis_y_off)
+	var spread := smoothstep(0.25, 1.0, _feed_weight)
+	for i in range(4):
+		var leg: String = LEG_ORDER[i]
+		var upper: int = _bones["Leg" + leg + "_Upper"]
+		var lower: int = _bones["Leg" + leg + "_Lower"]
+		var hoof: int = _bones["Hoof" + leg]
+		var rest := _skel.get_bone_global_rest(hoof).origin
+		var sole := rest - Vector3.UP * rest.y
+		var front := i % 2 == 1
+		if not front:
+			# Fold the thigh under the haunch as the pelvis settles.
+			var hip := _skel.get_bone_rest(upper).origin
+			_skel.set_bone_pose_position(upper, hip + Vector3.BACK * 0.135 * tuck)
+		var phase := _leg_phase(i)
+		var swing := clampf((phase - duty) / (1.0 - duty), 0.0, 1.0)
+		var travel := duty * 0.5 - phase + smoothstep(0.0, 1.0, swing)
+		sole.z += travel * stride * _step_weight / FAWN_MODEL_SCALE
+		if front:
+			sole.z += (0.30 if i == 1 else -0.29) * spread
+			sole.x *= 1.0 + spread * 0.6
+		if _lie_progress > 0.0:
+			var folded := _skel.get_bone_global_pose(hoof).origin
+			sole.x = lerpf(sole.x, folded.x, _lie_progress)
+			sole.z = lerpf(sole.z, folded.z, _lie_progress)
+		var target := _skel.global_transform * sole
+		if walking and phase < duty:
+			if not _planted[i] or _anchors[i].distance_to(target) > 0.22:
+				_anchors[i] = target
+			target = target.lerp(_anchors[i], _step_weight)
+		var contact := walking and phase < duty
+		target.y = _sample_walk_height(target.x, target.z)
+		var normal := _sample_walk_normal(target.x, target.z)
+		if contact and not _planted[i]:
+			_hoof_contact(target)
+		_planted[i] = contact
+		target.y += sin(PI * swing) * lerpf(0.115, 0.19, _trot_blend) * _step_weight
+		var ankle := _skel.to_local(target + normal * rest.y * FAWN_MODEL_SCALE)
+		var local_up := (_skel.global_basis.inverse() * normal).normalized()
+		_solve_leg(upper, lower, hoof, ankle, local_up, front, _ground_weight * (1.0 - tuck))
 
-	if p < duty:
-		var u := p / duty
-		var upper := lerpf(-swing_amp, swing_amp, u)
-		# Gentle hock spring absorption at early stance, extension push at end of stance
-		var lower := lerpf(-0.06, 0.16, u) - sin(minf(u * 3.5, 1.0) * PI) * 0.08
-		return Vector2(upper, lower)
-	else:
-		var u := (p - duty) / (1.0 - duty)
-		var upper := lerpf(swing_amp, -swing_amp, smoothstep(0.0, 0.90, u))
-		# Forward hock flexion (-X!) peaks cleanly in mid-swing so hind hoof clears grass!
-		var lower := -sin(pow(u, 0.85) * PI) * hock_flex + (1.0 - u) * 0.12
-		return Vector2(upper, lower)
+
+func _solve_leg(upper: int, lower: int, hoof: int, ankle: Vector3, up: Vector3, front: bool, weight: float) -> void:
+	# Solve the two bone chain in skeleton space. A carpus bends forwards, a hock backwards.
+	var thigh := _skel.get_bone_rest(lower).origin
+	var shin := _skel.get_bone_rest(hoof).origin
+	_skel.set_bone_pose_position(lower, thigh)
+	_skel.set_bone_pose_position(hoof, shin)
+	if weight <= 0.0:
+		return
+	var parent := _skel.get_bone_global_pose(_skel.get_bone_parent(upper))
+	var hip := parent * _skel.get_bone_pose_position(upper)
+	var delta := ankle - hip
+	var axis := delta.normalized()
+	var pole := Vector3.BACK if front else Vector3.FORWARD
+	var bend := (pole - axis * axis.dot(pole)).normalized()
+	var a := thigh.length()
+	var b := shin.length()
+	# Small extra reach accommodates uneven footing at the ends of a stride.
+	var reach := clampf(delta.length() / (a + b), 1.0, 1.09)
+	var distance := clampf(delta.length() / reach, absf(a - b) + 0.0001, a + b - 0.0001)
+	var along := (a * a - b * b + distance * distance) / (2.0 * distance)
+	var knee := axis * along + bend * sqrt(maxf(0.0, a * a - along * along))
+	var upper_rot := Quaternion(thigh.normalized(), knee.normalized())
+	var lower_rot := Quaternion(shin.normalized(), (axis * distance - knee).normalized())
+	var sole_rot := Quaternion(Vector3.UP, up)
+	var length_scale := lerpf(1.0, reach, weight)
+	_skel.set_bone_pose_position(lower, thigh * length_scale)
+	_skel.set_bone_pose_position(hoof, shin * length_scale)
+	var parent_rot := parent.basis.get_rotation_quaternion()
+	_blend_joint(upper, parent_rot.inverse() * upper_rot, weight)
+	_blend_joint(lower, upper_rot.inverse() * lower_rot, weight)
+	_blend_joint(hoof, lower_rot.inverse() * sole_rot, weight)
+
+
+func _blend_joint(index: int, rotation_target: Quaternion, weight: float) -> void:
+	_skel.set_bone_pose_rotation(index, _skel.get_bone_pose_rotation(index).slerp(rotation_target, weight))
 
 
 func _fill_rest_pose(targets: Dictionary, t: float) -> float:
-	# FK-verified anatomical deer rest tuck:
-	# Front knees forward & folded back under chest; hind hocks tucked back, cannons folded forward under flank!
 	var slow_b := sin(t * 1.45)
 	var dream_nod := smoothstep(0.55, 1.0, sin(t * 0.38)) * 0.14
 	var ear_l := smoothstep(0.93, 1.0, sin(t * 1.5 + 0.4)) * 0.24
 	var ear_r := smoothstep(0.95, 1.0, sin(t * 1.2 + 2.3)) * 0.24
-	targets["Pelvis"] = Vector3(0.06, 0.0, 0.04)
-	targets["Chest"] = Vector3(0.04 + slow_b * 0.025, 0.12, -0.02)
-	targets["Neck"] = Vector3(0.24 + dream_nod * 0.5, 0.36 + sin(t * 0.28) * 0.06, 0.08)
-	targets["Head"] = Vector3(0.18 + dream_nod, 0.26, 0.14)
+	targets["Pelvis"] = Vector3(-0.012, 0.0, 0.015)
+	targets["Chest"] = Vector3(0.012 + slow_b * 0.012, 0.08, -0.012)
+	targets["Neck"] = Vector3(0.41 + dream_nod * 0.5, 0.36 + sin(t * 0.28) * 0.06, 0.08)
+	targets["Head"] = Vector3(0.26 + dream_nod, 0.26, 0.14)
 	targets["EarL"] = Vector3(0.22, 0.0, 0.28 + ear_l)
 	targets["EarR"] = Vector3(0.22, 0.0, -0.28 - ear_r)
 	# Front legs neatly tucked under chest (slightly asymmetric for natural charm)
-	targets["LegFL_Upper"] = Vector3(-1.20, 0.0, 0.14)
-	targets["LegFL_Lower"] = Vector3(2.34, 0.0, 0.0)
-	targets["LegFR_Upper"] = Vector3(-1.14, 0.0, -0.16)
-	targets["LegFR_Lower"] = Vector3(2.26, 0.0, 0.0)
-	# Hind legs tucked anatomically: femur back (+0.95), hock flexed tightly forward (-2.05) -> hoof y = +0.044!
-	targets["LegBL_Upper"] = Vector3(0.95, 0.0, 0.18)
-	targets["LegBL_Lower"] = Vector3(-2.05, 0.0, 0.0)
-	targets["LegBR_Upper"] = Vector3(0.92, 0.0, -0.14)
-	targets["LegBR_Lower"] = Vector3(-2.00, 0.0, 0.0)
-	return -0.30 + slow_b * 0.010
+	targets["LegFL_Upper"] = Vector3(-1.35, 0.0, 0.14)
+	targets["LegFL_Lower"] = Vector3(2.82, 0.0, 0.0)
+	targets["LegFR_Upper"] = Vector3(-1.34, 0.0, -0.16)
+	targets["LegFR_Lower"] = Vector3(2.83, 0.0, 0.0)
+	# The hind cannons fold forward under the flank.
+	targets["LegBL_Upper"] = Vector3(1.06, 0.0, 0.14)
+	targets["LegBL_Lower"] = Vector3(-2.54, 0.0, 0.0)
+	targets["LegBR_Upper"] = Vector3(1.02, 0.0, -0.14)
+	targets["LegBR_Lower"] = Vector3(-2.52, 0.0, 0.0)
+	return -0.432 + slow_b * 0.005
 
 
 func _update_skeleton(dt: float, active_pose: String) -> void:
@@ -988,34 +1198,12 @@ func _update_skeleton(dt: float, active_pose: String) -> void:
 			look_weight = 0.65
 			blend_speed = 14.5
 			var speed_ratio := clampf(_speed / WALK_MAX_SPEED, 0.25, 1.65)
-			var cyc := _stride_phase / TAU
-			# 4-beat lateral walk (BL=0.0, FL=0.25, BR=0.50, FR=0.75) smoothly morphs into 2-beat diagonal trot!
-			var p_bl := cyc
-			var p_fl := cyc + lerpf(0.25, 0.50, _trot_blend)
-			var p_br := cyc + 0.50
-			var p_fr := cyc + lerpf(0.75, 0.00, _trot_blend)
-
-			var leg_fl := _eval_front_leg(p_fl, _trot_blend)
-			var leg_fr := _eval_front_leg(p_fr, _trot_blend)
-			var leg_bl := _eval_hind_leg(p_bl, _trot_blend)
-			var leg_br := _eval_hind_leg(p_br, _trot_blend)
-
-			# Scale stride amplitude smoothly when easing in/out of movement
 			var amp_scale := clampf(speed_ratio, 0.35, 1.05)
-			targets["LegFL_Upper"] = Vector3(leg_fl.x * amp_scale, 0.0, 0.0)
-			targets["LegFL_Lower"] = Vector3(leg_fl.y * amp_scale, 0.0, 0.0)
-			targets["LegFR_Upper"] = Vector3(leg_fr.x * amp_scale, 0.0, 0.0)
-			targets["LegFR_Lower"] = Vector3(leg_fr.y * amp_scale, 0.0, 0.0)
-			targets["LegBL_Upper"] = Vector3(leg_bl.x * amp_scale, 0.0, 0.0)
-			targets["LegBL_Lower"] = Vector3(leg_bl.y * amp_scale, 0.0, 0.0)
-			targets["LegBR_Upper"] = Vector3(leg_br.x * amp_scale, 0.0, 0.0)
-			targets["LegBR_Lower"] = Vector3(leg_br.y * amp_scale, 0.0, 0.0)
-
 			# Vertical body rhythm (double-frequency bounce, springier at trot!)
 			var g2 := _stride_phase * 2.0
 			var g1 := _stride_phase
 			var bounce := lerpf(0.032, 0.088, _trot_blend) * amp_scale
-			pelvis_y = (0.5 + 0.5 * sin(g2 - 0.5)) * bounce
+			pelvis_y = -0.045 * amp_scale + (0.5 + 0.5 * sin(g2 - 0.5)) * bounce
 
 			# Spine S-wave counter-rotation + banking lean into turns!
 			var bank := clampf(-_turn_rate * 0.09, -0.14, 0.14)
@@ -1039,7 +1227,7 @@ func _update_skeleton(dt: float, active_pose: String) -> void:
 			var u := _lie_progress
 			var front_k := smoothstep(0.0, 0.68, u)
 			var hind_k := smoothstep(0.26, 1.0, u)
-			var body_k := smoothstep(0.10, 0.95, u)
+			var body_k := smoothstep(0.20, 0.97, u)
 			pelvis_y = lerpf(0.0, rest_py, body_k)
 			# Slight forward bow dip while front knees go down / rise up!
 			var bow_dip := sin(u * PI) * 0.18
@@ -1059,50 +1247,36 @@ func _update_skeleton(dt: float, active_pose: String) -> void:
 			blend_speed = 6.5
 			pelvis_y = _fill_rest_pose(targets, t)
 
-		"eat", "gather", "forage":
-			look_weight = 0.25
-			blend_speed = 9.0
-			var chew := sin(t * 7.8)
-			var search_yaw := sin(t * 1.55) * 0.18
-			var bite_dip := smoothstep(0.35, 1.0, sin(t * 2.2)) * 0.10
-			pelvis_y = 0.005
-			targets["Pelvis"] = Vector3(0.02, 0.0, 0.0)
-			targets["Chest"] = Vector3(0.11 + bite_dip * 0.25, search_yaw * 0.25, 0.0)
-			targets["Neck"] = Vector3(0.74 + bite_dip + chew * 0.045, search_yaw * 0.65, 0.0)
-			targets["Head"] = Vector3(0.32 + chew * 0.13, search_yaw * 0.4, sin(t * 1.9) * 0.07)
-			targets["EarL"] = Vector3(0.12, 0.0, 0.18 + ear_tw_l)
-			targets["EarR"] = Vector3(0.12, 0.0, -0.18 - ear_tw_r)
-			# Staggered graceful grazing front stance (hooves cleanly planted at y >= 0)
-			targets["LegFL_Upper"] = Vector3(-0.26, 0.0, 0.05)
-			targets["LegFL_Lower"] = Vector3(0.08, 0.0, 0.0)
-			targets["LegFR_Upper"] = Vector3(0.12, 0.0, -0.05)
-			targets["LegFR_Lower"] = Vector3(0.06, 0.0, 0.0)
-			targets["LegBL_Upper"] = Vector3(0.06, 0.0, 0.0)
-			targets["LegBR_Upper"] = Vector3(-0.04, 0.0, 0.0)
-
-		"drink":
-			look_weight = 0.18
-			blend_speed = 8.0
-			var sip := sin(t * 5.2)
-			var lift := smoothstep(0.75, 1.0, sin(t * 0.95)) # Occasional brief swallow lift
-			pelvis_y = 0.005
-			targets["Pelvis"] = Vector3(0.04, 0.0, 0.0)
-			targets["Chest"] = Vector3(0.14 * (1.0 - lift * 0.45), 0.0, 0.0)
-			targets["Neck"] = Vector3(lerpf(0.84, 0.28, lift) + sip * 0.03, 0.0, 0.0)
-			targets["Head"] = Vector3(lerpf(0.28, 0.02, lift) + sip * 0.08, 0.0, 0.0)
-			targets["EarL"] = Vector3(0.10, 0.0, 0.22 + ear_tw_l * 0.5)
-			targets["EarR"] = Vector3(0.10, 0.0, -0.22 - ear_tw_r * 0.5)
-			targets["LegFL_Upper"] = Vector3(-0.30, 0.0, 0.08)
-			targets["LegFL_Lower"] = Vector3(0.08, 0.0, 0.0)
-			targets["LegFR_Upper"] = Vector3(-0.24, 0.0, -0.08)
-			targets["LegFR_Lower"] = Vector3(0.08, 0.0, 0.0)
-			# Spawn gentle water ripples beneath muzzle while sipping!
-			_drink_fx_accum += dt
-			if lift < 0.35 and _drink_fx_accum >= 0.48:
-				_drink_fx_accum = 0.0
-				var muzzle_xz := _world_pos + Vector3(0.0, 0.0, 0.92).rotated(Vector3.UP, _yaw)
-				var rip_y := maxf(_sample_walk_height(muzzle_xz.x, muzzle_xz.z) + 0.03, -0.19)
-				_spawn_water_ripple(Vector3(muzzle_xz.x, rip_y, muzzle_xz.z), 0.55, 0.85)
+		"eat", "gather", "forage", "drink":
+			look_weight = 0.04
+			blend_speed = 8.5
+			var eating := active_pose == "eat"
+			var drinking := active_pose == "drink"
+			var remaining := _preview_timer if _preview_pose != "" else _pose_timer
+			var duration := _preview_duration if _preview_pose != "" else (2.3 if active_pose == "gather" else 2.5)
+			var elapsed := maxf(0.0, duration - remaining)
+			var lift := smoothstep(0.84, 1.55, elapsed) if eating else 0.0
+			var sweep := sin(t * 2.6) * (0.035 if drinking or eating else 0.21)
+			var bite := sin(t * (5.4 if drinking else 9.5))
+			var dip := 1.0 - lift * 0.77
+			if active_pose == "gather" and _reaching_for_fruit:
+				# Reach to the branch, tug briefly and bring the head back.
+				# Account for the torso's pitch and roll on the bank.
+				var local_fruit := _skel.to_local(_fruit_target)
+				var fruit_height := local_fruit.y * FAWN_MODEL_SCALE
+				var grab := clampf(0.69 - (fruit_height - 0.34) * 0.84, 0.49, 0.92)
+				var pull := smoothstep(0.78, 1.12, elapsed)
+				dip = lerpf(grab, 0.24, pull)
+				sweep = sweep * 0.09 + clampf(local_fruit.x * 1.7, -0.14, 0.14) * (1.0 - pull)
+			if drinking and _in_water:
+				dip = clampf(1.0 - (_world.stream_level() - _world_pos.y), 0.5, 1.0)
+			pelvis_y = -0.068 * dip
+			targets.Pelvis = Vector3(0.11 * dip, 0, 0)
+			targets.Chest = Vector3(0.25 * dip, sweep * 0.32, 0)
+			targets.Neck = Vector3(1.58 * dip + 0.024 * bite, sweep * 0.64, 0)
+			targets.Head = Vector3(-0.30 * dip + 0.028 * bite, sweep * 0.3, 0.035 * sin(t * 1.9))
+			targets.EarL = Vector3(0.12, 0, 0.18 + ear_tw_l)
+			targets.EarR = Vector3(0.12, 0, -0.18 - ear_tw_r)
 
 		"sniff":
 			look_weight = 0.35
@@ -1187,6 +1361,10 @@ func _update_skeleton(dt: float, active_pose: String) -> void:
 			targets["LegBL_Upper"] = Vector3(0.08, 0.0, 0.10)
 			targets["LegBR_Upper"] = Vector3(0.08, 0.0, -0.10)
 			_shake_fx_accum += dt
+			_shake_sfx_accum += dt
+			if _shake_sfx_accum >= 0.85:
+				_shake_sfx_accum = 0.0
+				action_sfx_triggered.emit("shake", _world_pos + Vector3(0.0, 0.85, 0.0))
 			if _shake_fx_accum >= 0.09:
 				_shake_fx_accum = 0.0
 				_spawn_water_droplets(_world_pos + Vector3(0.0, 0.85, 0.15).rotated(Vector3.UP, _yaw), 3, 2.35)
@@ -1296,6 +1474,21 @@ func _update_skeleton(dt: float, active_pose: String) -> void:
 		var pidx: int = int(_bones["Pelvis"])
 		_skel.set_bone_pose_position(pidx, _pelvis_rest + Vector3(0.0, _pelvis_y_off, 0.0))
 
+	if _bones.has("Withers"):
+		var feeding := active_pose in ["eat", "drink", "gather", "forage"]
+		var stance := 0.54 if _reaching_for_fruit else 1.0
+		_feed_weight = lerpf(_feed_weight, stance if feeding else 0.0, k)
+		var neck_rotation := _skel.get_bone_pose_rotation(_bones.Neck)
+		_skel.set_bone_pose_rotation(_bones.Withers, Quaternion.IDENTITY.slerp(neck_rotation, 0.5))
+		var reach := smoothstep(0.3, 1.55, _bone_eulers.Neck.x) * _feed_weight
+		var poll := _skel.get_bone_rest(_bones.Head).origin
+		_skel.set_bone_pose_position(_bones.Head, poll + Vector3(0, 0.05, 0.044) * reach)
+		var neck := _skel.get_bone_rest(_bones.Neck).origin
+		_skel.set_bone_pose_position(_bones.Neck, neck + Vector3(0, -0.018, 0.035) * reach)
+		_update_expression(dt, active_pose)
+		_ground_legs(active_pose, dt)
+		_update_muzzle(dt, active_pose)
+
 
 func _update_contact_shadow(active_pose: String) -> void:
 	if _shadow_mesh == null:
@@ -1326,7 +1519,10 @@ func _spawn_hoof_dust(world_pos: Vector3, count: int) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _dust_mesh
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.84, 0.78, 0.62, 0.48)
+		mat.albedo_texture = _dust_texture
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.billboard_keep_scale = true
+		mat.albedo_color = Color(0.84, 0.78, 0.62, 0.24)
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mi.material_override = mat
@@ -1340,40 +1536,12 @@ func _spawn_hoof_dust(world_pos: Vector3, count: int) -> void:
 			"age": 0.0,
 			"max_age": _rng.randf_range(0.38, 0.56),
 			"vel": Vector3(_rng.randf_range(-0.45, 0.45), _rng.randf_range(0.45, 0.95), _rng.randf_range(-0.45, 0.45)),
-			"base_alpha": 0.46,
+			"base_alpha": 0.24,
 		})
 
 
 func _spawn_hoof_burst(world_pos: Vector3, count: int) -> void:
 	_spawn_hoof_dust(world_pos, count)
-
-
-func _spawn_water_ripple(world_pos: Vector3, start_scale: float, max_age: float) -> void:
-	if _fx_root == null or _ring_mesh_proto == null:
-		return
-	var mi := MeshInstance3D.new()
-	mi.mesh = _ring_mesh_proto
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.90, 0.96, 0.98, 0.62)
-	mat.emission_enabled = true
-	mat.emission = Color(0.76, 0.90, 0.96)
-	mat.emission_energy_multiplier = 0.55
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = world_pos
-	mi.scale = Vector3.ONE * start_scale
-	_fx_root.add_child(mi)
-	_fx_items.append({
-		"node": mi,
-		"kind": "ripple",
-		"age": 0.0,
-		"max_age": max_age,
-		"start_scale": start_scale,
-		"base_alpha": 0.62,
-	})
 
 
 func _spawn_water_droplets(origin: Vector3, count: int, speed_scale: float) -> void:
@@ -1391,13 +1559,16 @@ func _spawn_water_droplets(origin: Vector3, count: int, speed_scale: float) -> v
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = origin + Vector3(_rng.randf_range(-0.18, 0.18), _rng.randf_range(-0.08, 0.16), _rng.randf_range(-0.18, 0.18))
+		var splash: bool = origin.y <= _world.stream_level() + 0.01
+		var spread := 0.045 if splash else 0.18
+		mi.position = origin + Vector3(_rng.randf_range(-spread, spread), 0.025 if splash else _rng.randf_range(-0.08, 0.16), _rng.randf_range(-spread, spread))
 		_fx_root.add_child(mi)
 		var ang := _rng.randf_range(0.0, TAU)
 		var spd := _rng.randf_range(0.7, 1.4) * speed_scale
 		_fx_items.append({
 			"node": mi,
 			"kind": "droplet",
+			"splash": splash,
 			"age": 0.0,
 			"max_age": _rng.randf_range(0.36, 0.58),
 			"vel": Vector3(cos(ang) * spd, _rng.randf_range(0.85, 1.85), sin(ang) * spd),
@@ -1451,16 +1622,15 @@ func _update_fx_items(dt: float) -> void:
 		var r := age / max_age
 		var kind: String = String(it["kind"])
 		var mat := mi.material_override as StandardMaterial3D
-		if kind == "ripple":
-			var s0: float = float(it["start_scale"])
-			mi.scale = Vector3.ONE * (s0 + r * 2.6)
-			if mat != null:
-				mat.albedo_color.a = (1.0 - r) * float(it["base_alpha"])
-		elif kind == "droplet":
+		if kind == "droplet":
 			var vel: Vector3 = it["vel"]
 			vel.y -= 7.8 * dt
 			it["vel"] = vel
 			mi.position += vel * dt
+			if it["splash"] and mi.position.y < _world.stream_level():
+				mi.queue_free()
+				_fx_items.remove_at(i)
+				continue
 			mi.scale = Vector3.ONE * (1.0 - r * 0.45)
 			if mat != null:
 				mat.albedo_color.a = (1.0 - r) * float(it["base_alpha"])

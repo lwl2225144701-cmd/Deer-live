@@ -135,33 +135,45 @@ test('旧存档无 health 字段恢复为满；季节性食物对鹿隐形', () 
   assert.equal(closed.world.places[0].food, 2); // 季节外的存量保留在地下
 });
 
-test('世界环境：昼夜与天气按步自然轮转，手动覆盖后保持不变', async () => {
-  const { naturalDaylight, naturalWeather, environmentOf, applyEnvironmentPatch, DAY_CYCLE_TICKS } = await import('../src/world/world.ts');
+test('世界环境：昼夜、天气与四季按步自然轮转，手动覆盖后保持不变', async () => {
+  const { naturalDaylight, naturalWeather, naturalSeason, environmentOf, applyEnvironmentPatch, DAY_CYCLE_TICKS, SEASON_CYCLE_TICKS } = await import('../src/world/world.ts');
   assert.equal(naturalDaylight(0), 'day');
   assert.equal(naturalDaylight(15), 'dusk');
   assert.equal(naturalDaylight(20), 'night');
   assert.equal(naturalDaylight(DAY_CYCLE_TICKS), 'day');
+  assert.equal(naturalSeason(0), 'spring');
+  assert.equal(naturalSeason(SEASON_CYCLE_TICKS), 'summer');
+  assert.equal(naturalSeason(SEASON_CYCLE_TICKS * 2), 'autumn');
+  assert.equal(naturalSeason(SEASON_CYCLE_TICKS * 3), 'winter');
+  assert.equal(naturalSeason(SEASON_CYCLE_TICKS * 4), 'spring');
   assert.equal(naturalWeather(0), 'clear');
   assert.equal(naturalWeather(30, 'spring'), 'rain');
+  assert.equal(naturalWeather(30, 'summer'), 'rain');
   assert.equal(naturalWeather(30, 'winter'), 'snow');
   let world = initialWorld();
   assert.deepEqual(environmentOf(world), { daylight: 'day', weather: 'clear', season: 'spring', cottageLampOn: false });
-  // 只开灯不算手动覆盖：昼夜仍随步数推进
+  // 只开灯不算手动覆盖：昼夜与季节仍随步数推进
   world = applyEnvironmentPatch(world, { cottageLampOn: true });
   assert.equal(world.environment?.manualOverride, undefined);
   for (let i = 0; i < 15; i++) world = advance(world, { type: 'rest' }, 'test').world;
   assert.equal(environmentOf(world).daylight, 'dusk');
   assert.equal(environmentOf(world).cottageLampOn, true);
-  // 手动指定天气即进入覆盖，推进后不再改变；manualOverride:false 回到自然节律
-  world = applyEnvironmentPatch(world, { weather: 'snow', daylight: 'night' });
+  // 跨过四季周期后自动轮转到夏季
+  world.tick = SEASON_CYCLE_TICKS - 1;
+  world = advance(world, { type: 'rest' }, 'test').world;
+  assert.equal(environmentOf(world).season, 'summer');
+  // 手动指定天气/季节即进入覆盖，推进后不再改变；manualOverride:false 回到自然节律
+  world = applyEnvironmentPatch(world, { weather: 'snow', daylight: 'night', season: 'winter' });
   assert.equal(world.environment?.manualOverride, true);
   world = advance(world, { type: 'rest' }, 'test').world;
   assert.equal(environmentOf(world).weather, 'snow');
   assert.equal(environmentOf(world).daylight, 'night');
+  assert.equal(environmentOf(world).season, 'winter');
   world = applyEnvironmentPatch(world, { manualOverride: false });
   assert.equal(environmentOf(world).daylight, naturalDaylight(world.tick));
+  assert.equal(environmentOf(world).season, naturalSeason(world.tick));
   assert.throws(() => applyEnvironmentPatch(world, { weather: 'storm' as never }), /无效的环境状态/);
-  assert.equal(restoreWorld(JSON.parse(JSON.stringify(world))).environment?.season, 'spring');
+  assert.equal(restoreWorld(JSON.parse(JSON.stringify(world))).environment?.season, 'summer');
 });
 
 test('小屋暖灯：夜晚/雨雪在小屋休息额外恢复，白天晴朗或灯灭则无加成', async () => {
