@@ -1,4 +1,4 @@
-import { applyEnvironmentPatch, applyVisitorAction, emergentMeetingSpot, environmentOf, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
+import { applyEnvironmentPatch, applyVisitorAction, effectiveRegrowCadence, emergentMeetingSpot, environmentOf, familiarNestsOf, familiarTrailsOf, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, placeEcologyState, SEASON_REGROW_MULTIPLIER, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
@@ -233,6 +233,25 @@ export class WorldController {
       perception: { visionRadius: this.settings.life.visionRadius, cells: perception.nearby },
       hazards: [...hazards].map(([position, damage]) => ({ position, ...damage })),
       environmentView: environmentOf(effectiveWorld),
+      ecologyView: (() => {
+        const env = environmentOf(effectiveWorld);
+        return {
+          season: env.season,
+          regrowMultiplier: SEASON_REGROW_MULTIPLIER[env.season],
+          places: effectiveWorld.places.map(place => ({
+            x: place.x,
+            y: place.y,
+            name: place.name,
+            food: place.food,
+            capacity: place.capacity,
+            stage: placeEcologyState(place, effectiveWorld.tick, env.season),
+            effectiveRegrowCadence: effectiveRegrowCadence(place, this.settings.life, env.season),
+            recoveringUntilTick: place.restUntilTick ?? null,
+          })),
+          familiarNests: familiarNestsOf(effectiveWorld),
+          familiarTrails: familiarTrailsOf(effectiveWorld),
+        };
+      })(),
       visitorView,
       relationshipView,
       meetingSpot,

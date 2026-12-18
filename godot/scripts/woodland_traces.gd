@@ -89,6 +89,52 @@ func bed_down(p: Vector2, angle: float) -> void:
 	_press(p, angle, 0.58, true)
 
 
+func seed_persistent_traces(trails: Array, nests: Array) -> void:
+	var changed := false
+	for raw in trails:
+		if not (raw is Dictionary):
+			continue
+		var pos: Vector2 = raw.get("pos", Vector2.ZERO)
+		var strength: float = clampf(float(raw.get("strength", 0.35)), 0.15, 0.85)
+		var radius := 0.58
+		var span := ceili(radius * DENSITY)
+		var center := Vector2i((pos * DENSITY).floor())
+		for y in range(maxi(0, center.y - span), mini(field.get_height(), center.y + span + 1)):
+			for x in range(maxi(0, center.x - span), mini(field.get_width(), center.x + span + 1)):
+				var cell := Vector2i(x, y)
+				var d := ((Vector2(cell) + Vector2.ONE * 0.5) / DENSITY - pos).length() / radius
+				var wear := strength * (1.0 - smoothstep(0.15, 1.0, d))
+				if wear <= 0.01:
+					continue
+				var value: Vector2 = _pixels.get(cell, Vector2.ZERO)
+				if wear > value.x:
+					value.x = wear
+					_write(cell, value)
+					changed = true
+	for raw in nests:
+		if not (raw is Dictionary):
+			continue
+		var pos: Vector2 = raw.get("pos", Vector2.ZERO)
+		var strength: float = clampf(float(raw.get("strength", 0.55)), 0.25, 0.92)
+		var radius := 0.72
+		var span := ceili(radius * DENSITY)
+		var center := Vector2i((pos * DENSITY).floor())
+		for y in range(maxi(0, center.y - span), mini(field.get_height(), center.y + span + 1)):
+			for x in range(maxi(0, center.x - span), mini(field.get_width(), center.x + span + 1)):
+				var cell := Vector2i(x, y)
+				var d := ((Vector2(cell) + Vector2.ONE * 0.5) / DENSITY - pos).length() / radius
+				var bed := strength * (1.0 - smoothstep(0.22, 1.0, d))
+				if bed <= 0.01:
+					continue
+				var value: Vector2 = _pixels.get(cell, Vector2.ZERO)
+				if bed > value.y:
+					value.y = bed
+					_write(cell, value)
+					changed = true
+	if changed:
+		_flush()
+
+
 func step_at(p: Vector2, angle: float, force: float, water: HYDROLOGY) -> void:
 	var pressure := clampf(0.64 + force * 0.36, 0.65, 1.0)
 	_press(p, angle, 0.21 * pressure * (1.0 - water.snow * 0.8), false)

@@ -129,6 +129,8 @@ var _visitor_call_accum: float = 0.0
 
 # Critters (ducklings, robins, squirrels)
 var _critters: Array[Dictionary] = []
+var _familiar_trails_world: Array[Vector2] = []
+var _last_ecology_sig: String = ""
 var _critter_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # Weather, Golden Sun-Motes & Fireflies
@@ -1323,6 +1325,21 @@ func _show_stock(info: Dictionary) -> void:
 	var visible_count := ceili(berries.size() * clampf(float(info.stock) / info.capacity, 0.0, 1.0))
 	for i in range(berries.size()):
 		berries[i].visible = i < visible_count
+	var n: Node3D = info.get("node", null)
+	if is_instance_valid(n):
+		if not info.has("base_scale"):
+			info["base_scale"] = n.scale
+		var base_scale: Vector3 = info["base_scale"]
+		var stage := String(info.get("ecology_stage", "normal"))
+		var scale_mul := 1.0
+		match stage:
+			"lush":
+				scale_mul = 1.10
+			"recovering":
+				scale_mul = 0.86
+			"dormant":
+				scale_mul = 0.78
+		n.scale = base_scale * scale_mul
 
 
 func _finish_pick() -> void:
@@ -1361,7 +1378,7 @@ func _wild_pick_cell(snapshot: Dictionary, tick: int) -> Vector2i:
 	return none
 
 
-func _sync_places_from_list(places: Array, tick_num: int = 0, picked_cell: Vector2i = Vector2i(-1, -1)) -> void:
+func _sync_places_from_list(places: Array, tick_num: int = 0, picked_cell: Vector2i = Vector2i(-1, -1), ecology_stages: Dictionary = {}) -> void:
 	var seen: Dictionary = {}
 	for raw in places:
 		if not (raw is Dictionary):
@@ -1393,6 +1410,8 @@ func _sync_places_from_list(places: Array, tick_num: int = 0, picked_cell: Vecto
 			if info.get("kind", "") == "food":
 				info.stock = food_stock
 				info.capacity = maxi(1, int(p.get("capacity", 4)))
+				var cell_key := "%d,%d" % [int(gx), int(gy)]
+				info["ecology_stage"] = String(ecology_stages.get(cell_key, "normal"))
 				var is_fruit := not String(p.get("name", "")).contains("蘑菇")
 				if is_fruit and picked_cell == Vector2i(int(gx), int(gy)) and not info.berry_meshes.is_empty():
 					var cluster := info.berry_meshes[0] as MeshInstance3D
@@ -1679,24 +1698,51 @@ func _spawn_critters() -> void:
 			})
 
 
-func _pick_critter_target(home: Vector2, radius: float) -> Vector2:
-	for _try in range(6):
+func _pick_critter_target(home: Vector2, radius: float, current_pos: Vector2 = Vector2.ZERO) -> Vector2:
+	var min_step := minf(0.75, radius * 0.55)
+	for _try in range(8):
 		var ang := _critter_rng.randf_range(0.0, TAU)
-		var dist := _critter_rng.randf_range(0.65, radius)
+		var dist := _critter_rng.randf_range(min_step, maxf(min_step + 0.2, radius))
 		var cand := home + Vector2(cos(ang), sin(ang)) * dist
-		if absf(cand.x - stream_center_x(cand.y)) > stream_half_width(cand.y) + 0.7:
-			return cand
-	return home
+		if absf(cand.x - stream_center_x(cand.y)) <= stream_half_width(cand.y) + 0.7:
+			continue
+		if current_pos != Vector2.ZERO and cand.distance_to(current_pos) < min_step:
+			continue
+		return cand
+	return home + Vector2(radius * 0.6, 0.0)
+
+
+func _critter_anchor(base_home: Vector2, ctype: String) -> Vector2:
+	if ctype != "robin" or _familiar_trails_world.is_empty():
+		return base_home
+	var best_trail := base_home
+	var best_d2 := 144.0
+	for pt in _familiar_trails_world:
+		var d2 := base_home.distance_squared_to(pt)
+		if d2 < best_d2:
+			best_d2 = d2
+			best_trail = pt
+	return base_home.lerp(best_trail, 0.28) if best_d2 < 144.0 else base_home
 
 
 func _update_critters(delta: float) -> void:
 	var shelter_for_snow := _snow_blend > 0.45
+	var night_roost := _night_blend > 0.55
+	var rain_shelter := _rain_blend > 0.35
+	var season_activity := 1.0
+	match _target_season:
+		"summer":
+			season_activity = 1.08
+		"autumn":
+			season_activity = 1.12
+		"winter":
+			season_activity = 0.72
 	for c in _critters:
 		var node: Node3D = c["node"]
 		if not is_instance_valid(node):
 			continue
 		var ctype: String = String(c["type"])
-		if (ctype == "duckling" or ctype == "robin") and shelter_for_snow:
+		if ((ctype == "duckling" or ctype == "robin") and shelter_for_snow) or (ctype == "robin" and night_roost):
 			if ctype == "duckling":
 				_water_mat.set_shader_parameter(c["wake"], Vector4.ZERO)
 			node.visible = false
@@ -1706,7 +1752,8 @@ func _update_critters(delta: float) -> void:
 		var t := _time + phase
 
 		if ctype == "duckling":
-			var wz: float = float(c["base_z"]) + sin(t * 0.28) * 4.2 + sin(t * 0.62) * 0.6
+			var swim_span := 4.2 * season_activity * (0.72 if rain_shelter else 1.0)
+			var wz: float = float(c["base_z"]) + sin(t * 0.28) * swim_span + sin(t * 0.62) * 0.6
 			var wx: float = stream_center_x(wz) + float(c["offset_x"]) + cos(t * 0.58) * 0.52
 			var bob := sin(t * 4.2) * 0.024
 			var next_pos := Vector3(wx, stream_level() - 0.03 + bob, wz)
@@ -1717,7 +1764,7 @@ func _update_critters(delta: float) -> void:
 			node.position = next_pos
 
 			# Analytic velocity avoids spikes when resuming after snow.
-			var vz := 1.176 * cos(t * 0.28) + 0.372 * cos(t * 0.62)
+			var vz := (swim_span * 0.28) * cos(t * 0.28) + 0.372 * cos(t * 0.62)
 			var slope := (stream_center_x(wz + 0.05) - stream_center_x(wz - 0.05)) * 10.0
 			var vx := slope * vz - 0.3016 * sin(t * 0.58)
 			_water_mat.set_shader_parameter(c["wake"], Vector4(wx, wz, vx, vz))
@@ -1727,8 +1774,9 @@ func _update_critters(delta: float) -> void:
 		var timer: float = float(c["timer"]) - delta
 		var pos: Vector2 = c["pos"]
 		var target: Vector2 = c["target"]
-		var home: Vector2 = c["home"]
-		var radius: float = float(c["radius"])
+		var home: Vector2 = _critter_anchor(c["home"], ctype)
+		var weather_mul := (0.65 if rain_shelter else 1.0) * (0.55 if (ctype == "squirrel" and night_roost) else 1.0)
+		var radius: float = maxf(1.35, float(c["radius"]) * season_activity * weather_mul)
 		var hop_y := 0.0
 		var pitch_x := 0.0
 
@@ -1738,7 +1786,7 @@ func _update_critters(delta: float) -> void:
 				var dist := to_t.length()
 				if dist < 0.14 or timer <= 0.0:
 					c["state"] = "peck" if _critter_rng.randf() < 0.58 else "pause"
-					c["timer"] = _critter_rng.randf_range(0.85, 1.85)
+					timer = _critter_rng.randf_range(0.85, 1.85)
 					c["look_yaw"] = node.rotation.y
 				else:
 					var dir2 := to_t / dist
@@ -1756,7 +1804,7 @@ func _update_critters(delta: float) -> void:
 				pitch_x = peck_wave * 0.56
 				if timer <= 0.0:
 					c["state"] = "pause"
-					c["timer"] = _critter_rng.randf_range(0.55, 1.35)
+					timer = _critter_rng.randf_range(0.55, 1.35)
 					c["look_yaw"] = node.rotation.y + _critter_rng.randf_range(-1.1, 1.1)
 			else:
 				# pause: crisp little head-turn snaps
@@ -1764,8 +1812,8 @@ func _update_critters(delta: float) -> void:
 				node.rotation.y = lerp_angle(node.rotation.y, look_y, clampf(delta * 8.5, 0.0, 1.0))
 				if timer <= 0.0:
 					c["state"] = "hop"
-					c["target"] = _pick_critter_target(home, radius)
-					c["timer"] = _critter_rng.randf_range(1.4, 2.8)
+					c["target"] = _pick_critter_target(home, radius, pos)
+					timer = _critter_rng.randf_range(1.4, 2.8)
 					c["hop_phase"] = 0.0
 			c["timer"] = timer
 		else:
@@ -1775,28 +1823,28 @@ func _update_critters(delta: float) -> void:
 				var dist := to_t.length()
 				if dist < 0.18 or timer <= 0.0:
 					c["state"] = "freeze"
-					c["timer"] = _critter_rng.randf_range(1.1, 2.5)
-					c["look_yaw"] = node.rotation.y + _critter_rng.randf_range(-0.9, 0.9)
+					timer = _critter_rng.randf_range(1.1, 2.4)
+					c["look_yaw"] = node.rotation.y + _critter_rng.randf_range(-1.1, 1.1)
 				else:
 					var dir2 := to_t / dist
-					var bound_p: float = float(c["hop_phase"]) + delta * 13.0
+					var bound_p: float = float(c["hop_phase"]) + delta * 13.5
 					c["hop_phase"] = bound_p
 					var bound := maxf(0.0, sin(bound_p))
-					hop_y = bound * 0.11
-					var step := minf(dist, delta * 2.55)
+					hop_y = bound * 0.14
+					var step := minf(dist, delta * 2.65)
 					pos += dir2 * step
 					c["pos"] = pos
 					node.rotation.y = lerp_angle(node.rotation.y, atan2(dir2.x, dir2.y), clampf(delta * 11.0, 0.0, 1.0))
-					pitch_x = sin(bound_p) * 0.22
+					pitch_x = -0.08 + sin(bound_p) * 0.24
 			else:
 				# freeze: upright vigilant twitching look
-				pitch_x = -0.18 + sin(t * 5.2) * 0.04
+				pitch_x = -0.18 + sin(t * 5.2) * 0.05
 				var look_y: float = float(c["look_yaw"])
-				node.rotation.y = lerp_angle(node.rotation.y, look_y, clampf(delta * 7.0, 0.0, 1.0))
+				node.rotation.y = lerp_angle(node.rotation.y, look_y, clampf(delta * 7.5, 0.0, 1.0))
 				if timer <= 0.0:
 					c["state"] = "scurry"
-					c["target"] = _pick_critter_target(home, radius)
-					c["timer"] = _critter_rng.randf_range(1.0, 2.2)
+					c["target"] = _pick_critter_target(home, radius, pos)
+					timer = _critter_rng.randf_range(1.2, 2.4)
 					c["hop_phase"] = 0.0
 			c["timer"] = timer
 
@@ -2605,6 +2653,30 @@ func _sync_keepsakes(keepsakes: Array) -> void:
 # Backend Snapshot Sync (CoreClient -> ForestWorld3D)
 # ---------------------------------------------------------------------------
 
+func _sync_ecology_traces(eco: Dictionary, force_seed: bool) -> void:
+	var raw_trails: Array = eco.get("familiarTrails", [])
+	var raw_nests: Array = eco.get("familiarNests", [])
+	var sig := "%d:%d" % [raw_trails.size(), raw_nests.size()]
+	if not force_seed and sig == _last_ecology_sig:
+		return
+	_last_ecology_sig = sig
+	_familiar_trails_world.clear()
+	var trail_seeds: Array = []
+	for item in raw_trails:
+		if item is Dictionary:
+			var xz := grid_to_world_xz(float(item.get("x", 0)), float(item.get("y", 0)))
+			_familiar_trails_world.append(xz)
+			var visits := float(item.get("visits", 5))
+			trail_seeds.append({"pos": xz, "strength": clampf(0.26 + (visits - 5.0) * 0.06, 0.26, 0.78)})
+	var nest_seeds: Array = []
+	for item in raw_nests:
+		if item is Dictionary:
+			var xz := grid_to_world_xz(float(item.get("x", 0)), float(item.get("y", 0)))
+			var count := float(item.get("count", 3))
+			nest_seeds.append({"pos": xz, "strength": clampf(0.45 + (count - 3.0) * 0.10, 0.45, 0.90)})
+	_traces.seed_persistent_traces(trail_seeds, nest_seeds)
+
+
 func apply_snapshot(snapshot: Dictionary) -> void:
 	_last_snapshot = snapshot
 	var world_data: Dictionary = snapshot.get("world", {})
@@ -2640,10 +2712,19 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 			sw.erase("tug_time")
 		recenter_camera()
 
+	# Sync Stage 5 ecologyView (botanical stages, familiar nests, familiar trails)
+	var eco: Dictionary = snapshot.get("ecologyView", {})
+	var ecology_stages: Dictionary = {}
+	if not eco.is_empty():
+		for ep in eco.get("places", []):
+			if ep is Dictionary:
+				ecology_stages["%d,%d" % [int(ep.get("x", 0)), int(ep.get("y", 0))]] = String(ep.get("stage", "normal"))
+		_sync_ecology_traces(eco, is_reset)
+
 	# Sync places (cottage, berry bushes, cave) using backend Chinese names & foodCycle
 	var places: Array = world_data.get("places", [])
 	if world_data.has("places"):
-		_sync_places_from_list(places, tick_num, picked_cell)
+		_sync_places_from_list(places, tick_num, picked_cell, ecology_stages)
 
 	# Sync visitor presence (3D hand lantern), leaf-bed berry offers, keepsakes, and meeting spot
 	var vis: Dictionary = snapshot.get("visitorView", {})

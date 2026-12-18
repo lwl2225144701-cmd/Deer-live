@@ -18,5 +18,6 @@ for split in ("train", "valid"):
         sizes.append(len(tokens))
     maximum = max(maximum,max(sizes))
     print(f"{split}: {len(sizes)} rows, {min(sizes)}–{max(sizes)} tokens, median {sorted(sizes)[len(sizes)//2]}")
-if maximum > 2048:
-    raise ValueError("Training examples exceed 2048 tokens")
+max_limit = int(sys.argv[3]) if len(sys.argv) > 3 else 4096
+if maximum > max_limit:
+    raise ValueError(f"Training examples exceed {max_limit} tokens")

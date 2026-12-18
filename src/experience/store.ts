@@ -53,6 +53,9 @@ function situationOf(value: unknown, field = 'situation'): Situation {
   if (value.weather !== undefined && value.weather !== 'clear' && value.weather !== 'rain' && value.weather !== 'snow') {
     throw new Error(`${field}.weather 必须是 clear、rain 或 snow`);
   }
+  if (value.season !== undefined && value.season !== 'spring' && value.season !== 'summer' && value.season !== 'autumn' && value.season !== 'winter') {
+    throw new Error(`${field}.season 必须是 spring、summer、autumn 或 winter`);
+  }
   if (value.cottageLampOn !== undefined && typeof value.cottageLampOn !== 'boolean') {
     throw new Error(`${field}.cottageLampOn 必须是布尔值`);
   }
@@ -64,6 +67,7 @@ function situationOf(value: unknown, field = 'situation'): Situation {
     ...(value.inventory === undefined ? {} : { inventory: inventoryOf(value.inventory, `${field}.inventory`) }),
     ...(value.daylight === undefined ? {} : { daylight: value.daylight }),
     ...(value.weather === undefined ? {} : { weather: value.weather }),
+    ...(value.season === undefined ? {} : { season: value.season }),
     ...(value.cottageLampOn === undefined ? {} : { cottageLampOn: value.cottageLampOn }),
   };
 }
@@ -120,10 +124,13 @@ export function bucketOf(value: number): number {
 
 export function situationKey(situation: Situation): string {
   const inventory = (situation.inventory || []).map(item => item.id).sort();
-  const hasEnv = situation.daylight !== undefined || situation.weather !== undefined || situation.cottageLampOn !== undefined;
-  return hasEnv
-    ? JSON.stringify([situation.condition, bucketOf(situation.hunger), bucketOf(situation.energy), situation.place || '', inventory, situation.daylight || '', situation.weather || '', Boolean(situation.cottageLampOn)])
-    : JSON.stringify([situation.condition, bucketOf(situation.hunger), bucketOf(situation.energy), situation.place || '', inventory]);
+  const hasEnv = situation.daylight !== undefined || situation.weather !== undefined || situation.season !== undefined || situation.cottageLampOn !== undefined;
+  if (!hasEnv) {
+    return JSON.stringify([situation.condition, bucketOf(situation.hunger), bucketOf(situation.energy), situation.place || '', inventory]);
+  }
+  return situation.season !== undefined
+    ? JSON.stringify([situation.condition, bucketOf(situation.hunger), bucketOf(situation.energy), situation.place || '', inventory, situation.daylight || '', situation.weather || '', Boolean(situation.cottageLampOn), situation.season])
+    : JSON.stringify([situation.condition, bucketOf(situation.hunger), bucketOf(situation.energy), situation.place || '', inventory, situation.daylight || '', situation.weather || '', Boolean(situation.cottageLampOn)]);
 }
 
 function effectKey(effect: ObservedEffect): string {
@@ -142,6 +149,9 @@ function scoreOf(pattern: ExperiencePattern, situation: Situation): number {
   if (pattern.situation.place && situation.place && pattern.situation.place === situation.place) score += 10;
   if (pattern.situation.weather && situation.weather && pattern.situation.weather === situation.weather) score += 4;
   if (pattern.situation.daylight && situation.daylight && pattern.situation.daylight === situation.daylight) score += 3;
+  if (pattern.situation.season && situation.season) {
+    score += pattern.situation.season === situation.season ? 5 : -3;
+  }
   if (pattern.situation.cottageLampOn !== undefined && situation.cottageLampOn !== undefined && pattern.situation.cottageLampOn === situation.cottageLampOn) score += 4;
   score += Math.min(sharedInventory(pattern.situation.inventory, situation.inventory), 3) * 3;
   score += Math.min(pattern.total, 5) * 2;
@@ -159,6 +169,10 @@ export function describePattern(pattern: ExperiencePattern): string {
     return `${bucket * BUCKET}–${bucket === 3 ? 100 : bucket * BUCKET + BUCKET - 1}`;
   };
   const envTags: string[] = [];
+  if (pattern.situation.season) {
+    const seasonLabels: Record<NonNullable<Situation['season']>, string> = { spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季' };
+    envTags.push(seasonLabels[pattern.situation.season]);
+  }
   if (pattern.situation.daylight && pattern.situation.daylight !== 'day') {
     envTags.push(pattern.situation.daylight === 'night' ? '夜晚' : '黄昏');
   }

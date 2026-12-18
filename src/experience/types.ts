@@ -12,6 +12,7 @@ export type Situation = {
   inventory?: InventoryItem[];
   daylight?: 'day' | 'dusk' | 'night';
   weather?: 'clear' | 'rain' | 'snow';
+  season?: 'spring' | 'summer' | 'autumn' | 'winter';
   cottageLampOn?: boolean;
 };
 

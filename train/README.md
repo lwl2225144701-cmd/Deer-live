@@ -1,5 +1,8 @@
 # 小鹿训练记录
 
+> **本地小鹿 GRPO 自主进化训练体系（RSI V4 / V4.5）**：架构说明、16GB M4 零损提速原理、防过拟合三道防线（单轮 KL / 累计裸模型 KL / 未见 OOD 留出验收）与标准迭代 SOP 见 [本地小鹿 GRPO 自主进化训练体系-V1.0](../docs/research/本地小鹿GRPO自主进化训练体系-V1.0.md)。  
+> 快捷入口：`npm run rsi:local`（采样+GRPO+验收）、`npm run rsi:audit:data`（经验池盲区体检）、`npm run rsi:audit:kl`（累计裸模型 KL 审计）、`npm run rsi:audit:eval`（主考题/OOD 验收）、`npm run rsi:promote`（带备份安全晋升/回滚）。
+
 每次训练在 `runs/YYYY-MM-DD-NN-主题/` 建一个目录。开跑前写下要验证的行为、数据切分和验收指标，跑完后补上实际配置、日志、评估结果和观察到的失败。试跑中断或效果不佳也留档，方便后续比较。
 
 ## 已归档的训练

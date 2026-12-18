@@ -9,7 +9,8 @@ export type Agent = { name: string; x: number; y: number; hunger: number; energy
 // hazard 是隐形危害：视野和观察里看不到，只有身在其中行动时才承受损失——
 // 这是“经验才有用”的机制来源：不记得上次结果就会重复吃亏。
 export type PlaceHazard = { hunger?: number; energy?: number };
-export type Place = { x: number; y: number; name: string; food: number; capacity: number; foodRegrowEveryTicks?: number; hazard?: PlaceHazard; foodCycle?: { period: number; open: number; phase?: number } };
+export type PlaceEcologyStage = 'barren' | 'dormant' | 'recovering' | 'normal' | 'lush';
+export type Place = { x: number; y: number; name: string; food: number; capacity: number; foodRegrowEveryTicks?: number; hazard?: PlaceHazard; foodCycle?: { period: number; open: number; phase?: number }; restUntilTick?: number };
 export type VisitorPosture = 'quiet' | 'offer-food' | 'call' | 'startle';
 export type VisitorState = { present: boolean; x: number; y: number; posture: VisitorPosture; offeredFood: number; updatedAtTick: number };
 export type VisitorFoodOffer = { x: number; y: number; food: number; placedAtTick: number };
@@ -59,6 +60,28 @@ export const MAX_VISITOR_OFFER_SPOTS = 6;
 export const MEETING_SPOT_MIN_COUNT = 3;
 export const MAX_KEEPSAKES = 4;
 export const KEEPSAKE_COOLDOWN_TICKS = 10;
+export const SEASON_REGROW_MULTIPLIER: Record<SeasonKind, number> = { spring: 1.0, summer: 0.75, autumn: 0.65, winter: 2.0 };
+export const PLACE_RECOVERY_TICKS = 6;
+export const WINTER_PLACE_RECOVERY_TICKS = 10;
+export const FAMILIAR_NEST_MIN_RESTS = 3;
+export const FAMILIAR_NEST_REST_BONUS = 2;
+export const FAMILIAR_TRAIL_MIN_VISITS = 5;
+
+export function effectiveRegrowCadence(place: Place, life: LifeSettings = DEFAULT_SETTINGS.life, season?: SeasonKind): number {
+  const base = place.foodRegrowEveryTicks ?? life.foodRegrowEveryTicks;
+  if (base <= 0) return 0;
+  if (!season) return base;
+  return Math.max(1, Math.round(base * SEASON_REGROW_MULTIPLIER[season]));
+}
+
+export function placeEcologyState(place: Place, tick: number, season?: SeasonKind): PlaceEcologyStage {
+  if (place.capacity <= 0) return 'barren';
+  if (!foodAvailable(place, tick)) return 'dormant';
+  if (place.restUntilTick !== undefined && tick < place.restUntilTick) return 'recovering';
+  if (place.food === 0 && season === 'winter') return 'dormant';
+  if (place.food >= place.capacity && (!season || season === 'summer' || season === 'autumn')) return 'lush';
+  return 'normal';
+}
 
 // 食物季节性：周期内前 open 步可见可采，其余步隐藏（迁移/枯竭期）。
 // 对鹿完全隐形——只能靠亲身经历或经验线索知道“这里现在没 food 但过阵子有”。
@@ -78,6 +101,7 @@ export type World = {
   agent: Agent;
   places: Place[];
   visits: Record<string, number>;
+  restSpots?: Record<string, number>;
   seenPlaces?: string[];
   visitor?: VisitorState;
   visitorOffers?: VisitorFoodOffer[];
@@ -136,7 +160,7 @@ export function validateWorld(value: unknown): asserts value is World {
   if (w && w.dead !== undefined && typeof w.dead !== 'boolean') throw new Error('无效的死亡状态');
   const a = w?.agent;
   if (!w || w.version !== 2 || !integer(w.tick) || w.tick < 0 || !integer(w.width) || w.width < 1 || !integer(w.height) || w.height < 1 || !a || typeof a.name !== 'string' || !a.name.trim() || !integer(a.x) || a.x < 0 || a.x >= w.width || !integer(a.y) || a.y < 0 || a.y >= w.height || !integer(a.food) || a.food < 0 || (a.health !== undefined && (!integer(a.health) || a.health < 0 || a.health > 100)) || ![a.hunger, a.energy, a.curiosity].every(n => integer(n) && n >= 0 && n <= 100)) throw new Error('无效的世界状态，无法继续运行');
-  if (!Array.isArray(w.places) || w.places.some(p => !p || !integer(p.x) || !integer(p.y) || p.x < 0 || p.x >= w.width || p.y < 0 || p.y >= w.height || typeof p.name !== 'string' || !p.name.trim() || !integer(p.food) || !integer(p.capacity) || p.food < 0 || p.food > p.capacity || (p.foodRegrowEveryTicks !== undefined && (!integer(p.foodRegrowEveryTicks) || p.foodRegrowEveryTicks < 0 || p.foodRegrowEveryTicks > 1000000)) || (p.hazard !== undefined && (!p.hazard || typeof p.hazard !== 'object' || [p.hazard.hunger, p.hazard.energy].some(v => v !== undefined && (!integer(v) || v < 0 || v > 100)))) || (p.foodCycle !== undefined && (!p.foodCycle || typeof p.foodCycle !== 'object' || !integer(p.foodCycle.period) || p.foodCycle.period < 1 || !integer(p.foodCycle.open) || p.foodCycle.open < 0 || (p.foodCycle.phase !== undefined && (!integer(p.foodCycle.phase) || p.foodCycle.phase < 0))))) || new Set(w.places.map(p => key(p.x, p.y))).size !== w.places.length) throw new Error('无效的地点或资源状态');
+  if (!Array.isArray(w.places) || w.places.some(p => !p || !integer(p.x) || !integer(p.y) || p.x < 0 || p.x >= w.width || p.y < 0 || p.y >= w.height || typeof p.name !== 'string' || !p.name.trim() || !integer(p.food) || !integer(p.capacity) || p.food < 0 || p.food > p.capacity || (p.foodRegrowEveryTicks !== undefined && (!integer(p.foodRegrowEveryTicks) || p.foodRegrowEveryTicks < 0 || p.foodRegrowEveryTicks > 1000000)) || (p.hazard !== undefined && (!p.hazard || typeof p.hazard !== 'object' || [p.hazard.hunger, p.hazard.energy].some(v => v !== undefined && (!integer(v) || v < 0 || v > 100)))) || (p.foodCycle !== undefined && (!p.foodCycle || typeof p.foodCycle !== 'object' || !integer(p.foodCycle.period) || p.foodCycle.period < 1 || !integer(p.foodCycle.open) || p.foodCycle.open < 0 || (p.foodCycle.phase !== undefined && (!integer(p.foodCycle.phase) || p.foodCycle.phase < 0)))) || (p.restUntilTick !== undefined && (!integer(p.restUntilTick) || p.restUntilTick < 0 || p.restUntilTick > 1000000000))) || new Set(w.places.map(p => key(p.x, p.y))).size !== w.places.length) throw new Error('无效的地点或资源状态');
   if (!w.visits || typeof w.visits !== 'object' || Array.isArray(w.visits) || Object.entries(w.visits).some(([position, count]) => {
     const match = /^(\d+),(\d+)$/.exec(position);
     return !match || Number(match[1]) >= w.width || Number(match[2]) >= w.height || !integer(count) || count < 1;
@@ -209,6 +233,15 @@ export function validateWorld(value: unknown): asserts value is World {
       seenIds.add(ks.id);
     }
   }
+  if (w.restSpots !== undefined) {
+    if (!w.restSpots || typeof w.restSpots !== 'object' || Array.isArray(w.restSpots)
+      || Object.entries(w.restSpots).some(([position, count]) => {
+        const match = /^(\d+),(\d+)$/.exec(position);
+        return !match || Number(match[1]) >= w.width || Number(match[2]) >= w.height || !integer(count) || count < 1;
+      })) {
+      throw new Error('无效的休息草窝记录');
+    }
+  }
 }
 // Old M0 snapshots keep all existing agent attributes and simulation time.
 export function restoreWorld(value: unknown): World {
@@ -248,6 +281,40 @@ export function keepsakesOf(world: World): Keepsake[] {
 
 export function visitorLandmarksOf(world: World): Record<string, number> {
   return world.visitorLandmarks ? { ...world.visitorLandmarks } : {};
+}
+
+export function familiarNestsOf(world: World): { x: number; y: number; count: number; name: string }[] {
+  const spots = world.restSpots;
+  if (!spots) return [];
+  const result: { x: number; y: number; count: number; name: string }[] = [];
+  for (const [posKey, count] of Object.entries(spots)) {
+    if (count < FAMILIAR_NEST_MIN_RESTS) continue;
+    const match = /^(\d+),(\d+)$/.exec(posKey);
+    if (!match) continue;
+    const x = Number(match[1]);
+    const y = Number(match[2]);
+    const place = world.places.find(p => p.x === x && p.y === y);
+    if (place?.hazard) continue;
+    result.push({ x, y, count, name: place?.name ?? '林间草窝' });
+  }
+  return result.sort((a, b) => b.count - a.count || a.x - b.x || a.y - b.y);
+}
+
+export function isFamiliarNestAt(world: World, x: number, y: number): boolean {
+  const count = world.restSpots?.[key(x, y)] ?? 0;
+  if (count < FAMILIAR_NEST_MIN_RESTS) return false;
+  return !world.places.some(p => p.x === x && p.y === y && p.hazard);
+}
+
+export function familiarTrailsOf(world: World): { x: number; y: number; visits: number }[] {
+  const result: { x: number; y: number; visits: number }[] = [];
+  for (const [posKey, visits] of Object.entries(world.visits)) {
+    if (visits < FAMILIAR_TRAIL_MIN_VISITS) continue;
+    const match = /^(\d+),(\d+)$/.exec(posKey);
+    if (!match) continue;
+    result.push({ x: Number(match[1]), y: Number(match[2]), visits });
+  }
+  return result.sort((a, b) => b.visits - a.visits || a.x - b.x || a.y - b.y);
 }
 
 export function resolveLandmarkSpot(world: World, x: number, y: number): { key: string; x: number; y: number; name: string } {
@@ -536,6 +603,7 @@ export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.lif
     ...(offers.length ? { visitorOffers: offers.map(({ x, y, food, distance }) => ({ x, y, food, distance })) } : {}),
     ...(envView ? { environment: envView } : {}),
     ...(meetingView ? { meetingSpot: meetingView } : {}),
+    ...(isFamiliarNestAt(world, a.x, a.y) ? { familiarNest: true } : {}),
     choices: choices(world, life, { canGift: options.canGift }).map(({ id, label }) => ({ id, label })),
   };
 }
@@ -603,9 +671,13 @@ export function advance(world: World, action: Action, reason: string, life: Life
       hazardNote = `（${hazardPlace.name}的危险在消耗身体：饥饿+${extraHunger}，精力-${energyLoss}）`;
     }
   }
-  // 每个地点可声明独立的再生节奏（0 = 永不再生）；未声明时沿用世界级节奏。
+  // 每个地点可声明独立的再生节奏（0 = 永不再生）；开启环境系统时叠加季节再生系数与过采休养期。
   for (const p of next.places) {
-    const cadence = p.foodRegrowEveryTicks ?? life.foodRegrowEveryTicks;
+    if (p.restUntilTick !== undefined && next.tick + 1 >= p.restUntilTick) {
+      delete p.restUntilTick;
+    }
+    if (p.restUntilTick !== undefined && next.tick + 1 < p.restUntilTick) continue;
+    const cadence = effectiveRegrowCadence(p, life, next.environment?.season);
     if (cadence >= 1 && (next.tick + 1) % cadence === 0) p.food = Math.min(p.capacity, p.food + 1);
   }
   let outcome: string;
@@ -621,6 +693,17 @@ export function advance(world: World, action: Action, reason: string, life: Life
     case 'rest': {
       a.energy = clamp(a.energy + life.restEnergyGain);
       outcome = '休息并恢复精力';
+      const posKey = key(a.x, a.y);
+      const priorRests = next.restSpots?.[posKey] ?? 0;
+      if (!hazardPlace?.hazard) {
+        next.restSpots = { ...(next.restSpots ?? {}), [posKey]: priorRests + 1 };
+        if (priorRests >= FAMILIAR_NEST_MIN_RESTS) {
+          const beforeNest = a.energy;
+          a.energy = clamp(a.energy + FAMILIAR_NEST_REST_BONUS);
+          const nestBonus = a.energy - beforeNest;
+          if (nestBonus > 0) outcome += `（在常歇的熟悉草窝休息：额外精力+${nestBonus}）`;
+        }
+      }
       const shelter = next.places.find(p => p.x === a.x && p.y === a.y && isShelterPlace(p));
       const env = next.environment;
       if (shelter && env?.cottageLampOn && (env.daylight !== 'day' || env.weather !== 'clear')) {
@@ -713,8 +796,17 @@ export function advance(world: World, action: Action, reason: string, life: Life
         break;
       }
       const found = p && p.food > 0 && foodAvailable(p, next.tick);
-      if (found) { p.food--; a.food++; }
-      outcome = found ? `在${p.name}找到一份食物，还剩 ${p.food} 份` : `探索${p?.name || '草地'}，没有找到食物`;
+      let recoveryNote = '';
+      if (found) {
+        p.food--;
+        a.food++;
+        if (p.food === 0 && p.capacity >= 2 && next.environment) {
+          const restTicks = next.environment.season === 'winter' ? WINTER_PLACE_RECOVERY_TICKS : PLACE_RECOVERY_TICKS;
+          p.restUntilTick = next.tick + 1 + restTicks;
+          recoveryNote = '（这处植株刚被采空，需要休养一阵再结新果）';
+        }
+      }
+      outcome = found ? `在${p.name}找到一份食物，还剩 ${p.food} 份${recoveryNote}` : `探索${p?.name || '草地'}，没有找到食物`;
       observation = { x: a.x, y: a.y, place: p?.name || '草地', foodRemaining: p && foodAvailable(p, next.tick) ? p.food : 0 }; break;
     }
     default: throw new Error('未知行动');

@@ -11,12 +11,18 @@
     "test": "node --test test/*.test.ts",
     "evaluate:local": "node scripts/evaluation/evaluate-local.ts",
     "evaluate:learning": "node scripts/evaluation/evaluate-learning.ts",
+    "rsi:local": "node train/local-rsi-loop.mjs",
+    "rsi:audit:data": "node train/rsi-audit.mjs data",
+    "rsi:audit:kl": "node train/rsi-audit.mjs kl",
+    "rsi:audit:eval": "node train/rsi-audit.mjs eval",
+    "rsi:promote": "node train/rsi-audit.mjs promote",
     "diagnose:learning": "node scripts/diagnostics/diagnose-learning.ts",
     "diagnose:step18": "node scripts/diagnostics/diagnose-step18.ts",
     "verify:compact": "node scripts/diagnostics/verify-compact.ts",
     "web": "node src/web/server.ts",
     "web:forest": "node src/web/server.ts --expedition",
     "godot": "godot --path godot",
-    "play": "node scripts/launch-godot.ts"
+    "play": "node scripts/launch-godot.ts",
+    "play:local-rsi": "node scripts/play-local-rsi.mjs"
   }
 }

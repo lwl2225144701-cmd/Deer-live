@@ -24,10 +24,10 @@ export function placeAt(world: World, x: number, y: number): string {
   return world.places.find(p => p.x === x && p.y === y)?.name || '草地';
 }
 
-function envSituationOf(world: World): Pick<Situation, 'daylight' | 'weather' | 'cottageLampOn'> {
+function envSituationOf(world: World): Pick<Situation, 'daylight' | 'weather' | 'season' | 'cottageLampOn'> {
   const env = world.environment;
   if (!env) return {};
-  return { daylight: env.daylight, weather: env.weather, cottageLampOn: env.cottageLampOn };
+  return { daylight: env.daylight, weather: env.weather, season: env.season, cottageLampOn: env.cottageLampOn };
 }
 
 export function situationFromWorld(world: World): Situation {
