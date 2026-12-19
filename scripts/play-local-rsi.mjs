@@ -5,6 +5,7 @@
  * 用法：
  *   npm run play:local-rsi                     # 加载 best-adapter 启动 3D 森林
  *   npm run play:local-rsi -- --base           # 不挂适配器，对比裸模型表现
+ *   npm run play:local-rsi -- --seed=2026      # 在动态生成的 3D 随机森林地区试跑（支持 --seed=random）
  *   npm run play:local-rsi -- --riverside      # 在溪畔初始林试跑
  *   npm run play:local-rsi -- --fresh-save     # 清空本地试跑存档，从头观察
  *   npm run play:local-rsi -- --check          # 仅离线校验路径与配置（不启动模型和 Godot）
@@ -24,8 +25,6 @@ const MODEL_DIR = join(ROOT, 'data/finetune/qwen3-8b-4bit');
 const VENV_PYTHON = join(ROOT, 'data/finetune/.venv/bin/python');
 const WORKER_SCRIPT = join(ROOT, 'train/mlx-live-worker.py');
 const DEFAULT_ADAPTER = 'data/finetune/local-rsi/best-adapter';
-const PLAY_DATA_DIR = join(ROOT, 'data/local-rsi-play');
-const RUNTIME_CONFIG_PATH = join(PLAY_DATA_DIR, 'runtime-config.json');
 
 const args = process.argv.slice(2);
 const checkOnly = args.includes('--check');
@@ -43,6 +42,15 @@ const adapterRel = useBase ? '' : getFlagValue('--adapter=', DEFAULT_ADAPTER);
 const adapterAbs = adapterRel ? resolve(ROOT, adapterRel) : '';
 const corePort = Number(getFlagValue('--port=', '4318'));
 const mlxPort = Number(getFlagValue('--mlx-port=', '4321'));
+const rawWorldSeed = getFlagValue('--seed=', '');
+const worldSeed = rawWorldSeed
+  ? (rawWorldSeed.toLowerCase() === 'random' ? String(1 + Math.floor(Math.random() * 999999)) : rawWorldSeed)
+  : '';
+const worldLayout = getFlagValue('--layout=', '');
+const worldPreset = getFlagValue('--preset=', '');
+const saveSubdir = worldSeed ? `data/local-rsi-play-seed-${worldSeed}` : 'data/local-rsi-play';
+const ACTIVE_PLAY_DIR = join(ROOT, saveSubdir);
+const ACTIVE_CONFIG_PATH = join(ACTIVE_PLAY_DIR, 'runtime-config.json');
 
 function buildRuntimeConfig() {
   const modelLabel = adapterRel ? 'qwen3-8b-local-rsi' : 'qwen3-8b-local-base';
@@ -50,20 +58,20 @@ function buildRuntimeConfig() {
     memory: {
       experience: {
         enabled: true,
-        path: 'data/local-rsi-play/experience.json',
+        path: `${saveSubdir}/experience.json`,
       },
     },
     thinking: {
       enabled: withReflection,
-      path: 'data/local-rsi-play/thinking.json',
+      path: `${saveSubdir}/thinking.json`,
     },
     calibration: {
       enabled: withReflection,
-      path: 'data/local-rsi-play/calibration.json',
+      path: `${saveSubdir}/calibration.json`,
     },
     motivation: {
       enabled: withReflection,
-      path: 'data/local-rsi-play/motivation.json',
+      path: `${saveSubdir}/motivation.json`,
     },
     model: {
       provider: 'ollama',
@@ -83,7 +91,7 @@ function buildRuntimeConfig() {
       strict: true,
     },
     storage: {
-      path: 'data/local-rsi-play/deer.sqlite',
+      path: `${saveSubdir}/deer.sqlite`,
     },
   };
 }
@@ -138,24 +146,32 @@ async function main() {
     throw new Error(`未找到本地适配器：${adapterRel}（可先运行 npm run rsi:local，或加 --base 用裸模型试跑）`);
   }
 
-  if (freshSave && existsSync(PLAY_DATA_DIR)) {
-    rmSync(PLAY_DATA_DIR, { recursive: true, force: true });
+  if (freshSave && existsSync(ACTIVE_PLAY_DIR)) {
+    rmSync(ACTIVE_PLAY_DIR, { recursive: true, force: true });
   }
-  mkdirSync(PLAY_DATA_DIR, { recursive: true });
-  writeFileSync(RUNTIME_CONFIG_PATH, JSON.stringify(buildRuntimeConfig(), null, 2) + '\n');
+  mkdirSync(ACTIVE_PLAY_DIR, { recursive: true });
+  writeFileSync(ACTIVE_CONFIG_PATH, JSON.stringify(buildRuntimeConfig(), null, 2) + '\n');
 
   // 用项目自身的 settings 校验器做一次离线验证，确保配置完全合法
-  const { settings } = loadSettings({
+  const { settings, procedural } = loadSettings({
     ...process.env,
-    DEER_LIVE_CONFIG: RUNTIME_CONFIG_PATH,
-    DEER_LIVE_WORLD_FILE: riverside ? 'config/world-riverside.json' : 'config/world-forest-expedition.json',
+    DEER_LIVE_CONFIG: ACTIVE_CONFIG_PATH,
+    ...(worldSeed
+      ? {
+        DEER_LIVE_WORLD_SEED: worldSeed,
+        ...(worldLayout ? { DEER_LIVE_WORLD_LAYOUT: worldLayout } : {}),
+        ...(worldPreset ? { DEER_LIVE_WORLD_PRESET: worldPreset } : {}),
+      }
+      : {
+        DEER_LIVE_WORLD_FILE: riverside ? 'config/world-riverside.json' : 'config/world-forest-expedition.json',
+      }),
   }, ROOT);
 
   if (checkOnly) {
     console.log(`✅ 本地 3D 试跑预检通过`);
     console.log(`   模型底座：data/finetune/qwen3-8b-4bit`);
     console.log(`   适配器：${adapterRel || '无（裸模型）'}`);
-    console.log(`   场景：${riverside ? '溪畔初始林' : '22×9 六区森林'} | 端口：Core=${corePort}, MLX=${mlxPort}`);
+    console.log(`   场景：${procedural ? `动态地区 seed=${procedural.seed} (${procedural.layout}/${procedural.preset}, 食物点 ${procedural.stats.foodPlaceCount}, 险地 ${procedural.stats.hazardCount})` : (riverside ? '溪畔初始林' : '22×9 六区森林')} | 端口：Core=${corePort}, MLX=${mlxPort}`);
     console.log(`   独立存档：${settings.storage.path}（不影响 deerlive.config.json 与正式存档）`);
     return;
   }
@@ -203,22 +219,24 @@ async function main() {
     bridge.listen(mlxPort, '127.0.0.1', resolveListen);
   });
 
-  console.log(`[local-rsi] 正在打开 3D 小鹿窗口（独立存档：data/local-rsi-play/deer.sqlite，不影响你的正式存档和云端配置）...`);
+  console.log(`[local-rsi] 正在打开 3D 小鹿窗口（独立存档：${saveSubdir}/deer.sqlite，不影响你的正式存档和云端配置）...`);
   const playEnv = {
     ...process.env,
     PORT: String(corePort),
     DEER_LIVE_PORT: String(corePort),
-    DEER_LIVE_CONFIG: RUNTIME_CONFIG_PATH,
-    DEER_LIVE_DB: 'data/local-rsi-play/deer.sqlite',
-    DEER_LIVE_EXPERIENCE_PATH: 'data/local-rsi-play/experience.json',
-    DEER_LIVE_THINKING_PATH: 'data/local-rsi-play/thinking.json',
-    DEER_LIVE_CALIBRATION_PATH: 'data/local-rsi-play/calibration.json',
-    DEER_LIVE_MOTIVATION_PATH: 'data/local-rsi-play/motivation.json',
+    DEER_LIVE_CONFIG: ACTIVE_CONFIG_PATH,
+    DEER_LIVE_DB: `${saveSubdir}/deer.sqlite`,
+    DEER_LIVE_EXPERIENCE_PATH: `${saveSubdir}/experience.json`,
+    DEER_LIVE_THINKING_PATH: `${saveSubdir}/thinking.json`,
+    DEER_LIVE_CALIBRATION_PATH: `${saveSubdir}/calibration.json`,
+    DEER_LIVE_MOTIVATION_PATH: `${saveSubdir}/motivation.json`,
   };
   const playArgs = [
     join(ROOT, 'scripts/launch-godot.ts'),
     `--port=${corePort}`,
-    riverside ? '--riverside' : '--expedition',
+    ...(worldSeed ? [`--seed=${worldSeed}`] : [riverside ? '--riverside' : '--expedition']),
+    ...(worldLayout ? [`--layout=${worldLayout}`] : []),
+    ...(worldPreset ? [`--preset=${worldPreset}`] : []),
   ];
   const playProc = spawn(process.execPath, playArgs, {
     cwd: ROOT,

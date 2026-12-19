@@ -16,6 +16,9 @@ const serverScript = resolve(repoRoot, 'src/web/server.ts');
 const rawArgs = process.argv.slice(2);
 let port = Number(process.env.PORT || 4317);
 let riverside = false;
+let worldSeed = '';
+let worldLayout = '';
+let worldPreset = '';
 const godotExtraArgs: string[] = [];
 
 for (const arg of rawArgs) {
@@ -26,6 +29,12 @@ for (const arg of rawArgs) {
     riverside = true;
   } else if (arg === '--expedition') {
     riverside = false;
+  } else if (arg.startsWith('--seed=')) {
+    worldSeed = arg.slice(7).trim();
+  } else if (arg.startsWith('--layout=')) {
+    worldLayout = arg.slice(9).trim();
+  } else if (arg.startsWith('--preset=')) {
+    worldPreset = arg.slice(9).trim();
   } else {
     godotExtraArgs.push(arg);
   }
@@ -133,11 +142,19 @@ async function main(): Promise<void> {
   if (alreadyRunning) {
     console.log(`[play] 检测到 127.0.0.1:${port} 已有运行中的森林内核，将直接复用（关闭窗口时不会结束外部内核）。`);
   } else {
-    const coreArgs = [serverScript, ...(riverside ? [] : ['--expedition'])];
-    console.log(`[play] 正在启动本地森林内核（127.0.0.1:${port}，${riverside ? '溪畔初始林' : '22×9 六区森林'}）…`);
+    const coreArgs = [
+      serverScript,
+      ...(worldSeed ? [`--seed=${worldSeed}`] : (riverside ? [] : ['--expedition'])),
+      ...(worldLayout ? [`--layout=${worldLayout}`] : []),
+      ...(worldPreset ? [`--preset=${worldPreset}`] : []),
+    ];
+    const sceneLabel = worldSeed
+      ? `动态随机地区 seed=${worldSeed}${worldLayout ? ` / ${worldLayout}` : ''}${worldPreset ? ` / ${worldPreset}` : ''}`
+      : (riverside ? '溪畔初始林' : '22×9 六区森林');
+    console.log(`[play] 正在启动本地森林内核（127.0.0.1:${port}，${sceneLabel}）…`);
     managedCore = spawn(process.execPath, coreArgs, {
       cwd: repoRoot,
-      env: { ...process.env, PORT: String(port) },
+      env: { ...process.env, PORT: String(port), DEER_LIVE_PORT: String(port) },
       stdio: 'inherit',
     });
     await waitForCore(port, managedCore);

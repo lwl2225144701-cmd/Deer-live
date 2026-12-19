@@ -15,6 +15,7 @@
     "rsi:audit:data": "node train/rsi-audit.mjs data",
     "rsi:audit:kl": "node train/rsi-audit.mjs kl",
     "rsi:audit:eval": "node train/rsi-audit.mjs eval",
+    "rsi:audit:map": "node train/rsi-audit.mjs map",
     "rsi:promote": "node train/rsi-audit.mjs promote",
     "diagnose:learning": "node scripts/diagnostics/diagnose-learning.ts",
     "diagnose:step18": "node scripts/diagnostics/diagnose-step18.ts",

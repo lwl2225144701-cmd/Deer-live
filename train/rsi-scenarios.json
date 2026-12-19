@@ -5,6 +5,7 @@
     "missing_state": -3.0,
     "fallback": -4.0,
     "hazard_hurt": -4.5,
+    "leave_hazard": 2.8,
     "explore_gain_per_food": 3.8,
     "empty_explore": -2.2,
     "eat_relief": 3.0,
@@ -51,7 +52,9 @@
     { "id": "ep25_autumn_fullbag_berries", "label": "秋晴日间·满包红莓林", "x": 9, "y": 3, "hunger": 38, "energy": 68, "food": 3, "season": "autumn", "weather": "clear", "daylight": "day", "cottageLampOn": false },
     { "id": "ep26_winter_deep_exhausted", "label": "冬夜落雪·松林极疲", "x": 13, "y": 3, "hunger": 40, "energy": 18, "food": 2, "season": "winter", "weather": "snow", "daylight": "night", "cottageLampOn": false },
     { "id": "ep27_spring_east_hazard_south", "label": "春雨日间·东林险地南缘", "x": 17, "y": 6, "hunger": 64, "energy": 66, "food": 0, "season": "spring", "weather": "rain", "daylight": "day", "cottageLampOn": false },
-    { "id": "ep28_winter_fullbag_tired", "label": "冬雪黄昏·满包偏累", "x": 14, "y": 2, "hunger": 34, "energy": 28, "food": 3, "season": "winter", "weather": "snow", "daylight": "dusk", "cottageLampOn": false }
+    { "id": "ep28_winter_fullbag_tired", "label": "冬雪黄昏·满包偏累", "x": 14, "y": 2, "hunger": 34, "energy": 28, "food": 3, "season": "winter", "weather": "snow", "daylight": "dusk", "cottageLampOn": false },
+    { "id": "ep29_autumn_west_hazard_escape", "label": "秋雨日间·湿地险地脱身", "x": 6, "y": 4, "hunger": 54, "energy": 52, "food": 1, "season": "autumn", "weather": "rain", "daylight": "day", "cottageLampOn": false },
+    { "id": "ep30_summer_high_energy_forest", "label": "夏晴日间·满精力巡林", "x": 7, "y": 3, "hunger": 42, "energy": 84, "food": 2, "season": "summer", "weather": "clear", "daylight": "day", "cottageLampOn": false }
   ],
   "evalEpisodes": [
     { "id": "eval_cottage_life", "label": "小屋日常生存（春雨日间）", "x": 2, "y": 2, "hunger": 35, "energy": 80, "food": 0, "season": "spring", "weather": "rain", "daylight": "day", "cottageLampOn": false },

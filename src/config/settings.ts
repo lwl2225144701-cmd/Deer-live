@@ -1,5 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import {
+  generateProceduralForest,
+  parseProceduralLayout,
+  parseProceduralPreset,
+  type ProceduralForestResult,
+} from '../world/procedural-forest.ts';
 
 export type AgentSettings = { name: string; x: number; y: number; hunger: number; energy: number; curiosity: number; food: number; health?: number };
 export type PlaceSettings = { x: number; y: number; name: string; food: number; capacity: number; foodRegrowEveryTicks?: number; hazard?: { hunger?: number; energy?: number }; foodCycle?: { period: number; open: number; phase?: number } };
@@ -200,16 +206,50 @@ function readConfig<T>(path: string, defaults: T): T {
   try { input = JSON.parse(readFileSync(path, 'utf8')); } catch (error) { throw new Error(`无法读取设定文件 ${path}：${error instanceof Error ? error.message : String(error)}`); }
   return mergeKnown(defaults, input, path) as T;
 }
+function parseOptionalWorldDim(raw: string | undefined, field: string, min: number, max: number): number | undefined {
+  if (raw === undefined || !raw.trim()) return undefined;
+  if (!/^\d+$/.test(raw.trim())) throw new Error(`${field} 必须是 ${min}–${max} 范围内的整数`);
+  const val = Number(raw.trim());
+  if (!Number.isSafeInteger(val) || val < min || val > max) throw new Error(`${field} 必须是 ${min}–${max} 范围内的整数`);
+  return val;
+}
+function parseWorldSeed(raw: string | undefined): number | null {
+  if (raw === undefined || !raw.trim()) return null;
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === 'random') {
+    return 1 + Math.floor(Math.random() * 999999);
+  }
+  if (!/^\d+$/.test(trimmed)) throw new Error('DEER_LIVE_WORLD_SEED 必须是正整数或 random');
+  const val = Number(trimmed);
+  if (!Number.isSafeInteger(val) || val < 1 || val > 2147483646) throw new Error('DEER_LIVE_WORLD_SEED 必须是 1–2147483646 范围内的整数');
+  return val;
+}
 export function loadSettings(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()) {
   const path = resolve(cwd, env.DEER_LIVE_CONFIG || 'deerlive.config.json');
   const loaded = env.DEER_LIVE_CONFIG || existsSync(path) ? path : null;
   const runtime = loaded ? readConfig(path, DEFAULT_RUNTIME) : structuredClone(DEFAULT_RUNTIME);
-  const worldPath = env.DEER_LIVE_WORLD_FILE
-    ? resolve(cwd, env.DEER_LIVE_WORLD_FILE)
-    : runtime.worldFile ? resolve(dirname(path), runtime.worldFile) : null;
   const characterPath = runtime.characterFile ? resolve(dirname(path), runtime.characterFile) : null;
-  const world = worldPath ? readConfig(worldPath, DEFAULT_WORLD) : structuredClone(DEFAULT_WORLD);
   const character = characterPath ? readConfig(characterPath, DEFAULT_CHARACTER) : structuredClone(DEFAULT_CHARACTER);
+
+  const proceduralSeed = parseWorldSeed(env.DEER_LIVE_WORLD_SEED);
+  let worldPath: string | null;
+  let world: WorldSettings;
+  let procedural: ProceduralForestResult | null = null;
+  if (proceduralSeed !== null) {
+    const layout = parseProceduralLayout(env.DEER_LIVE_WORLD_LAYOUT, 'valley-anchored');
+    const preset = parseProceduralPreset(env.DEER_LIVE_WORLD_PRESET, 'balanced');
+    const width = parseOptionalWorldDim(env.DEER_LIVE_WORLD_WIDTH, 'DEER_LIVE_WORLD_WIDTH', 12, 40);
+    const height = parseOptionalWorldDim(env.DEER_LIVE_WORLD_HEIGHT, 'DEER_LIVE_WORLD_HEIGHT', 6, 20);
+    procedural = generateProceduralForest({ seed: proceduralSeed, layout, preset, width, height });
+    world = procedural.world;
+    character.initial = { ...character.initial, x: procedural.spawn.x, y: procedural.spawn.y };
+    worldPath = `procedural:seed=${procedural.seed},layout=${procedural.layout},preset=${procedural.preset}`;
+  } else {
+    worldPath = env.DEER_LIVE_WORLD_FILE
+      ? resolve(cwd, env.DEER_LIVE_WORLD_FILE)
+      : runtime.worldFile ? resolve(dirname(path), runtime.worldFile) : null;
+    world = worldPath ? readConfig(worldPath, DEFAULT_WORLD) : structuredClone(DEFAULT_WORLD);
+  }
   const settings = assemble(runtime, world, character);
   if (env.DEER_LIVE_MODEL !== undefined) settings.model.name = env.DEER_LIVE_MODEL;
   if (env.DEER_LIVE_DB !== undefined) settings.storage.path = env.DEER_LIVE_DB;
@@ -250,5 +290,5 @@ export function loadSettings(env: NodeJS.ProcessEnv = process.env, cwd = process
     settings.run.strict = env.DEER_LIVE_STRICT === '1';
   }
   validateSettings(settings);
-  return { settings, path: loaded, worldPath, characterPath };
+  return { settings, path: loaded, worldPath, characterPath, procedural };
 }

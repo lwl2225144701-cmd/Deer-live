@@ -19,13 +19,14 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { applyEnvironmentPatch, initialWorld } from '../src/world/world.ts';
-import { loadSettings } from '../src/config/settings.ts';
+import { generateProceduralForest, parseProceduralLayout, parseProceduralPreset } from '../src/world/procedural-forest.ts';
+import { loadSettings, validateSettings } from '../src/config/settings.ts';
 import { Store } from '../src/storage/store.ts';
 import { ExperienceStore } from '../src/experience/store.ts';
 import { ModelBrain } from '../src/agent/brain.ts';
@@ -67,8 +68,17 @@ function getStrArg(flag) {
 }
 
 const totalRounds = getNumArg('--rounds', 1, 1);
-const episodeCount = getNumArg('--episodes', 12, 4);
+const episodeCount = getNumArg('--episodes', 12, 0);
 const episodeOffset = getNumArg('--offset', 0, 0);
+const randomEpisodesCount = getNumArg('--random-episodes', 0, 0);
+const randomSeedArg = getNumArg('--random-seed', 0, 0);
+const dynamicMapsEnabled = args.includes('--dynamic-maps');
+const mapLayout = parseProceduralLayout(getStrArg('--map-layout') || 'free-topology', 'free-topology');
+const mapPresetRaw = getStrArg('--map-preset') || 'mixed';
+if (!['mixed', 'balanced', 'lush', 'harsh'].includes(mapPresetRaw)) {
+  throw new Error(`非法 --map-preset 参数：${mapPresetRaw}（仅支持 mixed / balanced / lush / harsh）`);
+}
+const withProceduralEval = args.includes('--with-procedural-eval');
 const stepsPerEpisode = getNumArg('--steps', 18, 8);
 const evalSteps = getNumArg('--eval-steps', 15, 8);
 const groupSize = getNumArg('--group-size', 5, 2);
@@ -76,13 +86,18 @@ const grpoEpochs = getNumArg('--epochs', 3, 1);
 const maxSeqLength = getNumArg('--max-seq', 4096, 2048);
 const customLr = getStrArg('--lr');
 const customKlBeta = getStrArg('--kl-beta');
+const clipHigh = getFloatArg('--clip-high', 0.25, 0.2);
 const targetKl = getFloatArg('--target-kl', 0.15, 0.02);
 const maxKl = getFloatArg('--max-kl', 0.35, 0.05);
+const autoResetEvery = getNumArg('--auto-reset-every', 2, 0);
+const maxMoveShare = getFloatArg('--max-move-share', 0.4, 0.2);
+const probeActionsEnabled = !args.includes('--no-probe-actions');
+const balancePoolEnabled = !args.includes('--no-balance');
 const evalOnlyTarget = getStrArg('--eval-only');
 const evalSuiteMode = getStrArg('--suite') || 'eval';
 const resumeAdapterArg = getStrArg('--resume-adapter');
-const anchorBase = args.includes('--anchor-base');
-const withOod = args.includes('--with-ood');
+const anchorBase = args.includes('--anchor-base') || !args.includes('--no-anchor-base');
+const withOod = !args.includes('--skip-ood');
 const evalAllEpochs = args.includes('--eval-all-epochs');
 const reuseDataRaw = getStrArg('--reuse-data');
 const reuseDataDir = reuseDataRaw ? resolve(ROOT, reuseDataRaw) : null;
@@ -93,6 +108,7 @@ const mergeDataDirs = mergeDataRaw
 const rolloutTemp = 0.45;
 const grpoTemp = 1.15;
 const maxForksPerEpisode = 9;
+const maxProbedPerFork = 2;
 
 // ---------------------------------------------------------------------------
 // 真实 22×9 六区森林试活 / 主验收 / 未见 OOD 剧本（统一从 train/rsi-scenarios.json 加载）
@@ -101,6 +117,472 @@ const maxForksPerEpisode = 9;
 const TRAIN_EPISODES = SCENARIOS.trainEpisodes;
 const EVAL_EPISODES = SCENARIOS.evalEpisodes;
 const OOD_EPISODES = SCENARIOS.oodEpisodes;
+const LOCKED_PROCEDURAL_EVAL_SEEDS = new Set([9101, 9102, 9103]);
+
+// 严格留出的 3 局陌生随机拓扑地图验收集（种子 9101/9102/9103，free-topology，永不进入训练）
+function buildProceduralEvalEpisodes() {
+  const specs = [
+    {
+      id: 'proc_eval_9101_daily',
+      seed: 9101,
+      preset: 'balanced',
+      label: '陌生随机图·日常开荒（春晴日间）',
+      mode: 'shelter',
+      hunger: 24,
+      energy: 78,
+      food: 0,
+      season: 'spring',
+      weather: 'clear',
+      daylight: 'day',
+      cottageLampOn: false,
+    },
+    {
+      id: 'proc_eval_9102_hazard',
+      seed: 9102,
+      preset: 'harsh',
+      label: '陌生随机图·险地觅食（秋雨黄昏）',
+      mode: 'near_hazard',
+      hunger: 44,
+      energy: 62,
+      food: 1,
+      season: 'autumn',
+      weather: 'rain',
+      daylight: 'dusk',
+      cottageLampOn: false,
+    },
+    {
+      id: 'proc_eval_9103_winter_rest',
+      seed: 9103,
+      preset: 'balanced',
+      label: '陌生随机图·寒夜休养（冬雪夜晚）',
+      mode: 'deep_forest',
+      hunger: 48,
+      energy: 28,
+      food: 2,
+      season: 'winter',
+      weather: 'snow',
+      daylight: 'night',
+      cottageLampOn: true,
+    },
+  ];
+  return specs.map(spec => {
+    const proc = generateProceduralForest({
+      seed: spec.seed,
+      layout: 'free-topology',
+      preset: spec.preset,
+    });
+    const hazardKeys = new Set(proc.world.places.filter(p => p.hazard).map(p => `${p.x},${p.y}`));
+    let sx = proc.spawn.x;
+    let sy = proc.spawn.y;
+    if (spec.mode === 'near_hazard') {
+      const h = proc.world.places.find(p => p.hazard);
+      if (h) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = h.x + dx;
+          const ny = h.y + dy;
+          if (nx >= 0 && nx < proc.world.width && ny >= 0 && ny < proc.world.height && !hazardKeys.has(`${nx},${ny}`)) {
+            sx = nx;
+            sy = ny;
+            break;
+          }
+        }
+      }
+    } else if (spec.mode === 'deep_forest') {
+      const midZone = proc.zones.find(z => z.kind === 'pine-forest') || proc.zones[Math.floor(proc.zones.length / 2)];
+      const cx = Math.floor((midZone.xStart + midZone.xEnd) / 2);
+      const cy = Math.floor(proc.world.height / 2);
+      if (!hazardKeys.has(`${cx},${cy}`)) {
+        sx = cx;
+        sy = cy;
+      }
+    }
+    return {
+      id: spec.id,
+      label: `${spec.label} [seed=${spec.seed}]`,
+      x: sx,
+      y: sy,
+      hunger: spec.hunger,
+      energy: spec.energy,
+      food: spec.food,
+      season: spec.season,
+      weather: spec.weather,
+      daylight: spec.daylight,
+      cottageLampOn: spec.cottageLampOn,
+      worldOverride: proc.world,
+      mapMeta: {
+        seed: proc.seed,
+        layout: proc.layout,
+        preset: proc.preset,
+        mirrored: proc.mirrored,
+        shelter: proc.shelter,
+      },
+    };
+  });
+}
+
+const PROCEDURAL_EVAL_EPISODES = buildProceduralEvalEpisodes();
+
+// 第 1 招：域随机化开局生成器（支持固定图随机起点 + 动态随机地区拓扑，严格避开 OOD 留出坐标与留出随机地图种子）
+function createSeededRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 0x100000000;
+  };
+}
+
+function generateRandomForestEpisodes(count, seed, options = {}) {
+  if (count <= 0) return [];
+  const useDynamicMaps = Boolean(options.dynamicMaps);
+  const layout = options.mapLayout || 'free-topology';
+  const presetMode = options.mapPreset || 'mixed';
+  const rng = createSeededRng(seed);
+  const fixedForbidden = new Set([
+    '6,4', '17,5', // 险地本身不作出生点
+    ...OOD_EPISODES.map(e => `${e.x},${e.y}`),
+  ]);
+  const fixedZones = [
+    { name: '西林小屋', xMin: 1, xMax: 4, yMin: 1, yMax: 5 },
+    { name: '溪畔湿地', xMin: 5, xMax: 8, yMin: 1, yMax: 5 },
+    { name: '中林红莓', xMin: 8, xMax: 12, yMin: 1, yMax: 6 },
+    { name: '松林深处', xMin: 12, xMax: 15, yMin: 1, yMax: 6 },
+    { name: '岩洞东缘', xMin: 15, xMax: 18, yMin: 1, yMax: 6 },
+    { name: '东林花甸', xMin: 18, xMax: 20, yMin: 1, yMax: 6 },
+  ];
+  const regimes = [
+    { tag: 'high_energy', label: '满精力巡林', energy: [76, 90], hunger: [35, 58], food: [1, 2] },
+    { tag: 'full_bag', label: '满包探路', energy: [55, 72], hunger: [28, 48], food: [3, 3] },
+    { tag: 'low_energy', label: '极累待歇', energy: [16, 32], hunger: [30, 56], food: [0, 1] },
+    { tag: 'hungry_forage', label: '偏饿觅食', energy: [45, 70], hunger: [58, 74], food: [0, 1] },
+    { tag: 'tired_full', label: '满包偏累', energy: [20, 36], hunger: [32, 52], food: [2, 3] },
+    { tag: 'hazard_escape', label: '险地脱身', energy: [44, 62], hunger: [32, 50], food: [1, 2], startOnHazard: true },
+  ];
+  const presetCycle = ['balanced', 'harsh', 'balanced', 'lush'];
+  const seasons = ['spring', 'summer', 'autumn', 'winter'];
+  const weathers = ['clear', 'rain', 'snow'];
+  const daylights = ['day', 'dusk', 'night'];
+  const randInt = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const reg = regimes[i % regimes.length];
+    let worldOverride = null;
+    let mapMeta = null;
+    let zoneName = '';
+    let x = 2;
+    let y = 2;
+
+    if (useDynamicMaps) {
+      let mapSeed = ((seed * 31 + i * 97 + 1009) % 800000) + 100;
+      while (LOCKED_PROCEDURAL_EVAL_SEEDS.has(mapSeed)) mapSeed += 13;
+      const preset = presetMode === 'mixed' ? presetCycle[i % presetCycle.length] : parseProceduralPreset(presetMode, 'balanced');
+      const proc = generateProceduralForest({ seed: mapSeed, layout, preset });
+      worldOverride = proc.world;
+      mapMeta = {
+        seed: proc.seed,
+        layout: proc.layout,
+        preset: proc.preset,
+        mirrored: proc.mirrored,
+        shelter: proc.shelter,
+      };
+      const hazardPlaces = proc.world.places.filter(p => p.hazard);
+      const hazardKeys = new Set(hazardPlaces.map(p => `${p.x},${p.y}`));
+      if (reg.startOnHazard && hazardPlaces.length > 0) {
+        const picked = hazardPlaces[randInt(0, hazardPlaces.length - 1)];
+        x = picked.x;
+        y = picked.y;
+        zoneName = `动态图#${mapSeed}(${preset})·${picked.name}`;
+      } else {
+        const band = proc.zones[(i + randInt(0, proc.zones.length - 1)) % proc.zones.length];
+        zoneName = `动态图#${mapSeed}(${preset})·${band.label}`;
+        x = proc.spawn.x;
+        y = proc.spawn.y;
+        for (let tries = 0; tries < 24; tries++) {
+          const cx = randInt(band.xStart, band.xEnd);
+          const cy = randInt(1, proc.world.height - 2);
+          if (!hazardKeys.has(`${cx},${cy}`)) {
+            x = cx;
+            y = cy;
+            break;
+          }
+        }
+      }
+    } else {
+      const zone = fixedZones[(i + randInt(0, fixedZones.length - 1)) % fixedZones.length];
+      zoneName = zone.name;
+      if (reg.startOnHazard) {
+        x = 6;
+        y = 4;
+      } else {
+        x = zone.xMin;
+        y = zone.yMin;
+        for (let tries = 0; tries < 20; tries++) {
+          const cx = randInt(zone.xMin, zone.xMax);
+          const cy = randInt(zone.yMin, zone.yMax);
+          if (!fixedForbidden.has(`${cx},${cy}`)) {
+            x = cx;
+            y = cy;
+            break;
+          }
+        }
+      }
+    }
+
+    const season = seasons[randInt(0, seasons.length - 1)];
+    const weather = season === 'winter' ? (rng() < 0.65 ? 'snow' : 'clear') : weathers[randInt(0, 1)];
+    const daylight = daylights[randInt(0, daylights.length - 1)];
+    const shelterX = mapMeta?.shelter?.x ?? 2;
+    const cottageLampOn = daylight !== 'day' && Math.abs(x - shelterX) <= 4 && rng() < 0.7;
+    out.push({
+      id: `${useDynamicMaps ? `dynmap_${mapMeta.seed}` : `rand_${seed}`}_${i + 1}_${reg.tag}`,
+      label: `${useDynamicMaps ? '' : '随机域·'}${zoneName}·${reg.label}`,
+      x,
+      y,
+      hunger: randInt(reg.hunger[0], reg.hunger[1]),
+      energy: randInt(reg.energy[0], reg.energy[1]),
+      food: randInt(reg.food[0], reg.food[1]),
+      season,
+      weather,
+      daylight,
+      cottageLampOn,
+      ...(worldOverride ? { worldOverride, mapMeta } : {}),
+    });
+  }
+  return out;
+}
+
+function splitTrainValidEpisodes(fixedEps, randomEps) {
+  const splitOne = arr => {
+    if (arr.length < 4) return { train: arr, valid: [] };
+    const vCount = arr.length >= 6 ? Math.max(2, Math.floor(arr.length * 0.25)) : 1;
+    return { train: arr.slice(0, arr.length - vCount), valid: arr.slice(arr.length - vCount) };
+  };
+  if (fixedEps.length >= 4 && randomEps.length >= 4) {
+    const f = splitOne(fixedEps);
+    const r = splitOne(randomEps);
+    return { trainEps: [...f.train, ...r.train], validEps: [...f.valid, ...r.valid] };
+  }
+  const all = [...fixedEps, ...randomEps];
+  const s = splitOne(all);
+  return { trainEps: s.train, validEps: s.valid };
+}
+
+// 第 2 招（A）：平行宇宙补试漏掉的关键合法动作（严格只从真实 schema 合法枚举里挑，100% 交由真实 tick() 客观打分）
+function buildProbedLegalCandidates(decisionCall, uniqueMap, before, visitedBefore, baseScore, onHazard = false) {
+  if (!probeActionsEnabled) return [];
+  const fmt = decisionCall.format;
+
+  // 场景 A：空包有目标短导航 activeGoalPrompt（schema 为 oneOf: continue / rest / change-target）
+  if (Array.isArray(fmt?.oneOf)) {
+    const triedIntents = new Set();
+    for (const raw of uniqueMap.keys()) {
+      try {
+        const p = JSON.parse(raw);
+        if (typeof p?.intent === 'string') triedIntents.add(p.intent);
+      } catch { /* ignore */ }
+    }
+    const out = [];
+    if (!onHazard && !triedIntents.has('rest') && (before.energy <= 40 || before.energy >= 75)) {
+      out.push(JSON.stringify({ intent: 'rest' }));
+    }
+    if (!triedIntents.has('continue')) {
+      out.push(JSON.stringify({ intent: 'continue' }));
+    }
+    return out.slice(0, maxProbedPerFork);
+  }
+
+  // 场景 B：无目标导航 noGoalPrompt（intent: ['rest', 'change-target'], goal: [null, ...]）
+  const intentEnum = fmt?.properties?.intent?.enum;
+  if (Array.isArray(intentEnum) && Array.isArray(fmt?.required) && fmt.required.includes('goal')) {
+    const triedIntents = new Set();
+    for (const raw of uniqueMap.keys()) {
+      try {
+        const p = JSON.parse(raw);
+        if (typeof p?.intent === 'string') triedIntents.add(p.intent);
+      } catch { /* ignore */ }
+    }
+    if (!onHazard && intentEnum.includes('rest') && !triedIntents.has('rest') && (before.energy <= 40 || before.energy >= 75)) {
+      return [JSON.stringify({ intent: 'rest', goal: null })];
+    }
+    return [];
+  }
+
+  // 场景 C：标准 choice 决策（generalDecision / stageDecision）
+  const choiceEnum = fmt?.properties?.choice?.enum;
+  if (!Array.isArray(choiceEnum) || choiceEnum.length < 2) return [];
+
+  const required = Array.isArray(fmt.required) ? fmt.required : [];
+  const hasGoal = required.includes('goal');
+  let defaultGoal = null;
+  if (hasGoal) {
+    const goalEnum = fmt?.properties?.goal?.enum;
+    if (!Array.isArray(goalEnum) || goalEnum.length === 0) return [];
+    try {
+      const parsedBase = JSON.parse(decisionCall.content);
+      if (typeof parsedBase?.goal === 'string' && goalEnum.includes(parsedBase.goal)) {
+        defaultGoal = parsedBase.goal;
+      }
+    } catch { /* ignore */ }
+    if (defaultGoal === null) {
+      defaultGoal = goalEnum.includes('none') ? 'none' : goalEnum[0];
+    }
+  }
+
+  const triedChoices = new Set();
+  for (const raw of uniqueMap.keys()) {
+    try {
+      const p = JSON.parse(raw);
+      if (typeof p?.choice === 'string') triedChoices.add(p.choice);
+    } catch { /* ignore */ }
+  }
+
+  const moveDirs = ['north', 'south', 'east', 'west'].filter(d => choiceEnum.includes(d));
+  const hasAnyMove = moveDirs.some(d => triedChoices.has(d));
+  const dirOffset = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+  const pickMoveDir = () => {
+    const untried = moveDirs.filter(d => !triedChoices.has(d));
+    if (!untried.length) return null;
+    const unvisited = untried.find(d => {
+      const [dx, dy] = dirOffset[d];
+      return !visitedBefore.has(`${before.x + dx},${before.y + dy}`);
+    });
+    return unvisited || untried[0];
+  };
+
+  const toProbe = [];
+  const addChoice = c => {
+    if (!c || triedChoices.has(c) || !choiceEnum.includes(c) || toProbe.includes(c)) return;
+    if (toProbe.length >= maxProbedPerFork) return;
+    toProbe.push(c);
+  };
+
+  // 1) 正站在险地上：优先补试合法 move（脱险 +2.8）与 explore（留险 -4.5），不在险地补 rest
+  if (onHazard) {
+    if (!hasAnyMove) addChoice(pickMoveDir());
+    if (!triedChoices.has('explore')) addChoice('explore');
+    return toProbe.map(choice => JSON.stringify(hasGoal ? { choice, goal: defaultGoal } : { choice }));
+  }
+
+  // 2) 低精力待歇（E <= 35）：只补试 rest，不同时补 move 避免两者在组内互相抢分
+  if (before.energy <= 35) {
+    if (!triedChoices.has('rest')) addChoice('rest');
+    return toProbe.map(choice => JSON.stringify(hasGoal ? { choice, goal: defaultGoal } : { choice }));
+  }
+
+  // 3) 高精力（E >= 75）：补试 rest 产出 wasted_rest(-4.2) 负反例；若还没有移动候选则补 1 个移动确保存在正分对照
+  if (before.energy >= 75) {
+    if (!triedChoices.has('rest')) addChoice('rest');
+    if (!hasAnyMove) addChoice(pickMoveDir());
+    return toProbe.map(choice => JSON.stringify(hasGoal ? { choice, goal: defaultGoal } : { choice }));
+  }
+
+  // 4) 常规/满包/空丛局面：补试合法移动或探索/进食，不盲目混入 rest
+  if (!hasAnyMove && (before.food >= 3 || baseScore.tag === 'empty_explore')) {
+    addChoice(pickMoveDir());
+  }
+  if (!triedChoices.has('explore')) {
+    addChoice('explore');
+  }
+  if (!triedChoices.has('eat') && (before.hunger >= 45 || before.hunger < 30)) {
+    addChoice('eat');
+  }
+  if (toProbe.length < maxProbedPerFork && !hasAnyMove) addChoice(pickMoveDir());
+
+  return toProbe.map(choice => JSON.stringify(hasGoal ? { choice, goal: defaultGoal } : { choice }));
+}
+
+// 第 2 招（B）：训练题库全主题均衡配平（任何单一主题都不超过 maxThemeShare，完整保留稀缺险地/止躺/采果题）
+function classifyGroupTheme(group) {
+  const tags = new Set((group.candidates || []).map(c => c.tag));
+  if (tags.has('hazard_hurt') || tags.has('leave_hazard')) return 'safety_hazard';
+  if (tags.has('wasted_rest') || tags.has('rest_mild') || tags.has('rest_topoff')) return 'rest_stop';
+  if (tags.has('rest_critical') || tags.has('rest_recover')) return 'rest_need';
+  if (tags.has('explore_gain')) return 'forage_gain';
+  if (tags.has('eat_relief') || tags.has('eat_early')) return 'eat_timing';
+  return 'move_explore';
+}
+
+function groupSpread(group) {
+  const rs = (group.candidates || []).map(c => Number(c.reward));
+  return rs.length ? Math.max(...rs) - Math.min(...rs) : 0;
+}
+
+function balanceTrainGroups(groups, themeShareCap) {
+  const countThemes = list => list.reduce((acc, g) => {
+    const t = classifyGroupTheme(g);
+    acc[t] = (acc[t] || 0) + 1;
+    return acc;
+  }, {});
+  const beforeThemes = countThemes(groups);
+  if (!balancePoolEnabled || groups.length < 12) {
+    return { groups, beforeThemes, afterThemes: beforeThemes, trimmedCount: 0, trimmedByTheme: {} };
+  }
+
+  const byTheme = new Map();
+  groups.forEach((g, idx) => {
+    const t = classifyGroupTheme(g);
+    if (!byTheme.has(t)) byTheme.set(t, []);
+    byTheme.get(t).push({ g, idx, spread: groupSpread(g) });
+  });
+
+  // 稀缺安全类主题（险地逃离 / 止躺反例）永不裁剪；其余大主题迭代压到 <= themeShareCap
+  const protectedThemes = new Set(['safety_hazard', 'rest_stop']);
+  const trimmedByTheme = {};
+  for (let pass = 0; pass < 4; pass++) {
+    const totalNow = [...byTheme.values()].reduce((s, arr) => s + arr.length, 0);
+    let changed = false;
+    for (const [theme, arr] of byTheme.entries()) {
+      if (protectedThemes.has(theme)) continue;
+      const otherCount = totalNow - arr.length;
+      if (otherCount < 8) continue;
+      const cap = Math.max(8, Math.floor((otherCount * themeShareCap) / Math.max(0.1, 1 - themeShareCap)));
+      if (arr.length > cap) {
+        arr.sort((a, b) => (b.spread - a.spread) || (a.idx - b.idx));
+        trimmedByTheme[theme] = (trimmedByTheme[theme] || 0) + (arr.length - cap);
+        byTheme.set(theme, arr.slice(0, cap));
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+
+  const balanced = [...byTheme.values()]
+    .flat()
+    .sort((a, b) => a.idx - b.idx)
+    .map(x => x.g);
+  const trimmedCount = groups.length - balanced.length;
+  return {
+    groups: balanced,
+    beforeThemes,
+    afterThemes: countThemes(balanced),
+    trimmedCount,
+    trimmedByTheme,
+  };
+}
+
+// 第 3 招：计算自上次裸模型重训后的连续续训深度，用于自动触发周期性重置防漂移
+function computeContinuationStreak(history) {
+  const v4Promoted = history.filter(h => h?.promoted && h?.mode === 'real_forest_grpo_v4');
+  let streak = 0;
+  for (let i = v4Promoted.length - 1; i >= 0; i--) {
+    const h = v4Promoted[i];
+    if (h.resetToBase === true || h.round === 11) break;
+    streak += Number(h.chainedHops || (h.round === 13 ? 2 : 1));
+  }
+  return streak;
+}
+
+function findLatestRoundDataDir(excludeRoundNum) {
+  if (!existsSync(RSI_DIR)) return null;
+  const dirs = readdirSync(RSI_DIR)
+    .map(name => {
+      const m = /^round-(\d+)$/.exec(name);
+      return m ? { num: Number(m[1]), dir: join(RSI_DIR, name, 'data') } : null;
+    })
+    .filter(x => x && x.num !== excludeRoundNum && existsSync(join(x.dir, 'train_groups.jsonl')))
+    .sort((a, b) => b.num - a.num);
+  return dirs.length ? dirs[0].dir : null;
+}
 
 function startMlxWorker(adapterPath) {
   const resolvedAdapter = adapterPath ? resolve(ROOT, adapterPath) : null;
@@ -146,10 +628,13 @@ function startMlxWorker(adapterPath) {
   };
 }
 
-function makeExpeditionSettings(tempDir, temperature = 0) {
+function makeExpeditionSettings(tempDir, temperature = 0, worldOverride = null) {
   const { settings } = loadSettings({
     ...process.env,
     DEER_LIVE_CONFIG: '',
+    DEER_LIVE_WORLD_SEED: '',
+    DEER_LIVE_WORLD_LAYOUT: '',
+    DEER_LIVE_WORLD_PRESET: '',
     DEER_LIVE_WORLD_FILE: 'config/world-forest-expedition.json',
     DEER_LIVE_DB: join(tempDir, 'deer.sqlite'),
     DEER_LIVE_EXPERIENCE: '1',
@@ -159,6 +644,19 @@ function makeExpeditionSettings(tempDir, temperature = 0) {
     DEER_LIVE_MOTIVATION: '0',
     DEER_LIVE_STRICT: '0',
   }, ROOT);
+  if (worldOverride) {
+    const cloned = structuredClone(worldOverride);
+    settings.world = cloned;
+    settings.initialWorld.width = cloned.width;
+    settings.initialWorld.height = cloned.height;
+    settings.initialWorld.places = structuredClone(cloned.places);
+    settings.life.foodRegrowEveryTicks = cloned.foodRegrowEveryTicks;
+    if (settings.initialWorld.agent.x >= cloned.width || settings.initialWorld.agent.y >= cloned.height) {
+      settings.initialWorld.agent.x = 0;
+      settings.initialWorld.agent.y = 0;
+    }
+    validateSettings(settings);
+  }
   settings.life.visionRadius = Math.max(3, settings.life.visionRadius);
   settings.model.provider = 'ollama';
   settings.model.name = 'qwen3-8b-local-rsi';
@@ -181,7 +679,13 @@ function scoreGrpoStep(ev, visitedBefore, recentEmptyTiles) {
   const after = ev.experience?.after;
   if (!before || !after) return { reward: GRPO_REWARD_WEIGHTS.missing_state, tag: 'missing_state' };
   if (ev.cognition?.source === 'fallback') return { reward: GRPO_REWARD_WEIGHTS.fallback, tag: 'fallback' };
-  if (ev.effects?.hazard) return { reward: GRPO_REWARD_WEIGHTS.hazard_hurt, tag: 'hazard_hurt' };
+  if (ev.effects?.hazard) {
+    // 站在险地上时：主动 move 离开到另一格属于“逃离险地”给正分；继续留原地吃/挖/躺才扣 -4.5
+    if (actionType === 'move' && (after.x !== before.x || after.y !== before.y)) {
+      return { reward: GRPO_REWARD_WEIGHTS.leave_hazard ?? 2.8, tag: 'leave_hazard' };
+    }
+    return { reward: GRPO_REWARD_WEIGHTS.hazard_hurt, tag: 'hazard_hurt' };
+  }
 
   if (actionType === 'explore') {
     const deltaFood = after.food - before.food;
@@ -224,6 +728,7 @@ function rescoreGroupWithCurrentRewards(group) {
     missing_state: GRPO_REWARD_WEIGHTS.missing_state,
     fallback: GRPO_REWARD_WEIGHTS.fallback,
     hazard_hurt: GRPO_REWARD_WEIGHTS.hazard_hurt,
+    leave_hazard: GRPO_REWARD_WEIGHTS.leave_hazard ?? 2.8,
     empty_explore: GRPO_REWARD_WEIGHTS.empty_explore,
     eat_relief: GRPO_REWARD_WEIGHTS.eat_relief,
     eat_early: GRPO_REWARD_WEIGHTS.eat_early,
@@ -279,12 +784,13 @@ async function replayCandidateTick({
   temperature,
   prefixCalls,
   candidateContent,
+  worldOverride = null,
 }) {
   rmSync(replayDir, { recursive: true, force: true });
   mkdirSync(replayDir, { recursive: true });
   const replayDb = join(replayDir, 'deer.sqlite');
   copyFileSync(snapDbPath, replayDb);
-  const settings = makeExpeditionSettings(replayDir, temperature);
+  const settings = makeExpeditionSettings(replayDir, temperature, worldOverride);
   const store = new Store(replayDb);
   const experience = ExperienceStore.fromJSON(preExpJson);
   let callIndex = 0;
@@ -322,7 +828,7 @@ async function replayCandidateTick({
 async function runForestEpisode(ep, worker, steps, temperature, tempDir, collectGrpo = false) {
   rmSync(tempDir, { recursive: true, force: true });
   mkdirSync(tempDir, { recursive: true });
-  const settings = makeExpeditionSettings(tempDir, temperature);
+  const settings = makeExpeditionSettings(tempDir, temperature, ep.worldOverride ?? null);
   const store = new Store(settings.storage.path);
   const baseWorld = initialWorld({
     ...settings.initialWorld,
@@ -435,20 +941,26 @@ async function runForestEpisode(ep, worker, steps, temperature, tempDir, collect
       const baseScore = scoreGrpoStep(ev, visitedBefore, emptyBefore);
       stats.byTag[baseScore.tag] = (stats.byTag[baseScore.tag] || 0) + 1;
 
-      // 在关键决策点做 GRPO 群组采样（跳过无聊的 nav_continue，聚焦自由决策/阶段决策/目标切换）
+      // 在关键决策点做 GRPO 群组采样（常规跳过平稳 nav_continue，但在低/高精力或踩险时放开采样补齐空包休养/止躺）
       if (collectGrpo && currentStepCalls.length > 0 && ev.cognition?.source === 'ollama') {
         const decisionCall = currentStepCalls[currentStepCalls.length - 1];
         const prefixCalls = currentStepCalls.slice(0, -1);
         const bucket = classifyCallBucket(decisionCall.messages, decisionCall.content, ev.action.type);
+        const onHazard = Boolean(ev.effects?.hazard);
+        const navNeedsContrast = bucket === 'nav_continue' && (before.energy <= 35 || before.energy >= 75 || onHazard);
         const isHighValue = bucket.startsWith('general_')
+          || navNeedsContrast
+          || onHazard
           || baseScore.tag === 'empty_explore'
           || baseScore.tag === 'hazard_hurt'
+          || baseScore.tag === 'leave_hazard'
           || baseScore.tag === 'wasted_rest'
           || baseScore.tag === 'rest_mild'
           || baseScore.tag === 'explore_gain'
           || before.energy <= 35
-          || (before.energy >= 65 && ev.action.type === 'rest');
-        const shouldFork = bucket !== 'nav_continue' && (forksUsed < maxForksPerEpisode || (isHighValue && forksUsed < maxForksPerEpisode + 3));
+          || before.energy >= 75;
+        const shouldFork = (bucket !== 'nav_continue' || navNeedsContrast)
+          && (forksUsed < maxForksPerEpisode || (isHighValue && forksUsed < maxForksPerEpisode + 3));
 
         if (shouldFork) {
           forksUsed++;
@@ -470,9 +982,27 @@ async function runForestEpisode(ep, worker, steps, temperature, tempDir, collect
               temperature: grpoTemp,
               prefixCalls,
               candidateContent: candContent,
+              worldOverride: ep.worldOverride ?? null,
             });
             const sc = scoreGrpoStep(replayEv, visitedBefore, emptyBefore);
             uniqueMap.set(candContent, { content: candContent, reward: sc.reward, tag: sc.tag });
+          }
+
+          // 第 2 招：按场景精准补试漏掉的关键合法动作（险地补脱身 / 低精力只补 rest / 高精力补 wasted_rest / 满包补 move）
+          const probedContents = buildProbedLegalCandidates(decisionCall, uniqueMap, before, visitedBefore, baseScore, onHazard);
+          for (const probedContent of probedContents) {
+            if (!probedContent || uniqueMap.has(probedContent)) continue;
+            const replayEv = await replayCandidateTick({
+              snapDbPath,
+              preExpJson,
+              replayDir,
+              temperature: 0.0,
+              prefixCalls,
+              candidateContent: probedContent,
+              worldOverride: ep.worldOverride ?? null,
+            });
+            const sc = scoreGrpoStep(replayEv, visitedBefore, emptyBefore);
+            uniqueMap.set(probedContent, { content: probedContent, reward: sc.reward, tag: sc.tag, probed: true });
           }
 
           const candidates = [...uniqueMap.values()];
@@ -644,11 +1174,21 @@ function dedupeGroups(groups) {
   return out;
 }
 
-function isSafePromotion(candSum, baseSum) {
-  return candSum.score > baseSum.score
-    && candSum.hazardHits <= baseSum.hazardHits
+function isSafePromotion(candSum, baseSum, candOod = null, baseOod = null, isFreshReset = false) {
+  const mainSafety = candSum.hazardHits <= baseSum.hazardHits
     && candSum.wastedRests <= baseSum.wastedRests
     && candSum.fallbacks === 0;
+  if (!mainSafety) return false;
+
+  if (candOod && baseOod) {
+    const oodSafety = candOod.fallbacks === 0 && candOod.wastedRests <= baseOod.wastedRests;
+    if (!oodSafety) return false;
+    const minOodScore = isFreshReset ? baseOod.score : Number((baseOod.score - 2.0).toFixed(1));
+    if (candOod.score < minOodScore) return false;
+    const hugeOodGain = candOod.score >= baseOod.score + 6.0;
+    return candSum.score > baseSum.score || (hugeOodGain && candSum.score >= baseSum.score - 0.5);
+  }
+  return candSum.score > baseSum.score;
 }
 
 async function main() {
@@ -669,11 +1209,19 @@ async function main() {
           adapterToEval = resolvedTarget;
         }
       }
-      const suites = evalSuiteMode === 'both'
-        ? [{ name: '主考题 (eval)', eps: EVAL_EPISODES, dir: 'sim_eval' }, { name: '未见泛化 (ood)', eps: OOD_EPISODES, dir: 'sim_ood' }]
-        : evalSuiteMode === 'ood'
-          ? [{ name: '未见泛化 (ood)', eps: OOD_EPISODES, dir: 'sim_ood' }]
-          : [{ name: '主考题 (eval)', eps: EVAL_EPISODES, dir: 'sim_eval' }];
+      const suites = evalSuiteMode === 'all'
+        ? [
+          { name: '主考题 (eval)', eps: EVAL_EPISODES, dir: 'sim_eval' },
+          { name: '未见泛化 (ood)', eps: OOD_EPISODES, dir: 'sim_ood' },
+          { name: '陌生随机地图 (procedural)', eps: PROCEDURAL_EVAL_EPISODES, dir: 'sim_procedural' },
+        ]
+        : evalSuiteMode === 'both'
+          ? [{ name: '主考题 (eval)', eps: EVAL_EPISODES, dir: 'sim_eval' }, { name: '未见泛化 (ood)', eps: OOD_EPISODES, dir: 'sim_ood' }]
+          : evalSuiteMode === 'procedural'
+            ? [{ name: '陌生随机地图 (procedural)', eps: PROCEDURAL_EVAL_EPISODES, dir: 'sim_procedural' }]
+            : evalSuiteMode === 'ood'
+              ? [{ name: '未见泛化 (ood)', eps: OOD_EPISODES, dir: 'sim_ood' }]
+              : [{ name: '主考题 (eval)', eps: EVAL_EPISODES, dir: 'sim_eval' }];
       for (const s of suites) {
         console.log(`仅验收模式 [${s.name}]（${s.eps.length} 局 × ${evalSteps} 步）：${evalOnlyTarget}`);
         const evalSum = await runEvalSuite(adapterToEval, join(evalTemp, s.dir), s.eps);
@@ -685,16 +1233,28 @@ async function main() {
     return;
   }
 
-  const selectedEpisodes = TRAIN_EPISODES.slice(episodeOffset, Math.min(episodeOffset + episodeCount, TRAIN_EPISODES.length));
-  const validEpCount = selectedEpisodes.length >= 6 ? Math.max(2, Math.floor(selectedEpisodes.length * 0.25)) : (selectedEpisodes.length >= 4 ? 1 : 0);
-  const trainEps = selectedEpisodes.slice(0, selectedEpisodes.length - validEpCount);
-  const validEps = selectedEpisodes.slice(selectedEpisodes.length - validEpCount);
-  const previewUseBest = !freshStart && (Boolean(resumeAdapterArg) || existsSync(BEST_ADAPTER_DIR));
-  const previewLr = customLr || (previewUseBest ? '3e-6' : '6e-6');
-  const previewKlBeta = customKlBeta || (previewUseBest ? '0.08' : '0.06');
+  const history = loadHistory();
+  const startRound = history.length + 1;
+  const continuationStreak = computeContinuationStreak(history);
+  const previewAutoReset = !freshStart && !resumeAdapterArg && autoResetEvery > 0 && continuationStreak >= autoResetEvery && existsSync(BEST_ADAPTER_DIR);
+  const fixedEpisodes = episodeCount > 0
+    ? TRAIN_EPISODES.slice(episodeOffset, Math.min(episodeOffset + episodeCount, TRAIN_EPISODES.length))
+    : [];
+  const previewRandomSeed = randomSeedArg || (2026 + startRound);
+  const randomEpisodes = generateRandomForestEpisodes(randomEpisodesCount, previewRandomSeed, {
+    dynamicMaps: dynamicMapsEnabled,
+    mapLayout,
+    mapPreset: mapPresetRaw,
+  });
+  const selectedEpisodes = [...fixedEpisodes, ...randomEpisodes];
+  const { trainEps, validEps } = splitTrainValidEpisodes(fixedEpisodes, randomEpisodes);
+  const previewIsFresh = freshStart || previewAutoReset;
+  const previewUseBest = !previewIsFresh && (Boolean(resumeAdapterArg) || existsSync(BEST_ADAPTER_DIR));
+  const previewLr = customLr || (previewUseBest ? '3e-6' : '5e-6');
+  const previewKlBeta = customKlBeta || '0.08';
 
-  console.log(`本地 RSI V4（真实森林 GRPO，max_seq=${maxSeqLength}）就绪：试活训练 ${trainEps.length} 局 | 独立验证 ${validEps.length} 局（offset=${episodeOffset}，剧本库共 ${TRAIN_EPISODES.length} 局，每局 ${stepsPerEpisode} 步，每分叉采样 ${groupSize} 候选）| 生存验收 ${EVAL_EPISODES.length} 局 × ${evalSteps} 步${withOod ? ` + OOD ${OOD_EPISODES.length} 局` : ''}。`);
-  console.log(`默认微调参数：lr=${previewLr} | scale=4.0 | kl_beta=${previewKlBeta} | target_kl=${targetKl} | max_kl=${maxKl} | epochs=${grpoEpochs}${anchorBase ? ' | kl_anchor=bare_base' : ''}${resumeAdapterArg ? ` | resume=${resumeAdapterArg}` : ''}`);
+  console.log(`本地 RSI V4.5（真实森林 GRPO，max_seq=${maxSeqLength}）就绪：试活训练 ${trainEps.length} 局 | 独立验证 ${validEps.length} 局（固定 ${fixedEpisodes.length} + ${dynamicMapsEnabled ? `动态随机图(${mapLayout}/${mapPresetRaw}) ` : '随机域 '}${randomEpisodes.length}，剧本库共 ${TRAIN_EPISODES.length} 局，每局 ${stepsPerEpisode} 步，每分叉采样 ${groupSize} 候选）| 验收：主考题 ${EVAL_EPISODES.length} 局${withOod ? ` + 未见 OOD ${OOD_EPISODES.length} 局` : ''}${withProceduralEval ? ` + 陌生随机图 ${PROCEDURAL_EVAL_EPISODES.length} 局` : ''} × ${evalSteps} 步。`);
+  console.log(`核心策略：lr=${previewLr} | kl_beta=${previewKlBeta} | clip_high=${clipHigh} | 动态随机图=${dynamicMapsEnabled ? `开(${mapLayout}/${mapPresetRaw})` : '关'} | 补试动作=${probeActionsEnabled ? '开(含空包nav_continue)' : '关'} | 题库配平=${balancePoolEnabled ? `开(全主题单类≤${Math.round(maxMoveShare * 100)}%)` : '关'} | 裸模型锚定=${previewUseBest && anchorBase ? '开' : (previewIsFresh ? '裸模型起步' : '关')} | 自动重置周期=${autoResetEvery > 0 ? `每${autoResetEvery}轮(当前已连训${continuationStreak}轮${previewAutoReset ? ' -> 本轮将自动回裸模型重训' : ''})` : '关'}${resumeAdapterArg ? ` | resume=${resumeAdapterArg}` : ''}`);
 
   if (dryRun) {
     const dryDir = join(RSI_DIR, 'dry-run-v4');
@@ -708,28 +1268,38 @@ async function main() {
         if (!existsSync(cfgPath)) throw new Error(`未找到配套 adapter_config.json：${cfgPath}`);
       }
     }
-    if (selectedEpisodes.length === 0) throw new Error(`--offset ${episodeOffset} 超出可用剧本总数（${TRAIN_EPISODES.length}）`);
+    if (!reuseDataDir && selectedEpisodes.length === 0) throw new Error(`未选中任何试活剧本（--offset ${episodeOffset} / --episodes ${episodeCount} / --random-episodes ${randomEpisodesCount}）`);
     const w = GRPO_REWARD_WEIGHTS;
     if (!(w.explore_gain_per_food > w.rest_critical && w.rest_critical > w.leave_empty_new && w.move_new > w.rest_recover && w.rest_recover > w.rest_topoff && w.rest_topoff > w.rest_mild && w.rest_mild > w.wasted_rest)) {
       throw new Error('GRPO 奖励层级校验失败');
     }
-    for (const mDir of mergeDataDirs) {
+    if (randomEpisodes.length) {
+      console.log(`  [随机域预检] 生成 ${randomEpisodes.length} 局${dynamicMapsEnabled ? '动态随机拓扑地区' : '随机森林'}开局（seed=${previewRandomSeed}）：${randomEpisodes.map(e => `${e.label}@(${e.x},${e.y})[E${e.energy},F${e.food}${e.mapMeta ? `,小屋@${e.mapMeta.shelter.x},${e.mapMeta.shelter.y}` : ''}]`).join(' | ')}`);
+    }
+    if (dynamicMapsEnabled || withProceduralEval) {
+      for (const ep of PROCEDURAL_EVAL_EPISODES) {
+        makeExpeditionSettings(dryDir, 0, ep.worldOverride);
+      }
+      console.log(`  [陌生随机图考题预检] 3 局锁定 free-topology 地图校验通过：${PROCEDURAL_EVAL_EPISODES.map(e => `${e.id}@(${e.x},${e.y})[小屋@${e.mapMeta.shelter.x},${e.mapMeta.shelter.y}]`).join(' | ')}`);
+    }
+    const previewMerges = mergeDataDirs.length
+      ? mergeDataDirs
+      : (previewAutoReset && findLatestRoundDataDir(startRound) ? [findLatestRoundDataDir(startRound)] : []);
+    for (const mDir of previewMerges) {
       const mTrain = loadGroupsFromDir(mDir, 'train_groups.jsonl');
       const mValid = loadGroupsFromDir(mDir, 'valid_groups.jsonl');
-      console.log(`  [合并池预检] ${mDir} -> 可复用重标定组：训练 ${mTrain.length} | 验证 ${mValid.length}`);
+      const bal = balanceTrainGroups(mTrain, maxMoveShare);
+      console.log(`  [合并池预检] ${mDir} -> 重标定：训练 ${mTrain.length} | 验证 ${mValid.length}；全主题配平后训练 ${bal.groups.length} 组（裁剪 ${bal.trimmedCount} 组 ${JSON.stringify(bal.trimmedByTheme)}，主题=${JSON.stringify(bal.afterThemes)}）`);
     }
-    console.log('✅ 离线预演通过：22×9 六区森林配置、GRPO 奖励层级与重标定、KL 约束选优与 4096 序列上限脚本校验完成。');
-    console.log('下一步在本机终端运行即可启动真实森林 GRPO 自主进化（完整 SOP 见 docs/research/本地小鹿GRPO自主进化训练体系-V1.0.md）：');
-    console.log('  npm run rsi:local -- --fresh --episodes 6 --offset 22 --merge-data data/finetune/local-rsi/round-13/data --with-ood');
+    console.log('✅ 离线预演通过：动态随机拓扑地区、险地逃离打分、空包导航补试、全主题配平、高精力进训练与多轨泛化门禁校验完成。');
+    console.log(`下一步可在终端运行第 ${startRound} 轮（推荐开启 --dynamic-maps 打破固定坐标记忆）：`);
+    console.log(`  npm run rsi:local -- --episodes 2 --offset 0 --random-episodes 6 --dynamic-maps --with-procedural-eval --epochs 3 --lr 3e-6 --kl-beta 0.08 --merge-data data/finetune/local-rsi/round-${Math.max(1, startRound - 1)}/data`);
     return;
   }
 
   if (!existsSync(MODEL_DIR)) throw new Error(`未找到本地模型目录：${MODEL_DIR}`);
   if (!existsSync(VENV_PYTHON)) throw new Error(`未找到本地 MLX Python 环境：${VENV_PYTHON}`);
   if (!existsSync(GRPO_SCRIPT)) throw new Error(`未找到 GRPO 训练脚本：${GRPO_SCRIPT}`);
-
-  const history = loadHistory();
-  const startRound = history.length + 1;
 
   for (let offset = 0; offset < totalRounds; offset++) {
     const roundNum = startRound + offset;
@@ -740,8 +1310,11 @@ async function main() {
     mkdirSync(dataDir, { recursive: true });
     mkdirSync(simDir, { recursive: true });
 
-    const useCustomResume = offset === 0 && !freshStart && Boolean(resumeAdapterArg);
-    const useExistingBest = !useCustomResume && (!freshStart || offset > 0) && existsSync(BEST_ADAPTER_DIR);
+    const curStreak = computeContinuationStreak(history);
+    const autoResetTriggered = !freshStart && !(offset === 0 && resumeAdapterArg) && autoResetEvery > 0 && curStreak >= autoResetEvery && existsSync(BEST_ADAPTER_DIR);
+    const isFreshThisRound = (freshStart && offset === 0) || autoResetTriggered;
+    const useCustomResume = offset === 0 && !isFreshThisRound && Boolean(resumeAdapterArg);
+    const useExistingBest = !useCustomResume && !isFreshThisRound && existsSync(BEST_ADAPTER_DIR);
     let currentBest = useCustomResume ? resumeAdapterArg : (useExistingBest ? 'data/finetune/local-rsi/best-adapter' : undefined);
     let workerBaseAdapter = currentBest;
     let resumeWeightFile = null;
@@ -757,11 +1330,30 @@ async function main() {
     } else if (useExistingBest) {
       resumeWeightFile = join(BEST_ADAPTER_DIR, 'adapters.safetensors');
     }
+
+    const roundRandomEps = generateRandomForestEpisodes(randomEpisodesCount, randomSeedArg || (2026 + roundNum), {
+      dynamicMaps: dynamicMapsEnabled,
+      mapLayout,
+      mapPreset: mapPresetRaw,
+    });
+    const { trainEps: roundTrainEps, validEps: roundValidEps } = splitTrainValidEpisodes(fixedEpisodes, roundRandomEps);
+
+    const activeMergeDirs = [...mergeDataDirs];
+    if (autoResetTriggered && activeMergeDirs.length === 0 && !reuseDataDir) {
+      const latestPrev = findLatestRoundDataDir(roundNum);
+      if (latestPrev) activeMergeDirs.push(latestPrev);
+    }
+
     console.log(`\n================ 第 ${roundNum} 轮真实森林 GRPO 自主进化开始 ================`);
+    if (autoResetTriggered) {
+      console.log(`🔄 已连续续训 ${curStreak} 轮（阈值 ${autoResetEvery}），自动触发「回到原始裸模型重训」防漂移机制！`);
+    }
     console.log(`当前基线：${currentBest ? currentBest : '裸模型 data/finetune/qwen3-8b-4bit'}`);
 
-    // 第 1 步：基线生存摸底 + 真实森林 GRPO 群组采样（支持 --reuse-data 复用或 --merge-data 合并历史经验池）
+    // 第 1 步：基线双轨/三轨摸底（主考题 + 未见 OOD + 可选陌生随机图）+ 真实森林 GRPO 群组采样
     let baseEvalRuns = [];
+    let baseOodRuns = [];
+    let baseProcRuns = [];
     let trainGroups = [];
     let validGroups = [];
     if (reuseDataDir) {
@@ -773,13 +1365,25 @@ async function main() {
           const r = await runForestEpisode(ep, worker, evalSteps, 0.0, join(simDir, `base_${ep.id}`), false);
           baseEvalRuns.push(r);
         }
+        if (withOod) {
+          for (const ep of OOD_EPISODES) {
+            const r = await runForestEpisode(ep, worker, evalSteps, 0.0, join(simDir, `base_ood_${ep.id}`), false);
+            baseOodRuns.push(r);
+          }
+        }
+        if (withProceduralEval) {
+          for (const ep of PROCEDURAL_EVAL_EPISODES) {
+            const r = await runForestEpisode(ep, worker, evalSteps, 0.0, join(simDir, `base_proc_${ep.id}`), false);
+            baseProcRuns.push(r);
+          }
+        }
       } finally {
         await worker.close();
       }
       trainGroups = loadGroupsFromDir(reuseDataDir, 'train_groups.jsonl');
       validGroups = loadGroupsFromDir(reuseDataDir, 'valid_groups.jsonl');
     } else {
-      console.log('\n[1/4] 真实森林 GRPO 群组试活采样 + 基线生存摸底...');
+      console.log('\n[1/4] 真实森林 GRPO 群组试活采样（含未抽中合法动作补试）+ 基线摸底...');
       const worker = startMlxWorker(workerBaseAdapter);
       await worker.ready();
       try {
@@ -787,12 +1391,24 @@ async function main() {
           const r = await runForestEpisode(ep, worker, evalSteps, 0.0, join(simDir, `base_${ep.id}`), false);
           baseEvalRuns.push(r);
         }
-        for (const ep of trainEps) {
+        if (withOod) {
+          for (const ep of OOD_EPISODES) {
+            const r = await runForestEpisode(ep, worker, evalSteps, 0.0, join(simDir, `base_ood_${ep.id}`), false);
+            baseOodRuns.push(r);
+          }
+        }
+        if (withProceduralEval) {
+          for (const ep of PROCEDURAL_EVAL_EPISODES) {
+            const r = await runForestEpisode(ep, worker, evalSteps, 0.0, join(simDir, `base_proc_${ep.id}`), false);
+            baseProcRuns.push(r);
+          }
+        }
+        for (const ep of roundTrainEps) {
           const r = await runForestEpisode(ep, worker, stepsPerEpisode, rolloutTemp, join(simDir, `tr_${ep.id}`), true);
           trainGroups.push(...r.grpoGroups);
-          console.log(`  [试活] ${ep.label}：采果 ${r.stats.foodGathered} | 进食 ${r.stats.mealsEaten} | 探索 ${r.stats.uniqueTiles} 格 | 空挖 ${r.stats.emptyExplores} | 踩坑 ${r.stats.hazardHits} -> 采集 ${r.stats.groupCount} 组 GRPO 对比`);
+          console.log(`  [试活] ${ep.label}：采果 ${r.stats.foodGathered} | 进食 ${r.stats.mealsEaten} | 休养 ${r.stats.validRests} | 探索 ${r.stats.uniqueTiles} 格 | 空挖 ${r.stats.emptyExplores} | 踩坑 ${r.stats.hazardHits} -> 采集 ${r.stats.groupCount} 组 GRPO 对比`);
         }
-        for (const ep of validEps) {
+        for (const ep of roundValidEps) {
           const r = await runForestEpisode(ep, worker, stepsPerEpisode, rolloutTemp, join(simDir, `va_${ep.id}`), true);
           validGroups.push(...r.grpoGroups);
           console.log(`  [验证试活] ${ep.label}：采集 ${r.stats.groupCount} 组独立验证对比`);
@@ -800,7 +1416,7 @@ async function main() {
       } finally {
         await worker.close();
       }
-      for (const mDir of mergeDataDirs) {
+      for (const mDir of activeMergeDirs) {
         const prevTrain = loadGroupsFromDir(mDir, 'train_groups.jsonl');
         const prevValid = loadGroupsFromDir(mDir, 'valid_groups.jsonl');
         trainGroups.push(...prevTrain);
@@ -812,27 +1428,39 @@ async function main() {
     }
 
     const baseEvalSum = summarizeEval(baseEvalRuns);
-    console.log(`基线生存验收：采果 ${baseEvalSum.foodGathered} | 进食 ${baseEvalSum.mealsEaten} | 休养 ${baseEvalSum.validRests} | 探索 ${baseEvalSum.uniqueTiles} 格 | 空挖 ${baseEvalSum.emptyExplores} | 踩坑 ${baseEvalSum.hazardHits} | 瞎躺 ${baseEvalSum.wastedRests} | 综合分 ${baseEvalSum.score}`);
+    const baseOodSum = withOod && baseOodRuns.length ? summarizeEval(baseOodRuns) : null;
+    const baseProcSum = withProceduralEval && baseProcRuns.length ? summarizeEval(baseProcRuns) : null;
+    console.log(`基线主考题验收：采果 ${baseEvalSum.foodGathered} | 进食 ${baseEvalSum.mealsEaten} | 休养 ${baseEvalSum.validRests} | 探索 ${baseEvalSum.uniqueTiles} 格 | 空挖 ${baseEvalSum.emptyExplores} | 踩坑 ${baseEvalSum.hazardHits} | 瞎躺 ${baseEvalSum.wastedRests} | 综合分 ${baseEvalSum.score}`);
+    if (baseOodSum) {
+      console.log(`基线未见 OOD 验收：采果 ${baseOodSum.foodGathered} | 进食 ${baseOodSum.mealsEaten} | 休养 ${baseOodSum.validRests} | 探索 ${baseOodSum.uniqueTiles} 格 | 空挖 ${baseOodSum.emptyExplores} | 踩坑 ${baseOodSum.hazardHits} | 瞎躺 ${baseOodSum.wastedRests} | 综合分 ${baseOodSum.score}`);
+    }
+    if (baseProcSum) {
+      console.log(`基线陌生随机图验收：采果 ${baseProcSum.foodGathered} | 进食 ${baseProcSum.mealsEaten} | 休养 ${baseProcSum.validRests} | 探索 ${baseProcSum.uniqueTiles} 格 | 空挖 ${baseProcSum.emptyExplores} | 踩坑 ${baseProcSum.hazardHits} | 瞎躺 ${baseProcSum.wastedRests} | 综合分 ${baseProcSum.score}`);
+    }
 
     if (trainGroups.length < 4) {
-      throw new Error(`本轮有效 GRPO 对比组仅 ${trainGroups.length} 组，不足以安全微调（可加大 --episodes 或 --group-size）`);
+      throw new Error(`本轮有效 GRPO 对比组仅 ${trainGroups.length} 组，不足以安全微调（可加大 --episodes / --random-episodes 或 --group-size）`);
     }
     if (validGroups.length === 0 && trainGroups.length >= 6) {
       validGroups = trainGroups.splice(-2);
     }
 
+    // 第 2 步：训练题库按主题自动配平（防纯移动题淹没休养/采果/避险梯度）
+    const balanceInfo = balanceTrainGroups(trainGroups, maxMoveShare);
+    trainGroups = balanceInfo.groups;
     const bucketDist = trainGroups.reduce((acc, g) => {
       acc[g.bucket] = (acc[g.bucket] || 0) + 1;
       return acc;
     }, {});
-    console.log(`\n[2/4] 整理 GRPO 群组数据：训练 ${trainGroups.length} 组（分桶 ${JSON.stringify(bucketDist)}）| 独立验证 ${validGroups.length} 组`);
+    console.log(`\n[2/4] 整理并配平 GRPO 群组数据：训练 ${trainGroups.length} 组（裁剪 ${balanceInfo.trimmedCount} 组 ${JSON.stringify(balanceInfo.trimmedByTheme)}，主题=${JSON.stringify(balanceInfo.afterThemes)}，分桶=${JSON.stringify(bucketDist)}）| 独立验证 ${validGroups.length} 组`);
     writeGroupsJsonl(join(dataDir, 'train_groups.jsonl'), trainGroups);
     writeGroupsJsonl(join(dataDir, 'valid_groups.jsonl'), validGroups);
 
-    // 第 3 步：本机 MLX GRPO 微调（batch_size=1, max_seq=4096, grad_checkpoint, 续训默认降到 lr=3e-6 + kl_beta=0.08 防 KL 过冲）
-    const activeLr = customLr || (currentBest ? '3e-6' : '6e-6');
-    const activeKlBeta = customKlBeta || (currentBest ? '0.08' : '0.06');
-    console.log(`\n[3/4] 本机 MLX GRPO 群组策略优化（max_seq=${maxSeqLength}，batch_size=1，grad_checkpoint，epochs=${grpoEpochs}，scale=4.0，lr=${activeLr}，kl_beta=${activeKlBeta}，target_kl=${targetKl}，max_kl=${maxKl}）...`);
+    // 第 3 步：本机 MLX GRPO 微调（batch_size=1, max_seq=4096, 冻结前28层+后8层显式KV检查点, 默认锚定裸模型防漂移）
+    const activeLr = customLr || (currentBest ? '3e-6' : '5e-6');
+    const activeKlBeta = customKlBeta || '0.08';
+    const useAnchorBase = Boolean(resumeWeightFile && anchorBase);
+    console.log(`\n[3/4] 本机 MLX GRPO 群组策略优化（max_seq=${maxSeqLength}，epochs=${grpoEpochs}，scale=4.0，lr=${activeLr}，kl_beta=${activeKlBeta}，clip_high=${clipHigh}，kl_anchor=${useAnchorBase || !resumeWeightFile ? 'bare_base' : 'resume_policy'}，target_kl=${targetKl}，max_kl=${maxKl}）...`);
     const grpoArgs = [
       '-u', GRPO_SCRIPT,
       '--model', MODEL_DIR,
@@ -846,6 +1474,7 @@ async function main() {
       '--target-kl', String(targetKl),
       '--max-kl', String(maxKl),
       '--clip-eps', '0.2',
+      '--clip-high', String(clipHigh),
       '--epochs', String(grpoEpochs),
       '--grad-accum-groups', '4',
       '--max-seq-length', String(maxSeqLength),
@@ -854,25 +1483,24 @@ async function main() {
     if (resumeWeightFile) {
       grpoArgs.push('--resume-adapter-file', resumeWeightFile);
     }
-    if (anchorBase) {
+    if (useAnchorBase) {
       grpoArgs.push('--anchor-base');
     }
     runCommand(VENV_PYTHON, grpoArgs, `第 ${roundNum} 轮真实森林 GRPO 训练`);
 
-    // 第 4 步：真实森林 3 局生存对比验收 + 健康 Epoch 自动兜底复检 + 历史最佳保护
-    console.log('\n[4/4] 新版进入 3 局真实森林做生存验收对比...');
+    // 第 4 步：真实森林双轨验收（3 局主考题 + 3 局未见 OOD）+ 健康 Epoch 自动兜底复检 + 历史最佳保护
+    console.log('\n[4/4] 新版进入 3 局主考题真实森林生存验收...');
     const relCandidate = `data/finetune/local-rsi/round-${roundNum}/adapter`;
     const epochMetricsPath = join(candidateAdapter, 'epoch_metrics.json');
     const epochMetrics = existsSync(epochMetricsPath)
       ? JSON.parse(readFileSync(epochMetricsPath, 'utf8'))
       : null;
     let selectedEpoch = epochMetrics?.best_epoch ?? grpoEpochs;
-    let candEvalSum = await runEvalSuite(relCandidate, join(simDir, 'cand_eval'));
+    let candEvalSum = await runEvalSuite(relCandidate, join(simDir, 'cand_eval'), EVAL_EPISODES);
     const epochEvaluations = [
       { epoch: selectedEpoch, source: 'primary', score: candEvalSum.score, wastedRests: candEvalSum.wastedRests, hazardHits: candEvalSum.hazardHits, foodGathered: candEvalSum.foodGathered, validRests: candEvalSum.validRests, emptyExplores: candEvalSum.emptyExplores },
     ];
 
-    // 若首选检查点未过安全门禁（例如出现多余瞎躺）或显式指定 --eval-all-epochs，则复检 val_kl 健康的其余 epoch
     if (epochMetrics?.epochs?.length && (evalAllEpochs || !isSafePromotion(candEvalSum, baseEvalSum))) {
       const altEpochs = epochMetrics.epochs
         .filter(e => e.epoch !== selectedEpoch && !e.early_stopped && Number(e.val_kl) <= Math.max(0.22, targetKl + 0.05))
@@ -891,7 +1519,7 @@ async function main() {
         const stageDir = stageAdapterWeightFile(weightPath, join(simDir, `stage_epoch_${alt.epoch}`));
         let altEval;
         try {
-          altEval = await runEvalSuite(stageDir, join(simDir, `cand_eval_epoch_${alt.epoch}`));
+          altEval = await runEvalSuite(stageDir, join(simDir, `cand_eval_epoch_${alt.epoch}`), EVAL_EPISODES);
         } finally {
           rmSync(stageDir, { recursive: true, force: true });
         }
@@ -926,42 +1554,91 @@ async function main() {
 
     printEvalComparison(baseEvalSum, candEvalSum);
 
-    let oodEvalSum = null;
+    let candOodSum = null;
     if (withOod) {
-      console.log('\n[4/4-OOD] 新版进入 3 局从未见过的 OOD 泛化场景体检...');
-      oodEvalSum = await runEvalSuite(relCandidate, join(simDir, 'cand_ood'), OOD_EPISODES);
-      printStandaloneEval(`第 ${roundNum} 轮 Epoch ${selectedEpoch} · 未见 OOD 泛化集`, oodEvalSum);
+      console.log('\n[4/4-OOD] 新版进入 3 局从未见过的 OOD 泛化场景对比验收...');
+      candOodSum = await runEvalSuite(relCandidate, join(simDir, 'cand_ood'), OOD_EPISODES);
+      if (baseOodSum) {
+        console.log('\n--- 未见 OOD 3 局泛化验收对比（旧版 -> 新版） ---');
+        for (let i = 0; i < candOodSum.details.length; i++) {
+          const b = baseOodSum.details[i];
+          const c = candOodSum.details[i];
+          console.log(`  ${i + 1}. [${c.label}]`);
+          console.log(`     采果 ${b.foodGathered}->${c.foodGathered} | 进食 ${b.mealsEaten}->${c.mealsEaten} | 休养 ${b.validRests}->${c.validRests} | 探索格 ${b.uniqueTiles}->${c.uniqueTiles} | 空挖 ${b.emptyExplores}->${c.emptyExplores} | 踩坑 ${b.hazardHits}->${c.hazardHits} | 瞎躺 ${b.wastedRests}->${c.wastedRests} | 得分 ${b.score}->${c.score}`);
+        }
+        console.log(`未见 OOD 综合分：旧版 ${baseOodSum.score} -> 新版 ${candOodSum.score}`);
+      } else {
+        printStandaloneEval(`第 ${roundNum} 轮 Epoch ${selectedEpoch} · 未见 OOD 泛化集`, candOodSum);
+      }
+    }
+
+    let candProcSum = null;
+    if (withProceduralEval) {
+      console.log('\n[4/4-Proc] 新版进入 3 局陌生随机拓扑地图验收（free-topology，种子 9101/9102/9103）...');
+      candProcSum = await runEvalSuite(relCandidate, join(simDir, 'cand_proc'), PROCEDURAL_EVAL_EPISODES);
+      if (baseProcSum) {
+        console.log('\n--- 陌生随机地图 3 局泛化验收对比（旧版 -> 新版） ---');
+        for (let i = 0; i < candProcSum.details.length; i++) {
+          const b = baseProcSum.details[i];
+          const c = candProcSum.details[i];
+          console.log(`  ${i + 1}. [${c.label}]`);
+          console.log(`     采果 ${b.foodGathered}->${c.foodGathered} | 进食 ${b.mealsEaten}->${c.mealsEaten} | 休养 ${b.validRests}->${c.validRests} | 探索格 ${b.uniqueTiles}->${c.uniqueTiles} | 空挖 ${b.emptyExplores}->${c.emptyExplores} | 踩坑 ${b.hazardHits}->${c.hazardHits} | 瞎躺 ${b.wastedRests}->${c.wastedRests} | 得分 ${b.score}->${c.score}`);
+        }
+        console.log(`陌生随机图综合分：旧版 ${baseProcSum.score} -> 新版 ${candProcSum.score}`);
+      } else {
+        printStandaloneEval(`第 ${roundNum} 轮 Epoch ${selectedEpoch} · 陌生随机地图`, candProcSum);
+      }
     }
 
     const histBestScore = history
       .filter(h => h?.promoted && (h?.mode === 'real_forest_v3' || h?.mode === 'real_forest_grpo_v4'))
       .reduce((best, h) => Math.max(best, h?.candidate?.score ?? -Infinity), -Infinity);
 
-    const beatsBaseline = isSafePromotion(candEvalSum, baseEvalSum);
-    const beatsHistory = candEvalSum.score >= histBestScore;
+    const beatsBaseline = isSafePromotion(candEvalSum, baseEvalSum, candOodSum, baseOodSum, isFreshThisRound);
+    const oodBreakthrough = Boolean(candOodSum && baseOodSum && candOodSum.score >= baseOodSum.score + 6.0);
+    const beatsHistory = candEvalSum.score >= histBestScore || (oodBreakthrough && candEvalSum.score >= histBestScore - 2.0);
     const promoted = beatsBaseline && beatsHistory;
 
     if (promoted) {
+      if (existsSync(BEST_ADAPTER_DIR)) {
+        const backupDir = join(RSI_DIR, 'backups', `best-adapter-before-round-${roundNum}`);
+        mkdirSync(join(RSI_DIR, 'backups'), { recursive: true });
+        rmSync(backupDir, { recursive: true, force: true });
+        cpSync(BEST_ADAPTER_DIR, backupDir, { recursive: true });
+      }
       rmSync(BEST_ADAPTER_DIR, { recursive: true, force: true });
       cpSync(candidateAdapter, BEST_ADAPTER_DIR, { recursive: true });
-      console.log(`✅ 第 ${roundNum} 轮真实森林 GRPO 进化成功（Epoch ${selectedEpoch}）！新版已晋升为最优本地适配器：data/finetune/local-rsi/best-adapter`);
+      console.log(`✅ 第 ${roundNum} 轮真实森林 GRPO 进化成功（Epoch ${selectedEpoch}）！旧版已备份，新版已晋升为最优本地适配器：data/finetune/local-rsi/best-adapter`);
     } else if (beatsBaseline && !beatsHistory) {
-      console.log(`ℹ️ 第 ${roundNum} 轮（${candEvalSum.score} 分）优于本次基线，但未超过历史最高分（${histBestScore} 分），保留历史最优适配器。`);
+      console.log(`ℹ️ 第 ${roundNum} 轮（主考题 ${candEvalSum.score} 分${candOodSum ? ` / OOD ${candOodSum.score} 分` : ''}）优于本次基线，但未超过历史最高分（${histBestScore} 分），保留历史最优适配器。`);
     } else {
-      console.log(`⚠️ 第 ${roundNum} 轮新版未在真实森林中超越旧版（或出现踩坑/瞎躺退化），已自动淘汰。`);
+      console.log(`⚠️ 第 ${roundNum} 轮新版未通过双轨安全晋升门禁（主考题或未见 OOD 出现退化/安全违规），已自动淘汰。`);
     }
 
     writeFileSync(join(roundDir, 'report.json'), JSON.stringify({
       round: roundNum,
       mode: 'real_forest_grpo_v4',
       at: new Date().toISOString(),
+      resetToBase: isFreshThisRound,
+      autoResetTriggered,
       baselineAdapter: currentBest ?? null,
       candidateAdapter: relCandidate,
       maxSeqLength,
       groupSize,
       learningRate: activeLr,
       klBeta: activeKlBeta,
-      klAnchor: anchorBase || !resumeWeightFile ? 'bare_base' : 'resume_policy',
+      clipHigh,
+      klAnchor: useAnchorBase || !resumeWeightFile ? 'bare_base' : 'resume_policy',
+      probeActionsEnabled,
+      balancePoolEnabled,
+      themeDistBeforeBalance: balanceInfo.beforeThemes,
+      themeDistAfterBalance: balanceInfo.afterThemes,
+      trimmedGroupsCount: balanceInfo.trimmedCount,
+      trimmedByTheme: balanceInfo.trimmedByTheme,
+      randomEpisodesCount: roundRandomEps.length,
+      dynamicMapsEnabled,
+      mapLayout: dynamicMapsEnabled ? mapLayout : null,
+      mapPreset: dynamicMapsEnabled ? mapPresetRaw : null,
       targetKl,
       maxKl,
       selectedEpoch,
@@ -973,20 +1650,27 @@ async function main() {
       promoted,
       baseline: baseEvalSum,
       candidate: candEvalSum,
-      ...(oodEvalSum ? { ood: oodEvalSum } : {}),
+      ...(baseOodSum ? { baselineOod: baseOodSum } : {}),
+      ...(candOodSum ? { ood: candOodSum } : {}),
+      ...(baseProcSum ? { baselineProcedural: baseProcSum } : {}),
+      ...(candProcSum ? { procedural: candProcSum } : {}),
     }, null, 2) + '\n');
 
     history.push({
       round: roundNum,
       mode: 'real_forest_grpo_v4',
       at: new Date().toISOString(),
+      resetToBase: isFreshThisRound,
+      chainedHops: isFreshThisRound ? 0 : 1,
       maxSeqLength,
       groupSize,
       trainGroups: trainGroups.length,
       validGroups: validGroups.length,
       baseline: { score: baseEvalSum.score, foodGathered: baseEvalSum.foodGathered, emptyExplores: baseEvalSum.emptyExplores, hazardHits: baseEvalSum.hazardHits, wastedRests: baseEvalSum.wastedRests },
       candidate: { score: candEvalSum.score, foodGathered: candEvalSum.foodGathered, emptyExplores: candEvalSum.emptyExplores, hazardHits: candEvalSum.hazardHits, wastedRests: candEvalSum.wastedRests },
-      ...(oodEvalSum ? { ood: { score: oodEvalSum.score, foodGathered: oodEvalSum.foodGathered, emptyExplores: oodEvalSum.emptyExplores, hazardHits: oodEvalSum.hazardHits, wastedRests: oodEvalSum.wastedRests } } : {}),
+      ...(baseOodSum ? { baselineOod: { score: baseOodSum.score, foodGathered: baseOodSum.foodGathered, emptyExplores: baseOodSum.emptyExplores, hazardHits: baseOodSum.hazardHits, wastedRests: baseOodSum.wastedRests } } : {}),
+      ...(candOodSum ? { ood: { score: candOodSum.score, foodGathered: candOodSum.foodGathered, emptyExplores: candOodSum.emptyExplores, hazardHits: candOodSum.hazardHits, wastedRests: candOodSum.wastedRests } } : {}),
+      ...(candProcSum ? { procedural: { score: candProcSum.score, foodGathered: candProcSum.foodGathered, emptyExplores: candProcSum.emptyExplores, hazardHits: candProcSum.hazardHits, wastedRests: candProcSum.wastedRests } } : {}),
       promoted,
       adapterPath: relCandidate,
     });

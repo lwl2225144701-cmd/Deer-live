@@ -201,10 +201,11 @@ def precompute_logps_fast(model, groups: list, field_name: str, start_layer: int
     mx.clear_cache()
 
 
-def evaluate_groups_fast(model, groups: list, kl_beta: float, clip_eps: float, start_layer: int):
+def evaluate_groups_fast(model, groups: list, kl_beta: float, clip_eps: float, start_layer: int, clip_high: float | None = None):
     """复用冻结前缀缓存，在独立验证组上高速评估 GRPO 损失、KL、胜率与不安全动作越界率。"""
     if not groups:
         return {"loss": 0.0, "kl": 0.0, "win_rate": 0.0, "margin": 0.0, "unsafe_rate": 0.0, "unsafe_groups": 0}
+    hi = clip_eps if clip_high is None else clip_high
     model.eval()
     total_loss = 0.0
     total_kl = 0.0
@@ -234,7 +235,7 @@ def evaluate_groups_fast(model, groups: list, kl_beta: float, clip_eps: float, s
             old_lp = mx.array([c.get("old_logps", c["ref_logps"])], dtype=mx.float32)
             log_ratio = mx.clip(cur_lp - old_lp, -10.0, 10.0)
             ratio = mx.exp(log_ratio)
-            clipped = mx.clip(ratio, 1.0 - clip_eps, 1.0 + clip_eps)
+            clipped = mx.clip(ratio, 1.0 - clip_eps, 1.0 + hi)
             adv = c["advantage"]
             pg = mx.minimum(ratio * adv, clipped * adv)
             ref_diff = mx.clip(ref_lp - cur_lp, -10.0, 10.0)
@@ -400,10 +401,11 @@ def compute_val_metric(val_res: dict, target_kl: float = 0.15) -> float:
     )
 
 
-def evaluate_groups(model, groups, kl_beta: float, clip_eps: float):
+def evaluate_groups(model, groups, kl_beta: float, clip_eps: float, clip_high: float | None = None):
     """在独立验证组上评估 GRPO 损失、平均 KL 散度、高分动作胜率与不安全动作越界率。"""
     if not groups:
         return {"loss": 0.0, "kl": 0.0, "win_rate": 0.0, "margin": 0.0, "unsafe_rate": 0.0, "unsafe_groups": 0}
+    hi = clip_eps if clip_high is None else clip_high
     model.eval()
     total_loss = 0.0
     total_kl = 0.0
@@ -425,7 +427,7 @@ def evaluate_groups(model, groups, kl_beta: float, clip_eps: float):
             old_lp = mx.array([c.get("old_logps", c["ref_logps"])], dtype=mx.float32)
             log_ratio = mx.clip(cur_lp - old_lp, -10.0, 10.0)
             ratio = mx.exp(log_ratio)
-            clipped = mx.clip(ratio, 1.0 - clip_eps, 1.0 + clip_eps)
+            clipped = mx.clip(ratio, 1.0 - clip_eps, 1.0 + hi)
             adv = c["advantage"]
             pg = mx.minimum(ratio * adv, clipped * adv)
             ref_diff = mx.clip(ref_lp - cur_lp, -10.0, 10.0)
@@ -502,6 +504,7 @@ def main():
     parser.add_argument("--target-kl", type=float, default=0.15)
     parser.add_argument("--max-kl", type=float, default=0.35)
     parser.add_argument("--clip-eps", type=float, default=0.2)
+    parser.add_argument("--clip-high", type=float, default=0.25, help="DAPO 风格非对称上界裁剪，帮助稀缺高分动作稳步抬升")
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--grad-accum-groups", type=int, default=4)
     parser.add_argument("--max-seq-length", type=int, default=4096)
@@ -610,11 +613,13 @@ def main():
 
         optimizer = opt.Adam(learning_rate=args.learning_rate)
 
+        clip_high = max(args.clip_eps, args.clip_high)
+
         def candidate_loss_fn(m, full_ids, prompt_len, old_lp, ref_lp, adv):
             cur_lp = completion_logps(m, full_ids, prompt_len)
             log_ratio = mx.clip(cur_lp - old_lp, -10.0, 10.0)
             ratio = mx.exp(log_ratio)
-            clipped = mx.clip(ratio, 1.0 - args.clip_eps, 1.0 + args.clip_eps)
+            clipped = mx.clip(ratio, 1.0 - args.clip_eps, 1.0 + clip_high)
             pg = mx.minimum(ratio * adv, clipped * adv)
             ref_diff = mx.clip(ref_lp - cur_lp, -10.0, 10.0)
             kl = mx.exp(ref_diff) - ref_diff - 1.0
@@ -628,7 +633,7 @@ def main():
             for cur_lp, old_lp, ref_lp, adv in zip(cur_lps, old_lps, ref_lps, advs):
                 log_ratio = mx.clip(cur_lp - old_lp, -10.0, 10.0)
                 ratio = mx.exp(log_ratio)
-                clipped = mx.clip(ratio, 1.0 - args.clip_eps, 1.0 + args.clip_eps)
+                clipped = mx.clip(ratio, 1.0 - args.clip_eps, 1.0 + clip_high)
                 pg = mx.minimum(ratio * adv, clipped * adv)
                 ref_diff = mx.clip(ref_lp - cur_lp, -10.0, 10.0)
                 kl = mx.exp(ref_diff) - ref_diff - 1.0
@@ -649,6 +654,7 @@ def main():
             "learning_rate": args.learning_rate,
             "kl_beta": args.kl_beta,
             "clip_eps": args.clip_eps,
+            "clip_high": clip_high,
             "epochs": args.epochs,
             "lora_parameters": lora_config,
             "max_seq_length": args.max_seq_length,
@@ -658,9 +664,9 @@ def main():
         }
 
         init_val = (
-            evaluate_groups_fast(model, valid_groups, args.kl_beta, args.clip_eps, start_layer)
+            evaluate_groups_fast(model, valid_groups, args.kl_beta, args.clip_eps, start_layer, clip_high)
             if use_fast_split
-            else evaluate_groups(model, valid_groups, args.kl_beta, args.clip_eps)
+            else evaluate_groups(model, valid_groups, args.kl_beta, args.clip_eps, clip_high)
         )
         init_metric = compute_val_metric(init_val, args.target_kl)
         print(
@@ -764,9 +770,9 @@ def main():
                     )
 
             val_res = (
-                evaluate_groups_fast(model, valid_groups, args.kl_beta, args.clip_eps, start_layer)
+                evaluate_groups_fast(model, valid_groups, args.kl_beta, args.clip_eps, start_layer, clip_high)
                 if use_fast_split
-                else evaluate_groups(model, valid_groups, args.kl_beta, args.clip_eps)
+                else evaluate_groups(model, valid_groups, args.kl_beta, args.clip_eps, clip_high)
             )
             elapsed = time.perf_counter() - ep_start
             val_metric = compute_val_metric(val_res, args.target_kl)
@@ -819,6 +825,7 @@ def main():
                     "target_kl": args.target_kl,
                     "max_kl": args.max_kl,
                     "kl_beta": args.kl_beta,
+                    "clip_high": clip_high,
                     "kl_anchor": kl_anchor_mode,
                     "learning_rate": args.learning_rate,
                     "fast_frozen_split": use_fast_split,

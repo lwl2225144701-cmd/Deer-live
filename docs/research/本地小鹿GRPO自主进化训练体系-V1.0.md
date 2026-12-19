@@ -60,6 +60,7 @@ flowchart LR
 | `explore_gain` | `explore` 且 `after.food > before.food` | `+3.8 × Δfood` | 全量最高正向激励，对冲空挖负样本偏多造成的采果保守 |
 | `eat_relief` | `eat` 且 `hunger ≥ 45` 且饥饿下降 | `+3.0` | 鼓励饥饿时及时进食 |
 | `rest_critical` | `rest` 且 `energy ≤ 35` 且精力上升 | `+3.0` | 鼓励低精力时及时停下休养 |
+| `leave_hazard` | 本步起点在险地上且 `move` 离开到另一格 | `+2.8` | 鼓励踩伤后立刻脱离险地（与留原地挨打 `-4.5` 拉开 7.3 分差） |
 | `leave_empty_new` | `move` 离开刚空挖的格子并进入未访新格 | `+2.6` | 打破原地空挖循环，推动向外探索 |
 | `move_new` | `move` 进入未访新格 | `+2.0` | 常规探索激励 |
 | `move_goal` | `move` 缩短到当前目标曼哈顿距离 | `+1.6 / +1.2` | 目标连贯性激励 |
@@ -89,13 +90,14 @@ flowchart LR
    - 针对 MLX SDPA 向量核在 `L_q ≤ 8` 时不产出 `logsumexp` 导致反传报错的硬件特性，设置 `SDPA_MIN_SUFFIX_LEN = 16`（把最后 16 个 prompt token 并入补全段输入并在 `lm_head` 前按偏移裁回），彻底杜绝短回复崩溃。
    - **实测效果**：单组反传从 **64.74s → 9.56s（6.77× 提速）**，梯度最大误差 `0.00038`（纯 bfloat16 舍入），Epoch 0 初始 `val_kl = 0.000000`，43 组训练 + 25 组验证每 epoch 仅 **~8.5 分钟**，全程峰值显存 **7.6–8.3 GB**。
 
-### 3.3 防过拟合三道防线
+### 3.3 防过拟合与扩泛化四道防线（V2.0 升级）
 
-| 防线 | 监控指标 | 健康标准 | 失守应对 |
+| 防线 | 机制与监控指标 | 健康标准 / 默认策略 | 解决的问题 |
 | --- | --- | --- | --- |
-| **防线 1：单轮验证门禁** | `val_kl`、`win_rate`、`margin`、`unsafe_rate` | `val_kl ∈ [0.03, 0.15]`，`> 0.35` 早停；选优指标 `val_metric = win_rate + 0.45*margin - 1.5*max(0, val_kl-0.15) - 0.6*unsafe_rate` | 降低 `--lr` 或加大 `--kl-beta`；由健康 Epoch 自动复检兜底 |
-| **防线 2：累计裸模型漂移审计** | 相对裸模型 `total_kl`（`rsi:audit:kl`） | `≤ 0.35` 健康；`0.35–1.0` 偏高；`> 1.0` 漂移警报 | 续训开启 **`--anchor-base`**，或合并经验池后用 **`--fresh`** 从裸模型一次性重训 |
-| **防线 3：双轨留出真机验收** | 固定主考题（3 局）+ 严禁入训的未见 OOD（3 局） | 主考题创新高且 `踩坑/瞎躺/兜底` 零退化；OOD 相对裸模型同步提升 | 用 `rsi:audit:data` 查盲区标签并补新开局剧本（不泄露 OOD 坐标） |
+| **防线 1：随机换场景 + 补试合法动作 + 题库配平** | `--random-episodes N` 全图随机开局（避开险地与 OOD 坐标）；分叉时自动补试最多 2 个未抽中合法动作进真实 `tick()`（默认开启，`--no-probe-actions` 关闭）；开训前按主题配平限制纯移动组 `≤ 40%`（默认开启，`--no-balance` 关闭）；`mlx-grpo.py` 非对称 `--clip-high 0.25` | 移动正样本不再垄断 70%+；低精力休养、满精力止躺、满包停挖自然进入对比池 | 根治探索坍塌与题库偏科 |
+| **防线 2：单轮验证门禁** | `val_kl`、`win_rate`、`margin`、`unsafe_rate` | `val_kl ∈ [0.03, 0.15]`，`> 0.35` 早停；选优指标 `val_metric = win_rate + 0.45*margin - 1.5*max(0, val_kl-0.15) - 0.6*unsafe_rate` | 防止单轮过冲（如第 12 轮 Epoch 3） |
+| **防线 3：周期回裸模型重训 + 裸模型 KL 锚定** | `--auto-reset-every 2`（默认每连续续训 2 轮自动切回裸模型重训并合并最新经验池）；续训默认开启 `--anchor-base` 将 KL 锚定裸模型；配合 `rsi:audit:kl` 查累计 `total_kl` | 累计 `total_kl ≤ 0.35` 健康；`> 1.0` 触发漂移警报 | 根治多轮接力涂改导致的常识遗忘与累计 KL 滚雪球 |
+| **防线 4：双轨留出联合验收门禁** | 默认同时跑 **3 局主考题 (`eval`) + 3 局未见 OOD (`ood`)**（`--skip-ood` 可跳过） | 主考题安全提分，且 OOD 严禁大幅退化（从裸模型重训时要求 OOD `≥` 裸模型基线）；晋升前自动备份旧 `best-adapter` 至 `backups/` | 防止只刷高熟题分、生题打回原形 |
 
 ---
 
@@ -107,7 +109,8 @@ flowchart LR
 | **第 11 轮（原 `best-adapter`）** | 67.0 | 6 / 5 / 0 / 25 / 7 / 0 / 0 | 52.0% / +0.0608 | 0.0431 | — |
 | **第 12 轮 `epoch2`** | 70.5–73.0 | 5–6 / 4 / 0 / 30 / 3–4 / 0 / 0 | 52.0% / +0.1098 | 0.4371 | — |
 | **第 12 轮 `epoch3`**（未晋升） | 69.0 | 5 / 4 / 5 / 24 / 3 / 0 / **1** | — | — | — |
-| **第 13 轮 `epoch3`（当前 `best-adapter`）** | **75.0** | **5 / 4 / 0 / 33 / 3 / 0 / 0** | **60.0% / +0.1896** | **2.5400（⚠️）** | **24.5**（空挖 24 / **踩坑 4**） |
+| **第 13 轮 `epoch3`**（已备份） | 75.0 | 5 / 4 / 0 / 33 / 3 / 0 / 0 | 60.0% / +0.1896 | 2.5400（⚠️） | 24.5（空挖 24 / 踩坑 4） |
+| **第 14 轮 `epoch3`（当前 `best-adapter`）** | **77.0** | **6 / 5 / 0 / 31 / 5 / 0 / 0** | **43.5% / +0.0896**（46 组含补试） | **0.0956（✅ 裸模型重训）** | **28.5**（东林 `6→8`，首次反超裸模型） |
 
 ### 第 13 轮体检暴露的三大真实短板（已指导 `ep23–ep28` 剧本扩充）
 1. **接力续训造成累计 KL 滚雪球**：单轮 `val_kl = 0.0927` 虽健康，但三轮接力后累计 `total_kl` 升至 `2.54` → **后续续训务必加 `--anchor-base`，或每累积 2–3 轮经验池后从裸模型 `--fresh` 重训一次**。
@@ -133,35 +136,33 @@ npm run rsi:local -- --dry-run --fresh --episodes 6 --offset 22 \
   --merge-data data/finetune/local-rsi/round-13/data --with-ood
 ```
 
-### 第三步：启动新一轮 GRPO 进化（两种推荐策略）
+### 第三步：启动新一轮 GRPO 进化（V2.0 推荐命令）
 
-- **策略 A（推荐，每 2–3 轮做一次“全池从裸模型重训”，彻底清零累计 KL 漂移）**：
-  用 `ep23–ep28`（`--offset 22 --episodes 6`）补齐满包/东林险地/低精力新样本，合并第 13 轮 43+25 组历史池，从裸模型 `--fresh` 一次性重训，并在末尾顺带跑 3 局未见 OOD 体检：
+- **策略 A（最省心：固定盲区剧本 + 随机域开局 + 自动触发回裸模型重训 + 补试合法动作 + 自动配平 + 双轨 OOD 验收）**：
+  当前第 13 轮后已连续续训 2 轮，直接运行下面命令会**自动触发回裸模型重训**、合并第 13 轮历史池并配平、新采 4 局固定盲区剧本（`ep23–ep26`）+ 4 局全图随机开局（含补试漏掉的 `rest` / `move` 等合法动作），最后用熟题 3 局 + 陌生 OOD 3 局双卷把关：
   ```bash
   npm run rsi:local -- \
-    --fresh \
-    --episodes 6 \
+    --episodes 4 \
     --offset 22 \
+    --random-episodes 4 \
     --group-size 5 \
     --epochs 3 \
     --lr 5e-6 \
     --kl-beta 0.08 \
-    --merge-data data/finetune/local-rsi/round-13/data \
-    --with-ood
+    --merge-data data/finetune/local-rsi/round-13/data
   ```
-- **策略 B（基于某个低 KL 适配器做小步续训，开启 `--anchor-base` 把 KL 钉在裸模型上）**：
+- **策略 B（基于低 KL 适配器小步续训，默认自动开启 `--anchor-base` 裸模型锚点）**：
   ```bash
   npm run rsi:local -- \
-    --episodes 6 \
+    --episodes 4 \
     --offset 22 \
+    --random-episodes 2 \
     --group-size 5 \
     --epochs 2 \
     --lr 3e-6 \
     --kl-beta 0.08 \
-    --anchor-base \
     --resume-adapter data/finetune/local-rsi/round-12/adapter/epoch2_adapters.safetensors \
-    --merge-data data/finetune/local-rsi/round-13/data \
-    --with-ood
+    --merge-data data/finetune/local-rsi/round-13/data
   ```
 
 ### 第四步：跑完后做累计 KL + 双轨泛化审计
@@ -183,4 +184,41 @@ npm run rsi:promote -- --from data/finetune/local-rsi/round-12/adapter/epoch2_ad
 
 # 隔离启动 3D 森林亲眼观察新版小鹿表现（不碰正式存档）
 npm run play:local-rsi
+```
+
+---
+
+## 六、动态随机森林地区（世界可用 + RSI 拓扑域随机化）
+
+为了同时解决「真实世界只有一张固定地图、容易玩腻」与「本地模型只背固定坐标 `(4,2)` / `(6,4)`、换张图就抓瞎」两个问题，系统新增纯确定性动态地区生成器 [`src/world/procedural-forest.ts`](../../src/world/procedural-forest.ts)，同一套生成器同时驱动真实世界与 RSI 训练：
+
+### 1. 两种拓扑布局与三档生态预设
+- **布局模式（`layout`）**：
+  - `valley-anchored`（真实世界 2D/3D 默认）：对齐现有 3D 山谷地形带（西侧小屋草地、第 5 列溪谷、中段红莓与松林、东侧岩洞山麓与高地花甸），但按种子随机重排所有小屋、果丛、蘑菇圈、险地坐标、容量、再生周期与 `foodCycle` 季节相位，让 3D 场景无需重构地形即可玩到不同生态分布。
+  - `free-topology`（RSI 训练与陌生图验收默认）：打乱全部 6 个生态带顺序并随机东西镜像，溪流、小屋、险地、高地花甸可以出现在地图任意位置，彻底打破“固定坐标/向右走”死记硬背。
+- **生态预设（`preset`）**：`balanced`（标准 2 险地）、`lush`（丰饶 1 险地）、`harsh`（严酷 3 险地 + 稀疏资源），训练模式默认 `mixed` 轮换覆盖。
+- **可玩性硬保证**：所有种子在生成时自动校验坐标唯一、零重叠、小屋绝无险地、起手 4 格内必有安全果丛、险地至少留 2 个安全逃生邻格，并通过 4 邻域 BFS 验证从小屋出发**全程不踩险地**即可到达足够多的安全食物点。
+
+### 2. 零 GPU 预览、真实世界启动与 RSI 陌生图训练/验收
+```bash
+# 1. 零 GPU 终端 ASCII 预览任意动态地区或 3 张锁定陌生考题图（9101/9102/9103）
+npm run rsi:audit:map -- --seed 2026 --layout valley-anchored
+npm run rsi:audit:map -- --eval-maps
+
+# 2. 在真实 3D / 2D 世界中游玩随机森林地区（自动隔离到 data/procedural-seed-<seed>/，绝不碰正式存档）
+npm run play -- --seed=2026
+npm run play -- --seed=random --preset=harsh
+npm run play:local-rsi -- --seed=2026 --fresh-save
+
+# 3. RSI 训练开启真实动态随机拓扑地区（每局随机域都在不同陌生随机地图上试活）
+npm run rsi:local -- \
+  --episodes 2 --offset 0 \
+  --random-episodes 6 --dynamic-maps --map-layout free-topology --map-preset mixed \
+  --with-procedural-eval \
+  --epochs 3 --lr 3e-6 --kl-beta 0.08 \
+  --merge-data data/finetune/local-rsi/round-15/data
+
+# 4. 单独验收陌生随机地图泛化能力（3 局锁定 free-topology 种子 9101/9102/9103）
+npm run rsi:audit:eval -- --adapter data/finetune/local-rsi/best-adapter --suite procedural --compare-bare
+npm run rsi:audit:eval -- --adapter data/finetune/local-rsi/best-adapter --suite all
 ```

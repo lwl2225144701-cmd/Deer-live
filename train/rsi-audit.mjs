@@ -14,6 +14,12 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  describeProceduralForest,
+  generateProceduralForest,
+  parseProceduralLayout,
+  parseProceduralPreset,
+} from '../src/world/procedural-forest.ts';
 
 const ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const RSI_DIR = join(ROOT, 'data/finetune/local-rsi');
@@ -73,24 +79,40 @@ function readJsonl(filePath) {
     .map(l => JSON.parse(l));
 }
 
+function classifyTheme(group) {
+  const tags = new Set((group.candidates || []).map(c => c.tag));
+  if (tags.has('hazard_hurt') || tags.has('leave_hazard')) return 'safety_hazard';
+  if (tags.has('wasted_rest') || tags.has('rest_mild') || tags.has('rest_topoff')) return 'rest_stop';
+  if (tags.has('rest_critical') || tags.has('rest_recover')) return 'rest_need';
+  if (tags.has('explore_gain')) return 'forage_gain';
+  if (tags.has('eat_relief') || tags.has('eat_early')) return 'eat_timing';
+  return 'move_explore';
+}
+
 function auditSplit(name, groups) {
   const buckets = {};
   const tags = {};
+  const themes = {};
   const episodes = {};
   let totalCands = 0;
+  let probedCands = 0;
   for (const g of groups) {
     buckets[g.bucket || 'unknown'] = (buckets[g.bucket || 'unknown'] || 0) + 1;
     episodes[g.episodeId || 'unknown'] = (episodes[g.episodeId || 'unknown'] || 0) + 1;
+    const th = classifyTheme(g);
+    themes[th] = (themes[th] || 0) + 1;
     for (const c of g.candidates || []) {
       totalCands++;
+      if (c.probed) probedCands++;
       const t = c.tag || 'untagged';
       tags[t] = (tags[t] || 0) + 1;
     }
   }
-  console.log(`  [${name}] ${groups.length} 组 | ${totalCands} 条候选 | 覆盖 ${Object.keys(episodes).length} 个剧本`);
+  console.log(`  [${name}] ${groups.length} 组 | ${totalCands} 条候选${probedCands ? `（含补试合法动作 ${probedCands} 条）` : ''} | 覆盖 ${Object.keys(episodes).length} 个剧本`);
+  console.log(`    主题：${JSON.stringify(themes)}`);
   console.log(`    分桶：${JSON.stringify(buckets)}`);
   console.log(`    标签：${JSON.stringify(tags)}`);
-  return { groups: groups.length, totalCands, buckets, tags, episodes };
+  return { groups: groups.length, totalCands, probedCands, buckets, tags, themes, episodes };
 }
 
 function runDataAudit() {
@@ -105,7 +127,13 @@ function runDataAudit() {
   }
 
   const scenarios = JSON.parse(readFileSync(SCENARIOS_FILE, 'utf8'));
-  const evalIds = new Set([...scenarios.evalEpisodes.map(e => e.id), ...scenarios.oodEpisodes.map(e => e.id)]);
+  const evalIds = new Set([
+    ...scenarios.evalEpisodes.map(e => e.id),
+    ...scenarios.oodEpisodes.map(e => e.id),
+    'proc_eval_9101_daily',
+    'proc_eval_9102_hazard',
+    'proc_eval_9103_winter_rest',
+  ]);
 
   for (const t of targets) {
     console.log(`\n=== GRPO 数据池体检：${t.label} (${t.dir}) ===`);
@@ -133,8 +161,13 @@ function runDataAudit() {
     if ((tr.tags.wasted_rest || 0) === 0 && (tr.tags.rest_mild || 0) === 0) {
       warnings.push('⚠️ 训练集缺少高精力止躺负样本（wasted_rest=0, rest_mild=0），学会休养后易出现恋躺过冲');
     }
-    if ((tr.tags.hazard_hurt || 0) === 0) {
-      warnings.push('⚠️ 训练集缺少踩坑负样本（hazard_hurt=0），跨区域新险地避险信号偏弱');
+    if ((tr.tags.hazard_hurt || 0) === 0 && (tr.tags.leave_hazard || 0) === 0) {
+      warnings.push('⚠️ 训练集缺少险地逃离对比组（hazard_hurt=0, leave_hazard=0），踩坑脱身信号偏弱');
+    }
+    for (const [theme, cnt] of Object.entries(tr.themes || {})) {
+      if (tr.groups >= 15 && cnt / tr.groups > 0.45) {
+        warnings.push(`⚠️ 单一主题 ${theme} 占比偏高（${cnt}/${tr.groups}=${((cnt / tr.groups) * 100).toFixed(1)}%），建议经配平后再训`);
+      }
     }
     if (va.groups < 10) {
       warnings.push(`⚠️ 独立验证集规模偏小（${va.groups} 组），KL 与胜率波动可能偏大`);
@@ -183,8 +216,8 @@ function runEvalAudit() {
   const suite = getArgValue(rest, '--suite', 'both');
   const compareBare = rest.includes('--compare-bare');
 
-  if (!['eval', 'ood', 'both'].includes(suite)) {
-    throw new Error(`非法 --suite 参数：${suite}（仅支持 eval / ood / both）`);
+  if (!['eval', 'ood', 'both', 'procedural', 'all'].includes(suite)) {
+    throw new Error(`非法 --suite 参数：${suite}（仅支持 eval / ood / both / procedural / all）`);
   }
   if (adapter !== 'base' && !existsSync(resolve(ROOT, adapter))) {
     throw new Error(`未找到待验收适配器：${adapter}`);
@@ -244,13 +277,48 @@ function runPromote() {
   console.log(`✅ 已成功将 best-adapter 切换为：${fromArg}`);
 }
 
+function runMapPreview() {
+  const showEvalMaps = rest.includes('--eval-maps');
+  const layout = parseProceduralLayout(getArgValue(rest, '--layout', showEvalMaps ? 'free-topology' : 'valley-anchored'), 'valley-anchored');
+  const preset = parseProceduralPreset(getArgValue(rest, '--preset', 'balanced'), 'balanced');
+  const width = Number(getArgValue(rest, '--width', '22'));
+  const height = Number(getArgValue(rest, '--height', '9'));
+
+  if (showEvalMaps) {
+    const specs = [
+      { seed: 9101, preset: 'balanced', title: '陌生随机图考题 #1 · 日常开荒' },
+      { seed: 9102, preset: 'harsh', title: '陌生随机图考题 #2 · 险地觅食' },
+      { seed: 9103, preset: 'balanced', title: '陌生随机图考题 #3 · 寒夜休养' },
+    ];
+    for (const s of specs) {
+      const proc = generateProceduralForest({ seed: s.seed, layout: 'free-topology', preset: s.preset, width, height });
+      console.log(`\n=== ${s.title} ===`);
+      console.log(describeProceduralForest(proc));
+    }
+    return;
+  }
+
+  const rawSeed = getArgValue(rest, '--seed', '2026');
+  const baseSeed = rawSeed === 'random' ? 1 + Math.floor(Math.random() * 999999) : Number(rawSeed);
+  if (!Number.isSafeInteger(baseSeed) || baseSeed < 1) {
+    throw new Error(`非法 --seed 参数：${rawSeed}（需为正整数或 random）`);
+  }
+  const count = Math.max(1, Math.min(10, Number(getArgValue(rest, '--count', '1')) || 1));
+  for (let i = 0; i < count; i++) {
+    const proc = generateProceduralForest({ seed: baseSeed + i, layout, preset, width, height });
+    if (i > 0) console.log('');
+    console.log(describeProceduralForest(proc));
+  }
+}
+
 function printHelp() {
   console.log(`DeerLive 本地小鹿 GRPO 训练审计 CLI
 
 用法：
   node train/rsi-audit.mjs data [dataDir] [--all]
   node train/rsi-audit.mjs kl [--adapter <dirOrFile> ...] [--valid <valid_groups.jsonl>] [--dry-run]
-  node train/rsi-audit.mjs eval [--adapter <dirOrFile|base>] [--suite eval|ood|both] [--compare-bare] [--dry-run]
+  node train/rsi-audit.mjs eval [--adapter <dirOrFile|base>] [--suite eval|ood|both|procedural|all] [--compare-bare] [--dry-run]
+  node train/rsi-audit.mjs map [--seed <N|random>] [--layout valley-anchored|free-topology] [--preset balanced|lush|harsh] [--count 1] [--eval-maps]
   node train/rsi-audit.mjs promote --from <dirOrFile> [--dry-run]
 `);
 }
@@ -264,6 +332,8 @@ try {
     runKlAudit();
   } else if (cmd === 'eval') {
     runEvalAudit();
+  } else if (cmd === 'map') {
+    runMapPreview();
   } else if (cmd === 'promote') {
     runPromote();
   } else {

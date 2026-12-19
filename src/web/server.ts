@@ -105,13 +105,36 @@ export function createWebServer(controller: WorldController) {
   });
 }
 
+function readCliValue(prefix: string): string | undefined {
+  const found = process.argv.find(a => a.startsWith(prefix));
+  return found ? found.slice(prefix.length).trim() : undefined;
+}
+
 async function main() {
-  const scene = process.argv.includes('--expedition') ? 'expedition'
-    : process.argv.includes('--riverside') ? 'riverside' : undefined;
-  const dataPath = scene === 'expedition' ? 'data/forest-expedition' : 'data/riverside';
-  const env = scene ? {
+  const rawSeed = readCliValue('--seed=') ?? process.env.DEER_LIVE_WORLD_SEED;
+  const resolvedSeed = rawSeed
+    ? (rawSeed.toLowerCase() === 'random' ? String(1 + Math.floor(Math.random() * 999999)) : rawSeed)
+    : undefined;
+  const rawLayout = readCliValue('--layout=') ?? process.env.DEER_LIVE_WORLD_LAYOUT;
+  const rawPreset = readCliValue('--preset=') ?? process.env.DEER_LIVE_WORLD_PRESET;
+
+  const scene = resolvedSeed ? 'expedition'
+    : process.argv.includes('--expedition') ? 'expedition'
+      : process.argv.includes('--riverside') ? 'riverside' : undefined;
+  const dataPath = resolvedSeed
+    ? `data/procedural-seed-${resolvedSeed}`
+    : (scene === 'expedition' ? 'data/forest-expedition' : 'data/riverside');
+  const env = (scene || resolvedSeed) ? {
     ...process.env,
-    DEER_LIVE_WORLD_FILE: scene === 'expedition' ? 'config/world-forest-expedition.json' : 'config/world-riverside.json',
+    ...(resolvedSeed
+      ? {
+        DEER_LIVE_WORLD_SEED: resolvedSeed,
+        ...(rawLayout ? { DEER_LIVE_WORLD_LAYOUT: rawLayout } : {}),
+        ...(rawPreset ? { DEER_LIVE_WORLD_PRESET: rawPreset } : {}),
+      }
+      : {
+        DEER_LIVE_WORLD_FILE: scene === 'expedition' ? 'config/world-forest-expedition.json' : 'config/world-riverside.json',
+      }),
     DEER_LIVE_DB: process.env.DEER_LIVE_DB ?? `${dataPath}/deer.sqlite`,
     DEER_LIVE_EXPERIENCE_PATH: process.env.DEER_LIVE_EXPERIENCE_PATH ?? `${dataPath}/experience.json`,
     DEER_LIVE_THINKING_PATH: process.env.DEER_LIVE_THINKING_PATH ?? `${dataPath}/thinking.json`,
@@ -119,7 +142,7 @@ async function main() {
     DEER_LIVE_MOTIVATION_PATH: process.env.DEER_LIVE_MOTIVATION_PATH ?? `${dataPath}/motivation.json`,
     DEER_LIVE_STRICT: '1',
   } : process.env;
-  const { settings } = loadSettings(env);
+  const { settings, procedural } = loadSettings(env);
   if (scene) settings.life.visionRadius = Math.max(3, settings.life.visionRadius);
   const port = Number(process.env.DEER_LIVE_PORT || 4317);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error('DEER_LIVE_PORT 必须是 1–65535 的整数');
@@ -132,6 +155,6 @@ async function main() {
   const stop = async () => { await controller.close(); server.close(() => { session.close(); process.exit(0); }); server.closeIdleConnections(); };
   process.once('SIGINT', stop); process.once('SIGTERM', stop);
   server.on('error', async error => { console.error(error.message); await controller.close(); session.close(); process.exitCode = 1; });
-  server.listen(port, '127.0.0.1', () => console.log(`DeerLive 2D：http://127.0.0.1:${port}\n存档：${path}${experience ? `\n经验库：${resolve(settings.memory.experience.path)}（事实 ${experience.facts().length} 条）` : '\n经验系统未启用'}${thinking ? `\n思考库：${resolve(settings.thinking.path)}（自我判断 ${thinking.beliefs('active').length} 条）` : ''}\n当前已暂停；在页面点击“开始生活”后才会推进。`));
+  server.listen(port, '127.0.0.1', () => console.log(`DeerLive 2D：http://127.0.0.1:${port}${procedural ? `\n动态地区：seed=${procedural.seed} | layout=${procedural.layout} | preset=${procedural.preset} | 小屋 ${procedural.shelter.name}@(${procedural.shelter.x},${procedural.shelter.y}) | 食物点 ${procedural.stats.foodPlaceCount} | 险地 ${procedural.stats.hazardCount}` : ''}\n存档：${path}${experience ? `\n经验库：${resolve(settings.memory.experience.path)}（事实 ${experience.facts().length} 条）` : '\n经验系统未启用'}${thinking ? `\n思考库：${resolve(settings.thinking.path)}（自我判断 ${thinking.beliefs('active').length} 条）` : ''}\n当前已暂停；在页面点击“开始生活”后才会推进。`));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main().catch(error => { console.error(error.message); process.exitCode = 1; });
