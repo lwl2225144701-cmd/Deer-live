@@ -70,10 +70,11 @@ test('场景 5：雨雪/夜晚外出产生额外精力消耗，小屋暖灯庇�
   assert.equal(obs.environment?.cottage?.name, '林间小屋');
   assert.equal(perceive(base).environment, undefined);
 
-  const req = JSON.parse(decisionRequest(rainy, []).messages[0].content);
+  const decisionReq = decisionRequest(rainy, []);
+  const req = JSON.parse(decisionReq.messages[1].content);
   assert.equal(req.observation.environment.cottageLampOn, true);
-  assert.match(req.task, /小屋暖灯/);
-  const compact = JSON.parse(compactDecisionRequest(rainy, []).messages[0].content);
+  assert.match(decisionReq.messages[0].content, /小屋暖灯/);
+  const compact = JSON.parse(compactDecisionRequest(rainy, []).messages[1].content);
   assert.equal(compact.observation.environment.weather, 'rain');
 });
 
@@ -154,7 +155,7 @@ test('场景 6：访客频次自然涌现常遇地标，仅熟络且身处风物
       separateForageGoal: false,
       fetcher: async (_url, init) => {
         const body = JSON.parse(String(init?.body ?? '{}'));
-        capturedPrompt = body.messages?.[0]?.content ?? '';
+        capturedPrompt = (body.messages ?? []).map((m: { content: string }) => m.content).join('\n');
         const schema = body.format;
         const payload = schema?.required?.includes('goal')
           ? { choice: 'gift', goal: 'none' }

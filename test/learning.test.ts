@@ -95,7 +95,7 @@ test('目标不得引用未知远处，失败或中止不写入；累计信息�
     act(store, { type: 'explore' }); act(store, { type: 'explore' });
     const world = store.load()!, learning = store.learning(world);
     const req = decisionRequest(world, [], { learning });
-    const input = JSON.parse(req.messages[0].content);
+    const input = JSON.parse(req.messages[1].content);
     assert.deepEqual(req.format.properties.choice.enum, choices(world).map(c => c.id));
     assert.equal(input.learning.facts[0].emptyAttempts, 2);
     assert.ok(!input.goalCandidates.some((c: { id: string }) => c.id === '4,0'));

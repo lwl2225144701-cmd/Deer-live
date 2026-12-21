@@ -1,4 +1,4 @@
-import { canOfferKeepsake, choices, foodAvailable, perceivableVisitor, perceive, visibleVisitorOffers, visitorFoodAt, type Action, type VisitorPerception, type World } from '../world/world.ts';
+import { canOfferKeepsake, choices, describeBodyState, foodAvailable, perceivableVisitor, perceive, visibleVisitorOffers, visitorFoodAt, type Action, type VisitorPerception, type World } from '../world/world.ts';
 import type { Memory, Experience } from './memory.ts';
 import { goalCandidates, type LearningContext } from './learning.ts';
 import { DEFAULT_SETTINGS, type LifeSettings, type CharacterSettings, type ModelSettings } from '../config/settings.ts';
@@ -18,13 +18,64 @@ const RETRY_DELAY_MS = 1000;
 export type Decision = { action: Action; reason: string; model: string; latencyMs: number; choice: string; goal?: { x: number; y: number } | null; goalPurpose?: 'forage'; visitorIntent?: VisitorEncounterIntent; cruise?: boolean };
 export type Brain = { readonly model?: string; decide(world: World, memories: Memory[], signal?: AbortSignal, experiences?: Experience[], learning?: LearningContext, hints?: ExperienceHint[], beliefs?: string[], desires?: SelfDesire[], forage?: ForageOption[], damage?: ReadonlyMap<string, PlaceDamage>, visitorSummary?: VisitorEncounterSummary): Promise<Decision> };
 
-const forageGuide = 'forage 把当前可见食物点、通往它的所有合法移动和你在这些格子遇到过的危害放在一起。firstActions 里 toward=false 表示暂时远离目标（绕路），可以用来避开 observedDamage 记录的危害；缺少记录表示尚未观察到危害。选定食物点后从它的 firstActions 选一步，到了脚下再 explore 采集。若需要填写 goal，用你要去的食物点坐标。';
+const SLOW_DECISION_LOG_MS = 8000;
+const MAX_MEMORIES_IN_PROMPT = 4;
+const MAX_EXPERIENCES_IN_PROMPT = 3;
+const MAX_HINTS_IN_PROMPT = 4;
+const MAX_BELIEFS_IN_PROMPT = 3;
+const MAX_LEARNING_FACTS_IN_PROMPT = 12;
+
+const feedingGuide = (capacity: number) => capacity === 0
+  ? '食物不能携带。eat 在当前位置就地吃一份成熟食物或访客留果，explore 只嗅闻。'
+  : 'food是随身食物数量，随身食物已满时继续采集无法再装入。';
+
+function isUrgentWildlife(cues: string[] | undefined): boolean {
+  if (!cues?.length) return false;
+  return cues.some(cue =>
+    cue.startsWith('目击：')
+    || cue.includes('扑击')
+    || cue.includes('兽爪印')
+    || cue.includes('落地声')
+    || cue.includes('轻而急的脚步声')
+    || cue.includes('踩水声'),
+  );
+}
+
+// 稳定 system 前缀：只依赖角色设定与携带规则，跨步字节级一致，同时命中云端 Prefix Cache 与本地 MLX LCP KV-cache。
+export function decisionSystemPrompt(character: CharacterSettings, maxCarryFood: number): string {
+  const localGrazing = maxCarryFood === 0;
+  return [
+    `你是${character.name}（${character.species}，${character.lifeStage}）。${character.description} 动机：${character.motivation}`,
+    feedingGuide(maxCarryFood),
+    '生存原则：依据眼前 observation、bodyState（疲惫、饱腹与行动代价）、地点记忆和真实经历自主决定下一步。hunger 越高越饿（顶格持续耗健康，健康归零死亡），energy 越低越累；精力归零后勉强移动或探索会透支身体（损健康并加重饥饿），吃饱后不必急着进食或觅食。explore 只检查脚下不移动，脚下无食物且已探索过时去别处；历史无食物不代表永久无食物，资源会随时间恢复。',
+    '字段说明：',
+    '- memories：过往地点记忆（可能过期），nextAction 为前往有粮记忆点的第一步。',
+    '- experiences：最近真实行动的身体变化与结果，不得虚构未发生的经历。',
+    '- experienceHints（若有）：按当前状态和候选动作检索的过往事实摘要，仅供参考，不限制你的选择。',
+    '- selfBeliefs / selfDesires（若有）：你此前写下的自我判断与心愿，可被新经历修正；先顾身体还是追心愿由你自主权衡。',
+    '- forage（若有）：可见食物点与通往它的首步及 observedDamage 危害记录（toward=false 为绕路），到脚下后' + (localGrazing ? '用 eat 就地取食。' : '用 explore 采集。'),
+    '- learning / explorationFacts（若有）：累计探索统计、recentMoves 与 immediateReversals（近 6 步原路折返），避免反复空跑；有 goal 时先顾身体再前往并探索（到达不算完成），需填 goal 时从 goalCandidates 选坐标或 none。',
+    '- observation.environment（若有）：天色、天气与小屋暖灯，雨雪/夜晚外出多耗精力，暖灯亮时在小屋旁休息可避风并额外回精力。',
+    '- observation.wildlife（若有）：耳闻、目击、爪印或受惊余悸，草叶异响不定物种；近处逗留可能遭山猫扑击，小屋暖灯与安静访客附近更安全。',
+    '- observation.visitor / visitorOffers / meetingSpot / gift（若有）：森林访客、留果与常遇地标及过往客观记录 visitorEvidence，靠近、取果、观望、远离或顺路 gift 均由你自主决定。',
+    '输出要求：简短思考，直接按 schema 输出紧凑 JSON（如 {"choice":"rest"} 或 {"choice":"west","goal":"none"}），不解释、不输出多余字段。',
+  ].join('\n');
+}
 
 type DecisionContext = {
   life?: LifeSettings; character?: CharacterSettings; experiences?: Experience[]; learning?: LearningContext;
   experienceHints?: ExperienceHint[]; selfBeliefs?: string[]; selfDesires?: SelfDesire[];
   forage?: ForageOption[]; visitorSummary?: VisitorEncounterSummary;
 };
+
+function trimLearning(learning: LearningContext | undefined): LearningContext | undefined {
+  if (!learning) return undefined;
+  if (learning.facts.length <= MAX_LEARNING_FACTS_IN_PROMPT) return learning;
+  const recentFacts = [...learning.facts]
+    .sort((a, b) => b.lastTick - a.lastTick)
+    .slice(0, MAX_LEARNING_FACTS_IN_PROMPT);
+  return { ...learning, facts: recentFacts };
+}
 
 function buildDecisionPayload(world: World, memories: Memory[], context: DecisionContext = {}) {
   const life = context.life || DEFAULT_SETTINGS.life;
@@ -38,17 +89,19 @@ function buildDecisionPayload(world: World, memories: Memory[], context: Decisio
   };
   // Route hints apply only to a remembered food source. An empty-place fact
   // must not become an instruction to return there or explore it again.
-  const recalled = memories.map(m => m.foodRemaining > 0
-    ? { ...m, nextAction: m.x < world.agent.x ? 'west' : m.x > world.agent.x ? 'east' : m.y < world.agent.y ? 'north' : m.y > world.agent.y ? 'south' : 'explore' }
+  const boundedMemories = memories.slice(0, MAX_MEMORIES_IN_PROMPT);
+  const recalled = boundedMemories.map(m => m.foodRemaining > 0
+    ? { ...m, nextAction: m.x < world.agent.x ? 'west' : m.x > world.agent.x ? 'east' : m.y < world.agent.y ? 'north' : m.y > world.agent.y ? 'south' : life.maxCarryFood === 0 && choices(world, life).some(c=>c.id==='eat') ? 'eat' : 'explore' }
     : { ...m });
-  const experiences = (context.experiences || []).map(e => ({
+  const boundedRawExperiences = (context.experiences || []).slice(-MAX_EXPERIENCES_IN_PROMPT);
+  const experiences = boundedRawExperiences.map(e => ({
     tick: e.tick, action: e.action, outcome: e.outcome,
     from: { x: e.before.x, y: e.before.y }, to: { x: e.after.x, y: e.after.y },
     bodyChange: { hunger: e.after.hunger - e.before.hunger, energy: e.after.energy - e.before.energy, curiosity: e.after.curiosity - e.before.curiosity, food: e.after.food - e.before.food },
   }));
   const latest = (context.experiences || []).reduce<Experience | undefined>((a, b) => !a || b.tick > a.tick ? b : a, undefined);
   const lastExperienceInWords = latest
-    ? `第${latest.tick}步在(${latest.before.x},${latest.before.y})执行${latest.action.type}，结果：${latest.outcome}。随后位于(${latest.after.x},${latest.after.y})，随身食物从${latest.before.food}变为${latest.after.food}，精力从${latest.before.energy}变为${latest.after.energy}。`
+    ? `第${latest.tick}步在(${latest.before.x},${latest.before.y})执行${latest.action.type}，结果：${latest.outcome}。随后位于(${latest.after.x},${latest.after.y})，${life.maxCarryFood === 0 ? `饥饿从${latest.before.hunger}变为${latest.after.hunger}` : `随身食物从${latest.before.food}变为${latest.after.food}`}，精力从${latest.before.energy}变为${latest.after.energy}。`
     : '尚无可提供的行动经历。';
   const rawPerceived = perceive(world, life, { canGift });
   // 近期刚发生原路折返时，在对应方向选项旁标注“刚从该格折返”，帮助模型跳出两格横跳（不删减合法动作）。
@@ -60,61 +113,64 @@ function buildDecisionPayload(world: World, memories: Memory[], context: Decisio
   const perceived = reverseChoiceId
     ? { ...rawPerceived, choices: rawPerceived.choices.map(c => c.id === reverseChoiceId ? { ...c, label: `${c.label}（刚从该格折返）` } : c) }
     : rawPerceived;
-  const hasVisitorObs = Boolean(perceived.visitor || perceived.visitorOffers?.length);
-  const hasEnvObs = Boolean(perceived.environment);
-  const hasMeetingSpot = Boolean(perceived.meetingSpot);
   const observation = perceived.visitor && context.visitorSummary
     ? { ...perceived, visitor: { ...perceived.visitor, visitorEvidence: context.visitorSummary.evidenceText } }
     : perceived.visitorOffers?.length && context.visitorSummary
       ? { ...perceived, visitorEvidence: context.visitorSummary.evidenceText }
       : perceived;
-  const identity = { name: world.agent.name, species: character.species, lifeStage: character.lifeStage, description: character.description, motivation: character.motivation };
-  return { format, candidates, recalled, experiences, lastExperienceInWords, hasVisitorObs, hasEnvObs, hasMeetingSpot, canGift, observation, identity };
+  const bodyState = describeBodyState(world, life);
+  const system = decisionSystemPrompt({ ...character, name: world.agent.name }, bodyState.carry.maxCarryFood);
+  const experienceHints = context.experienceHints?.length ? context.experienceHints.slice(0, MAX_HINTS_IN_PROMPT) : undefined;
+  const selfBeliefs = context.selfBeliefs?.length ? context.selfBeliefs.slice(0, MAX_BELIEFS_IN_PROMPT) : undefined;
+  const learning = trimLearning(context.learning);
+  return { format, candidates, recalled, experiences, lastExperienceInWords, observation, bodyState, system, experienceHints, selfBeliefs, learning };
 }
 
 export function compactDecisionRequest(world: World, memories: Memory[], context: DecisionContext = {}) {
-  const { format, candidates, recalled, experiences, lastExperienceInWords, hasVisitorObs, hasEnvObs, hasMeetingSpot, canGift, observation, identity } = buildDecisionPayload(world, memories, context);
+  const { format, candidates, recalled, experiences, lastExperienceInWords, observation, bodyState, system, experienceHints, selfBeliefs, learning } = buildDecisionPayload(world, memories, context);
   return {
-    messages: [{ role: 'user' as const, content: JSON.stringify({
-      identity,
-      task: '根据真实经历和眼前环境选择行动。hunger越高越饿，energy越低越累；先照顾身体需求，再探索少去的地方。explore只检查脚下不移动；脚下没有食物且已探索过时，尝试其他地方。历史无食物不代表永久没有，资源可能恢复。' + (hasEnvObs ? 'observation.environment表示当前天色、天气与小屋暖灯状态：雨雪或夜晚在外活动会多耗一点精力，小屋暖灯亮起时在小屋旁休息可避风并额外恢复精力，是否回屋由你自主决定。' : '') + (hasVisitorObs ? 'observation.visitor/visitorOffers表示附近可感知的森林访客或访客留下的果子及其visitorEvidence（你过往与该访客相处的客观记录），靠近、领取留果、观望或远离由你自主决定。' : '') + (hasMeetingSpot ? 'observation.meetingSpot是你此前与访客多次相遇的常遇地标（客观记录），是否前往张望由你自主决定。' : '') + (canGift ? '你与访客已熟络且身处风物处，候选动作gift可顺路衔回一件林间小物放到小屋门口或常遇地标（非强制，可自由选其他行动）。' : '') + (context.selfBeliefs?.length ? 'selfBeliefs是你此前基于亲身经历写下的自我判断，像自己的经验之谈一样对待它们，可以用新的经历修正。' : '') + '只按responseSchema输出JSON，不解释。' + (candidates ? 'goal是计划探索的目的地，从goalCandidates选择坐标，也可none暂不设目标。' : context.learning?.goal ? 'goal是你此前选定的目的地，照顾身体后继续前往并探索，到达不算完成。' : '') + (context.experienceHints?.length ? 'experienceHints是按当前身体状态、位置和候选动作，从过去实际发生的事情里检索到的摘要，只描述过去的观察，不保证现在适用，也不限制你的选择。' : ''),
-      observation,
-      ...(context.forage?.length ? { forage: context.forage, forageGuide } : {}),
-      memories: recalled, experiences, lastExperienceInWords,
-      ...(context.experienceHints?.length ? { experienceHints: context.experienceHints } : {}),
-      ...(context.selfBeliefs?.length ? { selfBeliefs: context.selfBeliefs } : {}),
-      ...(context.selfDesires?.length ? { selfDesires: context.selfDesires } : {}),
-      ...(context.learning ? {
-        explorationFacts: context.learning.facts,
-        recentMoves: context.learning.recentMoves,
-        immediateReversals: context.learning.immediateReversals,
-        goal: context.learning.goal,
-        ...(candidates ? { goalCandidates: candidates } : {}),
-      } : {}),
-      responseSchema: format,
-    }) }], format,
+    messages: [
+      { role: 'system' as const, content: system },
+      { role: 'user' as const, content: JSON.stringify({
+        bodyState,
+        observation,
+        ...(context.forage?.length ? { forage: context.forage } : {}),
+        memories: recalled, experiences, lastExperienceInWords,
+        ...(experienceHints ? { experienceHints } : {}),
+        ...(selfBeliefs ? { selfBeliefs } : {}),
+        ...(context.selfDesires?.length ? { selfDesires: context.selfDesires } : {}),
+        ...(learning ? {
+          explorationFacts: learning.facts,
+          recentMoves: learning.recentMoves,
+          immediateReversals: learning.immediateReversals,
+          goal: learning.goal,
+          ...(candidates ? { goalCandidates: candidates } : {}),
+        } : {}),
+      }) },
+    ],
+    format,
   };
 }
 
-// 默认自由探索提示词（直接基于共享 payload 组装，避免先序列化再反序列化）。
+// 默认自由探索提示词（云端 API 与本地 MLX / GRPO 共用的唯一模板源）。
 export function decisionRequest(world: World, memories: Memory[], context: DecisionContext = {}) {
-  const { format, candidates, recalled, experiences, hasVisitorObs, hasEnvObs, hasMeetingSpot, canGift, observation, identity } = buildDecisionPayload(world, memories, context);
+  const { format, candidates, recalled, experiences, observation, bodyState, system, experienceHints, selfBeliefs, learning } = buildDecisionPayload(world, memories, context);
   const hasDesires = Boolean(context.selfDesires?.length);
-  const hasBeliefs = Boolean(context.selfBeliefs?.length);
-  const hasHints = Boolean(context.experienceHints?.length);
   return {
-    messages: [{ role: 'user' as const, content: JSON.stringify({
-      identity,
-      task: "根据眼前观察、地点记忆和行动经历选择下一步。hunger越高越饿，energy越低越累，food是随身食物数量。" + (hasDesires ? "bodySignals是身体的客观状态：hunger顶格会持续耗体力、体力归零你会死；desires是你此前基于亲身经历定下的心愿。先照顾身体还是追求心愿、按什么顺序，由你自主权衡，你对后果负责。" : "以自身生存为首要目标：有基本的寻找食物和休息本能，依据身体阈值照顾需求。") + (hasEnvObs ? "observation.environment表示当前天色、天气与小屋暖灯状态：雨雪或夜晚在外奔波会多耗一点精力，小屋暖灯亮起时在小屋旁休息可避风并额外恢复精力，是否回屋由你自主决定。" : "") + (hasVisitorObs ? "observation.visitor/visitorOffers表示附近可感知的森林访客或访客留下的果子及其visitorEvidence（你过往与该访客相处的客观记录），是否靠近、领取其留下的食物或保持距离由你自主权衡。" : "") + (hasMeetingSpot ? "observation.meetingSpot是你此前与访客多次相遇的常遇地标（客观记录），是否前往张望由你自主决定。" : "") + (canGift ? "你与访客已熟络且身处风物处，候选动作gift允许你顺路衔回一件野花/松果/鹅卵石放到小屋门口或常遇地标（非强制，可自由选择其他行动）。" : "") + "通过experiences里的实际身体变化和探索结果积累经验，调整下一步；不要虚构没有发生过的经历。" + (hasBeliefs ? "selfBeliefs是你此前基于亲身经历写下的自我判断，像自己的经验之谈一样对待它们，可以用新的经历修正。" : "") + (hasHints ? "experienceHints是按当前身体状态、位置和候选动作从过往经历检索到的事实摘要，只描述过去的观察，不保证现在适用，也不限制你的选择。" : "") + "状态良好时尝试少去的地方。explore只检查脚下，不移动；脚下没食物且已探索过时，尝试其他地方。记忆可能过期；nextAction是前往该记忆位置的第一步。只输出动作JSON，例如{\"choice\":\"rest\"}，不要解释。",
-      ...(context.forage?.length ? { forage: context.forage, forageGuide } : {}),
-      observation, memories: recalled, experiences,
-      ...(hasDesires ? { selfDesires: context.selfDesires, bodySignals: { hunger: observation.self.hunger, energy: observation.self.energy, food: observation.self.food } } : {}),
-      ...(hasHints ? { experienceHints: context.experienceHints } : {}),
-      ...(hasBeliefs ? { selfBeliefs: context.selfBeliefs } : {}),
-      ...(context.learning ? { learning: context.learning, learningGuide: "facts是累计实际探索结果，emptyAttempts是没采到食物的次数，不代表永远无食物；资源可能恢复。recentMoves含模型和规则来源，immediateReversals是最近六步内原路折返次数。参考代价与收获，避免反复空跑。goal是你此前选定、尚未探索的目的地；先照顾饥饿和精力，再继续前往并探索，移动到达不算完成。动作始终由你决定。若schema要求goal，从goalCandidates选择打算前往探索的坐标，或none暂不设目标。" } : {}),
-      ...(candidates ? { goalCandidates: candidates } : {}),
-      responseSchema: format,
-    }) }], format,
+    messages: [
+      { role: 'system' as const, content: system },
+      { role: 'user' as const, content: JSON.stringify({
+        bodyState,
+        ...(context.forage?.length ? { forage: context.forage } : {}),
+        observation, memories: recalled, experiences,
+        ...(hasDesires ? { selfDesires: context.selfDesires, bodySignals: { hunger: observation.self.hunger, energy: observation.self.energy, food: observation.self.food } } : {}),
+        ...(experienceHints ? { experienceHints } : {}),
+        ...(selfBeliefs ? { selfBeliefs } : {}),
+        ...(learning ? { learning } : {}),
+        ...(candidates ? { goalCandidates: candidates } : {}),
+      }) },
+    ],
+    format,
   };
 }
 
@@ -183,12 +239,19 @@ export class ModelBrain implements Brain {
     const decision = this.actionDecision(world, stepId, `沿既定目标巡航（第 ${this.cruiseStreak}/${this.cruiseSteps} 格），执行 ${stepId}`, started);
     return { ...decision, latencyMs: 0, cruise: true };
   }
-  private requestModel(request: DecisionPrompt, signal?: AbortSignal) {
-    return chat(this.modelConfig, {
+  private async requestModel(request: DecisionPrompt, signal?: AbortSignal) {
+    const t0 = performance.now();
+    const reply = await chat(this.modelConfig, {
       ...request,
       think: this.model.startsWith('deepseek-r1') ? null : false,
       keepAlive: '5m', seed: this.modelConfig.seed,
     }, { fetcher: this.fetcher, timeoutMs: this.timeoutMs, signal });
+    const elapsed = Math.round(performance.now() - t0);
+    if (elapsed >= SLOW_DECISION_LOG_MS) {
+      const promptChars = request.messages.reduce((sum, m) => sum + m.content.length, 0);
+      console.log(`[慢决策] 耗时 ${elapsed}ms | prompt ${promptChars} 字 | tokens ${reply.tokens ?? '未知'} | done=${reply.doneReason} | retries=${reply.retries ?? 0}`);
+    }
+    return reply;
   }
   private actionDecision(world: World, choiceId: string, reason: string, started: number, goal?: { x: number; y: number }): Decision {
     const choice = choices(world, this.life).find(candidate => candidate.id === choiceId);
@@ -220,7 +283,7 @@ export class ModelBrain implements Brain {
     return this.startToward(world, intent.goal, damage, `导航意图：change-target 到 ${intent.goal}`, started);
   }
   private async visitorDecision(world: World, visitor: VisitorPerception, damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, signal: AbortSignal | undefined, started: number): Promise<Decision> {
-    const reply = await this.requestModel(visitorEncounterPrompt(world, visitor, visitorSummary), signal);
+    const reply = await this.requestModel(visitorEncounterPrompt(world, visitor, visitorSummary, undefined, this.life), signal);
     const intent = parseVisitorEncounterIntent(reply.content);
     const choiceId = resolveVisitorEncounterChoice(world, this.life, damage, visitor, intent);
     return {
@@ -236,7 +299,7 @@ export class ModelBrain implements Brain {
       return this.continueGoal(world, active, targets, damage, signal, started);
     }
     if (forage.length && targets.length) {
-      const reply = await this.requestModel(destinationPrompt(world, targets), signal);
+      const reply = await this.requestModel(destinationPrompt(world, targets, this.life), signal);
       const selected = parseDestination(reply.content, targets);
       if (selected.goal) return this.startToward(world, selected.goal, damage, `选点 ${selected.target}`, started);
     }
@@ -287,7 +350,7 @@ export class ModelBrain implements Brain {
 
     // 访客已走开或离开，但视野内仍有新留下的果子且口袋未满：让小鹿自主决定是否去试探取食
     const maxCarryFood = this.life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
-    if (world.agent.food < maxCarryFood && world.agent.energy > Math.min(20, this.life.tiredAt)) {
+    if ((maxCarryFood === 0 || world.agent.food < maxCarryFood) && world.agent.energy > Math.min(20, this.life.tiredAt)) {
       const freshOffer = visibleVisitorOffers(world, this.life)
         .find(offer => offer.distance === 0 || (world.tick - offer.placedAtTick <= 4));
       if (freshOffer) {
@@ -316,25 +379,33 @@ export class ModelBrain implements Brain {
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) await delay(RETRY_DELAY_MS, undefined, { signal });
       try {
+        // 目击、近旁急促声响、爪印或刚受扑击立即唤醒全量决策；远处微弱草叶异响不强行打断安全短距巡航。
+        if (isUrgentWildlife(perceive(world, this.life).wildlife)) {
+          return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, visitorSummary, started);
+        }
         // 1) 饥饿且随身有粮：在分步模式下优先进入清晰进食阶段
-        if (this.separateForageGoal && hungry && world.agent.food > 0) {
+        if (this.separateForageGoal && maxCarryFood > 0 && hungry && world.agent.food > 0) {
           return await this.stageDecision(world, signal, 'carrying-food', started);
         }
         // 2) 危险格轻唤引离或非饥饿访客互动（通用模式与分步模式统一入口）
+        if (maxCarryFood === 0 && visitorFood > 0) {
+          return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, visitorSummary, started);
+        }
         if (visitorTarget) {
           return await this.visitorDecision(world, visitorTarget, damage, visitorSummary, signal, started);
         }
         // 2.5) 已选定目标、身体平稳且无新事件：沿目标巡航，省去逐格联网推理
-        const cruise = this.tryCruise(world, learning, damage, visitorSummary, (wildFood + visitorFood) > 0 && world.agent.food < maxCarryFood, started);
+        const cruise = this.tryCruise(world, learning, damage, visitorSummary, (wildFood + visitorFood) > 0 && (maxCarryFood === 0 || world.agent.food < maxCarryFood), started);
         if (cruise) return cruise;
-        // 3) 分步觅食与导航：空包饥饿或延续活跃觅食目标
-        if (this.separateForageGoal && world.agent.food === 0) {
-          if ((wildFood + visitorFood) > 0 && world.agent.food < maxCarryFood) {
+        // 3) 分步觅食与导航：仅在真正饥饿或延续活跃觅食目标且空包时进入；吃饱且无活跃觅食目标时回到自由生活决策
+        const hasActiveForageGoal = learning?.goal?.purpose === 'forage';
+        if (this.separateForageGoal && world.agent.food === 0 && (hungry || hasActiveForageGoal)) {
+          if ((wildFood + visitorFood) > 0 && (maxCarryFood === 0 || world.agent.food < maxCarryFood)) {
             return await this.stageDecision(world, signal, 'at-food', started);
           }
           return await this.travelDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started);
         }
-        // 4) 饱腹带粮或显式关闭分步觅食：回到携带记忆、信念与心愿的自由林间探索
+        // 4) 吃饱自由生活（含空包饱腹）、带粮状态或显式关闭分步觅食：回到携带记忆、信念与心愿的自由林间生活决策
         return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, visitorSummary, started);
       } catch (error) {
         if (signal?.aborted) throw error;

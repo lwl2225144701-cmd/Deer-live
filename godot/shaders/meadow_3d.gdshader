@@ -17,7 +17,7 @@ void vertex() {
 	vec2 wind = woodland_wind(world.xz, TIME);
 	float flex = height * height;
 	vec3 bend = vec3(wind.x, 0.0, wind.y) * 0.15 * flex;
-	float season_h = 1.0 + 0.49 * woodland_season.y - 0.08 * woodland_season.z - 0.40 * woodland_season.w;
+	float season_h = 1.18 + 0.56 * woodland_season.y - 0.08 * woodland_season.z - 0.42 * woodland_season.w;
 	VERTEX.y *= season_h * (1.0 - 0.48 * woodland_weather.z);
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * bend;
 	VERTEX.y *= 1.0 - 0.26 * length(wind) * flex;
@@ -55,9 +55,10 @@ void fragment() {
 	vec3 base = mix(vec3(0.062, 0.088, 0.024), vec3(0.135, 0.165, 0.043), lightness);
 	vec3 tip = mix(vec3(0.19, 0.30, 0.075), vec3(0.48, 0.45, 0.14), lightness);
 	vec3 pigment = mix(base, tip, height);
+	pigment *= mix(0.45, 1.08, smoothstep(0.0, 0.88, height));
 	// Summer: deeper, lusher woodland emerald
-	vec3 summer_p = pigment * vec3(0.64, 0.91, 0.88);
-	pigment = mix(pigment, summer_p, woodland_season.y * 0.85);
+	vec3 summer_p = pigment * vec3(0.56, 0.84, 0.80);
+	pigment = mix(pigment, summer_p, woodland_season.y * 0.88);
 	// Autumn: golden-ochre dry blades
 	pigment = mix(pigment, pigment * vec3(1.36, 0.84, 0.58), max(woodland_weather.y, woodland_season.z));
 	// Winter (even when clear): withered straw-grey blades with pale frost tips
@@ -68,7 +69,7 @@ void fragment() {
 	float frost_tip = woodland_season.w * 0.34 * smoothstep(0.45, 1.0, height);
 	float snow_tip = woodland_weather.z * height;
 	ALBEDO = mix(pigment * (1.0 - woodland_weather.w * 0.24), vec3(0.58, 0.63, 0.66), clamp(max(frost_tip, snow_tip), 0.0, 0.90));
-	BACKLIGHT = ALBEDO * mix(0.38, 0.14, woodland_season.w);
-	SPECULAR = 0.12;
-	ROUGHNESS = mix(0.93, 0.48, woodland_weather.w * (1.0 - snow_tip));
+	BACKLIGHT = ALBEDO * mix(0.32, 0.10, woodland_season.w) * height;
+	SPECULAR = mix(0.16, 0.46, woodland_weather.w);
+	ROUGHNESS = mix(0.78, 0.32, woodland_weather.w * (1.0 - snow_tip));
 }

@@ -110,6 +110,10 @@ func weather_surface(base: StandardMaterial3D, sheltered: bool = false) -> Shade
 
 
 func _polish_imported_materials(root: Node, model_name: String) -> void:
+	# Replace the template surface, otherwise the original unmipped image remains
+	# resident alongside its override. Materials shared by GLB primitives stay shared.
+	var mipmaps: Dictionary = {}
+	var surfaces: Dictionary = {}
 	var is_foliage := model_name.contains("tree") or model_name.contains("bush") or model_name.contains("fern")
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
@@ -121,9 +125,14 @@ func _polish_imported_materials(root: Node, model_name: String) -> void:
 				for s in range(mi.mesh.get_surface_count()):
 					var mat := mi.get_active_material(s)
 					if mat is StandardMaterial3D:
+						if surfaces.has(mat):
+							mi.mesh.surface_set_material(s, surfaces[mat])
+							continue
 						var dup := mat.duplicate() as StandardMaterial3D
 						if dup.albedo_texture != null:
-							dup.albedo_texture = _with_mipmaps(dup.albedo_texture)
+							if not mipmaps.has(mat.albedo_texture):
+								mipmaps[mat.albedo_texture] = _with_mipmaps(mat.albedo_texture)
+							dup.albedo_texture = mipmaps[mat.albedo_texture]
 							dup.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 						if is_foliage and dup.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 							var leaves := ShaderMaterial.new()
@@ -143,7 +152,8 @@ func _polish_imported_materials(root: Node, model_name: String) -> void:
 							elif model_name.contains("bush"):
 								leaves.set_shader_parameter("leaf_drop", 0.52)
 							foliage_materials.append(leaves)
-							mi.set_surface_override_material(s, leaves)
+							surfaces[mat] = leaves
+							mi.mesh.surface_set_material(s, leaves)
 							continue
 						# Only outdoor wood, moss and masonry. Keep glass, light sources,
 						# cave interiors, interactive berries and animal materials intact.
@@ -151,9 +161,10 @@ func _polish_imported_materials(root: Node, model_name: String) -> void:
 								"weathered_timber", "split_wood", "granite", "living_moss", "trim_oak",
 								"pine_bark", "furrowed_bark", "root_moss"]:
 							var under_eaves := model_name == "cottage_3d" and not dup.resource_name.ends_with("Shakes")
-							mi.set_surface_override_material(s, weather_surface(dup, under_eaves))
+							surfaces[mat] = weather_surface(dup, under_eaves)
 						else:
-							mi.set_surface_override_material(s, dup)
+							surfaces[mat] = dup
+						mi.mesh.surface_set_material(s, surfaces[mat])
 		for child in n.get_children():
 			stack.append(child)
 

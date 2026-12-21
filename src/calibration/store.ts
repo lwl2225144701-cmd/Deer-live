@@ -77,9 +77,9 @@ export class CalibrationStore {
       if (relevant.length === 0) continue;
       record.visitsSince += relevant.length;
       for (const fact of relevant) {
-        if (fact.effect.foodDelta > 0) record.foodGainsSince += 1;
+        if (fact.effect.meal || fact.effect.foodDelta > 0) record.foodGainsSince += 1;
         if (hasObservedHazardDamage(fact.effect.outcome)) record.hazardDamageEventsSince += 1;
-        if (fact.action === 'explore' && fact.effect.foodDelta <= 0) record.emptyExploresSince += 1;
+        if (fact.action === 'explore' && !fact.effect.foundFood && fact.effect.foodDelta <= 0) record.emptyExploresSince += 1;
       }
       if (record.claim.kind === 'avoid') {
         record.status = (record.hazardDamageEventsSince > 0 || record.emptyExploresSince > 0) ? 'violated' : 'consistent';

@@ -67,7 +67,7 @@ function desireOf(value: unknown): Desire {
   };
 }
 
-export type UpdateContext = { tick: number; body: BodyState; visits: Record<string, number>; exploreCount: number; knownPlaces?: ReadonlySet<string> };
+export type UpdateContext = { canCarry?: boolean; tick: number; body: BodyState; visits: Record<string, number>; exploreCount: number; knownPlaces?: ReadonlySet<string> };
 
 function isGrounded(measure: DesireMeasure, knownPlaces?: ReadonlySet<string>): boolean {
   return measure.kind !== 'visit' || knownPlaces === undefined || knownPlaces.has(measure.place);
@@ -109,6 +109,7 @@ export class MotivationStore {
     const now = new Date().toISOString();
     for (const desire of this.desireList) {
       if (desire.status !== 'active' || !isGrounded(desire.measure, context.knownPlaces)) continue;
+      if (context.canCarry === false && desire.measure.kind === 'food') continue;
       const progress = this.progressOf(desire, context);
       if (progress !== desire.progress) {
         desire.progress = progress;
@@ -166,15 +167,15 @@ export class MotivationStore {
     return { kept, adjusted, dropped, unknownIds };
   }
 
-  desires(status?: DesireStatus, knownPlaces?: ReadonlySet<string>): Desire[] {
-    const list = this.desireList.filter(d => (!status || d.status === status) && isGrounded(d.measure, knownPlaces));
+  desires(status?: DesireStatus, knownPlaces?: ReadonlySet<string>, canCarry = true): Desire[] {
+    const list = this.desireList.filter(d => (canCarry || d.measure.kind !== 'food') && (!status || d.status === status) && isGrounded(d.measure, knownPlaces));
     return clone(list);
   }
 
-  selfDesires(limit: number, knownPlaces?: ReadonlySet<string>): SelfDesire[] {
+  selfDesires(limit: number, knownPlaces?: ReadonlySet<string>, canCarry = true): SelfDesire[] {
     if (!Number.isSafeInteger(limit) || limit < 0) throw new Error('selfDesires.limit 必须是非负整数');
     return this.desireList
-      .filter(d => d.status === 'active' && isGrounded(d.measure, knownPlaces))
+      .filter(d => d.status === 'active' && (canCarry || d.measure.kind !== 'food') && isGrounded(d.measure, knownPlaces))
       .sort((a, b) => b.priority - a.priority || b.updatedAt.localeCompare(a.updatedAt))
       .slice(0, limit)
       .map(d => ({ statement: d.statement, priority: d.priority, progress: d.progress }));

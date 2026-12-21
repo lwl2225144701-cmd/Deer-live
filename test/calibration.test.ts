@@ -129,12 +129,12 @@ test('思考复核提示词携带校准记录', async () => {
   const { reviewThinking } = await import('../src/thinking/generate.ts');
   const model = { ...DEFAULT_SETTINGS.model, provider: 'openai-compatible' as const, baseUrl: 'https://api.example.com', apiKey: 'test' };
   await reviewThinking(model, { experience, thinking, calibration, fetcher, timeoutMs: 5000 });
-  const payload = JSON.parse(requests[0].messages[0].content);
+  const payload = JSON.parse(requests[0].messages[1].content);
   const entry = payload.currentBeliefs.find((b: any) => b.statement === '避开雾泽');
   assert.ok(entry.calibration, '复核提示应包含校准记录');
   assert.equal(entry.calibration.status, 'violated');
   assert.equal(entry.calibration.hazardDamageEventsSince, 1);
-  assert.match(payload.task, /现实对账/);
+  assert.match(requests[0].messages[0].content, /现实对账/);
 });
 
 

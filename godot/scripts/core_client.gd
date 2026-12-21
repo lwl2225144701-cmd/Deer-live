@@ -239,6 +239,7 @@ func refresh_now() -> void:
 			return
 		var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 		if typeof(parsed) == TYPE_DICTIONARY:
+			_sse_highest_tick = int(parsed.get("world", {}).get("tick", -1))
 			last_snapshot = parsed
 			state_received.emit("snapshot", parsed)
 	)
@@ -261,12 +262,15 @@ func _post_json(path: String, payload: Dictionary, kind: String) -> void:
 			action_error.emit(err_msg)
 			return
 		if typeof(parsed) == TYPE_DICTIONARY:
-			var t := int(parsed.get("world", {}).get("tick", -1))
+			var t: int = int(parsed.get("world", {}).get("tick", -1))
+			var is_restart: bool = kind == "control" and String(payload.get("action", "")) == "restart"
+			if is_restart:
+				_sse_highest_tick = t
 			# Ignore stale POST response if SSE already delivered a newer world tick
-			if is_connected and _sse_highest_tick >= 0 and t < _sse_highest_tick:
+			elif is_connected and _sse_highest_tick >= 0 and t < _sse_highest_tick:
 				return
 			last_snapshot = parsed
-			state_received.emit(kind, parsed)
+			state_received.emit("snapshot" if is_restart else kind, parsed)
 	)
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	var err := req.request(base_url() + path, headers, HTTPClient.METHOD_POST, JSON.stringify(payload))

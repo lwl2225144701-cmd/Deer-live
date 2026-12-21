@@ -405,6 +405,33 @@ def gen_lamp_toggle() -> List[float]:
     return fade_edges(out, 0.002, 0.05)
 
 
+def woodland_cue(name: str) -> List[float]:
+    # Small dry transients, a wet suction sound and a distant, rounded feline call.
+    duration = {"pluck": .23, "bramble": .46, "sink": .48, "twig": .24, "lynx": 1.18}[name]
+    rng = random.Random(name)
+    n = int(SAMPLE_RATE * duration)
+    noise = make_pink_noise(n, rng)
+    air = one_pole_hp(noise, 1900)
+    low = one_pole_lp(noise, 450)
+    result = []
+    phase = 0.0
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        u = t / duration
+        if name == "lynx":
+            phase += math.tau * (129 + 42 * math.sin(math.pi * u) - 25*u + 2*math.sin(31*t)) / SAMPLE_RATE
+            v = (.5*math.sin(phase) + .38*math.sin(2*phase) + .2*math.sin(3*phase) + low[i]) * math.sin(math.pi*u)**2
+        elif name == "bramble":
+            v = air[i] * (.13 + math.sin(17*t)**6) * math.sin(math.pi*u)
+        elif name == "sink":
+            v = (low[i] + .18*math.sin(math.tau*(108-60*t)*t)) * math.exp(-7*u) + .09*math.sin(math.tau*(180+380*t)*t)*math.exp(-24*abs(u-.52))
+        else:
+            hz = 1100 if name == "pluck" else 465
+            v = (air[i] + .32*math.sin(math.tau*hz*t)) * (math.exp(-48*u)+.46*math.exp(-64*abs(u-.22))) + air[i]*.12*math.exp(-4*u)
+        result.append(v)
+    return fade_edges(result, .001, .02)
+
+
 def main() -> None:
     generators = {
         "stream_loop.wav": (gen_stream_loop, 0.56),
@@ -421,6 +448,9 @@ def main() -> None:
         "visitor_offer.wav": (gen_visitor_offer, 0.62),
         "lamp_toggle.wav": (gen_lamp_toggle, 0.64),
     }
+
+    for cue in ("pluck", "bramble", "sink", "twig", "lynx"):
+        generators[cue + ".wav"] = (lambda key=cue: woodland_cue(key), 0.58)
 
     total_bytes = 0
     for filename, (fn, peak) in generators.items():

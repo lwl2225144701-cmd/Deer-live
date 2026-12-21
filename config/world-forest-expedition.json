@@ -63,17 +63,30 @@
       "x": 7,
       "y": 2,
       "name": "西缘红莓丛",
+      "food": 2,
+      "capacity": 2,
+      "foodRegrowEveryTicks": 36
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "name": "林间红莓丛",
       "food": 3,
       "capacity": 3,
       "foodRegrowEveryTicks": 32
     },
     {
       "x": 9,
-      "y": 3,
-      "name": "林间红莓丛",
-      "food": 4,
-      "capacity": 4,
-      "foodRegrowEveryTicks": 26
+      "y": 6,
+      "name": "深林野莓丛",
+      "food": 2,
+      "capacity": 2,
+      "foodRegrowEveryTicks": 34,
+      "hazard": {
+        "energy": 7,
+        "hunger": 3,
+        "health": 6
+      }
     },
     {
       "x": 10,
@@ -106,9 +119,14 @@
       "x": 13,
       "y": 5,
       "name": "松根蘑菇圈",
-      "food": 3,
-      "capacity": 3,
-      "foodRegrowEveryTicks": 42
+      "food": 2,
+      "capacity": 2,
+      "foodRegrowEveryTicks": 46,
+      "hazard": {
+        "energy": 5,
+        "hunger": 3,
+        "health": 5
+      }
     },
     {
       "x": 14,
@@ -142,7 +160,9 @@
       "capacity": 3,
       "foodRegrowEveryTicks": 48,
       "hazard": {
-        "energy": 4
+        "energy": 6,
+        "hunger": 3,
+        "health": 6
       }
     },
     {
@@ -151,7 +171,12 @@
       "name": "岩壁红莓丛",
       "food": 2,
       "capacity": 2,
-      "foodRegrowEveryTicks": 36
+      "foodRegrowEveryTicks": 36,
+      "hazard": {
+        "energy": 6,
+        "hunger": 2,
+        "health": 5
+      }
     },
     {
       "x": 19,

@@ -210,15 +210,20 @@ npm run play -- --seed=2026
 npm run play -- --seed=random --preset=harsh
 npm run play:local-rsi -- --seed=2026 --fresh-save
 
-# 3. RSI 训练开启真实动态随机拓扑地区（每局随机域都在不同陌生随机地图上试活）
+# 3. RSI 训练开启真实动态随机拓扑地区 + 40 分钟提速包（跨轮28层缓存 + 7/3题库封顶 + 余弦学习率）
 npm run rsi:local -- \
   --episodes 2 --offset 0 \
   --random-episodes 6 --dynamic-maps --map-layout free-topology --map-preset mixed \
   --with-procedural-eval \
-  --epochs 3 --lr 3e-6 --kl-beta 0.08 \
+  --epochs 2 --max-train-groups 84 --max-valid-groups 30 --replay-ratio 0.35 \
+  --lr 3e-6 --lr-schedule cosine --kl-beta 0.08 \
   --merge-data data/finetune/local-rsi/round-15/data
 
 # 4. 单独验收陌生随机地图泛化能力（3 局锁定 free-topology 种子 9101/9102/9103）
 npm run rsi:audit:eval -- --adapter data/finetune/local-rsi/best-adapter --suite procedural --compare-bare
 npm run rsi:audit:eval -- --adapter data/finetune/local-rsi/best-adapter --suite all
+
+# 5. 1 秒钟 LoRA 权重轻混（Weight Soup：向裸模型平滑回拉或融合两版权重，零训练成本）
+npm run rsi:soup -- --a data/finetune/local-rsi/best-adapter --b bare --alpha 0.8 --out data/finetune/local-rsi/soup-bare80
+npm run rsi:soup -- --a data/finetune/local-rsi/best-adapter --b data/finetune/local-rsi/round-14/adapter --alpha 0.75 --out data/finetune/local-rsi/soup-r15-r14
 ```

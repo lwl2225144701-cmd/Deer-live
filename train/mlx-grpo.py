@@ -11,8 +11,10 @@
 """
 
 import argparse
+import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import random
 import shutil
@@ -135,15 +137,101 @@ def _can_use_frozen_split(model, num_layers: int, groups: list) -> bool:
     return True
 
 
-def precompute_frozen_prefix_cache(model, groups: list, start_layer: int, cache_dir: Path, split_tag: str):
-    """一次性计算冻结前部层 layers[:start_layer] 的隐藏状态并落盘到临时缓存，跨全部 epoch 零重复计算。"""
+def _model_fingerprint(model_dir: Path) -> str:
+    resolved = model_dir.resolve()
+    cfg = resolved / "config.json"
+    sig = f"{resolved}"
+    if cfg.exists():
+        st = cfg.stat()
+        sig += f"|{st.st_size}|{int(st.st_mtime)}"
+    return hashlib.sha256(sig.encode("utf-8")).hexdigest()[:16]
+
+
+def _group_cache_key(model_fp: str, start_layer: int, cands: list) -> str:
+    h = hashlib.sha256()
+    h.update(f"v1|{model_fp}|{start_layer}|{SDPA_MIN_SUFFIX_LEN}|".encode("utf-8"))
+    for c in cands:
+        h.update(f"{c['prompt_len']}:".encode("utf-8"))
+        h.update(",".join(str(x) for x in c["full_ids"]).encode("utf-8"))
+        h.update(b";")
+    return f"h_{h.hexdigest()[:24]}"
+
+
+def prune_frozen_cache(cache_dir: Path, max_gb: float, protected_files: set):
+    if max_gb <= 0 or not cache_dir.exists():
+        return 0, 0.0
+    max_bytes = int(max_gb * (1024 ** 3))
+    entries = []
+    total_bytes = 0
+    for f in cache_dir.iterdir():
+        if not f.is_file() or f.suffix != ".safetensors":
+            continue
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        ref_f = f.with_suffix(".ref.json")
+        ref_size = ref_f.stat().st_size if ref_f.exists() else 0
+        total_bytes += st.st_size + ref_size
+        entries.append((st.st_mtime, st.st_size + ref_size, f, ref_f))
+    if total_bytes <= max_bytes:
+        return 0, total_bytes / (1024 ** 3)
+    entries.sort(key=lambda x: x[0])  # 最久未使用的优先清理
+    removed = 0
+    for _, sz, f, ref_f in entries:
+        if total_bytes <= max_bytes:
+            break
+        if str(f.resolve()) in protected_files:
+            continue
+        try:
+            f.unlink(missing_ok=True)
+            if ref_f.exists():
+                ref_f.unlink(missing_ok=True)
+            total_bytes -= sz
+            removed += 1
+        except OSError:
+            pass
+    return removed, total_bytes / (1024 ** 3)
+
+
+def precompute_frozen_prefix_cache(
+    model,
+    groups: list,
+    start_layer: int,
+    cache_dir: Path,
+    split_tag: str,
+    model_fp: str = "",
+    persistent: bool = False,
+):
+    """一次性计算冻结前部层 layers[:start_layer] 的隐藏状态并落盘缓存；persistent=True 时按内容哈希跨轮复用。"""
     cache_dir.mkdir(parents=True, exist_ok=True)
     model.eval()
+    hits = 0
+    misses = 0
+    used_files = set()
     for idx, g in enumerate(groups):
         cands = g["candidates"]
         prompt_len = cands[0]["prompt_len"]
         prefix_len = prompt_len - SDPA_MIN_SUFFIX_LEN
         comp_offset = (prompt_len - 1) - prefix_len
+        cache_key = _group_cache_key(model_fp, start_layer, cands) if persistent else f"{split_tag}_{idx:04d}"
+        cache_file = cache_dir / f"{cache_key}.safetensors"
+        ref_cache_file = cache_dir / f"{cache_key}.ref.json"
+        g["cache_key"] = cache_key
+        g["cache_file"] = str(cache_file)
+        g["ref_cache_file"] = str(ref_cache_file)
+        g["comp_offset"] = comp_offset
+        used_files.add(str(cache_file.resolve()))
+
+        if persistent and cache_file.exists():
+            try:
+                os.utime(cache_file, None)
+                hits += 1
+                continue
+            except OSError:
+                cache_file.unlink(missing_ok=True)
+
+        misses += 1
         prompt_prefix = mx.array([cands[0]["full_ids"][:prefix_len]], dtype=mx.int32)
         frozen_kv = [cache_mod.KVCache() for _ in range(start_layer)]
         chunks = []
@@ -173,20 +261,38 @@ def precompute_frozen_prefix_cache(model, groups: list, start_layer: int, cache_
             tensors[f"comp_h_{ci}"] = hc
             for kv in frozen_kv:
                 kv.trim(comp_len)
-        cache_file = cache_dir / f"{split_tag}_{idx:04d}.safetensors"
-        mx.save_safetensors(str(cache_file), tensors)
-        g["cache_file"] = str(cache_file)
-        g["comp_offset"] = comp_offset
+        tmp_file = cache_dir / f"{cache_key}.tmp.{os.getpid()}.safetensors"
+        mx.save_safetensors(str(tmp_file), tensors)
+        os.replace(tmp_file, cache_file)
         del frozen_kv, chunks, prompt_h, tensors
         mx.clear_cache()
+    return hits, misses, used_files
 
 
-def precompute_logps_fast(model, groups: list, field_name: str, start_layer: int):
-    """复用冻结前缀缓存，仅过可训练后部层计算每组候选的逐 token logp。"""
+def precompute_logps_fast(model, groups: list, field_name: str, start_layer: int, use_ref_cache: bool = False):
+    """复用冻结前缀缓存，仅过可训练后部层计算每组候选的逐 token logp；裸模型 ref_logps 支持跨轮缓存秒读。"""
     model.eval()
+    ref_hits = 0
+    ref_misses = 0
     for g in groups:
-        tensors = mx.load(g["cache_file"])
         cands = g["candidates"]
+        ref_file = Path(g["ref_cache_file"]) if use_ref_cache and g.get("ref_cache_file") else None
+        if ref_file is not None and ref_file.exists():
+            try:
+                cached = json.loads(ref_file.read_text(encoding="utf-8"))
+                if isinstance(cached, list) and len(cached) == len(cands) and all(
+                    isinstance(row, list) and len(row) == len(c["full_ids"]) - c["prompt_len"]
+                    for row, c in zip(cached, cands)
+                ):
+                    for c, lp_row in zip(cands, cached):
+                        c[field_name] = lp_row
+                    ref_hits += 1
+                    continue
+            except Exception:
+                ref_file.unlink(missing_ok=True)
+
+        ref_misses += 1
+        tensors = mx.load(g["cache_file"])
         prompt_h = tensors["prompt_h"]
         comp_hs = [tensors[f"comp_h_{ci}"] for ci in range(len(cands))]
         comp_targets = [mx.array([c["full_ids"][c["prompt_len"] :]], dtype=mx.int32) for c in cands]
@@ -195,10 +301,18 @@ def precompute_logps_fast(model, groups: list, field_name: str, start_layer: int
             for x in _suffix_group_logps(model, prompt_h, comp_hs, comp_targets, start_layer, g["comp_offset"], use_ckpt=False)
         ]
         mx.eval(lps)
+        rows = []
         for c, lp in zip(cands, lps):
-            c[field_name] = [float(x) for x in lp[0].tolist()]
+            row = [float(x) for x in lp[0].tolist()]
+            c[field_name] = row
+            rows.append(row)
+        if ref_file is not None:
+            tmp_ref = ref_file.with_name(f"{ref_file.name}.tmp.{os.getpid()}")
+            tmp_ref.write_text(json.dumps(rows), encoding="utf-8")
+            os.replace(tmp_ref, ref_file)
         del tensors, prompt_h, comp_hs, comp_targets, lps
     mx.clear_cache()
+    return ref_hits, ref_misses
 
 
 def evaluate_groups_fast(model, groups: list, kl_beta: float, clip_eps: float, start_layer: int, clip_high: float | None = None):
@@ -511,6 +625,9 @@ def main():
     parser.add_argument("--max-grad-norm", type=float, default=0.8)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--anchor-base", action="store_true", help="续训时仍将 KL 参考锚点固定在裸模型，防止多轮累计 KL 漂移")
+    parser.add_argument("--lr-schedule", choices=["cosine", "constant"], default="cosine", help="学习率调度：默认余弦退火（末期自动降至 20% 防过冲）")
+    parser.add_argument("--frozen-cache-dir", type=Path, default=None, help="跨轮复用的持久化前部冻结层缓存目录（同底座旧题 0 秒跳过前 28 层与裸模型 ref_logps）")
+    parser.add_argument("--max-cache-gb", type=float, default=8.0, help="持久化冻结缓存容量上限（GB），超出时自动按 LRU 清理最久未用文件")
     parser.add_argument("--no-fast-cache", action="store_true")
     args = parser.parse_args()
 
@@ -553,36 +670,55 @@ def main():
 
     use_fast_split = (not args.no_fast_cache) and _can_use_frozen_split(model, args.num_layers, train_groups + valid_groups)
     start_layer = len(model.model.layers) - args.num_layers if use_fast_split else 0
-    cache_dir = args.data / "_frozen_cache"
+    persistent_cache = bool(args.frozen_cache_dir is not None)
+    cache_dir = args.frozen_cache_dir.resolve() if persistent_cache else (args.data / "_frozen_cache")
+    model_fp = _model_fingerprint(args.model) if persistent_cache else ""
     kl_anchor_mode = "bare_base" if (anchor_to_bare or not has_resume) else "resume_policy"
 
     try:
         t0 = time.perf_counter()
         if use_fast_split:
             print(
-                f"启用零损加速模式：冻结前 {start_layer} 层一次性缓存 + 后 {args.num_layers} 层同组共享 Prompt 显式 KV 检查点反传",
+                f"启用零损加速模式：冻结前 {start_layer} 层{'跨轮持久化缓存' if persistent_cache else '一次性缓存'} + 后 {args.num_layers} 层同组共享 Prompt 显式 KV 检查点反传",
                 flush=True,
             )
-            precompute_frozen_prefix_cache(model, train_groups, start_layer, cache_dir, "train")
-            precompute_frozen_prefix_cache(model, valid_groups, start_layer, cache_dir, "valid")
-            print(
-                f"冻结前缀缓存完成（耗时 {time.perf_counter() - t0:.1f}s，峰值显存 {mx.get_peak_memory()/1e9:.2f} GB）",
-                flush=True,
+            tr_hits, tr_misses, tr_used = precompute_frozen_prefix_cache(
+                model, train_groups, start_layer, cache_dir, "train", model_fp=model_fp, persistent=persistent_cache
             )
+            va_hits, va_misses, va_used = precompute_frozen_prefix_cache(
+                model, valid_groups, start_layer, cache_dir, "valid", model_fp=model_fp, persistent=persistent_cache
+            )
+            if persistent_cache:
+                evicted, cache_gb = prune_frozen_cache(cache_dir, args.max_cache_gb, tr_used | va_used)
+                print(
+                    f"冻结前缀缓存完成（命中跨轮缓存 {tr_hits + va_hits}/{len(train_groups) + len(valid_groups)} 组，新算 {tr_misses + va_misses} 组，"
+                    f"缓存占用 {cache_gb:.2f} GB{f'，已清理 {evicted} 组旧缓存' if evicted else ''}，耗时 {time.perf_counter() - t0:.1f}s，峰值显存 {mx.get_peak_memory()/1e9:.2f} GB）",
+                    flush=True,
+                )
+            else:
+                print(
+                    f"冻结前缀缓存完成（耗时 {time.perf_counter() - t0:.1f}s，峰值显存 {mx.get_peak_memory()/1e9:.2f} GB）",
+                    flush=True,
+                )
             t_ref = time.perf_counter()
             if anchor_to_bare:
                 print("预计算裸模型参考策略 log-probs（累计 KL 锚点，8 层共享前向）...", flush=True)
-                precompute_logps_fast(model, train_groups, "ref_logps", start_layer)
-                precompute_logps_fast(model, valid_groups, "ref_logps", start_layer)
+                rh1, rm1 = precompute_logps_fast(model, train_groups, "ref_logps", start_layer, use_ref_cache=persistent_cache)
+                rh2, rm2 = precompute_logps_fast(model, valid_groups, "ref_logps", start_layer, use_ref_cache=persistent_cache)
+                if persistent_cache:
+                    print(f"  裸模型 ref_logps 跨轮缓存命中：{rh1 + rh2}/{rh1 + rh2 + rm1 + rm2} 组（新算 {rm1 + rm2} 组）", flush=True)
                 print(f"载入续训适配器（计算 PPO old_logps）：{args.resume_adapter_file}", flush=True)
                 prev_weights = mx.load(str(args.resume_adapter_file))
                 model.load_weights(list(prev_weights.items()), strict=False)
-                precompute_logps_fast(model, train_groups, "old_logps", start_layer)
-                precompute_logps_fast(model, valid_groups, "old_logps", start_layer)
+                precompute_logps_fast(model, train_groups, "old_logps", start_layer, use_ref_cache=False)
+                precompute_logps_fast(model, valid_groups, "old_logps", start_layer, use_ref_cache=False)
             else:
+                use_bare_ref_cache = bool(persistent_cache and not has_resume)
                 print("预计算参考策略 log-probs（KL 锚点，8 层共享前向）...", flush=True)
-                precompute_logps_fast(model, train_groups, "ref_logps", start_layer)
-                precompute_logps_fast(model, valid_groups, "ref_logps", start_layer)
+                rh1, rm1 = precompute_logps_fast(model, train_groups, "ref_logps", start_layer, use_ref_cache=use_bare_ref_cache)
+                rh2, rm2 = precompute_logps_fast(model, valid_groups, "ref_logps", start_layer, use_ref_cache=use_bare_ref_cache)
+                if use_bare_ref_cache:
+                    print(f"  裸模型 ref_logps 跨轮缓存命中：{rh1 + rh2}/{rh1 + rh2 + rm1 + rm2} 组（新算 {rm1 + rm2} 组）", flush=True)
                 for g in train_groups + valid_groups:
                     for c in g["candidates"]:
                         c["old_logps"] = c["ref_logps"]
@@ -611,7 +747,14 @@ def main():
             print(f"参考策略计算完成（锚点={kl_anchor_mode}，耗时 {time.perf_counter() - t0:.1f}s，峰值显存 {mx.get_peak_memory()/1e9:.2f} GB）", flush=True)
             grad_checkpoint(model.layers[0])
 
-        optimizer = opt.Adam(learning_rate=args.learning_rate)
+        steps_per_epoch = max(1, math.ceil(len(train_groups) / max(1, args.grad_accum_groups)))
+        total_opt_steps = max(1, steps_per_epoch * args.epochs)
+        if args.lr_schedule == "cosine" and total_opt_steps > 1:
+            lr_fn = opt.cosine_decay(args.learning_rate, total_opt_steps, args.learning_rate * 0.2)
+            optimizer = opt.Adam(learning_rate=lr_fn)
+        else:
+            lr_fn = None
+            optimizer = opt.Adam(learning_rate=args.learning_rate)
 
         clip_high = max(args.clip_eps, args.clip_high)
 
@@ -763,9 +906,10 @@ def main():
 
                 if idx_i % max(1, min(4, len(order))) == 0 or idx_i == len(order):
                     peak_gb = mx.get_peak_memory() / 1e9
+                    cur_lr = float(lr_fn(min(global_step, total_opt_steps))) if lr_fn is not None else args.learning_rate
                     print(
                         f"  [Epoch {epoch}/{args.epochs} | 组 {idx_i}/{len(order)}] "
-                        f"grpo_loss={ep_loss/idx_i:.4f} | kl={ep_kl/idx_i:.4f} | grad_norm={last_grad_norm:.2f} | 峰值显存={peak_gb:.2f} GB",
+                        f"grpo_loss={ep_loss/idx_i:.4f} | kl={ep_kl/idx_i:.4f} | lr={cur_lr:.2e} | grad_norm={last_grad_norm:.2f} | 峰值显存={peak_gb:.2f} GB",
                         flush=True,
                     )
 
@@ -828,6 +972,8 @@ def main():
                     "clip_high": clip_high,
                     "kl_anchor": kl_anchor_mode,
                     "learning_rate": args.learning_rate,
+                    "lr_schedule": args.lr_schedule,
+                    "persistent_frozen_cache": persistent_cache,
                     "fast_frozen_split": use_fast_split,
                     "init_val": {**init_val, "val_metric": round(init_metric, 6)},
                     "epochs": epoch_records,
@@ -842,7 +988,7 @@ def main():
         peak_gb = mx.get_peak_memory() / 1e9
         print(f"✅ GRPO 训练完成！最优检查点为 Epoch {best_epoch}，适配器已保存至 {args.adapter_path}（全程峰值显存 {peak_gb:.2f} GB）", flush=True)
     finally:
-        if cache_dir.exists():
+        if (not persistent_cache) and cache_dir.exists():
             shutil.rmtree(cache_dir, ignore_errors=True)
 
 

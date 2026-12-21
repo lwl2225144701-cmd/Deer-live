@@ -4,6 +4,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_burley, specular
 uniform vec3 shallow_color : source_color = vec3(0.32, 0.54, 0.50);
 uniform vec3 deep_color : source_color = vec3(0.11, 0.25, 0.28);
 uniform sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_nearest;
+uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 #include "res://shaders/woodland_precipitation.gdshaderinc"
 uniform float flow_time = 0.0;
 uniform float rise = 0.0;
@@ -102,11 +103,16 @@ void fragment() {
 
 	vec3 col = mix(shallow_lit, deep_lit, depth_mix);
 	col = mix(col, vec3(0.16, 0.175, 0.113), 0.27 * runoff);
-	float reflection = fresnel * 0.42 + 0.062 * smoothstep(0.01, 0.11, n_wave.z);
+	float caust = pow(0.5 + 0.5 * sin(p.x * 6.5 + t * 2.1 + sin(p.y * 5.2 - t * 1.6)), 4.0) * (1.0 - depth_mix) * (1.0 - night_factor);
+	col += vec3(0.24, 0.32, 0.26) * caust * 0.35;
+	vec2 refract_uv = clamp(SCREEN_UV + n_wave.xz * 0.022 * smoothstep(0.0, 0.6, thickness), vec2(0.001), vec2(0.999));
+	vec3 refracted = texture(screen_tex, refract_uv).rgb;
+	vec3 body_col = mix(refracted, col, smoothstep(0.0, 1.35, thickness) * 0.78);
+	float reflection = fresnel * 0.46 + 0.062 * smoothstep(0.01, 0.11, n_wave.z);
 	float crest = min(contact.z, 1.0) * smoothstep(0.0, 0.10, thickness);
-	ALBEDO = mix(col, sky_refl, reflection + crest * 0.19);
-	ROUGHNESS = 0.21 + 0.08 * rainfall;
+	ALBEDO = mix(body_col, sky_refl, reflection + crest * 0.19);
+	ROUGHNESS = 0.06 + 0.08 * rainfall;
 	METALLIC = 0.0;
-	SPECULAR = 0.48;
-	ALPHA = min(1.0, mix(0.05, opacity, smoothstep(0.0, 1.25, thickness)) + fresnel * 0.12 + crest * 0.29);
+	SPECULAR = 0.65;
+	ALPHA = min(1.0, mix(0.12, opacity, smoothstep(0.0, 1.25, thickness)) + fresnel * 0.14 + crest * 0.29);
 }

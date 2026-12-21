@@ -24,10 +24,11 @@ function placeVisits(world: World): Record<string, number> {
   return Object.fromEntries(visits);
 }
 
-export async function tick(store: Store, options: { brain?: Brain; strict?: boolean; signal?: AbortSignal; settings?: Settings; experience?: ExperienceStore; thinking?: ThinkingStore; calibration?: CalibrationStore; motivation?: MotivationStore; fetcher?: typeof fetch; backgroundReflection?: boolean; skipReflection?: boolean; reflectionSignal?: AbortSignal; onBackgroundTask?: (task: Promise<void>) => void } = {}) {
+export async function tick(store: Store, options: { brain?: Brain; strict?: boolean; signal?: AbortSignal; settings?: Settings; experience?: ExperienceStore; thinking?: ThinkingStore; calibration?: CalibrationStore; motivation?: MotivationStore; fetcher?: typeof fetch; backgroundReflection?: boolean; skipReflection?: boolean; reflectionSignal?: AbortSignal; onBackgroundTask?: (task: Promise<void>) => void; deferReflection?: (runner: () => Promise<void>) => void } = {}) {
   const world = store.load();
   if (!world) throw new Error('请先初始化世界');
   const settings = options.settings || DEFAULT_SETTINGS;
+  if (settings.life.maxCarryFood === 0) world.agent.food = 0;
   const experience = settings.memory.experience.enabled ? options.experience : undefined;
   const experiencePath = resolve(settings.memory.experience.path);
   // 先补齐已提交行动的经验，让重启后的第一步也能用到它。
@@ -49,16 +50,17 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   const experienceEnabled = Boolean(experience);
   const thinkingEnabled = Boolean(experienceEnabled && options.thinking && settings.thinking.enabled);
   const calibrationEnabled = Boolean(thinkingEnabled && options.calibration && settings.calibration.enabled);
+  const canCarry = settings.life.maxCarryFood > 0;
   const motivationEnabled = Boolean(experienceEnabled && options.motivation && settings.motivation.enabled);
   const desireCalibrationEnabled = Boolean(motivationEnabled && options.calibration && settings.calibration.enabled);
   const desires = motivationEnabled && options.brain
-    ? options.motivation!.selfDesires(settings.motivation.maxInPrompt, knownPlaceNames(world, settings.life))
+    ? options.motivation!.selfDesires(settings.motivation.maxInPrompt, knownPlaceNames(world, settings.life), canCarry)
     : [];
   const beliefs = thinkingEnabled && options.brain
     ? options.thinking!.selfBeliefs(settings.thinking.maxBeliefsInPrompt).map(b => b.statement)
     : [];
   const hints = experienceEnabled && options.brain
-    ? retrieveHints(options.experience!, world, candidateActionIds(world, settings.life), settings.memory.experience)
+    ? retrieveHints(options.experience!, world, candidateActionIds(world, settings.life), settings.memory.experience, settings.life)
     : [];
   const hasVisitorContext = Boolean(
     world.visitor
@@ -119,17 +121,23 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   }
   // A failed or aborted inference must never commit a partially selected action.
   options.signal?.throwIfAborted();
-  const result = advance(world, selected.action, selected.reason, settings.life, {
+  // 合并思考期间独立山猫脉冲写回的实时位置与伤情，防止旧快照覆盖实时追击结果。
+  const latest = store.load();
+  const baseWorld = latest && latest.tick === world.tick ? latest : world;
+  if (baseWorld.dead) {
+    throw new Error('小鹿在思考间隙已被山猫击倒');
+  }
+  const result = advance(baseWorld, selected.action, selected.reason, settings.life, {
     visitorUnfamiliar: hasVisitorContext ? isVisitorUnfamiliar(visitorSummary) : false,
     visitorFamiliar: hasVisitorContext ? visitorSummary?.stage === 'familiar' : false,
-    recentlyInjured: store.recentlyInjured(world.tick),
+    recentlyInjured: store.recentlyInjured(baseWorld.tick),
   });
   if ('visitorIntent' in selected && selected.visitorIntent) {
     result.event.effects = { ...(result.event.effects ?? {}), visitorIntent: selected.visitorIntent };
   }
   result.event.cognition = cognition;
   result.event.learning = { offered: learning, goalBeforeAction: goal, ...updateGoal(goal, result.event) };
-  const fact = experience ? createExperienceFact(eventFactInput(world, result.event)) : undefined;
+  const fact = experience ? createExperienceFact(eventFactInput(baseWorld, result.event, settings.life)) : undefined;
   store.save(result.world, result.event, fact ? { path: experiencePath, fact } : undefined);
   if (experience) {
     try {
@@ -143,6 +151,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   if (motivationEnabled) {
     try {
       options.motivation!.update({
+        canCarry,
         tick: result.event.tick,
         body: { hunger: result.world.agent.hunger, energy: result.world.agent.energy, food: result.world.agent.food, health: result.world.agent.health ?? 100 },
         visits: placeVisits(result.world),
@@ -158,7 +167,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   // 判定会随世界变化翻转——枯竭的地点恢复后，depleted-now 会变回可行。
   if (desireCalibrationEnabled) {
     try {
-      const audits = auditDesires(options.motivation!.desires(), {
+      const audits = auditDesires(options.motivation!.desires(undefined, undefined, canCarry), {
         tick: result.event.tick,
         observations: store.placeObservations(),
         facts: options.experience!.facts(),
@@ -211,6 +220,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
       if (needMotivationReview) {
         try {
           const review = await reviewMotivation(settings.model, {
+            canCarry,
             experience: options.experience!,
             motivation: options.motivation!,
             body: { hunger: result.world.agent.hunger, energy: result.world.agent.energy, food: result.world.agent.food, health: result.world.agent.health ?? 100 },
@@ -224,7 +234,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
             ...(options.fetcher ? { fetcher: options.fetcher } : {}),
           });
           console.log(`[动机] 第 ${result.event.tick} 步复核：新增 ${review.added}，保留 ${review.kept}，调整 ${review.adjusted}，放弃 ${review.dropped}，未处理 ${review.skipped}`);
-          for (const desire of options.motivation!.desires('active', knownPlaces)) console.log(`[动机] 心愿：${desire.statement}（优先级 ${desire.priority}，进度 ${desire.progress}%）`);
+          for (const desire of options.motivation!.desires('active', knownPlaces, canCarry)) console.log(`[动机] 心愿：${desire.statement}（优先级 ${desire.priority}，进度 ${desire.progress}%）`);
           options.motivation!.save(resolve(settings.motivation.path));
         } catch (error) {
           if (reflectSignal?.aborted) { if (!options.backgroundReflection) throw error; return; }
@@ -232,7 +242,9 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
         }
       }
     };
-    if (options.backgroundReflection) {
+    if (options.deferReflection) {
+      options.deferReflection(runReflections);
+    } else if (options.backgroundReflection) {
       const bg = runReflections();
       if (options.onBackgroundTask) options.onBackgroundTask(bg);
       else void bg;

@@ -8,7 +8,7 @@ import {
 } from '../world/procedural-forest.ts';
 
 export type AgentSettings = { name: string; x: number; y: number; hunger: number; energy: number; curiosity: number; food: number; health?: number };
-export type PlaceSettings = { x: number; y: number; name: string; food: number; capacity: number; foodRegrowEveryTicks?: number; hazard?: { hunger?: number; energy?: number }; foodCycle?: { period: number; open: number; phase?: number } };
+export type PlaceSettings = { x: number; y: number; name: string; food: number; capacity: number; foodRegrowEveryTicks?: number; hazard?: { hunger?: number; energy?: number; health?: number }; foodCycle?: { period: number; open: number; phase?: number } };
 export type InitialWorldSettings = { width: number; height: number; agent: AgentSettings; places: PlaceSettings[] };
 export type WorldSettings = { width: number; height: number; foodRegrowEveryTicks: number; places: PlaceSettings[] };
 export type CharacterSettings = {
@@ -16,6 +16,7 @@ export type CharacterSettings = {
   initial: Omit<AgentSettings, 'name'>;
 };
 export type LifeSettings = {
+  predators?: 0 | 1;
   hungryAt: number; tiredAt: number; curiousAt: number;
   hungerPerTick: number; curiosityPerTick: number;
   moveEnergyCost: number; exploreEnergyCost: number; restEnergyGain: number;
@@ -79,14 +80,14 @@ export const DEFAULT_CHARACTER: CharacterSettings = {
 };
 export const DEFAULT_RUNTIME: RuntimeSettings = {
   worldFile: '', characterFile: '',
-  life: { hungryAt: 60, tiredAt: 30, curiousAt: 60, hungerPerTick: 2, curiosityPerTick: 3, moveEnergyCost: 3, exploreEnergyCost: 5, restEnergyGain: 15, eatHungerRelief: 35, exploreCuriosityRelief: 35, visionRadius: 1, maxCarryFood: 3 },
+  life: { predators: 1, hungryAt: 60, tiredAt: 30, curiousAt: 60, hungerPerTick: 2, curiosityPerTick: 3, moveEnergyCost: 3, exploreEnergyCost: 5, restEnergyGain: 15, eatHungerRelief: 35, exploreCuriosityRelief: 35, visionRadius: 1, maxCarryFood: 3 },
   memory: {
-    maxRecall: 6, maxExperiences: 4,
+    maxRecall: 4, maxExperiences: 3,
     experience: { enabled: true, path: 'data/experience.json', maxPatterns: 8, maxPerAction: 1, minObservations: 1 },
   },
-  thinking: { enabled: true, path: 'data/thinking.json', everyTicks: 10, maxActive: 20, maxBeliefsInPrompt: 5 },
+  thinking: { enabled: true, path: 'data/thinking.json', everyTicks: 20, maxActive: 20, maxBeliefsInPrompt: 3 },
   calibration: { enabled: true, path: 'data/calibration.json' },
-  motivation: { enabled: true, path: 'data/motivation.json', everyTicks: 15, maxActive: 3, maxInPrompt: 3 },
+  motivation: { enabled: true, path: 'data/motivation.json', everyTicks: 30, maxActive: 3, maxInPrompt: 3 },
   forage: { enabled: true, separateGoal: true, maxTargets: 8, maskHazardTicksThrough: 0, maskVisitorTicksThrough: 0 },
   model: {
     provider: 'ollama', name: 'deepseek-r1:1.5b', timeoutMs: 30000, numPredict: 1024, numCtx: 4096,
@@ -143,9 +144,10 @@ export function validateSettings(s: Settings): void {
     number(p.capacity, 'world.places.capacity', 0, 1000000); number(p.food, 'world.places.food', 0, p.capacity);
     if (p.foodRegrowEveryTicks !== undefined) number(p.foodRegrowEveryTicks, 'world.places.foodRegrowEveryTicks', 0, 1000000);
     if (p.hazard !== undefined) {
-      if (!p.hazard || typeof p.hazard !== 'object' || Array.isArray(p.hazard) || Object.keys(p.hazard).some(k => !['hunger', 'energy'].includes(k))) throw new Error('world.places.hazard 字段无效');
+      if (!p.hazard || typeof p.hazard !== 'object' || Array.isArray(p.hazard) || Object.keys(p.hazard).some(k => !['hunger', 'energy', 'health'].includes(k))) throw new Error('world.places.hazard 字段无效');
       if (p.hazard.hunger !== undefined) number(p.hazard.hunger, 'world.places.hazard.hunger', 0, 100);
       if (p.hazard.energy !== undefined) number(p.hazard.energy, 'world.places.hazard.energy', 0, 100);
+      if (p.hazard.health !== undefined) number(p.hazard.health, 'world.places.hazard.health', 0, 100);
     }
     if (p.foodCycle !== undefined) {
       if (!p.foodCycle || typeof p.foodCycle !== 'object' || Array.isArray(p.foodCycle) || Object.keys(p.foodCycle).some(k => !['period', 'open', 'phase'].includes(k))) throw new Error('world.places.foodCycle 字段无效');
@@ -157,7 +159,8 @@ export function validateSettings(s: Settings): void {
     if (occupied.has(key)) throw new Error(`地点坐标重复：${key}`);
     occupied.add(key);
   }
-  for (const [k, v] of Object.entries(s.life)) number(v, `life.${k}`, k === 'foodRegrowEveryTicks' || k === 'maxCarryFood' ? 1 : 0, k === 'foodRegrowEveryTicks' ? 1000000 : k === 'visionRadius' ? 5 : 100);
+  for (const [k, v] of Object.entries(s.life)) number(v, `life.${k}`, k === 'foodRegrowEveryTicks' ? 1 : 0, k === 'foodRegrowEveryTicks' ? 1000000 : k === 'visionRadius' ? 5 : 100);
+  if (s.life.predators !== undefined && ![0,1].includes(s.life.predators)) throw new Error('life.predators 必须为 0 或 1');
   number(s.memory.maxRecall, 'memory.maxRecall', 0, 25); number(s.memory.maxExperiences, 'memory.maxExperiences', 0, 20);
   if (typeof s.memory.experience.enabled !== 'boolean') throw new Error('memory.experience.enabled 必须为 true 或 false');
   text(s.memory.experience.path, 'memory.experience.path', 500);
@@ -251,6 +254,10 @@ export function loadSettings(env: NodeJS.ProcessEnv = process.env, cwd = process
     world = worldPath ? readConfig(worldPath, DEFAULT_WORLD) : structuredClone(DEFAULT_WORLD);
   }
   const settings = assemble(runtime, world, character);
+  if (env.DEER_LIVE_PREDATORS !== undefined) {
+    if (!['0','1'].includes(env.DEER_LIVE_PREDATORS)) throw new Error('DEER_LIVE_PREDATORS 必须为 0 或 1');
+    settings.life.predators = env.DEER_LIVE_PREDATORS === '1' ? 1 : 0;
+  }
   if (env.DEER_LIVE_MODEL !== undefined) settings.model.name = env.DEER_LIVE_MODEL;
   if (env.DEER_LIVE_DB !== undefined) settings.storage.path = env.DEER_LIVE_DB;
   if (env.DEER_LIVE_EXPERIENCE !== undefined) {
@@ -290,5 +297,8 @@ export function loadSettings(env: NodeJS.ProcessEnv = process.env, cwd = process
     settings.run.strict = env.DEER_LIVE_STRICT === '1';
   }
   validateSettings(settings);
+  // Production worlds graze in place. Positive capacity remains available to historical simulations.
+  settings.life.maxCarryFood = 0;
+  settings.initialWorld.agent.food = 0;
   return { settings, path: loaded, worldPath, characterPath, procedural };
 }

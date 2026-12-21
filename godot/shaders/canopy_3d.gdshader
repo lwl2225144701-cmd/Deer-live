@@ -37,11 +37,11 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.35, 0.94, leaf.a);
 	vec3 pigment = mix(leaf.rgb, leaf.rgb * vec3(0.25, 0.33, 0.19), edge);
 	vec3 leaf_color = pigment * tint.rgb * leaf_light;
-	// Spring: fresh tender shoots; Summer: deep lush woodland canopy
-	vec3 spring_col = leaf_color * vec3(1.15, 1.18, 0.88) + vec3(0.031,0.040,0.006) * retention;
-	vec3 summer_col = leaf_color * vec3(0.69, 0.90, 0.79);
+	// Summer: fresh tender shoots in spring; deep rich woodland canopy in summer
+	vec3 spring_col = leaf_color * vec3(1.10, 1.14, 0.84) + vec3(0.022, 0.030, 0.004) * retention;
+	vec3 summer_col = leaf_color * vec3(0.46, 0.72, 0.56);
 	leaf_color = mix(leaf_color, spring_col, woodland_season.x * 0.74);
-	leaf_color = mix(leaf_color, summer_col, woodland_season.y * 0.80);
+	leaf_color = mix(leaf_color, summer_col, woodland_season.y * 0.88);
 	// Autumn: golden-amber & russet deciduous foliage (pines stay evergreen via low autumn_tint)
 	vec3 russet = leaf_color.g * mix(vec3(1.63, 1.03, 0.20), vec3(1.32, 0.34, 0.105),
 		0.65 * tree_tone + 0.35 * retention);
@@ -56,10 +56,11 @@ void fragment() {
 	float frost_cover = woodland_season.w * 0.28 * smoothstep(0.88, 1.12, leaf_light);
 	float snow_cover = woodland_weather.z * smoothstep(0.84, 1.1, leaf_light);
 	float cover = clamp(max(frost_cover, snow_cover), 0.0, 0.92);
+	float tip_glow = smoothstep(0.65, 1.15, leaf_light);
 	ALBEDO = mix(leaf_color * (1.0 - 0.19 * woodland_weather.w), vec3(0.54, 0.59, 0.63), cover);
-	BACKLIGHT = ALBEDO * mix(vec3(0.42, 0.49, 0.23), vec3(0.18, 0.20, 0.24), woodland_season.w);
-	ROUGHNESS = mix(0.88, 0.43, woodland_weather.w * (1.0 - cover));
-	SPECULAR = 0.15;
+	BACKLIGHT = ALBEDO * mix(vec3(0.28, 0.34, 0.10), vec3(0.10, 0.12, 0.14), woodland_season.w) * tip_glow;
+	ROUGHNESS = mix(0.84, 0.36, woodland_weather.w * (1.0 - cover));
+	SPECULAR = mix(0.14, 0.42, woodland_weather.w * (1.0 - cover));
 	float shed = leaf_drop * dot(woodland_season, vec4(0.19, 0.0, 0.28, 1.0));
 	float coverage = smoothstep(shed - 0.17, shed + 0.04, retention);
 	ALPHA = leaf.a * tint.a * coverage * (1.0 - sightline_fade * 0.86);

@@ -9,6 +9,7 @@ export type Situation = {
   energy: number;
   condition: Condition;
   place?: string;
+  lynxWarning?: 'windup' | 'nearby' | 'rustle' | 'sighting';
   inventory?: InventoryItem[];
   daylight?: 'day' | 'dusk' | 'night';
   weather?: 'clear' | 'rain' | 'snow';
@@ -20,8 +21,11 @@ export type ObservedEffect = {
   hungerDelta: number;
   energyDelta: number;
   foodDelta: number;
+  meal?: 'visitor' | 'wild';
+  foundFood?: boolean;
   healthDelta?: number;
   conditionAfter: Condition;
+  strike?: 'hit' | 'miss';
   outcome: string;
   item?: string;
 };

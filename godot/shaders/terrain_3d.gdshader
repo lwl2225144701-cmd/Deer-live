@@ -6,6 +6,8 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 #include "res://shaders/woodland_traces.gdshaderinc"
 
 uniform sampler2D track_index : filter_nearest, repeat_disable;
+uniform vec2 path_start;
+uniform vec2 path_span;
 uniform vec4 track_data[128];
 
 // Two tapered toes, a narrow cleft, a compressed heel and a raised rim.
@@ -95,8 +97,6 @@ void fragment() {
 
 	// Precompute masks so inactive terrain layers skip texture fetches
 	float gravel = (1.0 - smoothstep(0.00, 0.34, v_world_pos.y - water_level + (patch - 0.5) * 0.25));
-	vec2 path_start = vec2(4.0, 9.15);
-	vec2 path_span = vec2(9.7, 4.5);
 	float t = clamp(dot(ground - path_start, path_span) / dot(path_span, path_span), 0.0, 1.0);
 	vec2 trail = path_start + path_span * t + vec2(-0.55, 1.0) * sin(t * 3.14159);
 	float edge = distance(ground, trail) + (patch_noise(ground * 2.0) - 0.5) * 0.33;
@@ -231,7 +231,7 @@ void fragment() {
 	float edge_light = 0.18 + 0.62 * roots + 0.20 * w.g;
 	float sun_patch = crown_opening(v_world_pos, TIME);
 	vec3 dapple_tint = mix(vec3(0.95, 0.81, 0.52), vec3(0.76, 0.84, 0.94), season_winter);
-	col *= 1.0 + clear_light * edge_light * (sun_patch - 0.32) * dapple_tint;
+	col *= 1.0 + clear_light * edge_light * (sun_patch - 0.30) * dapple_tint * 1.28;
 	float pool = 0.0;
 	if (standing_water > 0.01 && up_dot > 0.985 && snow_mask < 0.92) {
 		float hollow = growth * 0.51 + patch * 0.23 + UV2.y * 0.26
@@ -250,6 +250,9 @@ void fragment() {
 			col += vec3(0.18, 0.22, 0.25) * drop.z * pool;
 		}
 	}
+	float g_luma = dot(col, vec3(0.30, 0.59, 0.11));
+	vec2 g_grad = vec2(dFdx(g_luma), dFdy(g_luma));
+	NORMAL = normalize(NORMAL + vec3(g_grad.x, -g_grad.y, 0.0) * (0.18 * (1.0 - pool) * (1.0 - snow_mask * 0.80)));
 	vec3 print_depth = impressions(ground, snow_mask, local_wet);
 	print_depth *= (1.0 - pool) * (1.0 - rock_mask) * smoothstep(water_level, water_level + 0.055, v_world_pos.y);
 	vec2 slope = vec2(dFdx(print_depth.x + print_depth.y), dFdy(print_depth.x + print_depth.y));
@@ -259,11 +262,11 @@ void fragment() {
 	col *= 1.0 + 0.23 * print_depth.z;
 	ALBEDO = col;
 
-	float base_rough = mix(0.90, 0.76, w.a);
-	base_rough = mix(base_rough, 0.84, rock_mask);
-	base_rough = mix(base_rough, 0.24, local_wet * 0.85);
-	base_rough = mix(base_rough, 0.78, frost_mask);
-	base_rough = mix(base_rough, 0.88, snow_mask);
-	ROUGHNESS = mix(clamp(base_rough, 0.18, 0.96), 0.13, pool);
-	SPECULAR = mix(mix(mix(mix(0.26, 0.58, local_wet), 0.34, frost_mask), 0.12, snow_mask), 0.64, pool);
+	float base_rough = mix(0.92, 0.78, w.a);
+	base_rough = mix(base_rough, 0.86, rock_mask);
+	base_rough = mix(base_rough, 0.28, local_wet * 0.85);
+	base_rough = mix(base_rough, 0.80, frost_mask);
+	base_rough = mix(base_rough, 0.90, snow_mask);
+	ROUGHNESS = mix(clamp(base_rough, 0.18, 0.95), 0.04, pool);
+	SPECULAR = mix(mix(mix(mix(0.18, 0.54, local_wet), 0.30, frost_mask), 0.12, snow_mask), 0.78, pool);
 }

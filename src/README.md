@@ -5,7 +5,7 @@
 | `app/` | `cli.ts` | 命令入口、启动、日志、停止信号 |
 | `app/` | `session.ts` | 统一生命会话装配（SQLite + 四层心智库 + ModelBrain），供 CLI 与 Web 复用 |
 | `app/` | `runtime.ts` | 串起观察、记忆检索、模型决策、规则接管、世界推进和保存 |
-| `world/` | `world.ts` | 世界与角色状态、视野、合法动作、随身食物上限、隐形危害、多点留果与自然距离访客规则，并写入结构化 `Event.effects` |
+| `world/` | `world.ts` | 世界与角色状态、视野、合法动作、就地采食、隐形危害、多点留果与自然距离访客规则，并写入结构化 `Event.effects` |
 | `agent/` | `brain.ts` | 统一四态意图路由（进食 / 访客与避险呼唤 / 饥饿分步觅食 / 自由林间探索）与输出校验 |
 | `agent/` | `navigation.ts` | 选点、距离场首步、无/有目标导航与访客回应提示词及解析器 |
 | `agent/` | `forage.ts` | 历史两步觅食提示词（`@deprecated`，仅保留给早期 `train/runs` 归档脚本复现） |
@@ -20,7 +20,7 @@
 | `calibration/` | `hazard.ts` | 危害解析（优先读取结构化 `Event.effects.hazard`，旧存档回退文本解析） |
 | `motivation/` | `types.ts` / `store.ts` / `generate.ts` | 动机系统：模型基于经历定下的心愿（必须带可核对度量），进度由现实数据机械计算，达成留档 |
 | `storage/` | `store.ts` | SQLite 存取、事务、历史检索和上下文组装 |
-| `web/` | `server.ts` / `controller.ts` | 本机 2D 服务、访客接口、状态投影、运行控制与思考中交互排队 |
+| `web/` | `server.ts` / `controller.ts` | 本机森林内核 HTTP/SSE 服务（供 Godot 3D 连接）、访客接口、状态投影、运行控制与思考中交互排队 |
 | `config/` | `settings.ts` | 配置类型、默认值（含 `life.maxCarryFood`）、JSON 加载、校验和环境变量覆盖 |
 
 > 历史旁路实验模块（原 `src/life/`、`src/agent/blank.ts`、`src/agent/discovery.ts`）已迁至 `scripts/experiments/lib/`，不再留在 `src/` 正式源码树中。
@@ -33,8 +33,8 @@
 
 根目录的 `config/` 是用户可修改的设定文件，`src/config/` 是读取这些设定的程序。微调训练不在 `src/` 内：训练数据、配置、日志和留出评估归档在根目录 [`train/`](../train/README.md)，基础权重与适配器放在被忽略的 `data/finetune/`。
 
-2D 浏览器页面与地图绘制放在根目录 `web/`，后端继续调用同一个生命循环。
+Godot 3D 客户端位于根目录 `godot/`，通过本机 `/api/*` HTTP 与 SSE 事件流连接同一个生命循环（不再维护浏览器 2D 页面）。
 
 根目录 `worlds/` 保存旁路实验的森林、洞穴和经验选择世界数据；它们与正式 `config/world.json` 无关。经验系统已接入正式循环：决策前按候选动作注入 `experienceHints`，行动后把事实与行动同事务提交，再同步到 `memory.experience.path`（默认 `data/experience.json`）；思考、校准、动机三层也已接入（见上表）。持续自我状态仍未实现，不能视为已经完成自我系统。
 
-从项目根目录使用 `npm start -- …` 或 `npm run web`；运行配置、存档和实验输出路径仍相对项目根目录解析。更多说明见 [项目 README](../README.md)。
+从项目根目录使用 `npm run play`（一键启动内核 + Godot 3D）、`npm run core` 或 `npm start -- …`；运行配置、存档和实验输出路径仍相对项目根目录解析。更多说明见 [项目 README](../README.md)。

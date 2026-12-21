@@ -85,6 +85,10 @@ func _press(p: Vector2, angle: float, depth: float, bed: bool) -> void:
 			_write(cell, value)
 
 
+func press_paw(p: Vector2, angle: float) -> void:
+	_press(p, angle, 0.14, false)
+
+
 func bed_down(p: Vector2, angle: float) -> void:
 	_press(p, angle, 0.58, true)
 

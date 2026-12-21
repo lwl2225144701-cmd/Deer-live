@@ -12,7 +12,7 @@ export type ChatOptions = {
   keepAlive?: string;
   seed?: number;
 };
-export type ChatReply = { content: string; thinking: string | null; doneReason: string; tokens: number | null };
+export type ChatReply = { content: string; thinking: string | null; doneReason: string; tokens: number | null; retries?: number };
 
 export class LengthTruncatedError extends Error {
   constructor(message: string) {
@@ -164,12 +164,14 @@ async function sendOnce(model: ModelSettings, options: ChatOptions, deps: { fetc
 
 export async function chat(model: ModelSettings, options: ChatOptions, deps: { fetcher?: typeof fetch; timeoutMs?: number; signal?: AbortSignal } = {}): Promise<ChatReply> {
   try {
-    return await sendOnce(model, options, deps);
+    const reply = await sendOnce(model, options, deps);
+    return { ...reply, retries: 0 };
   } catch (error) {
     if (deps.signal?.aborted) throw error;
     const initialStatus = (error as { status?: number })?.status;
     if (model.provider === 'openai-compatible' && initialStatus === 400 && model.reasoningEffort && /reasoning_effort/i.test(error instanceof Error ? error.message : '')) {
-      return await chat({ ...model, reasoningEffort: '' }, options, deps);
+      const reply = await chat({ ...model, reasoningEffort: '' }, options, deps);
+      return { ...reply, retries: (reply.retries ?? 0) + 1 };
     }
     if (!(error instanceof LengthTruncatedError)) throw error;
     // 推理过长耗尽 max_tokens 时，自动降档思考并补简短提示原地重试一次，避免把实时世界卡停。
@@ -184,12 +186,14 @@ export async function chat(model: ModelSettings, options: ChatOptions, deps: { f
       ...(model.provider === 'openai-compatible' ? { reasoningEffort: 'low' } : {}),
     };
     try {
-      return await sendOnce(retryModel, retryOptions, deps);
+      const reply = await sendOnce(retryModel, retryOptions, deps);
+      return { ...reply, retries: 1 };
     } catch (retryError) {
       const status = (retryError as { status?: number })?.status;
       // 若服务商拒绝 reasoning_effort 字段（HTTP 400），去掉该字段保留简短提示再兜底重试一次
       if (model.provider === 'openai-compatible' && status === 400 && retryModel.reasoningEffort !== model.reasoningEffort) {
-        return await sendOnce({ ...retryModel, reasoningEffort: model.reasoningEffort }, retryOptions, deps);
+        const reply = await sendOnce({ ...retryModel, reasoningEffort: model.reasoningEffort }, retryOptions, deps);
+        return { ...reply, retries: 2 };
       }
       throw retryError;
     }

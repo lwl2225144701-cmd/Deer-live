@@ -4,6 +4,7 @@ from itertools import product
 import json
 from pathlib import Path
 import sys
+import time
 
 import mlx.core as mx
 from mlx_lm import generate, load
@@ -73,11 +74,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("model", type=Path)
     parser.add_argument("--adapter", type=Path)
+    parser.add_argument(
+        "--coexist-3d",
+        action="store_true",
+        help="与 3D 渲染共存的低内存模式：不锁定大块联动内存、限制 Metal 缓存为 192MB、分片让出 GPU 并每步清理缓存",
+    )
     args = parser.parse_args()
     if not args.model.is_dir() or (args.adapter and not args.adapter.is_dir()):
         parser.error("model and adapter must be local directories")
 
-    _ = maybe_set_recommended_wired_limit()
+    coexist_3d = bool(args.coexist_3d)
+    if coexist_3d:
+        mx.set_cache_limit(192 * 1024 * 1024)
+    else:
+        _ = maybe_set_recommended_wired_limit()
     model, tokenizer = load(
         str(args.model.resolve()),
         adapter_path=str(args.adapter.resolve()) if args.adapter else None,
@@ -112,11 +122,13 @@ def main():
         if delta:
             arr = mx.array([delta], dtype=mx.int32)
             pos = 0
-            step = 1024
+            step = 256 if coexist_3d else 1024
             while pos < arr.shape[1]:
                 _ = model(arr[:, pos : pos + step], cache=prompt_cache)
                 mx.eval([c.state for c in prompt_cache])
                 pos += step
+                if coexist_3d and pos < arr.shape[1]:
+                    time.sleep(0.008)
             cached_prefix_tokens = list(target_prefix)
             mx.clear_cache()
 
@@ -181,9 +193,13 @@ def main():
 
                 if n == 1:
                     reply = run_one()
+                    if coexist_3d:
+                        mx.clear_cache()
                     print(json.dumps({"content": reply}, ensure_ascii=False), flush=True)
                 else:
                     replies = [run_one() for _ in range(n)]
+                    if coexist_3d:
+                        mx.clear_cache()
                     print(json.dumps({"contents": replies}, ensure_ascii=False), flush=True)
             else:
                 if constrained:
@@ -197,6 +213,8 @@ def main():
                         sampler=samplers[sampler_key],
                         **options,
                     )
+                    if coexist_3d:
+                        mx.clear_cache()
                     print(json.dumps({"content": reply}, ensure_ascii=False), flush=True)
                 else:
                     replies = [
@@ -210,6 +228,8 @@ def main():
                         )
                         for _ in range(n)
                     ]
+                    if coexist_3d:
+                        mx.clear_cache()
                     print(json.dumps({"contents": replies}, ensure_ascii=False), flush=True)
         except Exception as err:
             prompt_cache = None

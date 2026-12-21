@@ -12,6 +12,8 @@ signal tool_selected(tool_name: String)
 signal lamp_toggle_requested()
 signal visitor_leave_requested()
 signal environment_patch_requested(patch: Dictionary)
+signal quality_changed(light: bool)
+var light_quality: bool = false
 signal overlay_changed(grid_on: bool, vision_on: bool, trail_on: bool, hazards_on: bool)
 signal preview_action_requested(pose: String)
 signal recenter_requested()
@@ -34,6 +36,16 @@ var _last_error_text: String = ""
 var _step_btn: Button
 var _run_btn: Button
 var _pause_btn: Button
+var _restart_btn: Button
+
+var _gameover_overlay: ColorRect
+var _gameover_title: Label
+var _gameover_cause_label: Label
+var _gameover_outcome_label: Label
+var _gameover_place_label: Label
+var _gameover_stats_grid: GridContainer
+var _was_dead: bool = false
+var _gameover_dismissed: bool = false
 
 var _tool_buttons: Dictionary = {}
 var _offer_btn: Button
@@ -45,7 +57,6 @@ var _drawer_title: Label
 var _drawer_scroll: ScrollContainer
 var _drawer_body: VBoxContainer
 var _active_drawer: String = ""
-var _preview_3d := false
 var _nav_buttons: Dictionary = {}
 var _zone_bar: PanelContainer
 var _map_btn: Button
@@ -62,15 +73,34 @@ var _toast_timer: float = 0.0
 var _grid_on: bool = false
 var _vision_on: bool = false
 var _trail_on: bool = true
-var _hazards_on: bool = true
+var _hazards_on: bool = false
 
 var _snapshot: Dictionary = {}
 var _selected_cell: Vector2i = Vector2i(-1, -1)
+var _last_drawer_sig: String = ""
+var _last_cell_sig: String = ""
+var _last_gameover_sig: String = ""
+
+var _style_btn_normal: StyleBoxFlat
+var _style_btn_hover: StyleBoxFlat
+var _style_btn_disabled: StyleBoxFlat
+var _style_btn_pressed_cache: Dictionary = {}
+var _style_journal_card: StyleBoxFlat
+var _style_stat_tile: StyleBoxFlat
+var _style_bar_bg: StyleBoxFlat
 
 
 func setup() -> void:
 	layer = 10
 	ui_font = _create_storybook_font()
+	_style_btn_normal = _make_pill_style(Color(0.96, 0.94, 0.86, 0.92), Color(0.55, 0.47, 0.39, 0.46), 14, 12, 6)
+	_style_btn_hover = _make_pill_style(Color(0.99, 0.97, 0.90, 0.98), Color(0.51, 0.59, 0.51, 0.85), 14, 12, 6)
+	_style_btn_disabled = _make_pill_style(Color(0.92, 0.90, 0.84, 0.60), Color(0.55, 0.47, 0.39, 0.25), 14, 12, 6)
+	_style_journal_card = _make_pill_style(Color(0.99, 0.97, 0.91, 0.9), Color(0.55, 0.47, 0.39, 0.30), 10, 10, 7)
+	_style_stat_tile = _make_pill_style(Color(0.99, 0.97, 0.91, 0.92), Color(0.55, 0.47, 0.39, 0.28), 10, 10, 7)
+	_style_bar_bg = StyleBoxFlat.new()
+	_style_bar_bg.bg_color = Color(0.84, 0.81, 0.72, 0.8)
+	_style_bar_bg.set_corner_radius_all(6)
 	_build_ui()
 
 
@@ -116,14 +146,21 @@ func toggle_overlay(kind: String) -> void:
 	match kind:
 		"grid": _grid_on = not _grid_on
 		"vision": _vision_on = not _vision_on
-		"trail":
-			if _preview_3d:
-				return
-			_trail_on = not _trail_on
 		"hazards": _hazards_on = not _hazards_on
+		_: return
 	overlay_changed.emit(_grid_on, _vision_on, _trail_on, _hazards_on)
 	if _active_drawer == "settings":
 		_rebuild_drawer_content()
+
+
+func is_gameover_open() -> bool:
+	return _gameover_overlay != null and _gameover_overlay.visible
+
+
+func dismiss_gameover() -> void:
+	_gameover_dismissed = true
+	if _gameover_overlay != null:
+		_gameover_overlay.visible = false
 
 
 func close_drawers() -> void:
@@ -153,6 +190,9 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	_run_btn.disabled = running or busy or dead
 	_pause_btn.disabled = (not running) and (not busy)
 	_step_btn.disabled = running or busy or dead
+	if _restart_btn != null:
+		_restart_btn.visible = dead
+	_sync_gameover_state(snapshot, world, dead)
 
 	var offers: Array = vis.get("offers", [])
 	var max_spots := int(vis.get("maxSpots", 6))
@@ -161,7 +201,8 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	var lamp_on := bool(env.get("cottageLampOn", false))
 	_lamp_btn.text = "暖灯 · 亮" if lamp_on else "暖灯 · 灭"
 	_lamp_btn.button_pressed = lamp_on
-	_leave_btn.disabled = not bool(vis.get("present", false))
+	_lamp_btn.disabled = dead
+	_leave_btn.disabled = dead or not bool(vis.get("present", false))
 
 	var err_text := String(sim.get("error", "")) if sim.get("error") != null else ""
 	if not err_text.is_empty():
@@ -179,7 +220,10 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 
 	_update_cell_card()
 	if not _active_drawer.is_empty():
-		_rebuild_drawer_content()
+		var sig: String = _drawer_signature(_active_drawer)
+		if sig != _last_drawer_sig:
+			_last_drawer_sig = sig
+			_rebuild_drawer_content()
 
 
 func _process(delta: float) -> void:
@@ -225,15 +269,30 @@ func _style_button(btn: Button, toggle: bool = false, accent: Color = WorldCoord
 	btn.add_theme_color_override("font_pressed_color", WorldCoords.COL_WARM_IVORY)
 	btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.42, 0.35, 0.55))
 
-	var normal := _make_pill_style(Color(0.96, 0.94, 0.86, 0.92), Color(0.55, 0.47, 0.39, 0.46), 14, 12, 6)
-	var hover := _make_pill_style(Color(0.99, 0.97, 0.90, 0.98), Color(0.51, 0.59, 0.51, 0.85), 14, 12, 6)
-	var pressed := _make_pill_style(accent, Color(0.32, 0.38, 0.31, 0.9), 14, 12, 6)
-	var disabled := _make_pill_style(Color(0.92, 0.90, 0.84, 0.60), Color(0.55, 0.47, 0.39, 0.25), 14, 12, 6)
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", hover)
+	var accent_key: String = accent.to_html(true)
+	var pressed: StyleBoxFlat
+	if _style_btn_pressed_cache.has(accent_key):
+		pressed = _style_btn_pressed_cache[accent_key] as StyleBoxFlat
+	else:
+		pressed = _make_pill_style(accent, Color(0.32, 0.38, 0.31, 0.9), 14, 12, 6)
+		_style_btn_pressed_cache[accent_key] = pressed
+	btn.add_theme_stylebox_override("normal", _style_btn_normal)
+	btn.add_theme_stylebox_override("hover", _style_btn_hover)
 	btn.add_theme_stylebox_override("pressed", pressed)
 	btn.add_theme_stylebox_override("hover_pressed", pressed)
-	btn.add_theme_stylebox_override("disabled", disabled)
+	btn.add_theme_stylebox_override("disabled", _style_btn_disabled)
+
+
+func _make_label(text: String = "", size: int = 13, color: Color = WorldCoords.COL_INK, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
+	var lbl: Label = Label.new()
+	lbl.text = text
+	lbl.horizontal_alignment = align
+	if wrap:
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_override("font", ui_font)
+	lbl.add_theme_font_size_override("font_size", size)
+	lbl.add_theme_color_override("font_color", color)
+	return lbl
 
 
 func _build_ui() -> void:
@@ -250,11 +309,7 @@ func _build_ui() -> void:
 
 	var region_pill := PanelContainer.new()
 	region_pill.add_theme_stylebox_override("panel", _make_pill_style(Color(0.96, 0.94, 0.86, 0.92), Color(0.55, 0.47, 0.39, 0.45)))
-	_region_label = Label.new()
-	_region_label.text = "DeerLive  ·  小屋草地"
-	_region_label.add_theme_font_override("font", ui_font)
-	_region_label.add_theme_font_size_override("font_size", 15)
-	_region_label.add_theme_color_override("font_color", WorldCoords.COL_INK)
+	_region_label = _make_label("DeerLive  ·  小屋草地", 15)
 	region_pill.add_child(_region_label)
 	tl_box.add_child(region_pill)
 
@@ -266,11 +321,7 @@ func _build_ui() -> void:
 	_conn_dot.custom_minimum_size = Vector2(9, 9)
 	_conn_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_conn_dot.color = Color("#c2674a")
-	_conn_label = Label.new()
-	_conn_label.text = "连接森林内核中…"
-	_conn_label.add_theme_font_override("font", ui_font)
-	_conn_label.add_theme_font_size_override("font_size", 13)
-	_conn_label.add_theme_color_override("font_color", WorldCoords.COL_INK)
+	_conn_label = _make_label("连接森林内核中…", 13)
 	conn_h.add_child(_conn_dot)
 	conn_h.add_child(_conn_label)
 	conn_pill.add_child(conn_h)
@@ -298,11 +349,7 @@ func _build_ui() -> void:
 	var status_pill := PanelContainer.new()
 	status_pill.size_flags_horizontal = Control.SIZE_SHRINK_END
 	status_pill.add_theme_stylebox_override("panel", _make_pill_style(Color(0.96, 0.94, 0.86, 0.92), Color(0.55, 0.47, 0.39, 0.45)))
-	_status_label = Label.new()
-	_status_label.text = "等待森林状态…"
-	_status_label.add_theme_font_override("font", ui_font)
-	_status_label.add_theme_font_size_override("font_size", 14)
-	_status_label.add_theme_color_override("font_color", WorldCoords.COL_INK)
+	_status_label = _make_label("等待森林状态…", 14)
 	status_pill.add_child(_status_label)
 	tr_v.add_child(status_pill)
 
@@ -310,10 +357,7 @@ func _build_ui() -> void:
 	_error_banner.visible = false
 	_error_banner.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_error_banner.add_theme_stylebox_override("panel", _make_pill_style(Color(0.97, 0.91, 0.86, 0.96), Color(0.76, 0.40, 0.29, 0.72), 14, 12, 6))
-	_error_label = Label.new()
-	_error_label.add_theme_font_override("font", ui_font)
-	_error_label.add_theme_font_size_override("font_size", 13)
-	_error_label.add_theme_color_override("font_color", Color("#7a3522"))
+	_error_label = _make_label("", 13, Color("#7a3522"))
 	_error_banner.add_child(_error_label)
 	tr_v.add_child(_error_banner)
 	tr_anchor.add_child(tr_v)
@@ -394,9 +438,16 @@ func _build_ui() -> void:
 	_style_button(_step_btn, false)
 	_step_btn.pressed.connect(func() -> void: control_requested.emit("step"))
 
+	_restart_btn = Button.new()
+	_restart_btn.text = "↺ 重新开始"
+	_style_primary_button(_restart_btn, Color("#4e7350"), Color("#3e5d40"))
+	_restart_btn.visible = false
+	_restart_btn.pressed.connect(_trigger_restart)
+
 	play_h.add_child(_run_btn)
 	play_h.add_child(_pause_btn)
 	play_h.add_child(_step_btn)
+	play_h.add_child(_restart_btn)
 	bc_anchor.add_child(play_h)
 
 	# --- BOTTOM-RIGHT: Collapsible Drawer Toggles ---
@@ -503,11 +554,8 @@ func _build_ui() -> void:
 	_drawer_panel.add_child(drawer_v)
 
 	var head_h := HBoxContainer.new()
-	_drawer_title = Label.new()
+	_drawer_title = _make_label("", 17)
 	_drawer_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_drawer_title.add_theme_font_override("font", ui_font)
-	_drawer_title.add_theme_font_size_override("font_size", 17)
-	_drawer_title.add_theme_color_override("font_color", WorldCoords.COL_INK)
 	var close_btn := Button.new()
 	close_btn.text = "收起"
 	_style_button(close_btn, false)
@@ -534,10 +582,7 @@ func _build_ui() -> void:
 	_cell_card.position = Vector2(18, 66)
 	_cell_card.visible = false
 	_cell_card.add_theme_stylebox_override("panel", _make_pill_style(Color(0.96, 0.94, 0.86, 0.94), Color(0.55, 0.47, 0.39, 0.52), 14, 14, 10))
-	_cell_label = Label.new()
-	_cell_label.add_theme_font_override("font", ui_font)
-	_cell_label.add_theme_font_size_override("font_size", 13)
-	_cell_label.add_theme_color_override("font_color", WorldCoords.COL_INK)
+	_cell_label = _make_label("", 13)
 	_cell_card.add_child(_cell_label)
 	root.add_child(_cell_card)
 
@@ -554,12 +599,211 @@ func _build_ui() -> void:
 	_toast_panel.visible = false
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_panel.add_theme_stylebox_override("panel", _make_pill_style(Color(0.27, 0.25, 0.19, 0.88), Color(0.84, 0.87, 0.72, 0.55), 14, 16, 8))
-	_toast_label = Label.new()
-	_toast_label.add_theme_font_override("font", ui_font)
-	_toast_label.add_theme_font_size_override("font_size", 14)
-	_toast_label.add_theme_color_override("font_color", WorldCoords.COL_WARM_IVORY)
+	_toast_label = _make_label("", 14, WorldCoords.COL_WARM_IVORY)
 	_toast_panel.add_child(_toast_label)
 	toast_anchor.add_child(_toast_panel)
+
+	# --- GAME OVER STORYBOOK MODAL OVERLAY ---
+	_build_gameover_overlay(root)
+
+
+func _style_primary_button(btn: Button, bg: Color, hover_bg: Color) -> void:
+	btn.toggle_mode = false
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", ui_font)
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_color_override("font_color", WorldCoords.COL_WARM_IVORY)
+	btn.add_theme_color_override("font_hover_color", WorldCoords.COL_WARM_IVORY)
+	btn.add_theme_color_override("font_pressed_color", WorldCoords.COL_WARM_IVORY)
+	btn.add_theme_color_override("font_disabled_color", Color(0.92, 0.90, 0.84, 0.65))
+	var normal: StyleBoxFlat = _make_pill_style(bg, Color(0.24, 0.34, 0.25, 0.85), 14, 16, 7)
+	var hover: StyleBoxFlat = _make_pill_style(hover_bg, Color(0.20, 0.30, 0.21, 0.95), 14, 16, 7)
+	var pressed: StyleBoxFlat = _make_pill_style(hover_bg.darkened(0.12), Color(0.16, 0.24, 0.17, 0.95), 14, 16, 7)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_stylebox_override("hover_pressed", pressed)
+
+
+func _trigger_restart() -> void:
+	_gameover_dismissed = false
+	if _gameover_overlay != null:
+		_gameover_overlay.visible = false
+	show_toast("正在为小鹿开启新的林间生活…", 2.8)
+	control_requested.emit("restart")
+
+
+func _build_gameover_overlay(root: Control) -> void:
+	_gameover_overlay = ColorRect.new()
+	_gameover_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gameover_overlay.color = Color(0.11, 0.10, 0.08, 0.56)
+	_gameover_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_gameover_overlay.visible = false
+	root.add_child(_gameover_overlay)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gameover_overlay.add_child(center)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(460, 0)
+	card.add_theme_stylebox_override("panel", _make_pill_style(Color(0.96, 0.94, 0.87, 0.98), Color(0.54, 0.44, 0.35, 0.65), 20, 28, 24))
+	center.add_child(card)
+
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	card.add_child(box)
+
+	box.add_child(_make_label("GAME OVER  ·  林间归于寂静", 12, Color("#8d4232"), HORIZONTAL_ALIGNMENT_CENTER))
+	_gameover_title = _make_label("小鹿的这一生画上了句号", 21, WorldCoords.COL_INK, HORIZONTAL_ALIGNMENT_CENTER)
+	box.add_child(_gameover_title)
+
+	var cause_panel: PanelContainer = PanelContainer.new()
+	cause_panel.add_theme_stylebox_override("panel", _make_pill_style(Color(0.95, 0.88, 0.84, 0.96), Color(0.75, 0.42, 0.34, 0.52), 12, 14, 9))
+	_gameover_cause_label = _make_label("", 14, Color("#7c3322"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	cause_panel.add_child(_gameover_cause_label)
+	box.add_child(cause_panel)
+
+	_gameover_outcome_label = _make_label("", 13, Color("#4c4337"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	box.add_child(_gameover_outcome_label)
+
+	_gameover_place_label = _make_label("", 12, Color("#746756"), HORIZONTAL_ALIGNMENT_CENTER)
+	box.add_child(_gameover_place_label)
+
+	box.add_child(HSeparator.new())
+
+	_gameover_stats_grid = GridContainer.new()
+	_gameover_stats_grid.columns = 3
+	_gameover_stats_grid.add_theme_constant_override("h_separation", 10)
+	_gameover_stats_grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(_gameover_stats_grid)
+
+	box.add_child(HSeparator.new())
+
+	var btn_row: HBoxContainer = HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 10)
+
+	var new_life_btn: Button = Button.new()
+	new_life_btn.text = "开启新的一生"
+	_style_primary_button(new_life_btn, Color("#4e7350"), Color("#3f6041"))
+	new_life_btn.pressed.connect(_trigger_restart)
+
+	var diary_btn: Button = Button.new()
+	diary_btn.text = "查看森林日记"
+	_style_button(diary_btn, false)
+	diary_btn.pressed.connect(func() -> void:
+		dismiss_gameover()
+		_open_drawer("journal")
+	)
+
+	var stay_btn: Button = Button.new()
+	stay_btn.text = "留在林间"
+	_style_button(stay_btn, false)
+	stay_btn.pressed.connect(dismiss_gameover)
+
+	btn_row.add_child(new_life_btn)
+	btn_row.add_child(diary_btn)
+	btn_row.add_child(stay_btn)
+	box.add_child(btn_row)
+
+
+func _add_gameover_stat_tile(label_text: String, value_text: String) -> void:
+	var tile: PanelContainer = PanelContainer.new()
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.add_theme_stylebox_override("panel", _style_stat_tile)
+	var col: VBoxContainer = VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.add_child(_make_label(label_text, 11, Color("#766857"), HORIZONTAL_ALIGNMENT_CENTER))
+	col.add_child(_make_label(value_text, 15, WorldCoords.COL_INK, HORIZONTAL_ALIGNMENT_CENTER))
+	tile.add_child(col)
+	_gameover_stats_grid.add_child(tile)
+
+
+func _sync_gameover_state(snapshot: Dictionary, world: Dictionary, dead: bool) -> void:
+	if _gameover_overlay == null:
+		return
+	if not dead:
+		_was_dead = false
+		_gameover_dismissed = false
+		_last_gameover_sig = ""
+		_gameover_overlay.visible = false
+		return
+
+	if not _was_dead:
+		_was_dead = true
+		_gameover_dismissed = false
+
+	var raw_gov: Variant = snapshot.get("gameOverView", null)
+	var gov: Dictionary = raw_gov if typeof(raw_gov) == TYPE_DICTIONARY else {}
+	var survived: int = int(gov.get("survivedTicks", int(world.get("tick", 0))))
+	var cause: String = String(gov.get("cause", "健康耗尽，倒在林间草地上"))
+	var gov_sig: String = "%d|%s" % [survived, cause]
+	if gov_sig != _last_gameover_sig:
+		_last_gameover_sig = gov_sig
+		var agent: Dictionary = world.get("agent", {})
+		var deer_name: String = String(agent.get("name", "小鹿"))
+		var outcome: String = String(gov.get("fatalOutcome", "这一生在林间画上了句号。"))
+		var raw_pos: Variant = gov.get("finalPosition", null)
+		var pos_dict: Dictionary = raw_pos if typeof(raw_pos) == TYPE_DICTIONARY else agent
+		var fx: int = int(pos_dict.get("x", int(agent.get("x", 0))))
+		var fy: int = int(pos_dict.get("y", int(agent.get("y", 0))))
+		var raw_place: Variant = gov.get("finalPlace", null)
+		var place_text: String = String(raw_place) if raw_place != null and not String(raw_place).is_empty() else WorldCoords.zone_name_for_x(float(fx))
+
+		_gameover_title.text = "%s的这一生，停在了第 %d 步" % [deer_name, survived]
+		_gameover_cause_label.text = "终局原因：%s" % cause
+		_gameover_outcome_label.text = outcome
+		_gameover_place_label.text = "倒下位置：(%d, %d) · %s" % [fx, fy, place_text]
+
+		for child in _gameover_stats_grid.get_children():
+			child.queue_free()
+		var raw_stats: Variant = gov.get("stats", null)
+		var stats: Dictionary = raw_stats if typeof(raw_stats) == TYPE_DICTIONARY else {}
+		var visits_dict: Dictionary = world.get("visits", {})
+		_add_gameover_stat_tile("踏足林地", "%d 格" % int(stats.get("visitedCells", visits_dict.size())))
+		_add_gameover_stat_tile("采得野果", "%d 份" % int(stats.get("collectedFood", 0)))
+		_add_gameover_stat_tile("进食次数", "%d 次" % int(stats.get("mealsEaten", 0)))
+		_add_gameover_stat_tile("安稳休整", "%d 次" % int(stats.get("rests", 0)))
+		_add_gameover_stat_tile("山猫扑击", "%d 次" % int(stats.get("predatorPounces", 0)))
+		_add_gameover_stat_tile("险地负伤", "%d 次" % int(stats.get("hazardHits", 0)))
+
+	_gameover_overlay.visible = not _gameover_dismissed
+
+
+func _drawer_signature(drawer_key: String) -> String:
+	var world: Dictionary = _snapshot.get("world", {})
+	var tick_num: int = int(world.get("tick", -1))
+	match drawer_key:
+		"deer":
+			var a: Dictionary = world.get("agent", {})
+			var rel: Dictionary = _snapshot.get("relationshipView", {})
+			var raw_ks: Variant = _snapshot.get("keepsakes", _snapshot.get("visitorView", {}).get("keepsakes", []))
+			var ks_len: int = (raw_ks as Array).size() if typeof(raw_ks) == TYPE_ARRAY else 0
+			return "d:%d|%d,%d|%d|%d|%d|%s|%s|%d" % [
+				tick_num, int(a.get("x", 0)), int(a.get("y", 0)), int(a.get("hunger", 0)), int(a.get("energy", 0)),
+				int(a.get("health", 100)), str(_snapshot.get("goalView", {}).get("label", "")),
+				str(rel.get("stage", "")), ks_len,
+			]
+		"journal":
+			var views: Array = _snapshot.get("eventViews", [])
+			var last_t: int = int((views.back() as Dictionary).get("tick", -1)) if not views.is_empty() else -1
+			return "j:%d|%d|%d" % [tick_num, views.size(), last_t]
+		"archive":
+			var rel: Dictionary = _snapshot.get("relationshipView", {})
+			var beliefs: Array = _snapshot.get("thinking", {}).get("active", [])
+			var desires: Array = _snapshot.get("motivation", {}).get("active", [])
+			var hazards: Array = _snapshot.get("hazards", [])
+			return "a:%d|%d|%d|%d|%d" % [tick_num, (rel.get("recent", []) as Array).size(), beliefs.size(), desires.size(), hazards.size()]
+		"settings":
+			var env: Dictionary = _snapshot.get("environmentView", {})
+			return "s:%s|%s|%s|%s|%s|%s|%s|%s|%s" % [
+				str(env.get("daylight", "")), str(env.get("weather", "")), str(env.get("season", "")),
+				str(env.get("cottageLampOn", false)), str(env.get("manualOverride", false)),
+				str(light_quality), str(_grid_on), str(_vision_on), str(_hazards_on),
+			]
+		_:
+			return ""
 
 
 func _open_drawer(name_key: String) -> void:
@@ -568,7 +812,10 @@ func _open_drawer(name_key: String) -> void:
 		(_nav_buttons[k] as Button).button_pressed = (k == name_key)
 	_drawer_panel.visible = not name_key.is_empty()
 	if _drawer_panel.visible:
+		_last_drawer_sig = _drawer_signature(name_key)
 		_rebuild_drawer_content()
+	else:
+		_last_drawer_sig = ""
 
 
 func _rebuild_drawer_content() -> void:
@@ -590,30 +837,20 @@ func _rebuild_drawer_content() -> void:
 
 
 func _add_note(text: String, size: int = 13, color: Color = WorldCoords.COL_INK) -> Label:
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.add_theme_font_override("font", ui_font)
-	lbl.add_theme_font_size_override("font_size", size)
-	lbl.add_theme_color_override("font_color", color)
+	var lbl: Label = _make_label(text, size, color, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_drawer_body.add_child(lbl)
 	return lbl
 
 
 func _add_section_heading(title: String) -> void:
-	var lbl := _add_note(title, 14, Color("#59493a"))
-	lbl.add_theme_color_override("font_color", Color("#59493a"))
+	_add_note(title, 14, Color("#59493a"))
 
 
 func _add_stat_row(title: String, value: int, fill_col: Color) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
-	var lbl := Label.new()
-	lbl.text = "%s  %d/100" % [title, value]
+	var lbl: Label = _make_label("%s  %d/100" % [title, value], 13)
 	lbl.custom_minimum_size = Vector2(106, 0)
-	lbl.add_theme_font_override("font", ui_font)
-	lbl.add_theme_font_size_override("font_size", 13)
-	lbl.add_theme_color_override("font_color", WorldCoords.COL_INK)
 	h.add_child(lbl)
 
 	var bar := ProgressBar.new()
@@ -623,13 +860,10 @@ func _add_stat_row(title: String, value: int, fill_col: Color) -> void:
 	bar.show_percentage = false
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.custom_minimum_size = Vector2(0, 12)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.84, 0.81, 0.72, 0.8)
-	bg.set_corner_radius_all(6)
 	var fg := StyleBoxFlat.new()
 	fg.bg_color = fill_col
 	fg.set_corner_radius_all(6)
-	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("background", _style_bar_bg)
 	bar.add_theme_stylebox_override("fill", fg)
 	h.add_child(bar)
 	_drawer_body.add_child(h)
@@ -645,18 +879,22 @@ func _build_deer_drawer() -> void:
 	var rel: Dictionary = _snapshot.get("relationshipView", {})
 	var sim: Dictionary = _snapshot.get("simulation", {})
 
-	_add_note("%s · 第 %d 步 · 位置 (%d, %d) · 随身果子 %d" % [
+	_add_note("%s · 第 %d 步 · 位置 (%d, %d)" % [
 		String(agent.get("name", "小鹿")),
 		int(world.get("tick", 0)),
 		int(agent.get("x", 0)),
 		int(agent.get("y", 0)),
-		int(agent.get("food", 0)),
 	], 14)
 
 	_add_stat_row("饥饿", int(agent.get("hunger", 0)), Color("#c47c54"))
 	_add_stat_row("精力", int(agent.get("energy", 0)), Color("#6f9474"))
-	_add_stat_row("体力", int(agent.get("health", 100)), Color("#b76b64"))
+	_add_stat_row("健康", int(agent.get("health", 100)), Color("#b76b64"))
 	_add_stat_row("好奇", int(agent.get("curiosity", 0)), Color("#789ca0"))
+	var views: Array = _snapshot.get("eventViews", [])
+	if not views.is_empty():
+		var last: Dictionary = views.back()
+		if last.get("tick") == world.get("tick") and last.has("injury"):
+			_add_note(str(last.injury), 14)
 
 	_drawer_body.add_child(HSeparator.new())
 	_add_section_heading("当前去向")
@@ -701,20 +939,12 @@ func _build_deer_drawer() -> void:
 	_drawer_body.add_child(HSeparator.new())
 	_add_section_heading("本地动作预览（不影响世界步数）")
 	_add_preview_row({"drink": "溪边饮水", "sleep": "草地小憩"})
-	if _preview_3d:
-		_add_preview_row({"gather": "低头采集", "eat": "进食咀嚼", "hurt": "受惊恢复"})
-		_add_preview_row({"stretch": "伸懒腰", "shake": "抖水珠", "groom": "理毛"})
-		_add_preview_row({"happy": "欢喜蹦跳", "alert": "警觉张望"})
+	_add_preview_row({"gather": "低头采集", "eat": "进食咀嚼", "hurt": "受惊恢复"})
+	_add_preview_row({"stretch": "伸懒腰", "shake": "抖水珠", "groom": "理毛"})
+	_add_preview_row({"happy": "欢喜蹦跳", "alert": "警觉张望"})
+	_add_preview_row({"run": "林间奔跑", "jump": "腾身跳跃"})
 
 	_add_note("心智模型：%s" % String(sim.get("model", "—")), 12, Color(0.42, 0.39, 0.31, 0.85))
-
-
-func set_preview_3d(enabled: bool) -> void:
-	if _preview_3d == enabled:
-		return
-	_preview_3d = enabled
-	if _active_drawer in ["deer", "settings"]:
-		_rebuild_drawer_content()
 
 
 func _add_preview_row(poses: Dictionary) -> void:
@@ -738,22 +968,11 @@ func _build_journal_drawer() -> void:
 	for i in range(views.size() - 1, start_i - 1, -1):
 		var v: Dictionary = views[i]
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", _make_pill_style(Color(0.99, 0.97, 0.91, 0.9), Color(0.55, 0.47, 0.39, 0.30), 10, 10, 7))
+		card.add_theme_stylebox_override("panel", _style_journal_card)
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 2)
-		var head := Label.new()
-		head.text = "第 %d 步 · %s" % [int(v.get("tick", 0)), String(v.get("actionLabel", "行动"))]
-		head.add_theme_font_override("font", ui_font)
-		head.add_theme_font_size_override("font_size", 13)
-		head.add_theme_color_override("font_color", Color("#5d4b3b"))
-		var body := Label.new()
-		body.text = String(v.get("summary", v.get("outcome", "")))
-		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body.add_theme_font_override("font", ui_font)
-		body.add_theme_font_size_override("font_size", 13)
-		body.add_theme_color_override("font_color", WorldCoords.COL_INK)
-		cv.add_child(head)
-		cv.add_child(body)
+		cv.add_child(_make_label("第 %d 步 · %s" % [int(v.get("tick", 0)), String(v.get("actionLabel", "行动"))], 13, Color("#5d4b3b")))
+		cv.add_child(_make_label(String(v.get("summary", v.get("outcome", ""))), 13, WorldCoords.COL_INK, HORIZONTAL_ALIGNMENT_LEFT, true))
 		card.add_child(cv)
 		_drawer_body.add_child(card)
 
@@ -797,7 +1016,16 @@ func _build_archive_drawer() -> void:
 	else:
 		for hz in hazards:
 			if typeof(hz) == TYPE_DICTIONARY:
-				_add_note("· (%s) 曾受伤 %d 次" % [String(hz.get("position", "")), int(hz.get("count", 1))])
+				_add_note("· (%s) %s" % [String(hz.get("position", "")), _old_injury(hz)])
+
+
+func _old_injury(hz: Dictionary) -> String:
+	var losses: PackedStringArray = []
+	for entry: Array in [["healthLoss", "健康-"], ["energyLoss", "精力-"], ["extraHunger", "饥饿+"]]:
+		var amount: int = int(hz.get(entry[0], 0))
+		if amount > 0:
+			losses.append(str(entry[1], amount))
+	return "第 %d 步 · %s" % [int(hz.get("tick", 0)), "，".join(losses)]
 
 
 func _build_settings_drawer() -> void:
@@ -848,17 +1076,19 @@ func _build_settings_drawer() -> void:
 		_add_note("当前按步数自然轮转（24 步一昼夜 · 36 步一天气 · 96 步一季节）", 12, Color(0.42, 0.39, 0.31, 0.85))
 
 	_drawer_body.add_child(HSeparator.new())
+	_add_choice_row("画质", [["fine", "绘本精致"], ["light", "轻盈流畅"]], "light" if light_quality else "fine", func(v: String) -> void:
+		light_quality = v == "light"
+		quality_changed.emit(light_quality)
+		_rebuild_drawer_content.call_deferred()
+	)
 	_add_section_heading("观察图层")
 	var layers: Array[Array] = [
 		["grid", "世界格网 (G)", _grid_on],
 		["vision", "小鹿视野 (V)", _vision_on],
-		["trail", "最近足迹 (T)", _trail_on],
 		["hazards", "旧伤标记 (H)", _hazards_on],
 	]
 	for item in layers:
 		var k: String = item[0]
-		if _preview_3d and k == "trail":
-			continue
 		var cb := CheckButton.new()
 		cb.text = item[1]
 		cb.button_pressed = bool(item[2])
@@ -870,18 +1100,14 @@ func _build_settings_drawer() -> void:
 		_drawer_body.add_child(cb)
 
 	_drawer_body.add_child(HSeparator.new())
-	_add_note("快捷键：左键拖拽/触控板双指滑动/方向键 游览六大区 · 滚轮/捏合缩放 · R 回焦 · 空格 开始/暂停 · . 走一步 · 1–4 切换工具 · L 暖灯 · N 声景开关 · M 切换 2D/3D", 12, Color(0.42, 0.39, 0.31, 0.85))
+	_add_note("快捷键：左键拖拽/触控板双指滑动/方向键 游览六大区 · 滚轮/捏合缩放 · R 回焦 · 空格 开始/暂停 · . 走一步 · 1–4 切换工具 · L 暖灯 · N 声景开关", 12, Color(0.42, 0.39, 0.31, 0.85))
 
 
 func _add_choice_row(title: String, options: Array, active_val: String, on_pick: Callable) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	var lbl := Label.new()
-	lbl.text = title
+	var lbl: Label = _make_label(title, 13)
 	lbl.custom_minimum_size = Vector2(44, 0)
-	lbl.add_theme_font_override("font", ui_font)
-	lbl.add_theme_font_size_override("font_size", 13)
-	lbl.add_theme_color_override("font_color", WorldCoords.COL_INK)
 	row.add_child(lbl)
 	for opt in options:
 		var val: String = opt[0]
@@ -898,16 +1124,37 @@ func _add_choice_row(title: String, options: Array, active_val: String, on_pick:
 func _update_cell_card() -> void:
 	if _selected_cell.x < 0 or _snapshot.is_empty():
 		_cell_card.visible = false
+		_last_cell_sig = ""
 		return
 	var world: Dictionary = _snapshot.get("world", {})
 	var env: Dictionary = _snapshot.get("environmentView", {})
+	var vis: Dictionary = _snapshot.get("visitorView", {})
+	var offers: Array = vis.get("offers", [])
+	var cell_sig: String = "%d,%d|%d|%s|%d|%d" % [
+		_selected_cell.x, _selected_cell.y, int(world.get("tick", 0)),
+		str(env.get("cottageLampOn", false)), offers.size(), (_snapshot.get("hazards", []) as Array).size(),
+	]
+	if cell_sig == _last_cell_sig and _cell_card.visible:
+		return
+	_last_cell_sig = cell_sig
 	var lines: PackedStringArray = ["格位 (%d, %d) · %s" % [_selected_cell.x, _selected_cell.y, WorldCoords.zone_name_for_x(float(_selected_cell.x))]]
 	for p in world.get("places", []):
 		if typeof(p) == TYPE_DICTIONARY and int(p.get("x", -1)) == _selected_cell.x and int(p.get("y", -1)) == _selected_cell.y:
 			var pname: String = String(p.get("name", ""))
 			var line: String = pname
 			if int(p.get("capacity", 0)) > 0:
-				line += " · 野果 %d/%d" % [int(p.get("food", 0)), int(p.get("capacity", 0))]
+				var food: int = int(p.get("food", 0))
+				var label: String = "野果"
+				for view: Dictionary in _snapshot.get("ecologyView", {}).get("places", []):
+					if Vector2i(view.x,view.y) == _selected_cell:
+						label = str({"fungus":"菌菇","strawberry":"草莓"}.get(view.get("species",""),"浆果"))
+						food = int(view.get("harvestable",food))
+						if view.stage == "recovering":
+							label += " · 休养中"
+						elif view.stage == "dormant":
+							label += " · 休眠中"
+						break
+				line += " · %s %d/%d" % [label, food, int(p.get("capacity", 0))]
 			lines.append(line)
 			if (pname.ends_with("小屋") or pname.ends_with("木屋") or pname.ends_with("住所")) and bool(env.get("cottageLampOn", false)):
 				lines.append("小屋暖灯：已点亮（夜晚或雨雪时旁歇可避风）")
@@ -933,7 +1180,7 @@ func _update_cell_card() -> void:
 	var pos_key := "%d,%d" % [_selected_cell.x, _selected_cell.y]
 	for hz in _snapshot.get("hazards", []):
 		if typeof(hz) == TYPE_DICTIONARY and String(hz.get("position", "")) == pos_key:
-			lines.append("小鹿曾在此受过环境伤害（%d 次）" % int(hz.get("count", 1)))
+			lines.append(_old_injury(hz))
 	_cell_label.text = "\n".join(lines)
 	_cell_card.visible = true
 

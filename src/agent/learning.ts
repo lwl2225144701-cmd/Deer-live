@@ -18,12 +18,12 @@ export type LearningRecord = { offered: LearningContext; goalBeforeAction?: Expl
 export function explorationFacts(events: Event[]): ExplorationFact[] {
   const facts = new Map<string, ExplorationFact>();
   for (const e of events) {
-    if (e.action.type !== 'explore' || !e.observation || !e.experience) continue;
+    if ((!e.effects?.meal && e.action.type !== 'explore') || !e.observation || !e.experience) continue;
     const o = e.observation, b = e.experience;
-    const food = b.after.food - b.before.food;
+    const food = e.effects?.meal ? 1 : b.after.food - b.before.food;
     const id = `${o.x},${o.y}`;
     const f = facts.get(id) || { x: o.x, y: o.y, attempts: 0, emptyAttempts: 0, foodCollected: 0, energySpent: 0, firstTick: e.tick, lastTick: e.tick, lastFoodRemaining: o.foodRemaining };
-    f.attempts++; if (food === 0) f.emptyAttempts++;
+    f.attempts++; if (food === 0 && o.foodRemaining === 0) f.emptyAttempts++;
     f.foodCollected += food; f.energySpent += Math.max(0, b.before.energy - b.after.energy);
     f.lastTick = e.tick; f.lastFoodRemaining = o.foodRemaining;
     facts.set(id, f);
@@ -40,7 +40,7 @@ export function goalCandidates(world: World, learning: LearningContext, life: Li
 export function updateGoal(goal: ExplorationGoal | null, event: Event): Pick<LearningRecord, 'goalAfter' | 'goalEnd'> {
   if (!goal) return { goalAfter: null };
   const after = event.experience!.after;
-  if (event.action.type === 'explore' && after.x === goal.x && after.y === goal.y) return { goalAfter: null, goalEnd: 'explored' };
+  if ((event.effects?.meal || event.action.type === 'explore') && after.x === goal.x && after.y === goal.y) return { goalAfter: null, goalEnd: 'explored' };
   const distance = (a: { x: number; y: number }) => Math.abs(a.x - goal.x) + Math.abs(a.y - goal.y);
   const distAfter = distance(after);
   // 已经到达过目标格（bestDistance === 0）却未探索并主动移离，立即释放僵尸目标，

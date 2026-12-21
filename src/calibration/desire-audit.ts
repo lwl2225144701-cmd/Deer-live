@@ -73,7 +73,7 @@ export function auditDesire(desire: Desire, context: AuditContext): DesireAudit 
   // 旧经验缺少体力变化，用当时记录的饥饿状态估算。
   const healthLoss = windowFacts.reduce((sum, f) => sum + Math.max(0, -(f.effect.healthDelta ?? (f.situation.hunger >= 100 ? -4 : 0))), 0);
   const hazardHits = windowFacts.filter(f => hasObservedHazardDamage(f.effect.outcome)).length;
-  const foodGained = windowFacts.reduce((sum, f) => sum + Math.max(0, f.effect.foodDelta), 0);
+  const foodGained = windowFacts.reduce((sum, f) => sum + (f.effect.meal ? 1 : Math.max(0, f.effect.foodDelta)), 0);
 
   if (!place) {
     // 无地点的心愿（囤粮 / 探索次数）：只报代价与收获，不做结构性判定
@@ -93,9 +93,9 @@ export function auditDesire(desire: Desire, context: AuditContext): DesireAudit 
   const timeline = (Object.hasOwn(context.observations, place) ? context.observations[place] : []).filter(o => o.tick <= context.tick);
   const placeFacts = context.facts.filter(f => f.tick <= context.tick && f.situation.place === place);
   const placeKnown = timeline.length > 0 || placeFacts.length > 0 || context.knownPlaces?.has(place) === true;
-  const everHadFood = timeline.some(o => o.food > 0) || placeFacts.some(f => f.effect.foodDelta > 0);
+  const everHadFood = timeline.some(o => o.food > 0) || placeFacts.some(f => f.effect.meal || f.effect.foundFood || f.effect.foodDelta > 0);
   const placeHazardHits = placeFacts.filter(f => hasObservedHazardDamage(f.effect.outcome)).length;
-  const gainedFoodAtPlace = windowFacts.some(f => f.situation.place === place && f.effect.foodDelta > 0);
+  const gainedFoodAtPlace = windowFacts.some(f => f.situation.place === place && (f.effect.meal || f.effect.foodDelta > 0));
   const lastObservation = timeline.at(-1);
   const { every, count } = refillCadence(timeline);
   const ticksWaiting = lastObservation && lastObservation.food === 0 && every !== null

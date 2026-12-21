@@ -40,6 +40,7 @@ const WORKER_SCRIPT = join(ROOT, 'train/mlx-live-worker.py');
 const GRPO_SCRIPT = join(ROOT, 'train/mlx-grpo.py');
 const SCENARIOS_FILE = join(ROOT, 'train/rsi-scenarios.json');
 const BEST_ADAPTER_DIR = join(RSI_DIR, 'best-adapter');
+const SHARED_FROZEN_CACHE_DIR = join(RSI_DIR, '_shared_frozen_cache');
 const HISTORY_FILE = join(RSI_DIR, 'history.json');
 
 const SCENARIOS = JSON.parse(readFileSync(SCENARIOS_FILE, 'utf8'));
@@ -91,6 +92,15 @@ const targetKl = getFloatArg('--target-kl', 0.15, 0.02);
 const maxKl = getFloatArg('--max-kl', 0.35, 0.05);
 const autoResetEvery = getNumArg('--auto-reset-every', 2, 0);
 const maxMoveShare = getFloatArg('--max-move-share', 0.4, 0.2);
+const maxTrainGroups = getNumArg('--max-train-groups', 88, 0);
+const maxValidGroups = getNumArg('--max-valid-groups', 30, 0);
+const replayRatio = Math.min(0.8, getFloatArg('--replay-ratio', 0.35, 0));
+const lrSchedule = getStrArg('--lr-schedule') || 'cosine';
+if (!['cosine', 'constant'].includes(lrSchedule)) {
+  throw new Error(`非法 --lr-schedule 参数：${lrSchedule}（仅支持 cosine / constant）`);
+}
+const sharedCacheEnabled = !args.includes('--no-shared-cache');
+const maxCacheGb = getFloatArg('--max-cache-gb', 8.0, 1.0);
 const probeActionsEnabled = !args.includes('--no-probe-actions');
 const balancePoolEnabled = !args.includes('--no-balance');
 const evalOnlyTarget = getStrArg('--eval-only');
@@ -250,12 +260,12 @@ function generateRandomForestEpisodes(count, seed, options = {}) {
     { name: '东林花甸', xMin: 18, xMax: 20, yMin: 1, yMax: 6 },
   ];
   const regimes = [
-    { tag: 'high_energy', label: '满精力巡林', energy: [76, 90], hunger: [35, 58], food: [1, 2] },
-    { tag: 'full_bag', label: '满包探路', energy: [55, 72], hunger: [28, 48], food: [3, 3] },
-    { tag: 'low_energy', label: '极累待歇', energy: [16, 32], hunger: [30, 56], food: [0, 1] },
-    { tag: 'hungry_forage', label: '偏饿觅食', energy: [45, 70], hunger: [58, 74], food: [0, 1] },
-    { tag: 'tired_full', label: '满包偏累', energy: [20, 36], hunger: [32, 52], food: [2, 3] },
+    { tag: 'tired_full', label: '满包极疲', energy: [6, 26], hunger: [18, 42], food: [2, 3] },
     { tag: 'hazard_escape', label: '险地脱身', energy: [44, 62], hunger: [32, 50], food: [1, 2], startOnHazard: true },
+    { tag: 'high_energy', label: '满精力巡林', energy: [76, 90], hunger: [35, 58], food: [1, 2] },
+    { tag: 'hungry_forage', label: '偏饿觅食', energy: [45, 70], hunger: [58, 74], food: [0, 1] },
+    { tag: 'full_bag', label: '满包探路', energy: [55, 72], hunger: [28, 48], food: [3, 3] },
+    { tag: 'low_energy', label: '极累待歇', energy: [10, 28], hunger: [30, 56], food: [0, 1] },
   ];
   const presetCycle = ['balanced', 'harsh', 'balanced', 'lush'];
   const seasons = ['spring', 'summer', 'autumn', 'winter'];
@@ -560,6 +570,162 @@ function balanceTrainGroups(groups, themeShareCap) {
   };
 }
 
+const STRATIFIED_THEME_ORDER = ['safety_hazard', 'forage_gain', 'rest_need', 'eat_timing', 'rest_stop', 'move_explore'];
+const PROTECTED_CURATION_THEMES = new Set(['safety_hazard', 'forage_gain']);
+
+function groupDedupKey(g) {
+  return JSON.stringify([
+    g.messages,
+    (g.candidates || []).map(c => c.content).sort(),
+  ]);
+}
+
+function pickStratifiedGroups(list, limit, existingCounts, totalCap, themeShareCap) {
+  if (limit <= 0 || list.length === 0) return [];
+  const buckets = new Map();
+  for (const theme of STRATIFIED_THEME_ORDER) buckets.set(theme, []);
+  for (const g of list) {
+    const t = classifyGroupTheme(g);
+    if (!buckets.has(t)) buckets.set(t, []);
+    buckets.get(t).push({ g, spread: groupSpread(g) });
+  }
+  for (const arr of buckets.values()) {
+    arr.sort((a, b) => b.spread - a.spread);
+  }
+
+  const picked = [];
+  const leftovers = [];
+  const counts = { ...existingCounts };
+  const nonProtectedCap = Math.max(8, Math.floor(totalCap * themeShareCap));
+  const restStopCap = Math.max(6, Math.floor(totalCap * 0.14));
+  let madeProgress = true;
+  while (picked.length < limit && madeProgress) {
+    madeProgress = false;
+    for (const theme of buckets.keys()) {
+      if (picked.length >= limit) break;
+      const arr = buckets.get(theme);
+      if (!arr.length) continue;
+      if (theme === 'rest_stop' && (counts[theme] || 0) >= restStopCap) {
+        continue;
+      }
+      if (!PROTECTED_CURATION_THEMES.has(theme) && (counts[theme] || 0) >= nonProtectedCap) {
+        continue;
+      }
+      const item = arr.shift();
+      picked.push(item.g);
+      counts[theme] = (counts[theme] || 0) + 1;
+      madeProgress = true;
+    }
+  }
+  // 若受主题上限约束仍未填满配额，则按最高对比度补齐（仍尽量压制超限主题）
+  if (picked.length < limit) {
+    for (const arr of buckets.values()) leftovers.push(...arr);
+    leftovers.sort((a, b) => b.spread - a.spread);
+    for (const item of leftovers) {
+      if (picked.length >= limit) break;
+      picked.push(item.g);
+    }
+  }
+  return picked;
+}
+
+// 40 分钟提速核心：70% 本轮新题 + 30% 历史精选复习题，总题量封顶不滚雪球，且按六大主题分层保稀缺高对比组
+function curateCappedPool(freshGroups, historyGroups, { maxGroups, replayRatio: rRatio, themeShareCap }) {
+  const countThemes = list => list.reduce((acc, g) => {
+    const t = classifyGroupTheme(g);
+    acc[t] = (acc[t] || 0) + 1;
+    return acc;
+  }, {});
+
+  const uniqFresh = dedupeGroups(freshGroups);
+  const freshKeys = new Set(uniqFresh.map(groupDedupKey));
+  const uniqHistory = dedupeGroups(historyGroups).filter(g => !freshKeys.has(groupDedupKey(g)));
+  const combinedAll = [...uniqFresh, ...uniqHistory];
+  const beforeTotal = combinedAll.length;
+  const beforeThemes = countThemes(combinedAll);
+
+  if (!maxGroups || maxGroups <= 0 || combinedAll.length <= maxGroups) {
+    const bal = balanceTrainGroups(combinedAll, themeShareCap);
+    return {
+      ...bal,
+      beforeTotal,
+      beforeThemes,
+      freshCount: bal.groups.filter(g => freshKeys.has(groupDedupKey(g))).length,
+      replayCount: bal.groups.filter(g => !freshKeys.has(groupDedupKey(g))).length,
+      cappedCount: 0,
+    };
+  }
+
+  let targetReplay = 0;
+  let targetFresh = 0;
+  if (uniqFresh.length > 0 && uniqHistory.length > 0) {
+    const minReplay = Math.floor(maxGroups * rRatio);
+    targetReplay = Math.min(uniqHistory.length, Math.max(minReplay, maxGroups - uniqFresh.length));
+    targetFresh = Math.min(uniqFresh.length, maxGroups - targetReplay);
+    // 如果新题本身不够填满 targetFresh，把空余名额给历史复习题
+    if (targetFresh + targetReplay < maxGroups) {
+      targetReplay = Math.min(uniqHistory.length, maxGroups - targetFresh);
+    }
+  } else if (uniqFresh.length > 0) {
+    targetFresh = Math.min(uniqFresh.length, maxGroups);
+  } else {
+    targetReplay = Math.min(uniqHistory.length, maxGroups);
+  }
+
+  const runningCounts = {};
+  const chosenFresh = pickStratifiedGroups(uniqFresh, targetFresh, runningCounts, maxGroups, themeShareCap);
+  for (const g of chosenFresh) {
+    const t = classifyGroupTheme(g);
+    runningCounts[t] = (runningCounts[t] || 0) + 1;
+  }
+  const chosenReplay = pickStratifiedGroups(uniqHistory, targetReplay, runningCounts, maxGroups, themeShareCap);
+
+  const merged = [...chosenFresh, ...chosenReplay];
+  const bal = balanceTrainGroups(merged, themeShareCap);
+  const finalFreshCount = bal.groups.filter(g => freshKeys.has(groupDedupKey(g))).length;
+  return {
+    groups: bal.groups,
+    beforeTotal,
+    beforeThemes,
+    afterThemes: countThemes(bal.groups),
+    trimmedCount: beforeTotal - bal.groups.length,
+    trimmedByTheme: bal.trimmedByTheme,
+    freshCount: finalFreshCount,
+    replayCount: bal.groups.length - finalFreshCount,
+    cappedCount: Math.max(0, beforeTotal - merged.length),
+  };
+}
+
+function curateValidPool(freshValid, historyValid, maxValid) {
+  const uniqFresh = dedupeGroups(freshValid);
+  const freshKeys = new Set(uniqFresh.map(groupDedupKey));
+  const uniqHistory = dedupeGroups(historyValid).filter(g => !freshKeys.has(groupDedupKey(g)));
+  const combined = [...uniqFresh, ...uniqHistory];
+  if (!maxValid || maxValid <= 0 || combined.length <= maxValid) {
+    return {
+      groups: combined,
+      beforeTotal: combined.length,
+      freshCount: uniqFresh.length,
+      replayCount: uniqHistory.length,
+    };
+  }
+  const targetFresh = Math.min(uniqFresh.length, Math.max(Math.ceil(maxValid * 0.5), maxValid - uniqHistory.length));
+  const targetReplay = Math.min(uniqHistory.length, maxValid - targetFresh);
+  const counts = {};
+  const chosenFresh = pickStratifiedGroups(uniqFresh, targetFresh, counts, maxValid, 0.35);
+  for (const g of chosenFresh) {
+    const t = classifyGroupTheme(g);
+    counts[t] = (counts[t] || 0) + 1;
+  }
+  const chosenReplay = pickStratifiedGroups(uniqHistory, targetReplay, counts, maxValid, 0.35);
+  return {
+    groups: [...chosenFresh, ...chosenReplay],
+    beforeTotal: combined.length,
+    freshCount: chosenFresh.length,
+    replayCount: chosenReplay.length,
+  };
+}
+
 // 第 3 招：计算自上次裸模型重训后的连续续训深度，用于自动触发周期性重置防漂移
 function computeContinuationStreak(history) {
   const v4Promoted = history.filter(h => h?.promoted && h?.mode === 'real_forest_grpo_v4');
@@ -771,8 +937,9 @@ function classifyCallBucket(messages, content, actionType) {
   try { parsed = JSON.parse(content); } catch { /* ignore */ }
   if (parsed.intent === 'continue') return 'nav_continue';
   if (parsed.intent === 'change-target' || typeof parsed.target === 'string') return 'nav_target';
-  const userText = String(messages[0]?.content || '');
-  const isGeneral = userText.includes('"learningGuide"') || userText.includes('"experiences"');
+  const userMsg = Array.isArray(messages) ? (messages.find(m => m?.role === 'user') || messages[messages.length - 1]) : null;
+  const userText = String(userMsg?.content || '');
+  const isGeneral = userText.includes('"learningGuide"') || userText.includes('"experiences"') || userText.includes('"explorationFacts"');
   if (isGeneral) return `general_${actionType || 'other'}`;
   return `stage_${actionType || 'other'}`;
 }
@@ -1254,7 +1421,7 @@ async function main() {
   const previewKlBeta = customKlBeta || '0.08';
 
   console.log(`本地 RSI V4.5（真实森林 GRPO，max_seq=${maxSeqLength}）就绪：试活训练 ${trainEps.length} 局 | 独立验证 ${validEps.length} 局（固定 ${fixedEpisodes.length} + ${dynamicMapsEnabled ? `动态随机图(${mapLayout}/${mapPresetRaw}) ` : '随机域 '}${randomEpisodes.length}，剧本库共 ${TRAIN_EPISODES.length} 局，每局 ${stepsPerEpisode} 步，每分叉采样 ${groupSize} 候选）| 验收：主考题 ${EVAL_EPISODES.length} 局${withOod ? ` + 未见 OOD ${OOD_EPISODES.length} 局` : ''}${withProceduralEval ? ` + 陌生随机图 ${PROCEDURAL_EVAL_EPISODES.length} 局` : ''} × ${evalSteps} 步。`);
-  console.log(`核心策略：lr=${previewLr} | kl_beta=${previewKlBeta} | clip_high=${clipHigh} | 动态随机图=${dynamicMapsEnabled ? `开(${mapLayout}/${mapPresetRaw})` : '关'} | 补试动作=${probeActionsEnabled ? '开(含空包nav_continue)' : '关'} | 题库配平=${balancePoolEnabled ? `开(全主题单类≤${Math.round(maxMoveShare * 100)}%)` : '关'} | 裸模型锚定=${previewUseBest && anchorBase ? '开' : (previewIsFresh ? '裸模型起步' : '关')} | 自动重置周期=${autoResetEvery > 0 ? `每${autoResetEvery}轮(当前已连训${continuationStreak}轮${previewAutoReset ? ' -> 本轮将自动回裸模型重训' : ''})` : '关'}${resumeAdapterArg ? ` | resume=${resumeAdapterArg}` : ''}`);
+  console.log(`核心策略：lr=${previewLr}(${lrSchedule}) | kl_beta=${previewKlBeta} | clip_high=${clipHigh} | 动态随机图=${dynamicMapsEnabled ? `开(${mapLayout}/${mapPresetRaw})` : '关'} | 跨轮28层缓存=${sharedCacheEnabled ? `开(上限${maxCacheGb}GB)` : '关'} | 题库封顶=${maxTrainGroups || '不限'}训/${maxValidGroups || '不限'}验(复习占比${Math.round(replayRatio * 100)}%) | 补试动作=${probeActionsEnabled ? '开(含空包nav_continue)' : '关'} | 题库配平=${balancePoolEnabled ? `开(全主题单类≤${Math.round(maxMoveShare * 100)}%)` : '关'} | 裸模型锚定=${previewUseBest && anchorBase ? '开' : (previewIsFresh ? '裸模型起步' : '关')} | 自动重置周期=${autoResetEvery > 0 ? `每${autoResetEvery}轮(当前已连训${continuationStreak}轮${previewAutoReset ? ' -> 本轮将自动回裸模型重训' : ''})` : '关'}${resumeAdapterArg ? ` | resume=${resumeAdapterArg}` : ''}`);
 
   if (dryRun) {
     const dryDir = join(RSI_DIR, 'dry-run-v4');
@@ -1288,12 +1455,13 @@ async function main() {
     for (const mDir of previewMerges) {
       const mTrain = loadGroupsFromDir(mDir, 'train_groups.jsonl');
       const mValid = loadGroupsFromDir(mDir, 'valid_groups.jsonl');
-      const bal = balanceTrainGroups(mTrain, maxMoveShare);
-      console.log(`  [合并池预检] ${mDir} -> 重标定：训练 ${mTrain.length} | 验证 ${mValid.length}；全主题配平后训练 ${bal.groups.length} 组（裁剪 ${bal.trimmedCount} 组 ${JSON.stringify(bal.trimmedByTheme)}，主题=${JSON.stringify(bal.afterThemes)}）`);
+      const curated = curateCappedPool([], mTrain, { maxGroups: maxTrainGroups, replayRatio, themeShareCap: maxMoveShare });
+      const curatedValid = curateValidPool([], mValid, maxValidGroups);
+      console.log(`  [合并池预检] ${mDir} -> 原始：训练 ${mTrain.length} | 验证 ${mValid.length}；封顶配平后：训练 ${curated.groups.length} 组（主题=${JSON.stringify(curated.afterThemes)}）| 验证 ${curatedValid.groups.length} 组`);
     }
-    console.log('✅ 离线预演通过：动态随机拓扑地区、险地逃离打分、空包导航补试、全主题配平、高精力进训练与多轨泛化门禁校验完成。');
-    console.log(`下一步可在终端运行第 ${startRound} 轮（推荐开启 --dynamic-maps 打破固定坐标记忆）：`);
-    console.log(`  npm run rsi:local -- --episodes 2 --offset 0 --random-episodes 6 --dynamic-maps --with-procedural-eval --epochs 3 --lr 3e-6 --kl-beta 0.08 --merge-data data/finetune/local-rsi/round-${Math.max(1, startRound - 1)}/data`);
+    console.log('✅ 离线预演通过：跨轮 28 层缓存、7/3 题库封顶、动态随机拓扑地区、余弦学习率与多轨泛化门禁校验完成。');
+    console.log(`下一步可在终端运行第 ${startRound} 轮（~40 分钟动态随机图提速版）：`);
+    console.log(`  npm run rsi:local -- --episodes 2 --offset 0 --random-episodes 6 --dynamic-maps --with-procedural-eval --epochs 2 --max-train-groups 84 --max-valid-groups 30 --lr 3e-6 --kl-beta 0.08 --merge-data data/finetune/local-rsi/round-${Math.max(1, startRound - 1)}/data`);
     return;
   }
 
@@ -1354,8 +1522,10 @@ async function main() {
     let baseEvalRuns = [];
     let baseOodRuns = [];
     let baseProcRuns = [];
-    let trainGroups = [];
-    let validGroups = [];
+    let freshTrainGroups = [];
+    let freshValidGroups = [];
+    let historyTrainGroups = [];
+    let historyValidGroups = [];
     if (reuseDataDir) {
       console.log(`\n[1/4] 复用已有 GRPO 群组数据（${reuseDataDir}）+ 基线生存摸底...`);
       const worker = startMlxWorker(workerBaseAdapter);
@@ -1380,8 +1550,8 @@ async function main() {
       } finally {
         await worker.close();
       }
-      trainGroups = loadGroupsFromDir(reuseDataDir, 'train_groups.jsonl');
-      validGroups = loadGroupsFromDir(reuseDataDir, 'valid_groups.jsonl');
+      historyTrainGroups = loadGroupsFromDir(reuseDataDir, 'train_groups.jsonl');
+      historyValidGroups = loadGroupsFromDir(reuseDataDir, 'valid_groups.jsonl');
     } else {
       console.log('\n[1/4] 真实森林 GRPO 群组试活采样（含未抽中合法动作补试）+ 基线摸底...');
       const worker = startMlxWorker(workerBaseAdapter);
@@ -1405,12 +1575,12 @@ async function main() {
         }
         for (const ep of roundTrainEps) {
           const r = await runForestEpisode(ep, worker, stepsPerEpisode, rolloutTemp, join(simDir, `tr_${ep.id}`), true);
-          trainGroups.push(...r.grpoGroups);
+          freshTrainGroups.push(...r.grpoGroups);
           console.log(`  [试活] ${ep.label}：采果 ${r.stats.foodGathered} | 进食 ${r.stats.mealsEaten} | 休养 ${r.stats.validRests} | 探索 ${r.stats.uniqueTiles} 格 | 空挖 ${r.stats.emptyExplores} | 踩坑 ${r.stats.hazardHits} -> 采集 ${r.stats.groupCount} 组 GRPO 对比`);
         }
         for (const ep of roundValidEps) {
           const r = await runForestEpisode(ep, worker, stepsPerEpisode, rolloutTemp, join(simDir, `va_${ep.id}`), true);
-          validGroups.push(...r.grpoGroups);
+          freshValidGroups.push(...r.grpoGroups);
           console.log(`  [验证试活] ${ep.label}：采集 ${r.stats.groupCount} 组独立验证对比`);
         }
       } finally {
@@ -1419,12 +1589,10 @@ async function main() {
       for (const mDir of activeMergeDirs) {
         const prevTrain = loadGroupsFromDir(mDir, 'train_groups.jsonl');
         const prevValid = loadGroupsFromDir(mDir, 'valid_groups.jsonl');
-        trainGroups.push(...prevTrain);
-        validGroups.push(...prevValid);
-        console.log(`  [经验池合并] 从 ${mDir} 合并历史组：训练 +${prevTrain.length} | 验证 +${prevValid.length}`);
+        historyTrainGroups.push(...prevTrain);
+        historyValidGroups.push(...prevValid);
+        console.log(`  [经验池合并] 从 ${mDir} 载入历史池：训练 ${prevTrain.length} | 验证 ${prevValid.length}`);
       }
-      trainGroups = dedupeGroups(trainGroups);
-      validGroups = dedupeGroups(validGroups);
     }
 
     const baseEvalSum = summarizeEval(baseEvalRuns);
@@ -1438,6 +1606,16 @@ async function main() {
       console.log(`基线陌生随机图验收：采果 ${baseProcSum.foodGathered} | 进食 ${baseProcSum.mealsEaten} | 休养 ${baseProcSum.validRests} | 探索 ${baseProcSum.uniqueTiles} 格 | 空挖 ${baseProcSum.emptyExplores} | 踩坑 ${baseProcSum.hazardHits} | 瞎躺 ${baseProcSum.wastedRests} | 综合分 ${baseProcSum.score}`);
     }
 
+    // 第 2 步：7 新 3 旧分层精选封顶 + 全主题配平（不滚雪球、保稀缺高对比组）
+    const balanceInfo = curateCappedPool(freshTrainGroups, historyTrainGroups, {
+      maxGroups: maxTrainGroups,
+      replayRatio,
+      themeShareCap: maxMoveShare,
+    });
+    let trainGroups = balanceInfo.groups;
+    const validInfo = curateValidPool(freshValidGroups, historyValidGroups, maxValidGroups);
+    let validGroups = validInfo.groups;
+
     if (trainGroups.length < 4) {
       throw new Error(`本轮有效 GRPO 对比组仅 ${trainGroups.length} 组，不足以安全微调（可加大 --episodes / --random-episodes 或 --group-size）`);
     }
@@ -1445,22 +1623,19 @@ async function main() {
       validGroups = trainGroups.splice(-2);
     }
 
-    // 第 2 步：训练题库按主题自动配平（防纯移动题淹没休养/采果/避险梯度）
-    const balanceInfo = balanceTrainGroups(trainGroups, maxMoveShare);
-    trainGroups = balanceInfo.groups;
     const bucketDist = trainGroups.reduce((acc, g) => {
       acc[g.bucket] = (acc[g.bucket] || 0) + 1;
       return acc;
     }, {});
-    console.log(`\n[2/4] 整理并配平 GRPO 群组数据：训练 ${trainGroups.length} 组（裁剪 ${balanceInfo.trimmedCount} 组 ${JSON.stringify(balanceInfo.trimmedByTheme)}，主题=${JSON.stringify(balanceInfo.afterThemes)}，分桶=${JSON.stringify(bucketDist)}）| 独立验证 ${validGroups.length} 组`);
+    console.log(`\n[2/4] 整理并精选配平 GRPO 群组数据：训练 ${trainGroups.length} 组（本轮新题 ${balanceInfo.freshCount} + 历史复习 ${balanceInfo.replayCount}，原池 ${balanceInfo.beforeTotal} 组，主题=${JSON.stringify(balanceInfo.afterThemes)}，分桶=${JSON.stringify(bucketDist)}）| 独立验证 ${validGroups.length} 组（新 ${validInfo.freshCount} + 历史 ${validInfo.replayCount}，原池 ${validInfo.beforeTotal} 组）`);
     writeGroupsJsonl(join(dataDir, 'train_groups.jsonl'), trainGroups);
     writeGroupsJsonl(join(dataDir, 'valid_groups.jsonl'), validGroups);
 
-    // 第 3 步：本机 MLX GRPO 微调（batch_size=1, max_seq=4096, 冻结前28层+后8层显式KV检查点, 默认锚定裸模型防漂移）
+    // 第 3 步：本机 MLX GRPO 微调（batch_size=1, max_seq=4096, 跨轮 28 层冻结缓存 + 后 8 层显式 KV 检查点 + 余弦退火）
     const activeLr = customLr || (currentBest ? '3e-6' : '5e-6');
     const activeKlBeta = customKlBeta || '0.08';
     const useAnchorBase = Boolean(resumeWeightFile && anchorBase);
-    console.log(`\n[3/4] 本机 MLX GRPO 群组策略优化（max_seq=${maxSeqLength}，epochs=${grpoEpochs}，scale=4.0，lr=${activeLr}，kl_beta=${activeKlBeta}，clip_high=${clipHigh}，kl_anchor=${useAnchorBase || !resumeWeightFile ? 'bare_base' : 'resume_policy'}，target_kl=${targetKl}，max_kl=${maxKl}）...`);
+    console.log(`\n[3/4] 本机 MLX GRPO 群组策略优化（max_seq=${maxSeqLength}，epochs=${grpoEpochs}，scale=4.0，lr=${activeLr}[${lrSchedule}]，kl_beta=${activeKlBeta}，clip_high=${clipHigh}，kl_anchor=${useAnchorBase || !resumeWeightFile ? 'bare_base' : 'resume_policy'}，shared_cache=${sharedCacheEnabled ? 'on' : 'off'}，target_kl=${targetKl}，max_kl=${maxKl}）...`);
     const grpoArgs = [
       '-u', GRPO_SCRIPT,
       '--model', MODEL_DIR,
@@ -1470,6 +1645,7 @@ async function main() {
       '--rank', '8',
       '--scale', '4.0',
       '--learning-rate', activeLr,
+      '--lr-schedule', lrSchedule,
       '--kl-beta', activeKlBeta,
       '--target-kl', String(targetKl),
       '--max-kl', String(maxKl),
@@ -1480,6 +1656,9 @@ async function main() {
       '--max-seq-length', String(maxSeqLength),
       '--seed', String(200 + roundNum),
     ];
+    if (sharedCacheEnabled) {
+      grpoArgs.push('--frozen-cache-dir', SHARED_FROZEN_CACHE_DIR, '--max-cache-gb', String(maxCacheGb));
+    }
     if (resumeWeightFile) {
       grpoArgs.push('--resume-adapter-file', resumeWeightFile);
     }
@@ -1590,13 +1769,15 @@ async function main() {
       }
     }
 
-    const histBestScore = history
-      .filter(h => h?.promoted && (h?.mode === 'real_forest_v3' || h?.mode === 'real_forest_grpo_v4'))
-      .reduce((best, h) => Math.max(best, h?.candidate?.score ?? -Infinity), -Infinity);
+    const promotedHistory = history.filter(h => h?.promoted && (h?.mode === 'real_forest_v3' || h?.mode === 'real_forest_grpo_v4'));
+    const histBestScore = promotedHistory.reduce((best, h) => Math.max(best, h?.candidate?.score ?? -Infinity), -Infinity);
+    const histBestOod = promotedHistory.reduce((best, h) => Math.max(best, h?.ood?.score ?? -Infinity), -Infinity);
 
     const beatsBaseline = isSafePromotion(candEvalSum, baseEvalSum, candOodSum, baseOodSum, isFreshThisRound);
-    const oodBreakthrough = Boolean(candOodSum && baseOodSum && candOodSum.score >= baseOodSum.score + 6.0);
-    const beatsHistory = candEvalSum.score >= histBestScore || (oodBreakthrough && candEvalSum.score >= histBestScore - 2.0);
+    const oodMatchesHistory = !candOodSum || !Number.isFinite(histBestOod) || candOodSum.score >= Number((histBestOod - 2.0).toFixed(1));
+    const oodBreakthrough = Boolean(candOodSum && Number.isFinite(histBestOod) && candOodSum.score >= histBestOod + 4.0);
+    const beatsHistory = (candEvalSum.score >= histBestScore && oodMatchesHistory)
+      || (oodBreakthrough && candEvalSum.score >= histBestScore - 2.0);
     const promoted = beatsBaseline && beatsHistory;
 
     if (promoted) {

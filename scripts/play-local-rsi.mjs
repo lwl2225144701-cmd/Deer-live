@@ -6,19 +6,21 @@
  *   npm run play:local-rsi                     # 加载 best-adapter 启动 3D 森林
  *   npm run play:local-rsi -- --base           # 不挂适配器，对比裸模型表现
  *   npm run play:local-rsi -- --seed=2026      # 在动态生成的 3D 随机森林地区试跑（支持 --seed=random）
+ *   npm run play:local-rsi -- --quality=fine   # 恢复绘本精致档，默认使用轻盈档与本机模型共享 GPU
  *   npm run play:local-rsi -- --riverside      # 在溪畔初始林试跑
  *   npm run play:local-rsi -- --fresh-save     # 清空本地试跑存档，从头观察
  *   npm run play:local-rsi -- --check          # 仅离线校验路径与配置（不启动模型和 Godot）
  */
 
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { loadSettings } from '../src/config/settings.ts';
+import { webLaunch } from '../src/web/launch.ts';
 
 const ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const MODEL_DIR = join(ROOT, 'data/finetune/qwen3-8b-4bit');
@@ -32,6 +34,7 @@ const useBase = args.includes('--base');
 const riverside = args.includes('--riverside');
 const freshSave = args.includes('--fresh-save');
 const withReflection = args.includes('--with-reflection');
+const fullGpu = args.includes('--full-gpu');
 
 function getFlagValue(prefix, fallback) {
   const found = args.find(a => a.startsWith(prefix));
@@ -42,14 +45,20 @@ const adapterRel = useBase ? '' : getFlagValue('--adapter=', DEFAULT_ADAPTER);
 const adapterAbs = adapterRel ? resolve(ROOT, adapterRel) : '';
 const corePort = Number(getFlagValue('--port=', '4318'));
 const mlxPort = Number(getFlagValue('--mlx-port=', '4321'));
-const rawWorldSeed = getFlagValue('--seed=', '');
+const requestedFps = Number(getFlagValue('--fps=', ''));
+const maxFps = Number.isFinite(requestedFps) && requestedFps >= 15
+  ? Math.min(120, Math.floor(requestedFps)) : (fullGpu ? 60 : 30);
+const lightQuality = getFlagValue('--quality=', fullGpu ? 'fine' : 'light') === 'light';
+const stepIntervalMs = Number(getFlagValue('--interval=', '2800'));
+const rawWorldSeed = getFlagValue('--seed=', '').trim();
 const worldSeed = rawWorldSeed
   ? (rawWorldSeed.toLowerCase() === 'random' ? String(1 + Math.floor(Math.random() * 999999)) : rawWorldSeed)
   : '';
 const worldLayout = getFlagValue('--layout=', '');
 const worldPreset = getFlagValue('--preset=', '');
-const saveSubdir = worldSeed ? `data/local-rsi-play-seed-${worldSeed}` : 'data/local-rsi-play';
-const ACTIVE_PLAY_DIR = join(ROOT, saveSubdir);
+const smoke = !checkOnly && args.some(arg => /^--smoke-seconds=\d+$/.test(arg));
+const saveSubdir = smoke ? mkdtempSync(join(tmpdir(), 'deer-rsi-smoke-')) : worldSeed ? `data/local-rsi-play-seed-${worldSeed}` : 'data/local-rsi-play';
+const ACTIVE_PLAY_DIR = resolve(ROOT, saveSubdir);
 const ACTIVE_CONFIG_PATH = join(ACTIVE_PLAY_DIR, 'runtime-config.json');
 
 function buildRuntimeConfig() {
@@ -87,7 +96,7 @@ function buildRuntimeConfig() {
       reasoningEffort: '',
     },
     run: {
-      intervalMs: 1500,
+      intervalMs: Number.isFinite(stepIntervalMs) && stepIntervalMs >= 500 ? Math.floor(stepIntervalMs) : 2800,
       strict: true,
     },
     storage: {
@@ -97,7 +106,11 @@ function buildRuntimeConfig() {
 }
 
 function startLiveMlxWorker() {
-  const pyArgs = ['-u', WORKER_SCRIPT, MODEL_DIR, ...(adapterAbs ? ['--adapter', adapterAbs] : [])];
+  const pyArgs = [
+    '-u', WORKER_SCRIPT, MODEL_DIR,
+    ...(adapterAbs ? ['--adapter', adapterAbs] : []),
+    ...(!fullGpu ? ['--coexist-3d'] : []),
+  ];
   const worker = spawn(VENV_PYTHON, pyArgs, {
     cwd: ROOT,
     stdio: ['pipe', 'pipe', 'inherit'],
@@ -146,27 +159,37 @@ async function main() {
     throw new Error(`未找到本地适配器：${adapterRel}（可先运行 npm run rsi:local，或加 --base 用裸模型试跑）`);
   }
 
-  if (freshSave && existsSync(ACTIVE_PLAY_DIR)) {
-    rmSync(ACTIVE_PLAY_DIR, { recursive: true, force: true });
-  }
-  mkdirSync(ACTIVE_PLAY_DIR, { recursive: true });
-  writeFileSync(ACTIVE_CONFIG_PATH, JSON.stringify(buildRuntimeConfig(), null, 2) + '\n');
-
-  // 用项目自身的 settings 校验器做一次离线验证，确保配置完全合法
-  const { settings, procedural } = loadSettings({
+  if (worldSeed && !/^\d+$/.test(worldSeed)) throw new Error('种子必须是正整数或 random');
+  const sceneArgs = [
+    ...(worldSeed ? [`--seed=${worldSeed}`] : riverside ? [] : ['--expedition']),
+    ...(worldLayout ? [`--layout=${worldLayout}`] : []),
+    ...(worldPreset ? [`--preset=${worldPreset}`] : []),
+  ];
+  const runtime = buildRuntimeConfig();
+  const configText = JSON.stringify(runtime, null, 2) + '\n';
+  const playEnv = {
     ...process.env,
+    PORT: String(corePort),
+    DEER_LIVE_PORT: String(corePort),
     DEER_LIVE_CONFIG: ACTIVE_CONFIG_PATH,
-    ...(worldSeed
-      ? {
-        DEER_LIVE_WORLD_SEED: worldSeed,
-        ...(worldLayout ? { DEER_LIVE_WORLD_LAYOUT: worldLayout } : {}),
-        ...(worldPreset ? { DEER_LIVE_WORLD_PRESET: worldPreset } : {}),
-      }
-      : {
-        DEER_LIVE_WORLD_FILE: riverside ? 'config/world-riverside.json' : 'config/world-forest-expedition.json',
-      }),
-  }, ROOT);
-
+    DEER_LIVE_DB: runtime.storage.path,
+    DEER_LIVE_EXPERIENCE_PATH: runtime.memory.experience.path,
+    DEER_LIVE_THINKING_PATH: runtime.thinking.path,
+    DEER_LIVE_CALIBRATION_PATH: runtime.calibration.path,
+    DEER_LIVE_MOTIVATION_PATH: runtime.motivation.path,
+  };
+  // Validate before touching any existing save, including when --fresh-save is present.
+  const staging = mkdtempSync(join(tmpdir(), 'deer-rsi-check-'));
+  let launch;
+  try {
+    const path = join(staging, 'runtime-config.json');
+    writeFileSync(path, configText);
+    launch = webLaunch(sceneArgs, { ...playEnv, DEER_LIVE_CONFIG: path }, ROOT);
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+  const { settings, procedural } = launch;
+  console.log(`[local-rsi] ${lightQuality ? '轻盈流畅' : '绘本精致'} · 目标上限 ${maxFps} FPS`);
   if (checkOnly) {
     console.log(`✅ 本地 3D 试跑预检通过`);
     console.log(`   模型底座：data/finetune/qwen3-8b-4bit`);
@@ -176,6 +199,11 @@ async function main() {
     return;
   }
 
+  if (freshSave && existsSync(ACTIVE_PLAY_DIR)) {
+    rmSync(ACTIVE_PLAY_DIR, { recursive: true, force: true });
+  }
+  mkdirSync(ACTIVE_PLAY_DIR, { recursive: true });
+  writeFileSync(ACTIVE_CONFIG_PATH, configText);
   console.log(`[local-rsi] 正在加载本机 Qwen3-8B${adapterRel ? ` + ${adapterRel}` : '（裸模型）'}...`);
   const mlxWorker = startLiveMlxWorker();
   await mlxWorker.ready();
@@ -220,23 +248,15 @@ async function main() {
   });
 
   console.log(`[local-rsi] 正在打开 3D 小鹿窗口（独立存档：${saveSubdir}/deer.sqlite，不影响你的正式存档和云端配置）...`);
-  const playEnv = {
-    ...process.env,
-    PORT: String(corePort),
-    DEER_LIVE_PORT: String(corePort),
-    DEER_LIVE_CONFIG: ACTIVE_CONFIG_PATH,
-    DEER_LIVE_DB: `${saveSubdir}/deer.sqlite`,
-    DEER_LIVE_EXPERIENCE_PATH: `${saveSubdir}/experience.json`,
-    DEER_LIVE_THINKING_PATH: `${saveSubdir}/thinking.json`,
-    DEER_LIVE_CALIBRATION_PATH: `${saveSubdir}/calibration.json`,
-    DEER_LIVE_MOTIVATION_PATH: `${saveSubdir}/motivation.json`,
-  };
   const playArgs = [
     join(ROOT, 'scripts/launch-godot.ts'),
     `--port=${corePort}`,
-    ...(worldSeed ? [`--seed=${worldSeed}`] : [riverside ? '--riverside' : '--expedition']),
-    ...(worldLayout ? [`--layout=${worldLayout}`] : []),
-    ...(worldPreset ? [`--preset=${worldPreset}`] : []),
+    ...(riverside && !worldSeed ? ['--riverside'] : []),
+    ...sceneArgs,
+    `--max-fps=${maxFps}`,
+    ...(smoke && args.includes('--smoke-live-test') ? ['--smoke-live-test'] : []),
+    ...(lightQuality ? ['--quality=light'] : []),
+    ...args.filter(arg => /^--smoke-seconds=\d+$/.test(arg)),
   ];
   const playProc = spawn(process.execPath, playArgs, {
     cwd: ROOT,

@@ -62,6 +62,7 @@ function situationOf(value: unknown, field = 'situation'): Situation {
   return {
     hunger: integerIn(value.hunger, 0, 100, `${field}.hunger`),
     energy: integerIn(value.energy, 0, 100, `${field}.energy`),
+    ...(value.lynxWarning === 'windup' || value.lynxWarning === 'nearby' || value.lynxWarning === 'rustle' || value.lynxWarning === 'sighting' ? {lynxWarning:value.lynxWarning} : {}),
     condition: conditionOf(value.condition, `${field}.condition`),
     ...(value.place === undefined ? {} : { place: textIn(value.place, `${field}.place`, 100, true) }),
     ...(value.inventory === undefined ? {} : { inventory: inventoryOf(value.inventory, `${field}.inventory`) }),
@@ -79,6 +80,9 @@ function effectOf(value: unknown, field = 'effect'): ObservedEffect {
     energyDelta: integerIn(value.energyDelta, -100, 100, `${field}.energyDelta`),
     foodDelta: integerIn(value.foodDelta, -1000, 1000, `${field}.foodDelta`),
     ...(value.healthDelta === undefined ? {} : { healthDelta: integerIn(value.healthDelta, -100, 100, `${field}.healthDelta`) }),
+    ...(value.meal === 'visitor' || value.meal === 'wild' ? {meal:value.meal} : {}),
+    ...(typeof value.foundFood === 'boolean' ? {foundFood:value.foundFood} : {}),
+    ...(value.strike === 'hit' || value.strike === 'miss' ? {strike:value.strike} : {}),
     conditionAfter: conditionOf(value.conditionAfter, `${field}.conditionAfter`),
     outcome: textIn(value.outcome, `${field}.outcome`, 300),
     ...(value.item === undefined ? {} : { item: textIn(value.item, `${field}.item`, 80) }),
@@ -123,6 +127,10 @@ export function bucketOf(value: number): number {
 }
 
 export function situationKey(situation: Situation): string {
+  if (situation.lynxWarning) {
+    const {lynxWarning,...rest} = situation;
+    return JSON.stringify([situationKey(rest),lynxWarning]);
+  }
   const inventory = (situation.inventory || []).map(item => item.id).sort();
   const hasEnv = situation.daylight !== undefined || situation.weather !== undefined || situation.season !== undefined || situation.cottageLampOn !== undefined;
   if (!hasEnv) {
@@ -134,7 +142,7 @@ export function situationKey(situation: Situation): string {
 }
 
 function effectKey(effect: ObservedEffect): string {
-  return JSON.stringify([effect.conditionAfter, effect.hungerDelta, effect.energyDelta, effect.foodDelta, effect.healthDelta ?? 0]);
+  return JSON.stringify([effect.conditionAfter, effect.hungerDelta, effect.energyDelta, effect.foodDelta, effect.healthDelta ?? 0,effect.strike,effect.meal,effect.foundFood]);
 }
 
 function sharedInventory(a?: InventoryItem[], b?: InventoryItem[]): number {
@@ -169,6 +177,7 @@ export function describePattern(pattern: ExperiencePattern): string {
     return `${bucket * BUCKET}–${bucket === 3 ? 100 : bucket * BUCKET + BUCKET - 1}`;
   };
   const envTags: string[] = [];
+  if (pattern.situation.lynxWarning) envTags.push({windup:'山猫蓄势',nearby:'山猫在近旁',rustle:'听见异响',sighting:'看见山猫'}[pattern.situation.lynxWarning]);
   if (pattern.situation.season) {
     const seasonLabels: Record<NonNullable<Situation['season']>, string> = { spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季' };
     envTags.push(seasonLabels[pattern.situation.season]);
@@ -184,6 +193,9 @@ export function describePattern(pattern: ExperiencePattern): string {
   const place = pattern.situation.place ? `在${pattern.situation.place}${envPrefix}，` : (envPrefix ? `${envPrefix}` : '');
   const variants = pattern.variants.map(variant => {
     const delta = [`饥饿${signed(variant.effect.hungerDelta)}`, `精力${signed(variant.effect.energyDelta)}`, `食物${signed(variant.effect.foodDelta)}`];
+    if (variant.effect.meal) delta[2] = variant.effect.meal === 'wild' ? '就地取食' : '吃下访客留果';
+    if (variant.effect.foundFood) delta[2] = '嗅到食物';
+    if (variant.effect.strike) delta.unshift(variant.effect.strike === 'miss' ? '山猫扑空' : '遭山猫扑咬');
     if (variant.effect.healthDelta) delta.push(`体力${signed(variant.effect.healthDelta)}`);
     const after = variant.effect.conditionAfter === 'cannot_move' ? '不能移动' : '可以移动';
     return `观察到 ${variant.count} 次（${delta.join('，')}，之后${after}）`;
@@ -203,10 +215,12 @@ export function createExperienceFact(input: ExperienceInput): ExperienceFact {
 export class ExperienceStore {
   private factList: ExperienceFact[] = [];
   private hypothesisList: Hypothesis[] = [];
+  private patternCache: ExperiencePattern[] | null = null;
 
   record(input: ExperienceInput): ExperienceFact {
     const fact = createExperienceFact(input);
     this.factList.push(fact);
+    this.patternCache = null;
     return clone(fact);
   }
 
@@ -215,6 +229,7 @@ export class ExperienceStore {
     // 先整体校验再写入，避免批量导入中途失败留下半份记录。
     const facts = inputs.map(createExperienceFact);
     this.factList.push(...facts);
+    this.patternCache = null;
     return facts.map(clone);
   }
 
@@ -230,13 +245,23 @@ export class ExperienceStore {
     saved.save(path);
     this.factList = saved.factList;
     this.hypothesisList = saved.hypothesisList;
+    this.patternCache = null;
   }
 
   facts(): ExperienceFact[] {
     return clone(this.factList);
   }
 
-  patterns(): ExperiencePattern[] {
+  factCount(): number {
+    return this.factList.length;
+  }
+
+  recentFacts(limit = 6): ExperienceFact[] {
+    return limit <= 0 ? [] : clone(this.factList.slice(-limit));
+  }
+
+  private ensurePatterns(): ExperiencePattern[] {
+    if (this.patternCache) return this.patternCache;
     const groups = new Map<string, { action: string; situation: Situation; situationKey: string; variants: Map<string, EffectVariant>; total: number; firstTick: number; lastTick: number }>();
     for (const fact of this.factList) {
       const key = situationKey(fact.situation);
@@ -260,13 +285,22 @@ export class ExperienceStore {
       group.firstTick = Math.min(group.firstTick, fact.tick);
       group.lastTick = Math.max(group.lastTick, fact.tick);
     }
-    return [...groups.values()]
+    this.patternCache = [...groups.values()]
       .map(group => ({
         action: group.action, situation: group.situation, situationKey: group.situationKey,
-        variants: [...group.variants.values()].map(variant => clone(variant)),
+        variants: [...group.variants.values()],
         total: group.total, firstTick: group.firstTick, lastTick: group.lastTick,
       }))
       .sort((a, b) => b.lastTick - a.lastTick || a.action.localeCompare(b.action));
+    return this.patternCache;
+  }
+
+  patterns(): ExperiencePattern[] {
+    return clone(this.ensurePatterns());
+  }
+
+  patternCount(): number {
+    return this.ensurePatterns().length;
   }
 
   retrieve(situation: Situation, options: { action?: string; limit?: number; minObservations?: number } = {}): ExperienceMatch[] {
@@ -276,8 +310,8 @@ export class ExperienceStore {
     const minObservations = options.minObservations ?? 1;
     if (!Number.isSafeInteger(minObservations) || minObservations < 1) throw new Error('retrieve.minObservations 必须是正整数');
     if (options.action !== undefined) textIn(options.action, 'retrieve.action', 120);
-    const matches = this.patterns()
-      .filter(pattern => pattern.situation.condition === query.condition)
+    const matches = this.ensurePatterns()
+      .filter(pattern => pattern.situation.condition === query.condition && pattern.situation.lynxWarning === query.lynxWarning)
       .filter(pattern => options.action === undefined || pattern.action === options.action)
       .filter(pattern => pattern.total >= minObservations)
       .map(pattern => ({ pattern, score: scoreOf(pattern, query) }))
@@ -310,6 +344,7 @@ export class ExperienceStore {
   clear(): void {
     this.factList = [];
     this.hypothesisList = [];
+    this.patternCache = null;
   }
 
   toJSON() {

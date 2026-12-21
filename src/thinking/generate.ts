@@ -34,6 +34,17 @@ const responseSchema = {
   required: ['beliefs', 'review'],
 };
 
+const THINKING_SYSTEM_PROMPT = [
+  '你是林间小鹿的自我反思模块。',
+  'recentFacts 是你亲身经历的事实（带 ID），patterns 是按情境聚合的模式，currentBeliefs 是需要复核的已有自我判断，calibration 是现实对账记录（violated 表示现实与判断相反）。',
+  '请完成两件事：',
+  '1) 对 currentBeliefs 里每条已有判断给出 verdict（仍成立 keep，冲突或过时 drop）；',
+  '2) 若发现值得记住的新规律，补充最多 3 条新判断（statement ≤ 100 字、引用 recentFacts ID、confidence 0–1）。',
+  '不要复述事实，推理务必简短，直接按 schema 输出紧凑 JSON，不解释。',
+].join('\n');
+
+const MAX_RECENT_BELIEFS_TO_REVIEW = 6;
+
 export type ThinkingReviewResult = { added: ThinkingBelief[]; kept: number; dropped: number; unknownIds: string[]; skipped: number };
 
 export async function reviewThinking(model: ModelSettings, deps: {
@@ -48,17 +59,30 @@ export async function reviewThinking(model: ModelSettings, deps: {
   const { experience, thinking } = deps;
   const facts = experience.facts().sort((a, b) => b.tick - a.tick).slice(0, MAX_FACTS_IN_PROMPT);
   const patterns = experience.patterns().sort((a, b) => b.lastTick - a.lastTick).slice(0, MAX_PATTERNS_IN_PROMPT);
-  const beliefs = thinking.beliefs('active');
+  const allBeliefs = thinking.beliefs('active');
   const calibrationByBelief = new Map((deps.calibration?.summaries() || []).map(s => [s.beliefId, s]));
+  // 局部复核：信念较多时，只重审有对账违规/变化记录的信念 + 最近 6 条信念，避免满载 20 条时请求体膨胀。
+  let beliefsToReview = allBeliefs;
+  if (allBeliefs.length > MAX_RECENT_BELIEFS_TO_REVIEW) {
+    const picked = new Map<string, ThinkingBelief>();
+    for (const b of allBeliefs) {
+      const cal = calibrationByBelief.get(b.id);
+      if (cal && (cal.violated > 0 || cal.confirmed > 0)) picked.set(b.id, b);
+    }
+    const recent = [...allBeliefs].sort((a, b) => b.updatedAtTick - a.updatedAtTick).slice(0, MAX_RECENT_BELIEFS_TO_REVIEW);
+    for (const b of recent) picked.set(b.id, b);
+    beliefsToReview = allBeliefs.filter(b => picked.has(b.id));
+  }
   const payload = {
-    task: 'recentFacts 是你亲身经历的事实（带ID），patterns 是按情境聚合的模式，currentBeliefs 是你此前写下的自我判断，calibration 是现实对账记录（violated 表示现实与判断相反）。请：1) 对每条已有判断给出 verdict（仍成立 keep，冲突或过时 drop）；2) 若发现值得记住的新规律，补充最多 3 条新判断（statement ≤ 100 字、引用 recentFacts ID、confidence 0–1；若涉及地点回避或偏好填 claim）。不要复述事实，推理务必简短，直接按 responseSchema 输出紧凑 JSON。',
     recentFacts: facts.map(f => ({ id: f.id, tick: f.tick, action: f.action, situation: f.situation, effect: f.effect })),
     patterns: patterns.map(p => ({ action: p.action, text: describePattern(p) })),
-    currentBeliefs: beliefs.map(b => ({ id: b.id, statement: b.statement, confidence: b.confidence, claim: b.claim, ...(calibrationByBelief.get(b.id) ? { calibration: calibrationByBelief.get(b.id) } : {}) })),
-    responseSchema,
+    currentBeliefs: beliefsToReview.map(b => ({ id: b.id, statement: b.statement, confidence: b.confidence, claim: b.claim, ...(calibrationByBelief.get(b.id) ? { calibration: calibrationByBelief.get(b.id) } : {}) })),
   };
   const reply = await chat(model, {
-    messages: [{ role: 'user', content: JSON.stringify(payload) }],
+    messages: [
+      { role: 'system', content: THINKING_SYSTEM_PROMPT },
+      { role: 'user', content: JSON.stringify(payload) },
+    ],
     format: responseSchema,
     think: model.name.startsWith('deepseek-r1') ? null : false,
     keepAlive: '5m',

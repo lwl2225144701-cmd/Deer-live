@@ -91,7 +91,7 @@ test('思考复核：模型生成新判断并复核旧判断；引用未知事�
   const fetcher = (async (_url: unknown, init: RequestInit) => {
     requests.push(JSON.parse(init.body as string));
     const payload = JSON.parse(init.body as string);
-    const content = JSON.parse(payload.messages[0].content);
+    const content = JSON.parse(payload.messages[payload.messages.length - 1].content);
     if (content.recentFacts) {
       return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({
         beliefs: [
@@ -110,7 +110,7 @@ test('思考复核：模型生成新判断并复核旧判断；引用未知事�
   assert.equal(result.skipped, 1);
   assert.equal(thinking.beliefs('active').length, 2);
   // 复核请求里带了事实 ID、模式文本与已有判断
-  const payload = JSON.parse(requests[0].messages[0].content);
+  const payload = JSON.parse(requests[0].messages[1].content);
   assert.ok(payload.recentFacts[0].id);
   assert.match(payload.patterns[0].text, /雾泽/);
   assert.equal(payload.currentBeliefs.length, 1);
@@ -139,7 +139,7 @@ test('正式循环：每 N 步触发思考复核，判断随提示注入', async
     // 复核调用走 openai 兼容形态，返回保留判定
     const fetcher = (async (_url: unknown, init: RequestInit) => {
       const payload = JSON.parse(init.body as string);
-      const content = JSON.parse(payload.messages[0].content);
+      const content = JSON.parse(payload.messages[payload.messages.length - 1].content);
       if (content.recentFacts) {
         return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({
           beliefs: [],
@@ -192,4 +192,24 @@ test('正式循环：思考复核失败不阻塞生存', async () => {
     assert.equal(calls.length, 1);
     store.close();
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('阶段一：活跃判断超过 6 条时思考复核仅携带增量抽样与校准相关判断', async () => {
+  const experience = seedExperience(8);
+  const factIds = experience.facts().map(f => f.id);
+  const thinking = new ThinkingStore();
+  thinking.syncFactIds(factIds);
+  for (let i = 0; i < 8; i++) {
+    thinking.add({ statement: `测试判断-${i}`, basisFactIds: [factIds[i]], confidence: 0.6 + i * 0.03 });
+  }
+  const requests: any[] = [];
+  const fetcher = (async (_url: unknown, init: RequestInit) => {
+    requests.push(JSON.parse(init.body as string));
+    return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ beliefs: [], review: [] }) } }] }));
+  }) as typeof fetch;
+  const model = { ...DEFAULT_SETTINGS.model, provider: 'openai-compatible' as const, baseUrl: 'https://api.example.com', apiKey: 'test' };
+  await reviewThinking(model, { experience, thinking, fetcher, timeoutMs: 5000 });
+  assert.equal(requests[0].messages[0].role, 'system');
+  const payload = JSON.parse(requests[0].messages[1].content);
+  assert.equal(payload.currentBeliefs.length, 6, '超过 6 条时仅抽样 6 条送复核以控制输出长度');
 });

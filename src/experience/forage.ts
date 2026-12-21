@@ -1,7 +1,7 @@
 import { choices, perceive, visibleVisitorOffers, type World } from '../world/world.ts';
 import type { LifeSettings } from '../config/settings.ts';
 
-export type PlaceDamage = { tick: number; extraHunger: number; energyLoss: number };
+export type PlaceDamage = { tick: number; extraHunger: number; energyLoss: number; healthLoss?: number };
 
 export type VisibleFoodSpot = {
   x: number;
@@ -65,7 +65,7 @@ export function forageOptions(world: World, life: LifeSettings, readDamage: () =
     const remaining = place.distance;
     const observedDamage = damage.get(goal);
     const firstActions: ForageStep[] = remaining === 0
-      ? [{ choice: 'explore', toward: true }]
+      ? [{ choice: life.maxCarryFood === 0 ? 'eat' : 'explore', toward: true }]
       : moves.map(move => {
         const stepDamage = damage.get(`${move.x},${move.y}`);
         return {

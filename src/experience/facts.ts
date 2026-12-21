@@ -1,5 +1,6 @@
+import { lynxSenses } from '../world/predators.ts';
 import { choices, type Action, type Event, type World } from '../world/world.ts';
-import type { LifeSettings } from '../config/settings.ts';
+import { DEFAULT_SETTINGS, type LifeSettings } from '../config/settings.ts';
 import type { ExperienceHint } from './types.ts';
 import { describePattern, type ExperienceStore } from './store.ts';
 import type { ExperienceInput, Situation } from './types.ts';
@@ -24,24 +25,30 @@ export function placeAt(world: World, x: number, y: number): string {
   return world.places.find(p => p.x === x && p.y === y)?.name || '草地';
 }
 
+function encounter(world: World, life: LifeSettings): Pick<Situation,'lynxWarning'> {
+  const cue = lynxSenses(world,life);
+  if (!cue) return {};
+  return {lynxWarning: cue.poised ? 'windup' : cue.close ? 'nearby' : cue.seen ? 'sighting' : 'rustle'};
+}
+
 function envSituationOf(world: World): Pick<Situation, 'daylight' | 'weather' | 'season' | 'cottageLampOn'> {
   const env = world.environment;
   if (!env) return {};
   return { daylight: env.daylight, weather: env.weather, season: env.season, cottageLampOn: env.cottageLampOn };
 }
 
-export function situationFromWorld(world: World): Situation {
+export function situationFromWorld(world: World, life = DEFAULT_SETTINGS.life): Situation {
   return {
     hunger: world.agent.hunger,
     energy: world.agent.energy,
     condition: world.dead ? 'cannot_move' : 'can_move',
     place: placeAt(world, world.agent.x, world.agent.y),
     inventory: world.agent.food > 0 ? [{ id: 'food', name: '随身食物', count: world.agent.food }] : [],
-    ...envSituationOf(world),
+    ...envSituationOf(world), ...encounter(world,life),
   };
 }
 
-export function eventFactInput(world: World, event: Event): ExperienceInput {
+export function eventFactInput(world: World, event: Event, life = DEFAULT_SETTINGS.life): ExperienceInput {
   const before = event.experience!.before;
   const after = event.experience!.after;
   const keepsakeItem = event.effects?.keepsake?.name;
@@ -54,15 +61,19 @@ export function eventFactInput(world: World, event: Event): ExperienceInput {
       condition: 'can_move',
       place: placeAt(world, before.x, before.y),
       inventory: before.food > 0 ? [{ id: 'food', name: '随身食物', count: before.food }] : [],
-      ...envSituationOf(world),
+      ...envSituationOf(world), ...encounter(world,life),
     },
     effect: {
       hungerDelta: after.hunger - before.hunger,
       energyDelta: after.energy - before.energy,
       foodDelta: after.food - before.food,
+      ...(event.effects?.meal ? {meal:event.effects.meal.source} : {}),
+      ...(event.action.type === 'explore' && event.observation ? {foundFood:event.observation.foodRemaining > 0} : {}),
       healthDelta: (after.health ?? 100) - (before.health ?? 100),
       conditionAfter: after.health === 0 ? 'cannot_move' : 'can_move',
       outcome: event.outcome,
+      ...(event.effects?.predator ? {strike:'hit' as const}
+        : event.effects?.predatorMiss ? {strike:'miss' as const} : {}),
       ...(keepsakeItem ? { item: keepsakeItem } : {}),
     },
   };
@@ -75,9 +86,10 @@ export function retrieveHints(
   world: World,
   actionIds: string[],
   options: { maxPatterns: number; maxPerAction: number; minObservations: number },
+  life = DEFAULT_SETTINGS.life,
 ): ExperienceHint[] {
   if (options.maxPatterns < 1) return [];
-  const situation = situationFromWorld(world);
+  const situation = situationFromWorld(world,life);
   const collected: { hint: ExperienceHint; score: number; lastTick: number }[] = [];
   const seen = new Set<string>();
   for (const action of actionIds) {

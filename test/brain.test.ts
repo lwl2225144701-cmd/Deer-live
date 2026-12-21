@@ -10,11 +10,13 @@ const response = (content: unknown, extra = {}) => (async () => new Response(JSO
 test('模型只看到近处环境和检索出的记忆，不泄漏远处资源', () => {
   const world = initialWorld();
   const request = decisionRequest(world, []);
-  const context = JSON.parse(request.messages[0].content);
+  assert.equal(request.messages[0].role, 'system');
+  assert.equal(request.messages[1].role, 'user');
+  const context = JSON.parse(request.messages[1].content);
   assert.ok(!context.observation.nearby.some((p: {name:string}) => p.name === '浆果丛'));
-  assert.ok(!request.messages[0].content.includes('苹果树'));
+  assert.ok(!request.messages[1].content.includes('苹果树'));
   const memory = { id: 'event:3', tick: 3, x: 0, y: 2, place: '浆果丛', foodRemaining: 2, text: '发现浆果' };
-  assert.deepEqual(JSON.parse(decisionRequest(world, [memory]).messages[0].content).memories, [{ ...memory, nextAction: 'west' }]);
+  assert.deepEqual(JSON.parse(decisionRequest(world, [memory]).messages[1].content).memories, [{ ...memory, nextAction: 'west' }]);
 });
 
 test('空地点的记忆仅为事实，不会附带重复探索或返回该地的指令', () => {
@@ -23,7 +25,7 @@ test('空地点的记忆仅为事实，不会附带重复探索或返回该地�
     { id: 'event:1', tick: 1, x: world.agent.x, y: world.agent.y, place: '草地', foodRemaining: 0, text: '没有找到食物' },
     { id: 'event:2', tick: 2, x: 0, y: 2, place: '草地', foodRemaining: 0, text: '没有找到食物' },
   ];
-  const payload = JSON.parse(decisionRequest(world, memories).messages[0].content);
+  const payload = JSON.parse(decisionRequest(world, memories).messages[1].content);
   assert.deepEqual(payload.memories, memories);
   assert.ok(payload.observation.choices.some((c: {id:string}) => c.id === 'explore'));
   assert.ok(payload.observation.choices.some((c: {id:string}) => c.id === 'west'));
@@ -38,12 +40,12 @@ test('精简提示中的经历描述来自实际状态，资源恢复后仍提�
     { tick: 59, action: { type: 'explore' }, outcome: '探索浆果丛，没有找到食物', before, after },
   ], learning: { goal: null, recentMoves: [], immediateReversals: 0, facts: [
     { x: 0, y: 2, attempts: 1, emptyAttempts: 1, foodCollected: 0, energySpent: 5, firstTick: 59, lastTick: 59, lastFoodRemaining: 0 },
-  ] } }).messages[0].content);
+  ] } }).messages[1].content);
   assert.match(payload.lastExperienceInWords, /第59步.*食物从0变为0，精力从80变为75/);
   assert.equal(payload.observation.nearby.find((p: any) => p.x === 0 && p.y === 2).food, 3);
   assert.ok(payload.observation.choices.some((c: any) => c.id === 'explore'));
   assert.equal(payload.explorationFacts[0].emptyAttempts, 1);
-  const noHistory = JSON.parse(compactDecisionRequest(initialWorld(), []).messages[0].content);
+  const noHistory = JSON.parse(compactDecisionRequest(initialWorld(), []).messages[1].content);
   assert.equal(noHistory.lastExperienceInWords, '尚无可提供的行动经历。');
 });
 
@@ -118,23 +120,24 @@ test('模型动作和决策记录原子保存', async () => {
 
 test('经验线索进入提示词；未提供时不出现该字段', async () => {
   const world = initialWorld();
-  const without = JSON.parse(decisionRequest(world, []).messages[0].content);
+  const without = JSON.parse(decisionRequest(world, []).messages[1].content);
   assert.equal(without.experienceHints, undefined);
   const hints = [
     { action: 'explore', text: '在小屋，可以移动、饥饿 50–74、精力 50–74 时，explore：观察到 2 次（饥饿+2，精力-5，食物+0，之后可以移动）' },
     { action: 'rest', text: '在小屋，可以移动、饥饿 50–74、精力 50–74 时，rest：观察到 1 次（饥饿+2，精力+15，食物+0，之后可以移动）' },
   ];
-  const payload = JSON.parse(decisionRequest(world, [], { experienceHints: hints }).messages[0].content);
+  const req = decisionRequest(world, [], { experienceHints: hints });
+  const payload = JSON.parse(req.messages[1].content);
   assert.deepEqual(payload.experienceHints, hints);
-  assert.match(payload.task, /experienceHints/);
-  assert.match(payload.task, /不限制你的选择/);
+  assert.match(req.messages[0].content, /experienceHints/);
+  assert.match(req.messages[0].content, /不限制/);
 });
 
-test('默认模型请求携带自我判断，空判断时省略字段和说明', async () => {
-  const requests: { task: string; selfBeliefs?: string[] }[] = [];
+test('默认模型请求携带自我判断，空判断时省略 user 字段且 system 前缀保持字节稳定', async () => {
+  const requests: { system: string; user: { selfBeliefs?: string[] } }[] = [];
   const fetcher: typeof fetch = async (_url, init) => {
     const body = JSON.parse(init?.body as string);
-    requests.push(JSON.parse(body.messages[0].content));
+    requests.push({ system: body.messages[0].content, user: JSON.parse(body.messages[1].content) });
     return new Response(JSON.stringify({ done: true, done_reason: 'stop', message: { content: '{"choice":"rest"}' } }));
   };
   const brain = new OllamaBrain({ fetcher });
@@ -143,10 +146,10 @@ test('默认模型请求携带自我判断，空判断时省略字段和说明',
   await brain.decide(world, [], undefined, [], undefined, [], beliefs);
   await brain.decide(world, []);
 
-  assert.deepEqual(requests[0].selfBeliefs, beliefs);
-  assert.match(requests[0].task, /selfBeliefs/);
-  assert.equal(requests[1].selfBeliefs, undefined);
-  assert.doesNotMatch(requests[1].task, /selfBeliefs/);
+  assert.deepEqual(requests[0].user.selfBeliefs, beliefs);
+  assert.match(requests[0].system, /selfBeliefs/);
+  assert.equal(requests[1].user.selfBeliefs, undefined);
+  assert.equal(requests[0].system, requests[1].system, '连续步的 system 前缀必须字节一致以命中前缀缓存');
 });
 
 test('目标巡航：已选目标后途中不逐格调用模型，达到上限或身体变累才唤醒模型', async () => {
@@ -202,8 +205,52 @@ test('刚发生原路折返时在自由探索候选标签中标注折返方向�
       goal: null,
       recentMoves: [{ tick: 1, from: { x: world.agent.x + 1, y: world.agent.y }, to: { x: world.agent.x, y: world.agent.y }, source: 'ollama' }],
     },
-  }).messages[0].content);
+  }).messages[1].content);
   const east = payload.observation.choices.find((c: { id: string; label: string }) => c.id === 'east');
   assert.ok(east);
   assert.match(east.label, /刚从该格折返/);
+});
+
+test('阶段一：云端与本地决策使用同一份 system+user 消息结构，且远处草动不误打断巡航、近距山猫目击立刻唤醒模型', async () => {
+  const { ModelBrain } = await import('../src/agent/brain.ts');
+  const { DEFAULT_SETTINGS } = await import('../src/config/settings.ts');
+  const world = initialWorld({
+    width: 12, height: 3,
+    places: [{ x: 6, y: 1, name: '远处果丛', food: 2, capacity: 2 }],
+    agent: { name: '小鹿', x: 1, y: 1, hunger: 20, energy: 80, curiosity: 10, food: 0 },
+  });
+  const sent: Array<Array<{ role: string; content: string }>> = [];
+  const mkFetcher = (cloud: boolean): typeof fetch => async (_url, init) => {
+    const body = JSON.parse(String(init?.body ?? '{}'));
+    sent.push(body.messages);
+    return new Response(JSON.stringify(cloud
+      ? { choices: [{ finish_reason: 'stop', message: { content: '{"choice":"east"}' } }] }
+      : { done: true, done_reason: 'stop', message: { content: '{"choice":"east"}' } }));
+  };
+  const localBrain = new ModelBrain({ modelConfig: { ...DEFAULT_SETTINGS.model, provider: 'ollama' }, fetcher: mkFetcher(false) });
+  const cloudBrain = new ModelBrain({ modelConfig: { ...DEFAULT_SETTINGS.model, provider: 'openai-compatible', baseUrl: 'https://api.example.com', apiKey: 'k' }, fetcher: mkFetcher(true) });
+  await localBrain.decide(world, []);
+  await cloudBrain.decide(world, []);
+  assert.deepEqual(sent[0], sent[1], '云端与本地应发出字节一致的 [system, user] messages');
+
+  const life = { ...DEFAULT_SETTINGS.life, visionRadius: 6, predators: 1 };
+  const goal = { x: 6, y: 1, selectedAt: 0, source: 'ollama' as const, stalledMoves: 0, bestDistance: 5, purpose: 'forage' as const };
+  const learning = { facts: [], recentMoves: [], immediateReversals: 0, goal };
+  let calls = 0;
+  const cruiseBrain = new ModelBrain({
+    life, cruiseSteps: 3,
+    fetcher: (async () => { calls++; return new Response(JSON.stringify({ done: true, done_reason: 'stop', message: { content: '{"choice":"west"}' } })); }) as typeof fetch,
+  });
+  const distantLynx = structuredClone(world);
+  distantLynx.environment = { season: 'spring', daylight: 'night', weather: 'clear', cottageLampOn: false, manualOverride: true };
+  distantLynx.predators = [{ x: 5, y: 1, mode: 'watch', waypoint: 0, cooldown: 0, steppedAtTick: 0 }]; // 夜间 4 格开外：看不见，仅听见草叶窸窣
+  const dFar = await cruiseBrain.decide(distantLynx, [], undefined, [], learning, [], [], [], [], new Map());
+  assert.equal(calls, 0, '远处草叶窸窣不应打断巡航');
+  assert.ok(dFar.cruise);
+
+  const nearLynx = structuredClone(world);
+  nearLynx.predators = [{ x: 3, y: 1, mode: 'stalk', waypoint: 0, cooldown: 0 }]; // 日间 2 格内：明确目击
+  const dNear = await cruiseBrain.decide(nearLynx, [], undefined, [], learning, [], [], [], [], new Map());
+  assert.equal(calls, 1, '近距山猫目击必须立刻打断巡航并唤醒模型');
+  assert.ok(!dNear.cruise);
 });

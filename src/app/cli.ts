@@ -72,14 +72,15 @@ async function main() {
   process.once('SIGINT', stop); process.once('SIGTERM', stop);
   try {
     const world = store.load()!;
+    if (settings.life.maxCarryFood === 0) world.agent.food = 0;
     if (command === 'init') { console.log(`世界已就绪：${path}`); console.log(JSON.stringify(world, null, 2)); return; }
-    if (command === 'status') { console.log(JSON.stringify(store.load(), null, 2)); console.log('最近事件：', JSON.stringify(store.recentEvents(), null, 2)); return; }
+    if (command === 'status') { console.log(JSON.stringify(world, null, 2)); console.log('最近事件：', JSON.stringify(store.recentEvents(), null, 2)); return; }
     if (command === 'memories') { console.log(JSON.stringify(store.recall(world, settings.memory.maxRecall, settings.life.hungryAt), null, 2)); return; }
     if (command === 'learning') { console.log(JSON.stringify(store.learning(world), null, 2)); return; }
     if (command === 'experiences') { console.log(JSON.stringify(store.experiences(settings.memory.maxExperiences), null, 2)); return; }
     if (command === 'patterns') {
       const experience = ExperienceStore.load(resolve(settings.memory.experience.path));
-      const situation = situationFromWorld(world);
+      const situation = situationFromWorld(world,settings.life);
       const experienceOptions = settings.memory.experience;
       console.log(JSON.stringify({
         store: resolve(experienceOptions.path), enabled: experienceOptions.enabled,
@@ -123,7 +124,7 @@ async function main() {
         store: resolve(settings.motivation.path), enabled: settings.motivation.enabled,
         active: motivation.desires('active').length, fulfilled: motivation.desires('fulfilled').length, abandoned: motivation.desires('abandoned').length,
         desires: motivation.desires(),
-        promptPreview: motivation.selfDesires(settings.motivation.maxInPrompt),
+        promptPreview: motivation.selfDesires(settings.motivation.maxInPrompt,undefined,settings.life.maxCarryFood > 0),
       }, null, 2));
       return;
     }
@@ -158,7 +159,7 @@ async function main() {
       console.log(`  饥饿 ${next.agent.hunger}/100｜精力 ${next.agent.energy}/100｜好奇心 ${next.agent.curiosity}/100｜食物 ${next.agent.food} 份${c.offeredExperienceTicks?.length ? `｜已提供 ${c.offeredExperienceTicks.length} 类行动经历` : ''}${c.offeredExperienceHints?.length ? `｜已提供经验线索 ${c.offeredExperienceHints.length} 条` : ''}${c.offeredSelfBeliefs ? `｜自我信念 ${c.offeredSelfBeliefs} 条` : ''}${c.offeredDesires ? `｜心愿 ${c.offeredDesires} 条` : ''}`);
       if (interval) await delay(interval, undefined, { signal: controller.signal });
     }
-    console.log(JSON.stringify(store.load(), null, 2));
+    console.log(JSON.stringify(world, null, 2));
   } catch (error) {
     if (!controller.signal.aborted) throw error;
     console.log('\n世界已停止，已提交的行动均已保存。');

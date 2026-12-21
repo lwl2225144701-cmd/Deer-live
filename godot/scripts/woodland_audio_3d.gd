@@ -52,7 +52,7 @@ func setup(stream_pos: Vector3, cottage_pos: Vector3) -> void:
 	for loop_name in ["stream_loop", "wind_loop", "rain_loop", "night_crickets_loop"]:
 		_load_stream(String(loop_name), true)
 	for sfx_name in [
-		"hoof_grass", "hoof_wood", "hoof_water",
+		"hoof_grass", "hoof_wood", "hoof_water", "pluck", "bramble", "sink", "twig", "lynx",
 		"fawn_drink", "fawn_eat", "fawn_shake",
 		"visitor_call", "visitor_offer", "lamp_toggle",
 	]:
@@ -219,6 +219,10 @@ func play_action_sfx(kind: String, world_pos: Vector3) -> void:
 	if not _is_active or _is_muted or _master_gain < 0.02:
 		return
 	match kind:
+		"spores":
+			_play_spatial_sfx("fawn_shake", world_pos, -15.5, _rng.randf_range(0.68, 0.76))
+		"pluck", "bramble", "sink", "twig", "lynx":
+			_play_spatial_sfx(kind, world_pos, -10.0 if kind == "lynx" else -13.0, _rng.randf_range(0.94, 1.05))
 		"drink":
 			_play_spatial_sfx("fawn_drink", world_pos, -13.5, _rng.randf_range(0.95, 1.06))
 		"eat":
@@ -332,3 +336,7 @@ func _process(delta: float) -> void:
 		_rain_player.volume_db = _gain_to_db(_rain_gain, -14.5)
 	if _night_player != null:
 		_night_player.volume_db = _gain_to_db(_night_gain, -17.0)
+
+
+func set_stream_position(pos: Vector3) -> void:
+	_stream_player.position = pos

@@ -97,7 +97,7 @@ test('动机复核只接受已观察的地点，旧的未知地点心愿保留�
   assert.equal(loaded.desires('active').length, 3);
   assert.deepEqual(loaded.selfDesires(3, knownPlaces).map(d => d.statement), ['去洞口看看里面有什么', '探索新地方']);
   assert.equal(loaded.selfDesires(1, new Set(['洞口', '山顶']))[0].statement, legacy.statement);
-  const payload = JSON.parse(requests[0].messages[0].content);
+  const payload = JSON.parse(requests[0].messages[1].content);
   assert.deepEqual(payload.body, body);
   assert.deepEqual(payload.currentDesires, []);
   assert.deepEqual(payload.knownPlaces, ['洞口']);
@@ -136,7 +136,7 @@ test('正式循环：已观察心愿进入决策，关闭思考时心愿仍能�
     // 复核尝试选择一个没见过的现实地点和两个可核对的心愿。
     const fetcher = (async (_url: unknown, init: RequestInit) => {
       const payload = JSON.parse(init.body as string);
-      const content = JSON.parse(payload.messages[0].content);
+      const content = JSON.parse(payload.messages[payload.messages.length - 1].content);
       if (content.currentDesires !== undefined) {
         reviewedPlaces.push(content.knownPlaces);
         auditVerdicts.push(content.currentDesires.map((desire: { audit?: { verdict: string } }) => desire.audit?.verdict));

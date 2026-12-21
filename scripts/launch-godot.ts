@@ -2,6 +2,7 @@
 // Probes existing Core on 127.0.0.1:<port>, starts one if needed, launches Godot with --no-auto-core,
 // and gracefully shuts down the managed Core via SIGTERM when the Godot window closes or on Ctrl+C.
 
+import { webLaunch } from '../src/web/launch.ts';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -61,26 +62,31 @@ function findGodotBinary(): string | null {
   return null;
 }
 
-async function isCoreHealthy(targetPort: number): Promise<boolean> {
+async function isCoreHealthy(targetPort: number, expected: string): Promise<boolean> {
+  let data: { ok?: boolean; sessionId?: string };
   try {
     const res = await fetch(`http://127.0.0.1:${targetPort}/api/health`, {
       signal: AbortSignal.timeout(800),
     });
     if (!res.ok) return false;
-    const data = await res.json() as { ok?: boolean };
-    return Boolean(data?.ok);
+    data = await res.json();
   } catch {
     return false;
   }
+  if (!data?.ok) return false;
+  if (data.sessionId !== expected) {
+    throw new Error(`端口 ${targetPort} 的内核与本次存档或模型配置不匹配，或版本过旧无法核对。已保留原进程，请关闭旧窗口或用 --port= 指定空闲端口。`);
+  }
+  return true;
 }
 
-async function waitForCore(targetPort: number, coreProc: ChildProcess, timeoutMs = 15000): Promise<void> {
+async function waitForCore(targetPort: number, coreProc: ChildProcess, expected: string, timeoutMs = 15000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (coreProc.exitCode !== null) {
       throw new Error(`森林内核启动后提前退出（退出码 ${coreProc.exitCode}）`);
     }
-    if (await isCoreHealthy(targetPort)) return;
+    if (await isCoreHealthy(targetPort, expected)) return;
     await delay(200);
   }
   throw new Error(`等待森林内核就绪超时（127.0.0.1:${targetPort}/api/health）`);
@@ -138,26 +144,38 @@ async function main(): Promise<void> {
   process.once('SIGINT', () => { void cleanup(0); });
   process.once('SIGTERM', () => { void cleanup(0); });
 
-  const alreadyRunning = await isCoreHealthy(port);
+  // Keep the legacy riverside entry on its original config and storage.
+  const coreArgs = [
+    ...(worldSeed ? [`--seed=${worldSeed}`] : (riverside ? [] : ['--expedition'])),
+    ...(worldLayout ? [`--layout=${worldLayout}`] : []),
+    ...(worldPreset ? [`--preset=${worldPreset}`] : []),
+  ];
+  const { sessionId, resolvedSeed } = webLaunch(coreArgs, process.env, repoRoot);
+  // Forward the same random seed rather than rolling again in the child.
+  if (resolvedSeed) {
+    if (worldSeed) coreArgs.shift();
+    worldSeed = resolvedSeed;
+    coreArgs.unshift(`--seed=${worldSeed}`);
+  }
+  const alreadyRunning = await isCoreHealthy(port, sessionId);
   if (alreadyRunning) {
-    console.log(`[play] 检测到 127.0.0.1:${port} 已有运行中的森林内核，将直接复用（关闭窗口时不会结束外部内核）。`);
+    console.log(`[play] 已核对 127.0.0.1:${port} 的存档与模型配置，复用该内核（关闭窗口时不会结束外部内核）。`);
   } else {
-    const coreArgs = [
-      serverScript,
-      ...(worldSeed ? [`--seed=${worldSeed}`] : (riverside ? [] : ['--expedition'])),
-      ...(worldLayout ? [`--layout=${worldLayout}`] : []),
-      ...(worldPreset ? [`--preset=${worldPreset}`] : []),
-    ];
     const sceneLabel = worldSeed
       ? `动态随机地区 seed=${worldSeed}${worldLayout ? ` / ${worldLayout}` : ''}${worldPreset ? ` / ${worldPreset}` : ''}`
       : (riverside ? '溪畔初始林' : '22×9 六区森林');
     console.log(`[play] 正在启动本地森林内核（127.0.0.1:${port}，${sceneLabel}）…`);
-    managedCore = spawn(process.execPath, coreArgs, {
+    managedCore = spawn(process.execPath, [serverScript, ...coreArgs], {
       cwd: repoRoot,
       env: { ...process.env, PORT: String(port), DEER_LIVE_PORT: String(port) },
       stdio: 'inherit',
     });
-    await waitForCore(port, managedCore);
+    try {
+      await waitForCore(port, managedCore, sessionId);
+    } catch (error) {
+      await stopChildGracefully(managedCore, '森林内核');
+      throw error;
+    }
     console.log(`[play] 森林内核已就绪，正在打开 Godot 窗口…`);
   }
 

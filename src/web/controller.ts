@@ -1,4 +1,8 @@
-import { applyEnvironmentPatch, applyVisitorAction, effectiveRegrowCadence, emergentMeetingSpot, environmentOf, familiarNestsOf, familiarTrailsOf, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, placeEcologyState, SEASON_REGROW_MULTIPLIER, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
+import { channel } from '../world/passage.ts';
+import { resolve } from 'node:path';
+import { terrainFromPlaces } from "../world/procedural-forest.ts";
+import { advancePredatorPulse, lynxSenses, withWildlife } from '../world/predators.ts';
+import { applyEnvironmentPatch, applyVisitorAction, effectiveRegrowCadence, emergentMeetingSpot, environmentOf, familiarNestsOf, familiarTrailsOf, hazardKind, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, plantView, SEASON_REGROW_MULTIPLIER, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
@@ -11,7 +15,7 @@ import { CalibrationStore } from '../calibration/store.ts';
 import type { MotivationStore } from '../motivation/store.ts';
 
 // 页面只读投影：世界规则、危害解析、感知范围都在服务端算好，前端不重复实现。
-const ACTION_LABELS: Record<string, string> = { move: '移动', explore: '采集', rest: '休息', eat: '进食', gift: '回赠' };
+const ACTION_LABELS: Record<string, string> = { move: '移动', explore: '探索', rest: '休息', eat: '进食', gift: '回赠' };
 const HAZARD_NOTE = /（[^（）]*危险在消耗身体[^（）]*）\s*$/;
 const VISITOR_STARTLE_NOTE = /（(?:[^（）]*，)?受访客惊动消耗身体：精力-\d+）/;
 const VISITOR_QUIET_NOTE = /（访客在近旁安静停留，未受伤害）/;
@@ -27,6 +31,15 @@ function eventView(event: Event, model: string) {
   const after = event.experience?.after ?? null;
   const outcome = typeof event.outcome === 'string' ? event.outcome : '未记录';
   const damage = eventHazardDamage(event);
+  const place = event.effects?.hazard?.place ?? outcome.match(/（([^（）]+)的危险在消耗身体/)?.[1];
+  const risk = damage && place ? hazardKind(place) : null;
+  const cause = risk === 'bog' ? '陷入泥沼' : risk === 'spores' ? '吸入毒菌孢子' : risk === 'thorn' ? '被荆棘划伤' : '受到环境伤害';
+  const losses = damage ? [
+    damage.healthLoss && `健康-${damage.healthLoss}`,
+    damage.energyLoss && `精力-${damage.energyLoss}`,
+    damage.extraHunger && `饥饿+${damage.extraHunger}`,
+  ].filter(Boolean).join('，') : '';
+  const injury = damage ? `${place ? place + ' · ' : ''}${cause}（${losses}）` : null;
   const structuredVisitor = event.effects?.visitor;
   const visitorStartle = structuredVisitor?.kind === 'startle'
     ? { energyLoss: Math.max(0, -structuredVisitor.energyDelta) }
@@ -58,12 +71,15 @@ function eventView(event: Event, model: string) {
     ? { energyLoss: Math.max(0, -structuredEnv.energyDelta), weather: structuredEnv.weather, daylight: structuredEnv.daylight }
     : null;
   const keepsake = event.effects?.keepsake ?? null;
-  const collected = Boolean(before && after && after.food > before.food);
-  const collectedAmount = before && after ? Math.max(0, after.food - before.food) : 0;
+  const exhaustion = event.effects?.exhaustion ?? null;
+  const meal = event.effects?.meal;
+  const collected = Boolean(meal || before && after && after.food > before.food);
+  const collectedAmount = meal ? 1 : before && after ? Math.max(0, after.food - before.food) : 0;
   const actionType = event.action?.type ?? 'unknown';
   const actionLabel = ACTION_LABELS[actionType] ?? '行动';
   let summary = outcome;
-  if (keepsake) {
+  if (meal) summary = outcome.replace(HAZARD_NOTE, '');
+  else if (keepsake) {
     summary = `从${keepsake.fromPlace}衔回${keepsake.name}，放在${keepsake.dropPlace}旁`;
   } else if (lampShelter) {
     summary = `在暖灯亮起的${lampShelter.place}旁避风休息${lampShelter.energyGain > 0 ? `（额外精力+${lampShelter.energyGain}）` : ''}`;
@@ -71,14 +87,27 @@ function eventView(event: Event, model: string) {
     summary = `受伤时获访客留果照料${visitorCare.energyGain > 0 ? `（精力+${visitorCare.energyGain}）` : ''}`;
   } else if (visitorCare?.type === 'guide') {
     summary = `${outcome.replace(VISITOR_GUIDE_NOTE, '').replace(HAZARD_NOTE, '')} · 顺着访客轻唤离开危险处${visitorCare.energyGain > 0 ? `（精力+${visitorCare.energyGain}）` : ''}`;
-  } else if (visitorFood && damage) summary = `采到访客留下的食物 · 受到环境伤害`;
-  else if (visitorFood && visitorStartle) summary = `采到访客留下的食物 · 受访客惊动`;
+  } else if (visitorFood && visitorStartle) summary = `采到访客留下的食物 · 受访客惊动`;
   else if (visitorFood) summary = `采到访客留下的食物`;
-  else if (collected && damage) summary = `采到 ${collectedAmount} 份食物 · 受到环境伤害`;
+  else if (collected && damage) summary = `采到 ${collectedAmount} 份食物`;
   else if (collected) summary = `采到 ${collectedAmount} 份食物 · ${outcome.replace(/^在[^，]*找到一份食物，?/, '').replace(/^，/, '') || '已入袋'}`;
-  else if (damage) summary = `${outcome.replace(HAZARD_NOTE, '')} · 受到环境伤害`;
+  else if (damage) summary = outcome.replace(HAZARD_NOTE, '');
   else if (visitorStartle) summary = `${outcome.replace(VISITOR_STARTLE_NOTE, '')} · 受访客惊动（精力-${visitorStartle.energyLoss}）`;
   else if (visitorQuiet) summary = `${outcome.replace(VISITOR_QUIET_NOTE, '')} · 访客在旁安静停留`;
+  const predator = event.effects?.predator ?? null;
+  const predatorInjury = predator
+    ? `遭山猫扑咬（${[predator.healthLoss && `健康-${predator.healthLoss}`, predator.energyLoss && `精力-${predator.energyLoss}`].filter(Boolean).join('，')}）`
+    : null;
+  if (event.effects?.predatorMiss && !summary.includes('扑空')) summary += ' · 山猫扑空';
+  if (injury) summary += ' · ' + injury;
+  if (predatorInjury && !summary.includes('山猫扑')) {
+    summary += ' · ' + predatorInjury;
+  }
+  if (exhaustion && !summary.includes('透支')) {
+    summary += ` · 精力透支（体力-${exhaustion.healthLoss}）`;
+  }
+  const finalInjury = predatorInjury ?? injury;
+  const finalCause = predator ? '遭山猫扑咬' : cause;
   const source = event.cognition?.source ?? 'history';
   const sourceLabel = source === 'ollama' ? (event.cognition?.model || model)
     : source === 'fallback' ? '规则接管'
@@ -90,8 +119,11 @@ function eventView(event: Event, model: string) {
     summary: summary.replace(VISITOR_CARE_FEED_NOTE, ''),
     outcome,
     collected,
-    collectedAmount,
+    collectedAmount, meal,
     damage: damage ?? null,
+    ...(finalInjury ? { injury: finalInjury, cause: finalCause, ...(risk ? { risk } : {}) } : {}),
+    ...(exhaustion ? { exhaustion } : {}),
+    ...(predator ? { predator } : {}),
     visitorFood,
     visitorCare: visitorCare ?? null,
     visitorStartle: visitorStartle ?? null,
@@ -129,8 +161,8 @@ function goalView(world: World, events: Event[], learning: ReturnType<Store['lea
   const selectedAt = goal.selectedAt ?? null;
   const timelineEvents = selectedAt === null ? [] : events.filter(event => event.tick >= selectedAt);
   const arrivedAt = timelineEvents.find(event => positionOf(event.experience?.after) === position && positionOf(event.experience?.before) !== position)?.tick ?? null;
-  const collectedAt = timelineEvents.find(event => event.action?.type === 'explore' && positionOf(event.experience?.after) === position
-    && event.experience && event.experience.after.food > event.experience.before.food)?.tick ?? null;
+  const collectedAt = timelineEvents.find(event => positionOf(event.experience?.after) === position
+    && (event.effects?.meal || event.experience && event.experience.after.food > event.experience.before.food))?.tick ?? null;
   const ateAt = timelineEvents.find(event => event.action?.type === 'eat' && positionOf(event.experience?.after) === position)?.tick ?? null;
   const status = active
     ? distance > 0 ? 'traveling' : ((place && place.food > 0) || visitorFoodHere ? 'arrived' : 'depleted')
@@ -161,18 +193,105 @@ function isTransientModelError(error: unknown): boolean {
   return /超时|timeout|不完整|length|HTTP 5\d\d|ECONNRESET|fetch failed|网络|temporarily/i.test(msg);
 }
 
+export type GameOverCauseKey = 'predator' | 'hazard' | 'exhaustion' | 'cold' | 'starvation' | 'unknown';
+export type GameOverView = {
+  dead: true;
+  survivedTicks: number;
+  cause: string;
+  causeKey: GameOverCauseKey;
+  fatalOutcome: string;
+  finalPosition: { x: number; y: number };
+  finalPlace: string | null;
+  stats: {
+    visitedCells: number;
+    collectedFood: number;
+    mealsEaten: number;
+    rests: number;
+    predatorPounces: number;
+    hazardHits: number;
+    exhaustionTicks: number;
+    finalHunger: number;
+    finalEnergy: number;
+    finalFood: number;
+  };
+};
+
+function buildGameOverView(world: World, events: Event[], store: Store): GameOverView | null {
+  if (!world.dead) return null;
+  const fatalEvent = events.at(-1);
+  const outcome = typeof fatalEvent?.outcome === 'string' && fatalEvent.outcome.trim()
+    ? fatalEvent.outcome.trim()
+    : '这一生在林间画上了句号。';
+  const placeHere = world.places.find(p => p.x === world.agent.x && p.y === world.agent.y)?.name ?? null;
+  let causeKey: GameOverCauseKey = 'unknown';
+  let cause = '健康耗尽，倒在林间草地上';
+  const hazardDamage = fatalEvent ? eventHazardDamage(fatalEvent) : null;
+  if (fatalEvent?.effects?.predator) {
+    causeKey = 'predator';
+    cause = '遭山猫扑咬，伤重倒在林间';
+  } else if (world.predators?.[0]?.mode === 'pounce') {
+    causeKey = 'predator';
+    cause = '遭山猫连招扑咬，伤重倒在林间';
+  } else if ((fatalEvent?.effects?.hazard?.healthLoss ?? 0) > 0 || (hazardDamage?.healthLoss ?? 0) > 0) {
+    const hazardPlace = fatalEvent?.effects?.hazard?.place ?? placeHere;
+    causeKey = 'hazard';
+    cause = hazardPlace ? `在${hazardPlace}受险地重创，伤势过重` : '受险地重创，伤势过重';
+  } else if ((fatalEvent?.effects?.exhaustion?.healthLoss ?? 0) > 0) {
+    causeKey = 'exhaustion';
+    cause = '精力耗尽仍强行奔波，透支倒下';
+  } else if (fatalEvent?.effects?.environment?.kind === 'weather-drain' && /寒雪|严寒|冻/.test(outcome)) {
+    causeKey = 'cold';
+    cause = '寒雪夜露宿失温，体力耗尽';
+  } else if (world.agent.hunger >= 100) {
+    causeKey = 'starvation';
+    cause = '极度饥饿，最终耗尽体力';
+  }
+  const life = store.lifetimeStats();
+  return {
+    dead: true,
+    survivedTicks: world.tick,
+    cause,
+    causeKey,
+    fatalOutcome: outcome,
+    finalPosition: { x: world.agent.x, y: world.agent.y },
+    finalPlace: placeHere,
+    stats: {
+      visitedCells: Object.keys(world.visits).length,
+      collectedFood: life.collectedFood,
+      mealsEaten: life.mealsEaten,
+      rests: life.rests,
+      predatorPounces: life.predatorPounces,
+      hazardHits: life.hazardHits,
+      exhaustionTicks: life.exhaustionTicks,
+      finalHunger: world.agent.hunger,
+      finalEnergy: world.agent.energy,
+      finalFood: world.agent.food,
+    },
+  };
+}
+
 export class WorldController {
   private running = false;
   private busy = false;
   private error: string | null = null;
   private consecutiveErrors = 0;
   private timer?: ReturnType<typeof setTimeout>;
+  private predatorTimer?: ReturnType<typeof setTimeout>;
+  private predatorPulseSeq = 0;
+  private predatorPulseEffect: { seq: number; tick: number; predator?: { kind: 'pounce'; energyLoss: number; healthLoss: number }; outcome?: string } | null = null;
+  private predatorPulsesThisTick = 0;
+  private predatorPulseTick = -1;
   private inference?: AbortController;
   private pending?: Promise<void>;
   private reflection?: Promise<void>;
+  private pendingReflection: (() => Promise<void>) | null = null;
   private reflectionAbort?: AbortController;
+  private restarting?: Promise<ReturnType<WorldController['snapshot']>>;
   private queuedVisitorActions: QueuedWorldInput[] = [];
   private listeners = new Set<(event: ControllerStreamEvent) => void>();
+  private terrainCacheKey = '';
+  private terrainCacheValue: ReturnType<typeof terrainFromPlaces> | null = null;
+  private eventViewCache = new Map<string, ReturnType<typeof eventView>>();
   private store: Store;
   private settings: Settings;
   private brain: Brain;
@@ -187,7 +306,8 @@ export class WorldController {
     this.scene = scene;
   }
   snapshot() {
-    const world = this.store.load()!;
+    const world = withWildlife(this.store.load()!, this.settings.life);
+    if (this.settings.life.maxCarryFood === 0) world.agent.food = 0;
     const events = this.store.recentEvents(50);
     const learning = this.store.learning(world);
     const model = this.brain.model || this.settings.model.name;
@@ -219,39 +339,65 @@ export class WorldController {
       keepsakes,
       maxKeepsakes: MAX_KEEPSAKES,
     };
-    const facts = this.experience?.facts() ?? [];
+    const terrainKey = `${effectiveWorld.width}x${effectiveWorld.height}|${effectiveWorld.places.map(p => `${p.x},${p.y}:${p.name}`).join(';')}`;
+    if (terrainKey !== this.terrainCacheKey || !this.terrainCacheValue) {
+      this.terrainCacheKey = terrainKey;
+      this.terrainCacheValue = terrainFromPlaces(effectiveWorld);
+    }
+    const eventViews = events.map(event => {
+      const cacheKey = `${event.tick}|${model}|${event.outcome ?? ''}`;
+      let cached = this.eventViewCache.get(cacheKey);
+      if (!cached) {
+        cached = eventView(event, model);
+        if (this.eventViewCache.size > 128) this.eventViewCache.clear();
+        this.eventViewCache.set(cacheKey, cached);
+      }
+      return cached;
+    });
+    const expSummary = this.experience
+      ? (() => {
+        const hasFastApi = typeof this.experience.factCount === 'function';
+        const recent = hasFastApi ? this.experience.recentFacts(6) : this.experience.facts().slice(-6);
+        return {
+          enabled: this.settings.memory.experience.enabled,
+          facts: hasFastApi ? this.experience.factCount() : this.experience.facts().length,
+          patterns: hasFastApi ? this.experience.patternCount() : this.experience.patterns().length,
+          recent: recent.map(fact => ({ tick: fact.tick, action: fact.action, outcome: fact.effect.outcome })),
+        };
+      })()
+      : undefined;
     const beliefs = this.thinking?.beliefs('active') ?? [];
     const records = this.calibration?.records() ?? [];
-    const desires = this.motivation?.desires('active') ?? [];
+    const desires = this.motivation?.desires('active', undefined, this.settings.life.maxCarryFood > 0) ?? [];
     const byStatus = records.reduce<Record<string, number>>((acc, record) => { acc[record.status] = (acc[record.status] ?? 0) + 1; return acc; }, {});
+    const env = environmentOf(effectiveWorld);
     return {
       world,
       events,
-      eventViews: events.map(event => eventView(event, model)),
+      eventViews,
       ...(this.scene ? { scene: this.scene } : {}),
       goalView: goalView(world, events, learning),
-      perception: { visionRadius: this.settings.life.visionRadius, cells: perception.nearby },
+      perception: { lynx: lynxSenses(world,this.settings.life) ?? {}, visionRadius: this.settings.life.visionRadius, cells: perception.nearby, ...(perception.wildlife ? { wildlife: perception.wildlife } : {}) },
       hazards: [...hazards].map(([position, damage]) => ({ position, ...damage })),
-      environmentView: environmentOf(effectiveWorld),
-      ecologyView: (() => {
-        const env = environmentOf(effectiveWorld);
-        return {
-          season: env.season,
-          regrowMultiplier: SEASON_REGROW_MULTIPLIER[env.season],
-          places: effectiveWorld.places.map(place => ({
-            x: place.x,
-            y: place.y,
-            name: place.name,
-            food: place.food,
-            capacity: place.capacity,
-            stage: placeEcologyState(place, effectiveWorld.tick, env.season),
-            effectiveRegrowCadence: effectiveRegrowCadence(place, this.settings.life, env.season),
-            recoveringUntilTick: place.restUntilTick ?? null,
-          })),
-          familiarNests: familiarNestsOf(effectiveWorld),
-          familiarTrails: familiarTrailsOf(effectiveWorld),
-        };
-      })(),
+      environmentView: env,
+      terrainView: this.terrainCacheValue,
+      passageView: channel(effectiveWorld),
+      ecologyView: {
+        season: env.season,
+        regrowMultiplier: SEASON_REGROW_MULTIPLIER[env.season],
+        places: effectiveWorld.places.map(place => ({
+          x: place.x,
+          y: place.y,
+          name: place.name,
+          food: place.food,
+          capacity: place.capacity,
+          ...plantView(place, effectiveWorld.tick, env.season),
+          effectiveRegrowCadence: effectiveRegrowCadence(place, this.settings.life, env.season),
+          recoveringUntilTick: place.restUntilTick ?? null,
+        })),
+        familiarNests: familiarNestsOf(effectiveWorld),
+        familiarTrails: familiarTrailsOf(effectiveWorld),
+      },
       visitorView,
       relationshipView,
       meetingSpot,
@@ -259,16 +405,14 @@ export class WorldController {
       memories: this.store.recall(world, this.settings.memory.maxRecall, this.settings.life.hungryAt),
       learning,
       life: { steps: world.tick, lastEventTick: events.at(-1)?.tick ?? null },
-      ...(this.experience ? { experience: {
-        enabled: this.settings.memory.experience.enabled,
-        facts: facts.length, patterns: this.experience.patterns().length,
-        recent: facts.slice(-6).map(fact => ({ tick: fact.tick, action: fact.action, outcome: fact.effect.outcome })),
-      } } : {}),
+      gameOverView: buildGameOverView(world, events, this.store),
+      ...(expSummary ? { experience: expSummary } : {}),
       ...(this.thinking ? { thinking: { enabled: this.settings.thinking.enabled, active: beliefs.map(belief => ({ statement: belief.statement, confidence: belief.confidence })) } } : {}),
       ...(this.calibration ? { calibration: { enabled: this.settings.calibration.enabled, total: records.length, byStatus,
         recent: records.slice(-6).map(record => ({ statement: record.statement, status: record.status, sinceTick: record.sinceTick })) } } : {}),
       ...(this.motivation ? { motivation: { enabled: this.settings.motivation.enabled,
         active: desires.map(desire => ({ statement: desire.statement, priority: desire.priority, progress: desire.progress })) } } : {}),
+      predatorPulse: this.predatorPulseEffect,
       simulation: { running: this.running, busy: this.busy, error: this.error, model, strict: this.settings.run.strict },
       thresholds: { hungryAt: this.settings.life.hungryAt, tiredAt: this.settings.life.tiredAt },
     };
@@ -277,9 +421,9 @@ export class WorldController {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
   }
-  private emit(type: ControllerStreamEventType) {
+  private emit(type: ControllerStreamEventType, prebuilt?: ReturnType<WorldController['snapshot']>) {
     if (!this.listeners.size) return;
-    const payload: ControllerStreamEvent = { type, snapshot: this.snapshot() };
+    const payload: ControllerStreamEvent = { type, snapshot: prebuilt ?? this.snapshot() };
     for (const listener of this.listeners) {
       try { listener(payload); } catch { /* 单个订阅端异常不影响内核运行 */ }
     }
@@ -297,7 +441,7 @@ export class WorldController {
       this.store.saveWorld(applyQueued(world, input));
     }
     const snap = this.snapshot();
-    this.emit(eventType);
+    this.emit(eventType, snap);
     return snap;
   }
   actAsVisitor(input: VisitorActionInput) {
@@ -307,28 +451,142 @@ export class WorldController {
     return this.applyExternal({ type: 'environment', patch: { ...patch } }, 'environment');
   }
   step() {
+    if (this.restarting) throw new Error('正在开启新的林间生活，请稍候');
+    if (this.store.load()?.dead) throw new Error('这一生已经结束，请点击「重新开始」开启新的林间生活');
     if (this.busy || this.running) throw new Error('小鹿正在行动，请先暂停并等待当前行动结束');
-    return this.perform();
+    return this.perform().finally(() => {
+      if (!this.running && this.pendingReflection) void this.drainReflection();
+    });
   }
   start() {
+    if (this.restarting) throw new Error('正在开启新的林间生活，请稍候');
+    if (this.store.load()?.dead) throw new Error('这一生已经结束，请点击「重新开始」开启新的林间生活');
     if (this.running) return;
     if (this.busy) throw new Error('请等待当前行动结束');
     this.running = true;
     this.consecutiveErrors = 0;
     this.error = null;
     this.emit('control');
+    this.schedulePredatorPulse();
     void this.cycle();
   }
   pause() {
     this.running = false;
     this.consecutiveErrors = 0;
     if (this.timer) clearTimeout(this.timer);
+    if (this.predatorTimer) clearTimeout(this.predatorTimer);
     this.inference?.abort();
     this.emit('control');
+  }
+  private schedulePredatorPulse() {
+    if (this.predatorTimer) clearTimeout(this.predatorTimer);
+    if (!this.running || this.settings.life.predators === 0) return;
+    this.predatorTimer = setTimeout(() => this.runPredatorPulse(), 1400);
+  }
+  private runPredatorPulse() {
+    if (!this.running || this.settings.life.predators === 0) return;
+    const raw = this.store.load();
+    if (!raw || raw.dead) {
+      this.running = false;
+      if (this.timer) clearTimeout(this.timer);
+      return;
+    }
+    const world = withWildlife(raw, this.settings.life);
+    if (world.tick !== this.predatorPulseTick) {
+      this.predatorPulseTick = world.tick;
+      this.predatorPulsesThisTick = 0;
+    }
+    const MAX_PULSES_PER_TICK = 2;
+    if (this.predatorPulsesThisTick < MAX_PULSES_PER_TICK) {
+      const res = advancePredatorPulse(world, this.settings.life);
+      if (res.changed) {
+        this.predatorPulsesThisTick += 1;
+        this.predatorPulseSeq += 1;
+        this.predatorPulseEffect = {
+          seq: this.predatorPulseSeq,
+          tick: res.world.tick,
+          ...(res.hit ? { predator: res.hit } : {}),
+          ...(res.outcome ? { outcome: res.outcome } : {}),
+        };
+        this.store.saveWorld(res.world);
+        if (res.world.dead) {
+          this.running = false;
+          if (this.timer) clearTimeout(this.timer);
+          if (this.predatorTimer) clearTimeout(this.predatorTimer);
+          this.inference?.abort();
+        }
+        this.emit('tick');
+      }
+    }
+    if (this.running) this.schedulePredatorPulse();
+  }
+  restart(): Promise<ReturnType<WorldController['snapshot']>> {
+    if (this.restarting) return this.restarting;
+    const task = (async () => {
+      this.running = false;
+      this.consecutiveErrors = 0;
+      if (this.timer) clearTimeout(this.timer);
+      if (this.predatorTimer) clearTimeout(this.predatorTimer);
+      this.predatorPulseSeq = 0;
+      this.predatorPulseEffect = null;
+      this.predatorPulsesThisTick = 0;
+      this.predatorPulseTick = -1;
+      this.inference?.abort();
+      this.pendingReflection = null;
+      this.reflectionAbort?.abort();
+      try { await this.pending; } catch { /* 忽略被取消的当前推演 */ }
+      try { await this.reflection; } catch { /* 忽略被取消的后台反思 */ }
+      this.reflectionAbort = undefined;
+      this.queuedVisitorActions = [];
+      this.error = null;
+      const previous = this.store.load();
+      const fresh = initialWorld(this.settings.initialWorld);
+      if (this.scene || previous?.environment) {
+        fresh.environment = environmentOf(fresh);
+      }
+      this.store.reset(fresh);
+      this.eventViewCache.clear();
+      this.terrainCacheKey = '';
+      this.terrainCacheValue = null;
+      const mindLayers: Array<[ { clear(): void; save(p: string): void } | undefined, boolean, string ]> = [
+        [this.experience, this.settings.memory.experience.enabled, this.settings.memory.experience.path],
+        [this.thinking, this.settings.thinking.enabled, this.settings.thinking.path],
+        [this.calibration, this.settings.calibration.enabled, this.settings.calibration.path],
+        [this.motivation, this.settings.motivation.enabled, this.settings.motivation.path],
+      ];
+      for (const [layer, enabled, filePath] of mindLayers) {
+        if (!layer) continue;
+        layer.clear();
+        if (enabled && filePath) layer.save(resolve(filePath));
+      }
+      const snap = this.snapshot();
+      this.emit('snapshot', snap);
+      return snap;
+    })().finally(() => {
+      if (this.restarting === task) this.restarting = undefined;
+    });
+    this.restarting = task;
+    return task;
+  }
+  // 错峰队列执行反思/动机复核：在两次主决策的间隙串行执行，绝不与主决策并发争抢 API 通道。
+  private drainReflection(): Promise<void> {
+    if (this.reflection) return this.reflection;
+    const runner = this.pendingReflection;
+    if (!runner) return Promise.resolve();
+    this.pendingReflection = null;
+    const tracked = runner().finally(() => {
+      if (this.reflection === tracked) this.reflection = undefined;
+      this.emit('snapshot');
+    });
+    this.reflection = tracked;
+    return tracked;
   }
   private async cycle() {
     if (!this.running) return;
     await this.perform();
+    if (this.running && this.pendingReflection) {
+      await this.drainReflection();
+    }
     if (this.running) {
       const delayMs = this.consecutiveErrors > 0 ? Math.max(2000, this.settings.run.intervalMs) : this.settings.run.intervalMs;
       this.timer = setTimeout(() => void this.cycle(), delayMs);
@@ -347,17 +605,19 @@ export class WorldController {
           brain: this.brain, settings: this.settings, strict: this.settings.run.strict, signal: inference.signal,
           experience: this.experience, thinking: this.thinking, calibration: this.calibration, motivation: this.motivation,
           backgroundReflection: true,
-          skipReflection: Boolean(this.reflection),
+          skipReflection: Boolean(this.reflection || this.pendingReflection),
           reflectionSignal: reflectionAbort.signal,
-          onBackgroundTask: task => {
-            const tracked = task.finally(() => {
-              if (this.reflection === tracked) this.reflection = undefined;
-              this.emit('snapshot');
-            });
-            this.reflection = tracked;
+          deferReflection: runner => {
+            this.pendingReflection = runner;
           },
         });
         this.consecutiveErrors = 0;
+        // 致命一步完成后立即优雅停机，避免下一轮计时器误触终局异常导致红色错误条循环弹出。
+        if (this.store.load()?.dead) {
+          this.running = false;
+          if (this.timer) clearTimeout(this.timer);
+          if (this.predatorTimer) clearTimeout(this.predatorTimer);
+        }
       } catch (error) {
         if (!inference.signal.aborted) {
           const message = error instanceof Error ? error.message : String(error);

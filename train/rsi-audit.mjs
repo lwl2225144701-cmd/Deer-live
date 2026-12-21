@@ -27,6 +27,7 @@ const MODEL_DIR = join(ROOT, 'data/finetune/qwen3-8b-4bit');
 const VENV_PYTHON = join(ROOT, 'data/finetune/.venv/bin/python');
 const BEST_ADAPTER_DIR = join(RSI_DIR, 'best-adapter');
 const KL_AUDIT_SCRIPT = join(ROOT, 'train/mlx-kl-audit.py');
+const LORA_SOUP_SCRIPT = join(ROOT, 'train/mlx-lora-soup.py');
 const LOOP_SCRIPT = join(ROOT, 'train/local-rsi-loop.mjs');
 const SCENARIOS_FILE = join(ROOT, 'train/rsi-scenarios.json');
 
@@ -311,6 +312,29 @@ function runMapPreview() {
   }
 }
 
+function runSoup() {
+  const dryRun = rest.includes('--dry-run');
+  const sourceA = getArgValue(rest, '--a', 'data/finetune/local-rsi/best-adapter');
+  const sourceB = getArgValue(rest, '--b', 'bare');
+  const alpha = getArgValue(rest, '--alpha', '0.8');
+  const outArg = getArgValue(rest, '--out');
+  const defaultName = `soup-${sourceB === 'bare' ? 'bare' : 'blend'}-a${String(alpha).replace('.', '')}`;
+  const outPath = resolve(ROOT, outArg || join('data/finetune/local-rsi', defaultName));
+
+  const absA = resolve(ROOT, sourceA);
+  if (!existsSync(absA)) throw new Error(`未找到主适配器路径：${absA}`);
+  const absB = sourceB === 'bare' ? 'bare' : resolve(ROOT, sourceB);
+  if (absB !== 'bare' && !existsSync(absB)) throw new Error(`未找到副适配器路径：${absB}`);
+
+  if (dryRun) {
+    console.log(`✅ 权重轻混预检通过：A=${absA} | B=${absB} | alpha=${alpha} -> out=${outPath}`);
+    return;
+  }
+  const pyArgs = ['-u', LORA_SOUP_SCRIPT, '--a', absA, '--b', absB, '--alpha', String(alpha), '--out', outPath];
+  const res = spawnSync(VENV_PYTHON, pyArgs, { cwd: ROOT, stdio: 'inherit' });
+  if (res.status !== 0) process.exit(res.status ?? 1);
+}
+
 function printHelp() {
   console.log(`DeerLive 本地小鹿 GRPO 训练审计 CLI
 
@@ -319,6 +343,7 @@ function printHelp() {
   node train/rsi-audit.mjs kl [--adapter <dirOrFile> ...] [--valid <valid_groups.jsonl>] [--dry-run]
   node train/rsi-audit.mjs eval [--adapter <dirOrFile|base>] [--suite eval|ood|both|procedural|all] [--compare-bare] [--dry-run]
   node train/rsi-audit.mjs map [--seed <N|random>] [--layout valley-anchored|free-topology] [--preset balanced|lush|harsh] [--count 1] [--eval-maps]
+  node train/rsi-audit.mjs soup [--a <dirOrFile>] [--b bare|<dirOrFile>] [--alpha 0.8] [--out <dir>] [--dry-run]
   node train/rsi-audit.mjs promote --from <dirOrFile> [--dry-run]
 `);
 }
@@ -334,6 +359,8 @@ try {
     runEvalAudit();
   } else if (cmd === 'map') {
     runMapPreview();
+  } else if (cmd === 'soup') {
+    runSoup();
   } else if (cmd === 'promote') {
     runPromote();
   } else {

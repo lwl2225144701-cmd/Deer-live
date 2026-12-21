@@ -1,7 +1,7 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { initialWorld, restoreWorld, validateWorld, type Event, type World } from '../world/world.ts';
 import { DEFAULT_SETTINGS } from '../config/settings.ts';
-import { explorationFacts, type LearningContext } from '../agent/learning.ts';
+import { explorationFacts, type ExplorationFact, type LearningContext } from '../agent/learning.ts';
 import type { ExperienceFact } from '../experience/types.ts';
 import type { PlaceDamage } from '../experience/forage.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
@@ -9,59 +9,268 @@ import { summarizeVisitorEncounters, type VisitorEncounterSummary } from '../exp
 
 import type { Memory, Experience } from '../agent/memory.ts';
 
+export type LifetimeStats = {
+  totalEvents: number;
+  collectedFood: number;
+  mealsEaten: number;
+  rests: number;
+  hazardHits: number;
+  predatorPounces: number;
+  exhaustionTicks: number;
+};
+
+const VISITOR_OUTCOME_MARKERS = [
+  '采集到访客留下的食物',
+  '受访客惊动消耗身体',
+  '访客在近旁安静停留',
+  '顺着访客轻唤离开危险处',
+];
+
+function isVisitorEvent(event: Event): boolean {
+  if (event.effects?.visitor && typeof event.effects.visitor === 'object') return true;
+  if (typeof event.outcome !== 'string') return false;
+  return VISITOR_OUTCOME_MARKERS.some(marker => event.outcome.includes(marker));
+}
+
+type EventIndex = {
+  events: Event[];
+  latestObservationByCell: Map<string, Memory>;
+  placeTimeline: Map<string, { tick: number; food: number }[]>;
+  knownHazards: Map<string, PlaceDamage>;
+  hazardTicks: number[];
+  visitorEvents: Event[];
+  latestByActionType: Map<string, Experience>;
+  exploreEvents: Event[];
+  exploreFactsCache: ExplorationFact[] | null;
+  stats: LifetimeStats;
+};
+
+function emptyIndex(): EventIndex {
+  return {
+    events: [],
+    latestObservationByCell: new Map(),
+    placeTimeline: new Map(),
+    knownHazards: new Map(),
+    hazardTicks: [],
+    visitorEvents: [],
+    latestByActionType: new Map(),
+    exploreEvents: [],
+    exploreFactsCache: null,
+    stats: {
+      totalEvents: 0,
+      collectedFood: 0,
+      mealsEaten: 0,
+      rests: 0,
+      hazardHits: 0,
+      predatorPounces: 0,
+      exhaustionTicks: 0,
+    },
+  };
+}
+
+function indexEvent(index: EventIndex, event: Event): void {
+  index.events.push(event);
+  const obs = event.observation;
+  if (obs && typeof obs === 'object') {
+    const pos = `${obs.x},${obs.y}`;
+    index.latestObservationByCell.set(pos, { id: `event:${event.tick}`, tick: event.tick, ...obs, text: event.outcome });
+    if (typeof obs.place === 'string' && typeof obs.foodRemaining === 'number') {
+      let list = index.placeTimeline.get(obs.place);
+      if (!list) { list = []; index.placeTimeline.set(obs.place, list); }
+      list.push({ tick: event.tick, food: obs.foodRemaining });
+    }
+  }
+  const damage = eventHazardDamage(event);
+  if (damage) {
+    index.hazardTicks.push(event.tick);
+    index.stats.hazardHits += 1;
+    const before = event.experience?.before;
+    if (before) {
+      index.knownHazards.set(`${before.x},${before.y}`, { tick: event.tick, ...damage });
+    }
+  }
+  if (isVisitorEvent(event)) {
+    index.visitorEvents.push(event);
+  }
+  if (event.experience && typeof event.experience === 'object' && event.action?.type) {
+    index.latestByActionType.set(event.action.type, {
+      tick: event.tick,
+      action: event.action,
+      outcome: event.outcome,
+      ...event.experience,
+    });
+  }
+  if (event.action?.type === 'explore' || event.effects?.meal) {
+    index.exploreEvents.push(event);
+    index.exploreFactsCache = null;
+  }
+  const before = event.experience?.before;
+  const after = event.experience?.after;
+  index.stats.totalEvents += 1;
+  if (event.effects?.meal) { index.stats.collectedFood++; index.stats.mealsEaten++; }
+  if (before && after && after.food > before.food) index.stats.collectedFood += after.food - before.food;
+  if (event.action?.type === 'eat' && before && after && after.food < before.food) index.stats.mealsEaten += 1;
+  if (event.action?.type === 'rest') index.stats.rests += 1;
+  if (event.effects?.predator) index.stats.predatorPounces += 1;
+  if (event.effects?.exhaustion) index.stats.exhaustionTicks += 1;
+}
+
 export class Store {
   private db: DatabaseSync;
+  private stmtDataVersion: StatementSync;
+  private stmtLoadWorld: StatementSync;
+  private stmtAllEvents: StatementSync;
+  private stmtInsertWorldIgnore: StatementSync;
+  private stmtReplaceWorld: StatementSync;
+  private stmtUpdateWorldSameTick: StatementSync;
+  private stmtUpdateWorldNextTick: StatementSync;
+  private stmtInsertEvent: StatementSync;
+  private stmtInsertPendingExp: StatementSync;
+  private stmtHasPendingExp: StatementSync;
+  private stmtGetPendingExp: StatementSync;
+  private stmtDelPendingExp: StatementSync;
+  private stmtDelAllEvents: StatementSync;
+  private stmtDelAllPendingExp: StatementSync;
+
+  private seenDataVersion = -1;
+  private worldCache: World | null | undefined = undefined;
+  private indexCache: EventIndex | null = null;
+  private defaultVisitorSummary: VisitorEncounterSummary | null = null;
+
   constructor(path: string) {
     this.db = new DatabaseSync(path);
     this.db.exec(`PRAGMA busy_timeout = 5000;
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = NORMAL;
+      PRAGMA temp_store = MEMORY;
       CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY CHECK (id = 1), tick INTEGER NOT NULL, state TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS events (tick INTEGER PRIMARY KEY, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS pending_experience (tick INTEGER PRIMARY KEY, path TEXT NOT NULL, data TEXT NOT NULL);`);
+    this.stmtDataVersion = this.db.prepare('PRAGMA data_version');
+    this.stmtLoadWorld = this.db.prepare('SELECT tick, state FROM world WHERE id = 1');
+    this.stmtAllEvents = this.db.prepare('SELECT data FROM events ORDER BY tick ASC');
+    this.stmtInsertWorldIgnore = this.db.prepare('INSERT OR IGNORE INTO world (id, tick, state) VALUES (1, ?, ?)');
+    this.stmtReplaceWorld = this.db.prepare('INSERT OR REPLACE INTO world (id, tick, state) VALUES (1, ?, ?)');
+    this.stmtUpdateWorldSameTick = this.db.prepare('UPDATE world SET state = ? WHERE id = 1 AND tick = ?');
+    this.stmtUpdateWorldNextTick = this.db.prepare('UPDATE world SET tick = ?, state = ? WHERE id = 1 AND tick = ?');
+    this.stmtInsertEvent = this.db.prepare('INSERT INTO events (tick, data) VALUES (?, ?)');
+    this.stmtInsertPendingExp = this.db.prepare('INSERT INTO pending_experience (tick, path, data) VALUES (?, ?, ?)');
+    this.stmtHasPendingExp = this.db.prepare('SELECT 1 FROM pending_experience WHERE path = ? LIMIT 1');
+    this.stmtGetPendingExp = this.db.prepare('SELECT data FROM pending_experience WHERE path = ? ORDER BY tick');
+    this.stmtDelPendingExp = this.db.prepare('DELETE FROM pending_experience WHERE path = ?');
+    this.stmtDelAllEvents = this.db.prepare('DELETE FROM events');
+    this.stmtDelAllPendingExp = this.db.prepare('DELETE FROM pending_experience');
   }
+
+  private syncExternalVersion(): void {
+    const row = this.stmtDataVersion.get() as { data_version: number } | undefined;
+    const ver = row?.data_version ?? 0;
+    if (ver !== this.seenDataVersion) {
+      this.seenDataVersion = ver;
+      this.worldCache = undefined;
+      this.indexCache = null;
+      this.defaultVisitorSummary = null;
+    }
+  }
+
+  private ensureIndex(): EventIndex {
+    this.syncExternalVersion();
+    if (this.indexCache) return this.indexCache;
+    const index = emptyIndex();
+    const rows = this.stmtAllEvents.all() as { data: string }[];
+    for (const row of rows) {
+      indexEvent(index, JSON.parse(row.data) as Event);
+    }
+    this.indexCache = index;
+    return index;
+  }
+
   load(): World | null {
-    const row = this.db.prepare('SELECT tick, state FROM world WHERE id = 1').get() as { tick: number; state: string } | undefined;
-    if (!row) return null;
+    this.syncExternalVersion();
+    if (this.worldCache !== undefined) {
+      return this.worldCache ? structuredClone(this.worldCache) : null;
+    }
+    const row = this.stmtLoadWorld.get() as { tick: number; state: string } | undefined;
+    if (!row) {
+      this.worldCache = null;
+      return null;
+    }
     const world = restoreWorld(JSON.parse(row.state));
     if (world.tick !== row.tick) throw new Error('保存的世界时间不一致');
-    return world;
+    this.worldCache = world;
+    return structuredClone(world);
   }
+
   initialize(seed: World = initialWorld()): World {
     const existing = this.load();
     if (existing) return existing;
     validateWorld(seed);
-    const world = seed;
-    this.db.prepare('INSERT OR IGNORE INTO world (id, tick, state) VALUES (1, ?, ?)').run(world.tick, JSON.stringify(world));
+    this.stmtInsertWorldIgnore.run(seed.tick, JSON.stringify(seed));
+    this.worldCache = undefined;
     return this.load()!;
   }
+
+  // 重新开启新的一生：原子清空事件与待写经验队列，并重置世界快照到初始状态。
+  reset(seed: World = initialWorld()): World {
+    validateWorld(seed);
+    const cloned = structuredClone(seed);
+    this.write(() => {
+      this.stmtDelAllEvents.run();
+      this.stmtDelAllPendingExp.run();
+      this.stmtReplaceWorld.run(cloned.tick, JSON.stringify(cloned));
+    });
+    this.worldCache = cloned;
+    this.indexCache = emptyIndex();
+    this.defaultVisitorSummary = null;
+    return structuredClone(cloned);
+  }
+
+  // 统计当前这一生的全量历程指标（不受 recentEvents(50) 截断影响），供 Game Over 终局回望展示。
+  lifetimeStats(): LifetimeStats {
+    return { ...this.ensureIndex().stats };
+  }
+
   // 步间外部交互（如森林访客放置食物、轻唤或离开）：只更新当前 tick 的世界快照，不推进模拟步。
   saveWorld(world: World): void {
     validateWorld(world);
+    const cloned = structuredClone(world);
     this.write(() => {
-      const result = this.db.prepare('UPDATE world SET state = ? WHERE id = 1 AND tick = ?').run(JSON.stringify(world), world.tick);
+      const result = this.stmtUpdateWorldSameTick.run(JSON.stringify(cloned), cloned.tick);
       if (result.changes !== 1) throw new Error('世界状态已变化，请重新加载后再试');
     });
+    this.worldCache = cloned;
   }
+
   save(world: World, event: Event, experience?: { path: string; fact: ExperienceFact }): void {
     validateWorld(world);
     if (event.tick !== world.tick || world.tick < 1 || (experience && experience.fact.tick !== event.tick)) throw new Error('事件与世界时间不一致');
+    const clonedWorld = structuredClone(world);
+    const clonedEvent = structuredClone(event);
     this.write(() => {
-      const result = this.db.prepare('UPDATE world SET tick = ?, state = ? WHERE id = 1 AND tick = ?').run(world.tick, JSON.stringify(world), world.tick - 1);
+      const result = this.stmtUpdateWorldNextTick.run(clonedWorld.tick, JSON.stringify(clonedWorld), clonedWorld.tick - 1);
       if (result.changes !== 1) throw new Error('世界状态已变化，请重新加载后再试');
-      this.db.prepare('INSERT INTO events (tick, data) VALUES (?, ?)').run(event.tick, JSON.stringify(event));
+      this.stmtInsertEvent.run(clonedEvent.tick, JSON.stringify(clonedEvent));
       if (experience) {
-        this.db.prepare('INSERT INTO pending_experience (tick, path, data) VALUES (?, ?, ?)').run(event.tick, experience.path, JSON.stringify(experience.fact));
+        this.stmtInsertPendingExp.run(clonedEvent.tick, experience.path, JSON.stringify(experience.fact));
       }
     });
+    this.worldCache = clonedWorld;
+    if (this.indexCache) {
+      indexEvent(this.indexCache, clonedEvent);
+      if (isVisitorEvent(clonedEvent)) this.defaultVisitorSummary = null;
+    }
   }
+
   flushPendingExperience(path: string, persist: (pending: ExperienceFact[]) => void): void {
-    if (!this.db.prepare('SELECT 1 FROM pending_experience WHERE path = ? LIMIT 1').get(path)) return;
+    if (!this.stmtHasPendingExp.get(path)) return;
     this.write(() => {
-      const rows = this.db.prepare('SELECT data FROM pending_experience WHERE path = ? ORDER BY tick').all(path) as { data: string }[];
+      const rows = this.stmtGetPendingExp.all(path) as { data: string }[];
       if (!rows.length) return;
       persist(rows.map(row => JSON.parse(row.data) as ExperienceFact));
-      this.db.prepare('DELETE FROM pending_experience WHERE path = ?').run(path);
+      this.stmtDelPendingExp.run(path);
     });
   }
+
   private write(operation: () => void): void {
     this.db.exec('BEGIN IMMEDIATE');
     try {
@@ -72,128 +281,139 @@ export class Store {
       throw error;
     }
   }
+
   recentEvents(limit = 10): Event[] {
-    return (this.db.prepare('SELECT data FROM events ORDER BY tick DESC LIMIT ?').all(limit) as { data: string }[]).map(row => JSON.parse(row.data) as Event).reverse();
+    const events = this.ensureIndex().events;
+    if (limit <= 0) return [];
+    return structuredClone(events.slice(-limit));
   }
+
   recall(world: World, limit = DEFAULT_SETTINGS.memory.maxRecall, hungryAt = DEFAULT_SETTINGS.life.hungryAt): Memory[] {
     // Keep only the latest observation at each location; an empty-site observation
     // supersedes an older positive discovery. No semantic/vector memory yet.
-    const rows = this.db.prepare(`SELECT data FROM (
-      SELECT data, ROW_NUMBER() OVER (
-        PARTITION BY json_extract(data, '$.observation.x'), json_extract(data, '$.observation.y') ORDER BY tick DESC
-      ) AS observation_rank FROM events WHERE json_type(data, '$.observation') = 'object'
-    ) WHERE observation_rank = 1`).all() as { data: string }[];
-    const latest = rows.map(({ data }) => {
-      const event = JSON.parse(data) as Event;
-      return { id: `event:${event.tick}`, tick: event.tick, ...event.observation!, text: event.outcome };
-    });
+    const latest = [...this.ensureIndex().latestObservationByCell.values()];
     const a = world.agent;
     const score = (m: Memory) => (a.hunger >= hungryAt && m.foodRemaining > 0 ? 100 : 0) - Math.abs(m.x - a.x) - Math.abs(m.y - a.y) - (world.tick - m.tick) / 100;
-    return latest.sort((a, b) => score(b) - score(a)).slice(0, limit);
+    return latest.sort((x, y) => score(y) - score(x)).slice(0, limit).map(m => ({ ...m }));
   }
+
   // 每个地点的完整观察时间线：鹿自己看见过的食物量变化。
   // 心愿校准用它推断"此刻有没有食物""多久恢复一次"，不读世界配置。
   placeObservations(): Record<string, { tick: number; food: number }[]> {
-    const rows = this.db.prepare(`SELECT tick, json_extract(data, '$.observation.place') AS place,
-      json_extract(data, '$.observation.foodRemaining') AS food
-      FROM events WHERE json_type(data, '$.observation') = 'object' ORDER BY tick`).all() as { tick: number; place: string; food: number }[];
-    const timeline = new Map<string, { tick: number; food: number }[]>();
-    for (const row of rows) {
-      if (typeof row.place !== 'string' || typeof row.food !== 'number') continue;
-      const observations = timeline.get(row.place) ?? [];
-      observations.push({ tick: row.tick, food: row.food });
-      timeline.set(row.place, observations);
+    const out: Record<string, { tick: number; food: number }[]> = {};
+    for (const [place, list] of this.ensureIndex().placeTimeline) {
+      out[place] = list.map(entry => ({ ...entry }));
     }
-    return Object.fromEntries(timeline);
+    return out;
   }
+
   visibleHazardObservations(world: World, radius: number): ReadonlyMap<string, PlaceDamage> {
-    // 危害结算发生在动作开始的格子。优先读取结构化 effects.hazard，兼容旧存档文本。
+    const index = this.ensureIndex();
     const { x, y } = world.agent;
-    const rows = this.db.prepare(`SELECT data FROM events WHERE tick <= ?
-        AND json_extract(data, '$.experience.before.x') BETWEEN ? AND ?
-        AND json_extract(data, '$.experience.before.y') BETWEEN ? AND ?
-        AND (json_type(data, '$.effects.hazard') = 'object'
-          OR instr(json_extract(data, '$.outcome'), '的危险在消耗身体') > 0)
-      ORDER BY tick DESC`).all(world.tick, x - radius, x + radius, y - radius, y + radius) as { data: string }[];
+    const minX = x - radius, maxX = x + radius, minY = y - radius, maxY = y + radius;
+    const lastTick = index.events.at(-1)?.tick ?? 0;
     const observations = new Map<string, PlaceDamage>();
-    for (const row of rows) {
-      const event = JSON.parse(row.data) as Event;
+    if (world.tick >= lastTick) {
+      for (const [pos, damage] of index.knownHazards) {
+        const comma = pos.indexOf(',');
+        const bx = Number(pos.slice(0, comma));
+        const by = Number(pos.slice(comma + 1));
+        if (bx >= minX && bx <= maxX && by >= minY && by <= maxY) {
+          observations.set(pos, { ...damage });
+        }
+      }
+      return observations;
+    }
+    // 兼容历史回放查询（world.tick 早于最新事件）
+    for (let i = index.events.length - 1; i >= 0; i--) {
+      const event = index.events[i];
+      if (event.tick > world.tick) continue;
       const before = event.experience?.before;
-      if (!before) continue;
-      const position = `${before.x},${before.y}`;
+      if (!before || before.x < minX || before.x > maxX || before.y < minY || before.y > maxY) continue;
+      const pos = `${before.x},${before.y}`;
+      if (observations.has(pos)) continue;
       const damage = eventHazardDamage(event);
-      if (damage && !observations.has(position)) observations.set(position, { tick: event.tick, ...damage });
+      if (damage) observations.set(pos, { tick: event.tick, ...damage });
     }
     return observations;
   }
+
   // 已知受伤地点：这只鹿存档里所有亲历过的危害，不按当前视野裁剪；供只读页面图层使用。
   knownHazardObservations(): ReadonlyMap<string, PlaceDamage> {
-    const rows = this.db.prepare(`SELECT data FROM events
-      WHERE json_type(data, '$.effects.hazard') = 'object'
-         OR instr(json_extract(data, '$.outcome'), '的危险在消耗身体') > 0
-      ORDER BY tick DESC`).all() as { data: string }[];
-    const observations = new Map<string, PlaceDamage>();
-    for (const row of rows) {
-      const event = JSON.parse(row.data) as Event;
-      const before = event.experience?.before;
-      if (!before) continue;
-      const position = `${before.x},${before.y}`;
-      const damage = eventHazardDamage(event);
-      if (damage && !observations.has(position)) observations.set(position, { tick: event.tick, ...damage });
+    const copy = new Map<string, PlaceDamage>();
+    for (const [pos, damage] of this.ensureIndex().knownHazards) {
+      copy.set(pos, { ...damage });
     }
-    return observations;
+    return copy;
   }
+
   // 访客遭遇记忆：优先读取结构化 effects.visitor，兼容旧存档文本；与地形危害严格分离。
   visitorEncounters(options: { maxTick?: number; maskThroughTick?: number; recentLimit?: number } = {}): VisitorEncounterSummary {
-    const rows = this.db.prepare(`SELECT data FROM events
-      WHERE json_type(data, '$.effects.visitor') = 'object'
-         OR instr(json_extract(data, '$.outcome'), '采集到访客留下的食物') > 0
-         OR instr(json_extract(data, '$.outcome'), '受访客惊动消耗身体') > 0
-         OR instr(json_extract(data, '$.outcome'), '访客在近旁安静停留') > 0
-         OR instr(json_extract(data, '$.outcome'), '顺着访客轻唤离开危险处') > 0
-      ORDER BY tick ASC`).all() as { data: string }[];
-    return summarizeVisitorEncounters(rows.map(row => JSON.parse(row.data) as Event), options);
+    const index = this.ensureIndex();
+    const isDefaultSnapshotQuery = options.maxTick === undefined && options.maskThroughTick === undefined && options.recentLimit === 6;
+    if (isDefaultSnapshotQuery) {
+      if (!this.defaultVisitorSummary) {
+        this.defaultVisitorSummary = summarizeVisitorEncounters(index.visitorEvents, options);
+      }
+      return structuredClone(this.defaultVisitorSummary);
+    }
+    return summarizeVisitorEncounters(index.visitorEvents, options);
   }
+
   // 最近是否刚经历过环境伤害（供受伤照料机制判断是否处于受伤恢复窗口）。
   recentlyInjured(worldTick: number, window = 5): boolean {
     if (worldTick <= 0) return false;
-    const row = this.db.prepare(`SELECT 1 FROM events
-      WHERE tick > ? AND tick <= ?
-        AND (json_type(data, '$.effects.hazard') = 'object'
-          OR instr(json_extract(data, '$.outcome'), '的危险在消耗身体') > 0)
-      LIMIT 1`).get(Math.max(0, worldTick - window), worldTick);
-    return Boolean(row);
+    const minTick = Math.max(0, worldTick - window);
+    const ticks = this.ensureIndex().hazardTicks;
+    for (let i = ticks.length - 1; i >= 0; i--) {
+      const t = ticks[i];
+      if (t <= minTick) return false;
+      if (t <= worldTick) return true;
+    }
+    return false;
   }
+
   experiences(limit = DEFAULT_SETTINGS.memory.maxExperiences): Experience[] {
     // Preserve an example of each action's effect, rather than letting repeated
     // movement displace every past feeding/resting experience from context.
-    const rows = this.db.prepare(`SELECT data FROM (
-      SELECT tick, data, ROW_NUMBER() OVER (PARTITION BY json_extract(data, '$.action.type') ORDER BY tick DESC) AS action_rank
-      FROM events WHERE json_type(data, '$.experience') = 'object'
-    ) WHERE action_rank = 1 ORDER BY tick DESC LIMIT ?`).all(limit) as { data: string }[];
-    return rows.map(({ data }) => {
-      const e = JSON.parse(data) as Event;
-      return { tick: e.tick, action: e.action, outcome: e.outcome, ...e.experience! };
-    }).reverse();
+    return [...this.ensureIndex().latestByActionType.values()]
+      .sort((a, b) => b.tick - a.tick)
+      .slice(0, limit)
+      .reverse()
+      .map(exp => structuredClone(exp));
   }
+
   learning(world: World): LearningContext {
-    const rows = this.db.prepare(`SELECT data FROM events WHERE json_extract(data, '$.action.type') = 'explore' ORDER BY tick`).all() as { data: string }[];
-    const allFacts = explorationFacts(rows.map(r => JSON.parse(r.data)));
-    const recent = this.recentEvents(6);
-    const goal = recent.at(-1)?.learning?.goalAfter || null;
+    const index = this.ensureIndex();
+    if (!index.exploreFactsCache) {
+      index.exploreFactsCache = explorationFacts(index.exploreEvents);
+    }
+    const recent = index.events.slice(-6);
+    const goal = recent.at(-1)?.learning?.goalAfter ? structuredClone(recent.at(-1)!.learning!.goalAfter) : null;
     // Bound model context; prioritize current/target sites, then nearby/recent
     // evidence. The underlying event history is retained in full.
     const priority = (f: { x: number; y: number; lastTick: number }) =>
       (f.x === world.agent.x && f.y === world.agent.y ? -1000000 : 0) +
       (goal && f.x === goal.x && f.y === goal.y ? -1000000 : 0) +
       Math.abs(f.x - world.agent.x) + Math.abs(f.y - world.agent.y) - f.lastTick / Math.max(1, world.tick);
-    const facts = allFacts.sort((a, b) => priority(a) - priority(b)).slice(0, 6);
-    const recentMoves = recent.filter(e => e.action.type === 'move' && e.experience).map(e => ({ tick: e.tick, from: { x: e.experience!.before.x, y: e.experience!.before.y }, to: { x: e.experience!.after.x, y: e.experience!.after.y }, source: e.cognition?.source || 'unknown' }));
+    const facts = [...index.exploreFactsCache]
+      .sort((a, b) => priority(a) - priority(b))
+      .slice(0, 6)
+      .map(f => ({ ...f }));
+    const recentMoves = recent
+      .filter(e => e.action.type === 'move' && e.experience)
+      .map(e => ({
+        tick: e.tick,
+        from: { x: e.experience!.before.x, y: e.experience!.before.y },
+        to: { x: e.experience!.after.x, y: e.experience!.after.y },
+        source: e.cognition?.source || 'unknown',
+      }));
     const immediateReversals = recentMoves.slice(1).filter((m, i) => {
       const p = recentMoves[i];
       return m.tick === p.tick + 1 && m.to.x === p.from.x && m.to.y === p.from.y;
     }).length;
     return { facts, recentMoves, immediateReversals, goal };
   }
+
   close(): void { this.db.close(); }
 }

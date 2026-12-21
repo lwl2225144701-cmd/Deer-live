@@ -1,4 +1,6 @@
+import { canStep } from './passage.ts';
 import type { PlaceSettings, WorldSettings } from '../config/settings.ts';
+import { hazardKind } from './world.ts';
 
 const SHELTER_NAME_RE = /小屋$|木屋$|住所$/;
 const isShelterName = (name: string) => SHELTER_NAME_RE.test(name);
@@ -93,12 +95,12 @@ type PresetProfile = {
 
 const PRESET_PROFILES: Record<ProceduralPreset, PresetProfile> = {
   balanced: {
-    foodRegrowEveryTicks: 60,
-    hazardCount: 2,
+    foodRegrowEveryTicks: 68,
+    hazardCount: 4,
     extraFoodSpots: 0,
     capacityBonus: 0,
-    regrowMultiplier: 1.0,
-    hazardEnergyRange: [4, 6],
+    regrowMultiplier: 1.12,
+    hazardEnergyRange: [5, 8],
     hazardHungerRange: [2, 4],
     extraCycleSpot: false,
   },
@@ -113,13 +115,13 @@ const PRESET_PROFILES: Record<ProceduralPreset, PresetProfile> = {
     extraCycleSpot: false,
   },
   harsh: {
-    foodRegrowEveryTicks: 76,
-    hazardCount: 3,
+    foodRegrowEveryTicks: 82,
+    hazardCount: 5,
     extraFoodSpots: -2,
     capacityBonus: -1,
-    regrowMultiplier: 1.25,
-    hazardEnergyRange: [5, 7],
-    hazardHungerRange: [3, 4],
+    regrowMultiplier: 1.3,
+    hazardEnergyRange: [6, 9],
+    hazardHungerRange: [3, 5],
     extraCycleSpot: true,
   },
 };
@@ -260,7 +262,7 @@ function findReachableSafeFood(width: number, height: number, places: PlaceSetti
       const ny = cy + dy;
       if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
       const nk = posKey(nx, ny);
-      if (visited.has(nk) || hazards.has(nk)) continue;
+      if (!canStep({places},{x:cx,y:cy},{x:nx,y:ny}) || visited.has(nk) || hazards.has(nk)) continue;
       visited.add(nk);
       queue.push([nx, ny]);
     }
@@ -268,11 +270,12 @@ function findReachableSafeFood(width: number, height: number, places: PlaceSetti
   return reachable;
 }
 
-function safeEscapeNeighbors(width: number, height: number, hazardKeys: Set<string>, x: number, y: number): number {
+function safeEscapeNeighbors(places: PlaceSettings[], width: number, height: number, hazardKeys: Set<string>, x: number, y: number): number {
   let count = 0;
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
     const nx = x + dx;
     const ny = y + dy;
+    if (!canStep({places},{x,y},{x:nx,y:ny})) continue;
     if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
     if (!hazardKeys.has(posKey(nx, ny))) count++;
   }
@@ -461,7 +464,7 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
   const bankSafePos = pickCell(streamBand.xStart, streamBand.xEnd, 1, height - 2, {
     minDist: 2,
     avoid: x => x === streamX,
-  }) ?? pickCell(streamBand.xStart, streamBand.xEnd, 0, height - 1, { minDist: 1 });
+  }) ?? pickCell(streamBand.xStart, streamBand.xEnd, 0, height - 1, { minDist: 1, avoid: x => x === streamX });
   if (bankSafePos) {
     const cap = clampCap(randInt(rng, 1, 2), 1, 3);
     addPlace({
@@ -481,7 +484,7 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
     avoid: (x, y) => x === streamX || manhattan(x, y, shelterPlace.x, shelterPlace.y) <= 2,
   }) ?? pickCell(streamBand.xStart, streamBand.xEnd, 0, height - 1, {
     minDist: 1,
-    avoid: (x, y) => manhattan(x, y, shelterPlace.x, shelterPlace.y) <= 1,
+    avoid: (x, y) => x === streamX || manhattan(x, y, shelterPlace.x, shelterPlace.y) <= 1,
   });
   if (wetlandPos) {
     const cap = clampCap(randInt(rng, 2, 3), 2, 3);
@@ -502,15 +505,19 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
   for (let i = 0; i < berryFoodCount; i++) {
     const pos = pickCell(berryBand.xStart, berryBand.xEnd, 1, height - 2, { minDist: 2 });
     if (!pos) break;
-    const cap = clampCap(i === 0 ? 3 : randInt(rng, 3, 4), 2, 4);
-    addPlace({
+    const cap = clampCap(i === 0 ? 3 : randInt(rng, 2, 3), 2, 4);
+    const created = addPlace({
       x: pos.x,
       y: pos.y,
       name: uniqueName(NAME_POOLS.berryFood, '林间红莓丛'),
       food: cap,
       capacity: cap,
-      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 24, 36)),
+      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 26, 38)),
     });
+    // 中林第二处浆果丛作为荆棘险地候选，让 balanced/harsh 在核心活动带就能遇到泥沼+荆棘+毒菌三类危险
+    if (i === 1 && manhattan(created.x, created.y, shelterPlace.x, shelterPlace.y) > 2) {
+      hazardCandidates.push(created);
+    }
   }
 
   const berryCyclePos = pickCell(berryBand.xStart, berryBand.xEnd, 1, height - 2, { minDist: 2 });
@@ -708,13 +715,17 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
 
     const energyDmg = randInt(rng, profile.hazardEnergyRange[0], profile.hazardEnergyRange[1]);
     const includeHunger = activeHazardKeys.size === 0 || rng() < 0.45;
-    cand.hazard = includeHunger
-      ? { energy: energyDmg, hunger: randInt(rng, profile.hazardHungerRange[0], profile.hazardHungerRange[1]) }
-      : { energy: energyDmg };
+    const isBog = hazardKind(cand.name) === 'bog';
+    const healthDmg = isBog ? 0 : (preset === 'harsh' ? randInt(rng, 6, 8) : preset === 'balanced' ? randInt(rng, 5, 6) : 3);
+    cand.hazard = {
+      energy: energyDmg,
+      ...(includeHunger ? { hunger: randInt(rng, profile.hazardHungerRange[0], profile.hazardHungerRange[1]) } : {}),
+      ...(healthDmg > 0 ? { health: healthDmg } : {}),
+    };
     activeHazardKeys.add(ck);
 
     const reachableAfter = findReachableSafeFood(width, height, places, { x: shelterPlace.x, y: shelterPlace.y });
-    const escapes = safeEscapeNeighbors(width, height, activeHazardKeys, cand.x, cand.y);
+    const escapes = safeEscapeNeighbors(places, width, height, activeHazardKeys, cand.x, cand.y);
     if (reachableAfter < minSafeReachable || escapes < 2) {
       delete cand.hazard;
       activeHazardKeys.delete(ck);
@@ -807,4 +818,30 @@ export function describeProceduralForest(result: ProceduralForestResult): string
     );
   }
   return lines.join('\n');
+}
+
+// Renderer-only anchors. Do not hash stock, rest timers or any moving entity.
+export function terrainFromPlaces(world: Pick<WorldSettings, 'width' | 'height' | 'places'>) {
+  const points = [...world.places].sort((a, b) => a.x - b.x || a.y - b.y);
+  const find = (pattern: RegExp) => {
+    const p = points.find(place => pattern.test(place.name));
+    return p && { x: p.x, y: p.y };
+  };
+  const home = find(SHELTER_NAME_RE);
+  const stream = find(/溪流$/);
+  const crossing = find(/浅滩$/);
+  const pond = find(/池塘$|浅池$/);
+  const pine = find(/松林入口$/);
+  const cave = find(/洞口$/);
+  const meadow = find(/草莓丛$/) ?? find(/花甸/);
+  if (!home || !stream || !crossing || !pond || !pine || !cave || !meadow) return null;
+  const anchors = { home, stream, crossing, pond, pine, cave, meadow };
+  if (world.width === 22 && world.height === 9 &&
+      Object.values(anchors).map(p => posKey(p.x, p.y)).join(';') === '2,2;5,1;5,3;5,5;12,3;16,3;19,4' &&
+      points.some(p => p.name === '渡溪浅滩') && points.some(p => p.name === '林间小屋')) return null;
+  let variation = 0;
+  for (const place of points) {
+    for (const ch of place.name + posKey(place.x, place.y)) variation = (Math.imul(31, variation) + ch.charCodeAt(0)) >>> 0;
+  }
+  return { ...anchors, variation };
 }

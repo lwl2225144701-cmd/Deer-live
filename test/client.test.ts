@@ -64,7 +64,8 @@ test('Brain 在 OpenAI 兼容协议下解析动作并保留模型名', async () 
   assert.equal(decision.model, 'step-5-preview');
   const payload = JSON.parse(seen!.body as string);
   assert.equal(payload.model, 'step-5-preview');
-  assert.equal(payload.messages[0].role, 'user');
+  assert.equal(payload.messages[0].role, 'system');
+  assert.equal(payload.messages[1].role, 'user');
 });
 
 test('云端模型在完整 tick 中完成决策并原子保存', async () => {
