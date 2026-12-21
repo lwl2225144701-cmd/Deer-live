@@ -786,9 +786,9 @@ func _drawer_signature(drawer_key: String) -> String:
 				str(rel.get("stage", "")), ks_len,
 			]
 		"journal":
-			var views: Array = _snapshot.get("eventViews", [])
-			var last_t: int = int((views.back() as Dictionary).get("tick", -1)) if not views.is_empty() else -1
-			return "j:%d|%d|%d" % [tick_num, views.size(), last_t]
+			var views: Array = _snapshot.get("journalViews", _snapshot.get("eventViews", []))
+			var last: Dictionary = views.back() if not views.is_empty() else {}
+			return "j:%d|%d|%d|%d" % [tick_num, views.size(), int(last.get("tick", -1)), int(last.get("seq", 0))]
 		"archive":
 			var rel: Dictionary = _snapshot.get("relationshipView", {})
 			var beliefs: Array = _snapshot.get("thinking", {}).get("active", [])
@@ -890,7 +890,7 @@ func _build_deer_drawer() -> void:
 	_add_stat_row("精力", int(agent.get("energy", 0)), Color("#6f9474"))
 	_add_stat_row("健康", int(agent.get("health", 100)), Color("#b76b64"))
 	_add_stat_row("好奇", int(agent.get("curiosity", 0)), Color("#789ca0"))
-	var views: Array = _snapshot.get("eventViews", [])
+	var views: Array = _snapshot.get("journalViews", _snapshot.get("eventViews", []))
 	if not views.is_empty():
 		var last: Dictionary = views.back()
 		if last.get("tick") == world.get("tick") and last.has("injury"):
@@ -960,7 +960,7 @@ func _add_preview_row(poses: Dictionary) -> void:
 
 
 func _build_journal_drawer() -> void:
-	var views: Array = _snapshot.get("eventViews", [])
+	var views: Array = _snapshot.get("journalViews", _snapshot.get("eventViews", []))
 	if views.is_empty():
 		_add_note("森林还很安静，点击「走一步」或「开始生活」记录小鹿的第一步。")
 		return
@@ -971,7 +971,11 @@ func _build_journal_drawer() -> void:
 		card.add_theme_stylebox_override("panel", _style_journal_card)
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 2)
-		cv.add_child(_make_label("第 %d 步 · %s" % [int(v.get("tick", 0)), String(v.get("actionLabel", "行动"))], 13, Color("#5d4b3b")))
+		var step: int = int(v.get("tick", 0))
+		var when_text: String = "第 %d 步" % step
+		if int(v.get("seq", 0)) > 0:
+			when_text = "迈出第一步前" if step == 0 else "第 %d 步后" % step
+		cv.add_child(_make_label("%s · %s" % [when_text, String(v.get("actionLabel", "行动"))], 13, Color("#5d4b3b")))
 		cv.add_child(_make_label(String(v.get("summary", v.get("outcome", ""))), 13, WorldCoords.COL_INK, HORIZONTAL_ALIGNMENT_LEFT, true))
 		card.add_child(cv)
 		_drawer_body.add_child(card)

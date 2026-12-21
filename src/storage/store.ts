@@ -1,5 +1,6 @@
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { initialWorld, restoreWorld, validateWorld, type Event, type World } from '../world/world.ts';
+import { MAX_PULSES_PER_TICK } from '../world/predators.ts';
 import { DEFAULT_SETTINGS } from '../config/settings.ts';
 import { explorationFacts, type ExplorationFact, type LearningContext } from '../agent/learning.ts';
 import type { ExperienceFact } from '../experience/types.ts';
@@ -8,6 +9,17 @@ import { eventHazardDamage } from '../calibration/hazard.ts';
 import { summarizeVisitorEncounters, type VisitorEncounterSummary } from '../experience/visitor.ts';
 
 import type { Memory, Experience } from '../agent/memory.ts';
+
+export type PulseInjury = {
+  seq: number;
+  tick: number;
+  x: number;
+  y: number;
+  healthLoss: number;
+  energyLoss: number;
+  outcome: string;
+  fatal: boolean;
+};
 
 export type LifetimeStats = {
   totalEvents: number;
@@ -131,6 +143,10 @@ export class Store {
   private stmtDelPendingExp: StatementSync;
   private stmtDelAllEvents: StatementSync;
   private stmtDelAllPendingExp: StatementSync;
+  private stmtInsertPulse: StatementSync;
+  private stmtExpirePulse: StatementSync;
+  private stmtRecentHits: StatementSync;
+  private stmtClearPulseFacts: StatementSync;
 
   private seenDataVersion = -1;
   private worldCache: World | null | undefined = undefined;
@@ -145,7 +161,12 @@ export class Store {
       PRAGMA temp_store = MEMORY;
       CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY CHECK (id = 1), tick INTEGER NOT NULL, state TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS events (tick INTEGER PRIMARY KEY, data TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS pending_experience (tick INTEGER PRIMARY KEY, path TEXT NOT NULL, data TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS pending_experience (tick INTEGER PRIMARY KEY, path TEXT NOT NULL, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS predator_pulses (
+        seq INTEGER PRIMARY KEY, tick INTEGER NOT NULL, injury TEXT, path TEXT, fact TEXT
+      );
+      CREATE INDEX IF NOT EXISTS pulse_pending ON predator_pulses(path) WHERE path IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS pulse_hits ON predator_pulses(seq) WHERE injury IS NOT NULL;`);
     this.stmtDataVersion = this.db.prepare('PRAGMA data_version');
     this.stmtLoadWorld = this.db.prepare('SELECT tick, state FROM world WHERE id = 1');
     this.stmtAllEvents = this.db.prepare('SELECT data FROM events ORDER BY tick ASC');
@@ -155,8 +176,14 @@ export class Store {
     this.stmtUpdateWorldNextTick = this.db.prepare('UPDATE world SET tick = ?, state = ? WHERE id = 1 AND tick = ?');
     this.stmtInsertEvent = this.db.prepare('INSERT INTO events (tick, data) VALUES (?, ?)');
     this.stmtInsertPendingExp = this.db.prepare('INSERT INTO pending_experience (tick, path, data) VALUES (?, ?, ?)');
-    this.stmtHasPendingExp = this.db.prepare('SELECT 1 FROM pending_experience WHERE path = ? LIMIT 1');
-    this.stmtGetPendingExp = this.db.prepare('SELECT data FROM pending_experience WHERE path = ? ORDER BY tick');
+    this.stmtInsertPulse = this.db.prepare('INSERT INTO predator_pulses (seq,tick,injury,path,fact) VALUES (?,?,?,?,?)');
+    this.stmtExpirePulse = this.db.prepare('DELETE FROM predator_pulses WHERE seq = ? AND injury IS NULL AND fact IS NULL');
+    this.stmtRecentHits = this.db.prepare('SELECT injury FROM predator_pulses WHERE injury IS NOT NULL ORDER BY seq DESC LIMIT ?');
+    this.stmtClearPulseFacts = this.db.prepare('UPDATE predator_pulses SET path = NULL, fact = NULL WHERE path = ?');
+    this.stmtHasPendingExp = this.db.prepare(`SELECT 1 FROM pending_experience WHERE path = ?
+      UNION ALL SELECT 1 FROM predator_pulses WHERE path = ? LIMIT 1`);
+    this.stmtGetPendingExp = this.db.prepare(`SELECT data, tick, 0 AS seq FROM pending_experience WHERE path = ?
+      UNION ALL SELECT fact, tick, seq FROM predator_pulses WHERE path = ? ORDER BY tick, seq`);
     this.stmtDelPendingExp = this.db.prepare('DELETE FROM pending_experience WHERE path = ?');
     this.stmtDelAllEvents = this.db.prepare('DELETE FROM events');
     this.stmtDelAllPendingExp = this.db.prepare('DELETE FROM pending_experience');
@@ -217,6 +244,7 @@ export class Store {
     this.write(() => {
       this.stmtDelAllEvents.run();
       this.stmtDelAllPendingExp.run();
+      this.db.exec('DELETE FROM predator_pulses');
       this.stmtReplaceWorld.run(cloned.tick, JSON.stringify(cloned));
     });
     this.worldCache = cloned;
@@ -227,16 +255,38 @@ export class Store {
 
   // 统计当前这一生的全量历程指标（不受 recentEvents(50) 截断影响），供 Game Over 终局回望展示。
   lifetimeStats(): LifetimeStats {
-    return { ...this.ensureIndex().stats };
+    const stats = { ...this.ensureIndex().stats };
+    const row = this.db.prepare('SELECT count(*) AS hits FROM predator_pulses WHERE injury IS NOT NULL').get();
+    stats.predatorPounces += Number(row!.hits);
+    return stats;
+  }
+
+  // Preserve the same-tick limit across reconnects, including approach and recovery.
+  pulseClock(tick: number) {
+    const rows = this.db.prepare('SELECT seq, tick FROM predator_pulses ORDER BY seq DESC LIMIT ?').all(MAX_PULSES_PER_TICK);
+    return { seq: Number(rows[0]?.seq ?? 0), count: rows.filter(row => row.tick === tick).length };
+  }
+
+  recentPulseInjuries(limit = 25): PulseInjury[] {
+    return this.stmtRecentHits.all(limit).reverse().map(row => JSON.parse(String(row.injury)));
   }
 
   // 步间外部交互（如森林访客放置食物、轻唤或离开）：只更新当前 tick 的世界快照，不推进模拟步。
-  saveWorld(world: World): void {
+  saveWorld(world: World, pulse?: { seq: number; injury?: PulseInjury; experience?: { path: string; fact: ExperienceFact } }): void {
     validateWorld(world);
     const cloned = structuredClone(world);
     this.write(() => {
       const result = this.stmtUpdateWorldSameTick.run(JSON.stringify(cloned), cloned.tick);
       if (result.changes !== 1) throw new Error('世界状态已变化，请重新加载后再试');
+      // Same-tick injuries must not replace the deer's own action or pending fact.
+      if (pulse) {
+        const { seq, injury, experience } = pulse;
+        if (injury && (injury.tick !== cloned.tick || injury.seq !== seq)) throw new Error('扑咬记录与世界时间不一致');
+        this.stmtInsertPulse.run(seq, cloned.tick, injury ? JSON.stringify(injury) : null,
+          experience?.path ?? null, experience ? JSON.stringify(experience.fact) : null);
+        // Only injuries need a permanent journal entry. Keep the last clock window.
+        this.stmtExpirePulse.run(seq - MAX_PULSES_PER_TICK);
+      }
     });
     this.worldCache = cloned;
   }
@@ -262,12 +312,13 @@ export class Store {
   }
 
   flushPendingExperience(path: string, persist: (pending: ExperienceFact[]) => void): void {
-    if (!this.stmtHasPendingExp.get(path)) return;
+    if (!this.stmtHasPendingExp.get(path, path)) return;
     this.write(() => {
-      const rows = this.stmtGetPendingExp.all(path) as { data: string }[];
+      const rows = this.stmtGetPendingExp.all(path, path) as { data: string }[];
       if (!rows.length) return;
       persist(rows.map(row => JSON.parse(row.data) as ExperienceFact));
       this.stmtDelPendingExp.run(path);
+      this.stmtClearPulseFacts.run(path);
     });
   }
 

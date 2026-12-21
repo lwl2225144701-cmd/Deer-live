@@ -1,15 +1,16 @@
 import { channel } from '../world/passage.ts';
 import { resolve } from 'node:path';
 import { terrainFromPlaces } from "../world/procedural-forest.ts";
-import { advancePredatorPulse, lynxSenses, withWildlife } from '../world/predators.ts';
+import { advancePredatorPulse, lynxSenses, MAX_PULSES_PER_TICK, withWildlife } from '../world/predators.ts';
 import { applyEnvironmentPatch, applyVisitorAction, effectiveRegrowCadence, emergentMeetingSpot, environmentOf, familiarNestsOf, familiarTrailsOf, hazardKind, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, plantView, SEASON_REGROW_MULTIPLIER, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
-import { Store } from '../storage/store.ts';
+import { Store, type PulseInjury } from '../storage/store.ts';
 import type { Brain } from '../agent/brain.ts';
 import type { Settings } from '../config/settings.ts';
-import type { ExperienceStore } from '../experience/store.ts';
+import { createExperienceFact, type ExperienceStore } from '../experience/store.ts';
+import { pulseFactInput } from '../experience/facts.ts';
 import type { ThinkingStore } from '../thinking/store.ts';
 import { CalibrationStore } from '../calibration/store.ts';
 import type { MotivationStore } from '../motivation/store.ts';
@@ -216,17 +217,21 @@ export type GameOverView = {
   };
 };
 
-function buildGameOverView(world: World, events: Event[], store: Store): GameOverView | null {
+function buildGameOverView(world: World, events: Event[], store: Store, lastHit?: PulseInjury): GameOverView | null {
   if (!world.dead) return null;
   const fatalEvent = events.at(-1);
-  const outcome = typeof fatalEvent?.outcome === 'string' && fatalEvent.outcome.trim()
+  const fatalPulse = lastHit?.fatal && lastHit.tick === world.tick;
+  const outcome = fatalPulse ? lastHit.outcome : typeof fatalEvent?.outcome === 'string' && fatalEvent.outcome.trim()
     ? fatalEvent.outcome.trim()
     : '这一生在林间画上了句号。';
   const placeHere = world.places.find(p => p.x === world.agent.x && p.y === world.agent.y)?.name ?? null;
   let causeKey: GameOverCauseKey = 'unknown';
   let cause = '健康耗尽，倒在林间草地上';
   const hazardDamage = fatalEvent ? eventHazardDamage(fatalEvent) : null;
-  if (fatalEvent?.effects?.predator) {
+  if (fatalPulse) {
+    causeKey = 'predator';
+    cause = '遭山猫连招扑咬，伤重倒在林间';
+  } else if (fatalEvent?.effects?.predator) {
     causeKey = 'predator';
     cause = '遭山猫扑咬，伤重倒在林间';
   } else if (world.predators?.[0]?.mode === 'pounce') {
@@ -302,7 +307,14 @@ export class WorldController {
   private readonly scene?: 'riverside' | 'expedition';
   constructor(store: Store, settings: Settings, brain: Brain, experience?: ExperienceStore, thinking?: ThinkingStore, calibration?: CalibrationStore, motivation?: MotivationStore, scene?: 'riverside' | 'expedition') {
     this.store = store; this.settings = settings; this.brain = brain; this.experience = experience; this.thinking = thinking; this.calibration = calibration; this.motivation = motivation;
-    store.initialize(initialWorld(settings.initialWorld));
+    const world = store.initialize(initialWorld(settings.initialWorld));
+    const clock = store.pulseClock(world.tick);
+    this.predatorPulseSeq = clock.seq;
+    this.predatorPulseTick = world.tick;
+    this.predatorPulsesThisTick = clock.count;
+    // A fatal hit may have no next action to retry a pending JSON write.
+    try { this.flushExperience(); }
+    catch { this.error = '已保存世界，经验待补写，请检查经验文件是否可写'; }
     this.scene = scene;
   }
   snapshot() {
@@ -354,6 +366,14 @@ export class WorldController {
       }
       return cached;
     });
+    // Keep the action stream one-to-one with world ticks for movement and learning.
+    const hits = this.store.recentPulseInjuries();
+    const journalViews = [
+      ...eventViews.slice(-25).map(({tick, actionLabel, summary, injury}) => ({tick, actionLabel, summary, injury, seq: 0})),
+      ...hits.map(({tick, seq, outcome, x, y}) => ({
+        tick, seq, actionLabel: '遭遇山猫', summary: `在 (${x}, ${y}) ${outcome}`, injury: outcome,
+      })),
+    ].sort((a, b) => a.tick - b.tick || a.seq - b.seq).slice(-25);
     const expSummary = this.experience
       ? (() => {
         const hasFastApi = typeof this.experience.factCount === 'function';
@@ -375,6 +395,7 @@ export class WorldController {
       world,
       events,
       eventViews,
+      journalViews,
       ...(this.scene ? { scene: this.scene } : {}),
       goalView: goalView(world, events, learning),
       perception: { lynx: lynxSenses(world,this.settings.life) ?? {}, visionRadius: this.settings.life.visionRadius, cells: perception.nearby, ...(perception.wildlife ? { wildlife: perception.wildlife } : {}) },
@@ -405,7 +426,7 @@ export class WorldController {
       memories: this.store.recall(world, this.settings.memory.maxRecall, this.settings.life.hungryAt),
       learning,
       life: { steps: world.tick, lastEventTick: events.at(-1)?.tick ?? null },
-      gameOverView: buildGameOverView(world, events, this.store),
+      gameOverView: buildGameOverView(world, events, this.store, hits.at(-1)),
       ...(expSummary ? { experience: expSummary } : {}),
       ...(this.thinking ? { thinking: { enabled: this.settings.thinking.enabled, active: beliefs.map(belief => ({ statement: belief.statement, confidence: belief.confidence })) } } : {}),
       ...(this.calibration ? { calibration: { enabled: this.settings.calibration.enabled, total: records.length, byStatus,
@@ -481,7 +502,19 @@ export class WorldController {
   private schedulePredatorPulse() {
     if (this.predatorTimer) clearTimeout(this.predatorTimer);
     if (!this.running || this.settings.life.predators === 0) return;
-    this.predatorTimer = setTimeout(() => this.runPredatorPulse(), 1400);
+    this.predatorTimer = setTimeout(() => {
+      try { this.runPredatorPulse(); }
+      catch (err) {
+        this.error = err instanceof Error ? err.message : String(err);
+        this.pause();
+      }
+    }, 1400);
+  }
+  private flushExperience() {
+    const experience = this.experience;
+    if (!experience || !this.settings.memory.experience.enabled) return;
+    const path = resolve(this.settings.memory.experience.path);
+    this.store.flushPendingExperience(path, pending => experience.persistPending(path, pending));
   }
   private runPredatorPulse() {
     if (!this.running || this.settings.life.predators === 0) return;
@@ -496,24 +529,40 @@ export class WorldController {
       this.predatorPulseTick = world.tick;
       this.predatorPulsesThisTick = 0;
     }
-    const MAX_PULSES_PER_TICK = 2;
     if (this.predatorPulsesThisTick < MAX_PULSES_PER_TICK) {
       const res = advancePredatorPulse(world, this.settings.life);
       if (res.changed) {
+        const seq = this.predatorPulseSeq + 1;
+        const injury: PulseInjury | undefined = res.hit ? {
+          seq, tick: world.tick, x: world.agent.x, y: world.agent.y,
+          energyLoss: res.hit.energyLoss, healthLoss: res.hit.healthLoss,
+          fatal: Boolean(res.world.dead), outcome: res.outcome ?? '遭山猫扑咬',
+        } : undefined;
+        const experience = injury && this.experience && this.settings.memory.experience.enabled ? {
+          path: resolve(this.settings.memory.experience.path),
+          fact: createExperienceFact(pulseFactInput(world, injury, this.settings.life)),
+        } : undefined;
+        this.store.saveWorld(res.world, { seq, injury, experience });
         this.predatorPulsesThisTick += 1;
-        this.predatorPulseSeq += 1;
+        this.predatorPulseSeq = seq;
         this.predatorPulseEffect = {
           seq: this.predatorPulseSeq,
           tick: res.world.tick,
           ...(res.hit ? { predator: res.hit } : {}),
           ...(res.outcome ? { outcome: res.outcome } : {}),
         };
-        this.store.saveWorld(res.world);
         if (res.world.dead) {
           this.running = false;
           if (this.timer) clearTimeout(this.timer);
           if (this.predatorTimer) clearTimeout(this.predatorTimer);
           this.inference?.abort();
+        }
+        if (experience) {
+          try { this.flushExperience(); }
+          catch {
+            this.error = '扑咬和伤情已保存，经验待补写，请检查经验文件是否可写';
+            this.pause();
+          }
         }
         this.emit('tick');
       }

@@ -389,6 +389,9 @@ func test_solids_and_map() -> void:
 	forest.set_overlays(false,false,false,true)
 	check(forest._scars["6,4"].visible and forest._scars.size()==1,"Wrong known scars")
 	check(not forest._env_res.ssao_enabled and not forest._env_res.volumetric_fog_enabled,"Quality not applied")
+	check(root.msaa_3d == Viewport.MSAA_DISABLED and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED, "Light AA budget")
+	var tuft: Mesh = forest._grass_groups[0].mesh
+	check(tuft.surface_get_array_len(0) == 60 and tuft.surface_get_array_index_len(0) == 108, "Grass blade indexing changed topology")
 	check(forest._grass_groups[0].visible_instance_count < forest._grass_groups[0].instance_count,"No grass thinning")
 	check(absf(forest._bridge_pos.x - 22.5) < 0.01 and absf(forest._bridge_pos.z-10.5)<0.01,"Bridge misaligned")
 	check(absf(forest.sample_height(7.5,16.5)-0.41)<0.01, "Wrong home clearing")
@@ -397,6 +400,7 @@ func test_solids_and_map() -> void:
 	forest.set_light_quality(false)
 	forest.apply_snapshot(snapshot(0,home,"idle",places))
 	check(forest._env_res.ssao_enabled and forest._env_res.volumetric_fog_enabled,"Could not restore fine quality")
+	check(root.msaa_3d == Viewport.MSAA_DISABLED and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA, "Fine AA not restored")
 	check(not forest._lynx.visible and not fawn._cat_near and forest._scars.is_empty(),"Stale wildlife or injuries")
 	check(forest._layout.is_empty() and forest._terrain_mat!=terrain,"Fixed map did not reset")
 	print("Checked map rebuild, bridge, cottage, ridge, pond, quality, wildlife, old injuries")
@@ -583,17 +587,60 @@ func test_meal() -> void:
 	check(touches==before+1 and fawn._base_pose=="eat","Visitor meal shook plant")
 	print("On-site and visitor bites checked")
 
+func check_lynx_coat(skin: MeshInstance3D) -> void:
+	var found: int = 0
+	for i in skin.mesh.get_surface_count():
+		var source: Material = skin.mesh.surface_get_material(i)
+		if source == null or source.resource_name not in ["Facial_Markings", "Winter_Coat"]:
+			continue
+		found += 1
+		var material: ShaderMaterial = skin.get_active_material(i) as ShaderMaterial
+		check(material != null, "Missing coat shader on " + source.resource_name)
+		if material == null:
+			continue
+		var base: Texture2D = material.get_shader_parameter("markings") as Texture2D
+		var fur: Texture2D = material.get_shader_parameter("fur") as Texture2D
+		check(base != null and fur != null, "Missing lynx texture")
+		check((base == fur) == (source.resource_name == "Winter_Coat"), "Mixed up lynx texture charts")
+		var arrays: Array = skin.mesh.surface_get_arrays(i)
+		check(arrays[Mesh.ARRAY_TEX_UV2] != null, "Missing wrap UVs on " + source.resource_name)
+		if arrays[Mesh.ARRAY_COLOR] == null:
+			check(false, "Missing fur blend weights")
+			continue
+		var low: float = 1.0
+		var high: float = 0.0
+		for color: Color in arrays[Mesh.ARRAY_COLOR]:
+			low = minf(low, color.a)
+			high = maxf(high, color.a)
+		check(low < 0.05 and high > 0.95, "Lost fur blend range on " + source.resource_name)
+	check(found == 2, "Lynx needs both face and body coat surfaces")
+
+
 func test_lynx_gaits() -> void:
 	var at := Vector2i(9,3)
 	var state := snapshot(0,at,"idle")
 	state.world.predators = [{"x":10,"y":3,"mode":"watch"}]
 	forest.apply_snapshot(state)
 	var cat: Node = forest._lynx
+	var rig: Skeleton3D = cat.skeleton
+	check(rig != null and cat.paws.size() == 4, "Lynx GLB missing its four paw chains")
+	if rig == null:
+		return
+	var skins: Array[Node] = rig.find_children("*", "MeshInstance3D", true, false)
+	check(skins.size() == 1 and skins[0].skin != null, "Lynx has no skinned coat")
+	if skins.size() == 1:
+		check_lynx_coat(skins[0] as MeshInstance3D)
+	check(cat.iris != null and cat.iris.emission_energy_multiplier == 0.0, "Missing daylight iris")
 	var sniff: float = 0.0
 	for frame in 120:
 		cat.animate(forest,DT)
 		sniff = maxf(sniff,cat.sniff_w)
 	check(sniff>0.5,"No scent sampling during watch")
+	for paw: int in cat.paws:
+		# The pad lies 6 cm below the ankle in local coordinates.
+		var pad: Vector3 = rig.get_bone_global_pose(paw) * (Vector3.DOWN * 0.06)
+		check(absf(pad.y) < 0.01, "Lynx paw not grounded at rest")
+	var stride_range: float = 0.0
 	state.world.tick = 1
 	state.world.predators = [{"x":10,"y":2,"mode":"retreat","steppedAtTick":1}]
 	forest.apply_snapshot(state)
@@ -601,8 +648,62 @@ func test_lynx_gaits() -> void:
 	for frame in 80:
 		cat.animate(forest,DT)
 		bound = maxf(bound,cat.bound_w)
+		var forepaw: Transform3D = rig.get_bone_global_pose(cat.paws[0])
+		stride_range = maxf(stride_range, absf(forepaw.origin.z - 0.26))
+	check(stride_range > 0.08, "Retreat did not drive the lynx skeleton")
 	check(bound>0.35 and cat.position.distance_to(cat.target)<0.05,"Missing lynx retreat or wrong landing")
 	print("Checked lynx scent sampling and bounding retreat")
+
+func tail_height(rig: Skeleton3D, base: int, tip: int) -> float:
+	# Sample the end of the black brush in the tip bone's local frame.
+	var end: Vector3 = rig.get_bone_global_pose(tip) * Vector3(0, 0.087, -0.054)
+	return end.y - rig.get_bone_global_pose(base).origin.y
+
+
+func test_lynx_tail() -> void:
+	var state: Dictionary = snapshot(10, Vector2i(9, 3), "idle")
+	state.world.predators = [{"x":10, "y":2, "mode":"patrol"}]
+	forest.apply_snapshot(state)
+	var cat: Node = forest._lynx
+	var rig: Skeleton3D = cat.skeleton
+	if rig == null:
+		return # Already reported by test_lynx_gaits.
+	var base: int = rig.find_bone("Tail")
+	var mid: int = rig.find_bone("TailMid")
+	var tip: int = rig.find_bone("TailTip")
+	if base < 0 or mid < 0 or tip < 0:
+		check(false, "Missing lynx tail bones")
+		return
+	check(rig.get_bone_parent(tip) == mid and rig.get_bone_parent(mid) == base, "Broken lynx tail chain")
+	state.world.tick = 11
+	state.world.predators[0].y = 3
+	forest.apply_snapshot(state)
+	var raised: float = 0.0
+	for frame in 75:
+		cat.animate(forest, DT)
+		raised = maxf(raised, tail_height(rig, base, tip))
+	check(raised > 0.23, "Lynx did not lift its brush on patrol")
+	state.world.tick = 12
+	state.world.predators[0].mode = "stalk"
+	forest.apply_snapshot(state)
+	var previous: Quaternion = rig.get_bone_pose_rotation(tip)
+	var left: float = INF
+	var right: float = -INF
+	var largest: float = 0.0
+	for frame in 200:
+		cat.animate(forest, DT)
+		var current: Quaternion = rig.get_bone_pose_rotation(tip)
+		largest = maxf(largest, previous.angle_to(current))
+		previous = current
+		if frame >= 35:
+			var yaw: float = current.get_euler().y
+			left = minf(left, yaw)
+			right = maxf(right, yaw)
+	var low: float = tail_height(rig, base, tip)
+	check(low < 0.12, "Tail remained upright while stalking")
+	check(right - left > 0.15 and largest < 0.25, "Tail tip frozen or snapping")
+	print("Lynx tail lift %.3f m, stalking %.3f m, tip range %.3f rad" % [raised, low, right - left])
+
 
 func test_strikes() -> void:
 	for hit in [false,true]:
@@ -617,19 +718,95 @@ func test_strikes() -> void:
 		forest.apply_snapshot(step)
 		var marks: int = forest._claw_slashes.size()
 		var shook: bool = false
+		var rig: Skeleton3D = cat.skeleton
+		var jaw: int = rig.find_bone("Jaw")
+		if jaw < 0 or rig.get_bone_parent(jaw) != rig.find_bone("Head"):
+			check(false, "Missing hinged lynx mandible")
+			return
+		var opened: bool = false
+		var clasped: bool = false
+		var closed: bool = false
+		var pulled: bool = false
+		var released: bool = false
+		var recoil: float = 0.0
 		for frame in 100:
 			advance(1)
 			cat.animate(forest,DT)
+			var angle: float = rig.get_bone_pose_rotation(jaw).get_angle()
+			opened = opened or (angle > 0.54 and not cat.strike_impacted)
+			clasped = clasped or cat.capture.grasp > 0.8
+			closed = closed or (cat.strike_impacted and clasped and angle < 0.17 and cat.capture.bite > 0.9)
+			pulled = pulled or (closed and cat.capture.tug > 0.7)
+			released = released or (pulled and angle > 0.24)
+			recoil = maxf(recoil, fawn._recoil_offset.length())
 			shook = shook or cat.miss_time > 0.0
 			if frame==9:
 				forest.apply_snapshot(step)
 			var pos: Vector3 = cat.body_root.global_position
 			check(not forest.solids.blocked(Vector2(pos.x,pos.z)),"Body crossed solid during strike")
+		check(opened and rig.get_bone_pose_rotation(jaw).get_angle() < 0.01, "Jaw did not open and reset")
+		check(clasped == hit and closed == hit and pulled == hit and released == hit, "Incorrect grip sequence")
+		check((recoil > 0.2) == hit, "Release recoil did not match hit")
 		check(shook != hit,"Miss reaction did not match strike outcome")
 		check(cat.strike_impacted,"Strike animation missing")
 		check(forest._claw_slashes.size()-marks == int(hit),"Repeated or fabricated hit")
 		check(cat.strike_point.distance_to(forest.grid_to_walk_3d(at.x,at.y))<0.05,"Homing strike")
 		print("Verified single strike, hit = ",hit)
+
+func test_same_tick_pursuit() -> void:
+	var state: Dictionary = snapshot(30, Vector2i(9, 3), "rest")
+	state.world.predators = [{"x":11, "y":3, "mode":"stalk"}]
+	forest.apply_snapshot(state)
+	var cat: Node = forest._lynx
+	var start_pos: Vector3 = cat.position
+	var near: Dictionary = state.duplicate(true)
+	near.world.predators[0].x = 10
+	near.predatorPulse = {"seq":1, "tick":30}
+	forest.apply_snapshot(near)
+	check(cat.position.is_equal_approx(start_pos), "Pulse teleported the lynx")
+	for frame in 42:
+		advance(1)
+		cat.animate(forest, DT)
+	check(cat.position.distance_to(cat.target) < 0.05, "Lynx failed to close distance")
+	var hit: Dictionary = near.duplicate(true)
+	hit.world.predators[0].mode = "pounce"
+	hit.predatorPulse = {"seq":2, "tick":30, "predator":{"healthLoss":14, "energyLoss":10}}
+	var marks: int = forest._claw_slashes.size()
+	forest.apply_snapshot(hit)
+	for frame in 75:
+		advance(1)
+		cat.animate(forest, DT)
+		if frame == 6 or frame == 35:
+			forest.apply_snapshot(near)
+			forest.apply_snapshot(hit)
+	check(cat.last_pulse_seq == 2 and cat.strike_impacted, "Lost same-tick impact")
+	check(forest._claw_slashes.size() == marks + 1, "Duplicate pulse replayed a hit")
+	var client: CoreClient = CoreClient.new()
+	client._handle_sse_frame("event: tick\ndata: " + JSON.stringify(hit))
+	client._handle_sse_frame("event: tick\ndata: " + JSON.stringify(near))
+	check(client._pulse_seq(client.last_snapshot) == 2, "Stale snapshot rewound live health")
+	check(client._older_than_live_state(state), "Late pre-pulse response accepted")
+	client._handle_sse_frame("event: snapshot\ndata: " + JSON.stringify(state))
+	check(client._pulse_seq(client.last_snapshot) == 0, "Fresh connection inherited old pulse")
+	client.free()
+	var hud: StorybookHUD = StorybookHUD.new()
+	root.add_child(hud)
+	hud.setup()
+	var entries: Array = []
+	for i in 25:
+		entries.append({"tick":6+i, "seq":0, "summary":"休息"})
+	near.journalViews = entries
+	hud.apply_snapshot(near)
+	hud._open_drawer("journal")
+	var sig: String = hud._drawer_signature("journal")
+	hit.journalViews = entries.slice(1)
+	hit.journalViews.append({"tick":30, "seq":2, "actionLabel":"遭遇山猫", "summary":"精力-10，健康-14"})
+	hud.apply_snapshot(hit)
+	check(sig != hud._drawer_signature("journal"), "Full journal skipped same-tick injury")
+	check(hud._last_drawer_sig == hud._drawer_signature("journal"), "Open journal failed to refresh")
+	hud.queue_free()
+	print("Checked same-tick approach, single impact, stale snapshots and full journal")
+
 
 func _run() -> void:
 	forest = ForestWorld3D.new()
@@ -661,7 +838,9 @@ func _run() -> void:
 	test_meal()
 	test_senses_and_gaits()
 	test_lynx_gaits()
+	test_lynx_tail()
 	test_strikes()
+	test_same_tick_pursuit()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--passages="):
 			test_passage_maps(arg.trim_prefix("--passages="))

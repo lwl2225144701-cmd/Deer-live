@@ -4,6 +4,24 @@ import { DEFAULT_SETTINGS, type LifeSettings } from '../config/settings.ts';
 import type { ExperienceHint } from './types.ts';
 import { describePattern, type ExperienceStore } from './store.ts';
 import type { ExperienceInput, Situation } from './types.ts';
+import type { PulseInjury } from '../storage/store.ts';
+
+// An external occurrence, never an action offered to the deer.
+const ATTACK = '遭遇扑咬';
+
+export function pulseFactInput(world: World, injury: PulseInjury, life: LifeSettings): ExperienceInput {
+  return {
+    tick: injury.tick,
+    action: ATTACK,
+    situation: situationFromWorld(world, life),
+    effect: {
+      hungerDelta: 0, foodDelta: 0,
+      energyDelta: -injury.energyLoss, healthDelta: -injury.healthLoss,
+      conditionAfter: injury.fatal ? 'cannot_move' : 'can_move',
+      strike: 'hit', outcome: injury.outcome,
+    },
+  };
+}
 
 // 正式循环与经验系统之间的转换层：
 // 世界事件 → 经验事实（只含观察到的变化），世界状态 → 检索情境。
@@ -43,7 +61,7 @@ export function situationFromWorld(world: World, life = DEFAULT_SETTINGS.life): 
     energy: world.agent.energy,
     condition: world.dead ? 'cannot_move' : 'can_move',
     place: placeAt(world, world.agent.x, world.agent.y),
-    inventory: world.agent.food > 0 ? [{ id: 'food', name: '随身食物', count: world.agent.food }] : [],
+    inventory: life.maxCarryFood > 0 && world.agent.food > 0 ? [{ id: 'food', name: '随身食物', count: world.agent.food }] : [],
     ...envSituationOf(world), ...encounter(world,life),
   };
 }
@@ -92,7 +110,8 @@ export function retrieveHints(
   const situation = situationFromWorld(world,life);
   const collected: { hint: ExperienceHint; score: number; lastTick: number }[] = [];
   const seen = new Set<string>();
-  for (const action of actionIds) {
+  const queries = situation.lynxWarning ? [...actionIds, ATTACK] : actionIds;
+  for (const action of queries) {
     for (const match of experience.retrieve(situation, { action, limit: options.maxPerAction, minObservations: options.minObservations })) {
       const key = `${match.pattern.action}\u0000${match.pattern.situationKey}`;
       if (seen.has(key)) continue;

@@ -1,7 +1,7 @@
 class_name Model3DLibrary
 extends RefCounted
 
-# Runtime loader for DeerLive's 14 .glb 3D models and 5 1K PBR terrain textures.
+# Runtime loader for DeerLive's 15 .glb 3D models and 5 1K PBR terrain textures.
 # Uses Godot 4's GLTFDocument + Image.load_from_file directly so assets work
 # immediately on first launch with zero pre-imported .import files required.
 

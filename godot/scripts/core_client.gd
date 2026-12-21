@@ -190,6 +190,19 @@ func _find_frame_boundary(buf: PackedByteArray) -> int:
 	return -1
 
 
+func _pulse_seq(state: Dictionary) -> int:
+	var pulse: Variant = state.get("predatorPulse")
+	return int(pulse.get("seq", 0)) if pulse is Dictionary else 0
+
+
+func _older_than_live_state(state: Dictionary) -> bool:
+	var tick: int = int(state.get("world", {}).get("tick", -1))
+	var previous: int = int(last_snapshot.get("world", {}).get("tick", -1))
+	if tick < maxi(previous, _sse_highest_tick):
+		return true
+	return tick == previous and _pulse_seq(state) < _pulse_seq(last_snapshot)
+
+
 func _handle_sse_frame(frame_text: String) -> void:
 	var trimmed := frame_text.strip_edges()
 	if trimmed.is_empty() or trimmed.begins_with(":"):
@@ -210,6 +223,8 @@ func _handle_sse_frame(frame_text: String) -> void:
 		var t := int(parsed.get("world", {}).get("tick", -1))
 		if event_type == "snapshot":
 			_sse_highest_tick = t
+		elif _older_than_live_state(parsed):
+			return
 		elif t > _sse_highest_tick:
 			_sse_highest_tick = t
 		last_snapshot = parsed
@@ -239,6 +254,8 @@ func refresh_now() -> void:
 			return
 		var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 		if typeof(parsed) == TYPE_DICTIONARY:
+			if is_connected and _older_than_live_state(parsed):
+				return
 			_sse_highest_tick = int(parsed.get("world", {}).get("tick", -1))
 			last_snapshot = parsed
 			state_received.emit("snapshot", parsed)
@@ -266,8 +283,8 @@ func _post_json(path: String, payload: Dictionary, kind: String) -> void:
 			var is_restart: bool = kind == "control" and String(payload.get("action", "")) == "restart"
 			if is_restart:
 				_sse_highest_tick = t
-			# Ignore stale POST response if SSE already delivered a newer world tick
-			elif is_connected and _sse_highest_tick >= 0 and t < _sse_highest_tick:
+			# A pulse may have changed health without advancing the world tick.
+			elif is_connected and _older_than_live_state(parsed):
 				return
 			last_snapshot = parsed
 			state_received.emit("snapshot" if is_restart else kind, parsed)

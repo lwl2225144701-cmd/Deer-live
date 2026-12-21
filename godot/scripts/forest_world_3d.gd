@@ -2,7 +2,7 @@ class_name ForestWorld3D
 extends Node3D
 
 # True 3D Forward+ woodland world for DeerLive (林间小鹿).
-# Loads all 14 .glb models and 5 1K PBR terrain textures at runtime via Model3DLibrary,
+# Loads 15 .glb models and 5 1K PBR terrain textures at runtime via Model3DLibrary,
 # sculpts the 6-zone 22x9 forest valley, and stays 100% synced with CoreClient & StorybookHUD.
 
 signal cell_clicked(gx: int, gy: int)
@@ -266,7 +266,8 @@ func set_light_quality(light: bool) -> void:
 		_cam_attrs.dof_blur_far_enabled = (not light) and _cinema_cam
 		_cam_attrs.dof_blur_near_enabled = (not light) and _cinema_cam
 	RenderingServer.directional_shadow_atlas_set_size(1024 if light else 2048, true)
-	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if light else Viewport.MSAA_2X
+	# A single post-process edge pass avoids multisampling the forest's alpha-cutout layers.
+	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if light else Viewport.SCREEN_SPACE_AA_SMAA
 	_scale_forest()
 	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if light else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	_sun_light.directional_shadow_blend_splits = not light
@@ -1152,6 +1153,8 @@ func _grass_tuft(rng: RandomNumberGenerator) -> ArrayMesh:
 	_grass_mat = mat
 	_lib.foliage_materials.append(mat)
 	st.set_material(mat)
+	# The three triangles of a blade share five vertices, including wind and hoof pressure.
+	st.index()
 	return st.commit()
 
 
@@ -3299,7 +3302,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	if _lynx == null and not world_data.get("predators",[]).is_empty():
 		_lynx = Lynx.new()
 		add_child(_lynx)
-		_lynx.build(self)
+		_lynx.build(self, _lib)
 	if _lynx != null:
 		var history: Array = snapshot.get("events", [])
 		var last: Dictionary = history.back() if not history.is_empty() else {}
@@ -3680,11 +3683,11 @@ func _ensure_claw_slash_assets() -> void:
 			var tip_fade: float = clampf(1.0 - pow(absf(nx), 2.4), 0.0, 1.0)
 			var alpha: float = pow(core, 1.35) * tip_fade
 			var hot: float = pow(core, 2.6)
-			var col: Color = Color(0.86, 0.16, 0.10, alpha).lerp(Color(1.0, 0.86, 0.62, alpha), hot * 0.65)
+			var col: Color = Color(0.60, 0.46, 0.30, alpha).lerp(Color(0.94, 0.81, 0.62, alpha), hot * 0.65)
 			img.set_pixel(x, y, col)
 	_claw_slash_tex = ImageTexture.create_from_image(img)
 	_claw_slash_mesh = QuadMesh.new()
-	_claw_slash_mesh.size = Vector2(1.05, 0.24)
+	_claw_slash_mesh.size = Vector2(0.23, 0.035)
 
 
 func _spawn_claw_slash(impact_pt: Vector3, attack_yaw: float) -> void:
@@ -3697,28 +3700,25 @@ func _spawn_claw_slash(impact_pt: Vector3, attack_yaw: float) -> void:
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.albedo_texture = _claw_slash_tex
 	mat.albedo_color = Color(1.0, 0.94, 0.88, 0.96)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.34, 0.16)
-	mat.emission_energy_multiplier = 1.45
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	mat.no_depth_test = true
+	mat.no_depth_test = false
 	for i in range(3):
 		var offset: float = float(i - 1)
 		var streak: MeshInstance3D = MeshInstance3D.new()
 		streak.mesh = _claw_slash_mesh
 		streak.material_override = mat
 		streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		streak.position = Vector3(offset * 0.06, offset * 0.145, offset * 0.05)
+		streak.position = Vector3(offset * 0.02, offset * 0.030, offset * 0.01)
 		streak.rotation = Vector3(0.18, 0.0, -0.46 + offset * 0.08)
 		var len_mul: float = 1.08 if i == 1 else 0.86
 		streak.scale = Vector3(len_mul, 1.0, 1.0)
 		pivot.add_child(streak)
 	pivot.scale = Vector3(0.32, 0.32, 0.32)
 	_fx_root.add_child(pivot)
-	_claw_slashes.append({"root": pivot, "mat": mat, "age": 0.0, "max_age": 0.34})
+	_claw_slashes.append({"root": pivot, "mat": mat, "age": 0.0, "max_age": 0.16})
 
 
 func trigger_predator_impact(impact_pt: Vector3, trigger_fawn_hit: bool = true, attack_yaw: float = 0.0) -> void:
@@ -3727,11 +3727,8 @@ func trigger_predator_impact(impact_pt: Vector3, trigger_fawn_hit: bool = true, 
 	_shake_duration = 0.18
 	_shake_timer = 0.30
 	_spawn_claw_slash(impact_pt, attack_yaw)
-	if _botany != null and _fx_root != null:
-		_botany.burst(_fx_root, impact_pt, "thorn")
-		_botany.burst(_fx_root, impact_pt - Vector3.UP * 0.20, "bog")
 	if trigger_fawn_hit and _fawn != null:
-		_fawn.react_to_injury("predator")
+		_fawn.react_to_injury("predator", Vector3(sin(attack_yaw), 0, cos(attack_yaw)))
 
 
 func is_in_hitstop() -> bool:
@@ -3800,4 +3797,4 @@ func _process(delta: float) -> void:
 			var mat: StandardMaterial3D = cs.get("mat", null) as StandardMaterial3D
 			if mat != null:
 				var fade: float = 1.0 if ratio < 0.35 else (1.0 - (ratio - 0.35) / 0.65)
-				mat.albedo_color.a = clampf(fade * fade * 0.96, 0.0, 1.0)
+				mat.albedo_color.a = clampf(fade * fade * 0.42, 0.0, 1.0)

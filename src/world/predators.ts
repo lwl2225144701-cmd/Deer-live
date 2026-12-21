@@ -287,6 +287,8 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
   return '';
 }
 
+export const MAX_PULSES_PER_TICK = 2;
+
 export type PredatorPulseResult = {
   world: World;
   changed: boolean;

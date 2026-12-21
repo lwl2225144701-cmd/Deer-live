@@ -429,21 +429,27 @@ func flinch_from_cat() -> void:
 	_spawn_hoof_burst(_world_pos, 4)
 
 
-func react_to_injury(kind: String = "") -> void:
+func react_to_injury(kind: String = "", attack_direction: Vector3 = Vector3.ZERO) -> void:
 	_speed = 0.0
 	_injury_kind = kind
 	_set_backend_pose("hurt", 1.8)
 	_hurry_move = true
 	_arousal = minf(1.0, _arousal + 0.55)
 	if kind == "predator":
-		var away: Vector3 = _world_pos - _cat_point
+		var away: Vector3 = attack_direction if not attack_direction.is_zero_approx() else _world_pos - _cat_point
 		away.y = 0.0
 		if away.length_squared() < 0.001:
 			away = Vector3(-sin(_yaw), 0.0, -cos(_yaw))
-		_recoil_offset = away.normalized() * 0.58
+		# Stay close during the bite. The larger recoil follows the jaw release.
+		_recoil_offset = away.normalized() * (0.06 if not attack_direction.is_zero_approx() else 0.58)
 		_spawn_hoof_burst(_world_pos, 9)
 	else:
 		_spawn_hoof_burst(_world_pos, 6)
+
+
+func release_from_grip(direction: Vector3) -> void:
+	if _injury_kind == "predator" and _base_pose == "hurt" and not is_moving():
+		_recoil_offset = direction * 0.27
 
 
 # The world supplies a visual anchor only for a confirmed wild-fruit collection.

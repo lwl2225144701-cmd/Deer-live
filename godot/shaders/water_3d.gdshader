@@ -4,7 +4,8 @@ render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_burley, specular
 uniform vec3 shallow_color : source_color = vec3(0.32, 0.54, 0.50);
 uniform vec3 deep_color : source_color = vec3(0.11, 0.25, 0.28);
 uniform sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_nearest;
-uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+// Refraction uses a single full-resolution sample. Avoid building a screen mip chain every frame.
+uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear;
 #include "res://shaders/woodland_precipitation.gdshaderinc"
 uniform float flow_time = 0.0;
 uniform float rise = 0.0;
