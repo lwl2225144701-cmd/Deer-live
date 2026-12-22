@@ -1702,7 +1702,8 @@ func _sync_risks(snapshot: Dictionary, fresh: bool) -> void:
 	var ev: Dictionary = events.back()
 	if ev.tick != snapshot.world.tick or not ev.get("effects", {}).has("hazard"):
 		return
-	var at: Dictionary = ev.get("experience", {}).get("before", snapshot.world.agent)
+	var haz: Dictionary = ev.get("effects", {}).get("hazard", {})
+	var at: Dictionary = {"x": int(haz.x), "y": int(haz.y)} if haz.has("x") and haz.has("y") else ev.get("experience", {}).get("before", snapshot.world.agent)
 	if _pending_pick != "":
 		_pending_hurt = at
 		return

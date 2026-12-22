@@ -111,7 +111,7 @@ test('饥饿觅食与非饥饿相遇提示均携带 visitorEvidence，正式 tic
   try {
     let world = store.initialize(initialWorld({
       width: 9, height: 9,
-      agent: { name: '小鹿', x: 4, y: 4, hunger: 80, energy: 80, curiosity: 30, food: 0, health: 100 },
+      agent: { name: '小鹿', x: 4, y: 4, hunger: 65, energy: 80, curiosity: 30, food: 0, health: 100 },
       places: [{ x: 8, y: 4, name: '远处果丛', food: 2, capacity: 2 }],
     }));
     world = applyVisitorAction(world, { type: 'offer-food', x: 3, y: 4 });
@@ -277,17 +277,24 @@ test('V0.2 受伤照料与避险牵引记录为高权重客观遭遇', async () 
   try {
     let world = store.initialize(initialWorld({
       width: 9, height: 9,
-      agent: { name: '小鹿', x: 6, y: 4, hunger: 50, energy: 60, curiosity: 20, food: 0, health: 100 },
+      agent: { name: '小鹿', x: 5, y: 4, hunger: 50, energy: 60, curiosity: 20, food: 0, health: 100 },
       places: [{ x: 6, y: 4, name: '湿地莓丛', food: 2, capacity: 2, hazard: { energy: 6, hunger: 4 } }],
     }));
 
-    // 1. 访客在安全处 (5,4) 轻唤，小鹿从危险地 (6,4) 向安全处移动 -> 避险牵引
-    world = applyVisitorAction(world, { type: 'call', x: 5, y: 4 });
+    // 0. 先踏入湿地莓丛 (6,4) 亲历泥沼消耗，记录为已知险地
+    const stepEast = { decide: async () => ({ action: { type: 'move' as const, dx: 1, dy: 0 }, choice: 'east', reason: '踏入湿地莓丛', model: 'mock', latencyMs: 1 }) };
+    const entered = await tick(store, { brain: stepEast, settings, strict: true });
+    assert.match(entered.event.outcome, /湿地莓丛的危险在消耗身体/);
+    assert.equal(store.knownHazardObservations().size, 1);
+    assert.equal(store.recentlyInjured(entered.world.tick), true);
+
+    // 1. 访客在安全处 (5,4) 轻唤，小鹿从危险地 (6,4) 向安全处移动 -> 避险牵引且安全脱困免受离场罚伤
+    world = applyVisitorAction(store.load()!, { type: 'call', x: 5, y: 4 });
     store.saveWorld(world);
     const stepWest = { decide: async () => ({ action: { type: 'move' as const, dx: -1, dy: 0 }, choice: 'west', reason: '访客回应：approach-visitor', model: 'mock', latencyMs: 1 }) };
     const guided = await tick(store, { brain: stepWest, settings, strict: true });
     assert.match(guided.event.outcome, /受伤后顺着访客轻唤离开危险处/);
-    assert.match(guided.event.outcome, /湿地莓丛的危险在消耗身体/);
+    assert.equal(guided.event.effects?.hazard, undefined);
     assert.equal(observedVisitorCare(guided.event.outcome)?.type, 'guide');
     assert.equal(store.knownHazardObservations().size, 1);
     assert.equal(store.recentlyInjured(guided.world.tick), true);

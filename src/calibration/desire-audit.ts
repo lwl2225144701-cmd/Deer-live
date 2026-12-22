@@ -1,6 +1,7 @@
 import type { ExperienceFact } from '../experience/types.ts';
 import type { Desire, DesireMeasure } from '../motivation/types.ts';
-import { hasObservedHazardDamage } from './hazard.ts';
+import { starvationHealthLoss } from '../world/world.ts';
+import { factMatchesPlace, hasObservedHazardDamage } from './hazard.ts';
 
 // 心愿校准的账本：把"心愿主张什么"和"世界此刻实际如何"机械对账。
 // 零模型调用。与信念校准的区别在于它是**动态的**——世界会枯竭、会恢复，
@@ -70,8 +71,8 @@ export function auditDesire(desire: Desire, context: AuditContext): DesireAudit 
   const windowTicks = Math.max(0, endTick - desire.createdAtTick);
   // 代价用"窗口内每步的饥饿增量累计"表示
   const hungerCostSum = windowFacts.reduce((sum, f) => sum + Math.max(0, f.effect.hungerDelta), 0);
-  // 旧经验缺少体力变化，用当时记录的饥饿状态估算。
-  const healthLoss = windowFacts.reduce((sum, f) => sum + Math.max(0, -(f.effect.healthDelta ?? (f.situation.hunger >= 100 ? -4 : 0))), 0);
+  // 旧经验缺少体力变化，用当时记录的饥饿状态按统一公式估算。
+  const healthLoss = windowFacts.reduce((sum, f) => sum + Math.max(0, -(f.effect.healthDelta ?? -starvationHealthLoss(f.situation.hunger))), 0);
   const hazardHits = windowFacts.filter(f => hasObservedHazardDamage(f.effect.outcome)).length;
   const foodGained = windowFacts.reduce((sum, f) => sum + (f.effect.meal ? 1 : Math.max(0, f.effect.foodDelta)), 0);
 
@@ -91,7 +92,7 @@ export function auditDesire(desire: Desire, context: AuditContext): DesireAudit 
 
   // 只使用此刻之前（含此刻）的观察：账本不能看见未来
   const timeline = (Object.hasOwn(context.observations, place) ? context.observations[place] : []).filter(o => o.tick <= context.tick);
-  const placeFacts = context.facts.filter(f => f.tick <= context.tick && f.situation.place === place);
+  const placeFacts = context.facts.filter(f => f.tick <= context.tick && factMatchesPlace(f, place));
   const placeKnown = timeline.length > 0 || placeFacts.length > 0 || context.knownPlaces?.has(place) === true;
   const everHadFood = timeline.some(o => o.food > 0) || placeFacts.some(f => f.effect.meal || f.effect.foundFood || f.effect.foodDelta > 0);
   const placeHazardHits = placeFacts.filter(f => hasObservedHazardDamage(f.effect.outcome)).length;

@@ -1,19 +1,129 @@
-import { advance, decide, keepsakesOf, knownPlaceNames, perceive, visibleVisitorOffers, visitorFoodAt, visitorLandmarksOf, visitorOffersOf, type Cognition, type World } from '../world/world.ts';
+import { advance, choices, decide, environmentOf, keepsakesOf, perceive, reachableKnownPlaceNames, visibleVisitorOffers, visitorFoodAt, visitorLandmarksOf, visitorOffersOf, type Action, type Cognition, type World } from '../world/world.ts';
+import { isUrgentWildlifeThreat } from '../world/predators.ts';
 import { isVisitorUnfamiliar } from '../experience/visitor.ts';
 import { Store } from '../storage/store.ts';
 import type { Brain } from '../agent/brain.ts';
 import { updateGoal, goalCandidates } from '../agent/learning.ts';
-import { DEFAULT_SETTINGS, type Settings } from '../config/settings.ts';
+import { DEFAULT_SETTINGS, type LifeSettings, type Settings } from '../config/settings.ts';
 import { eventFactInput, retrieveHints, candidateActionIds } from '../experience/facts.ts';
 import { forageOptions } from '../experience/forage.ts';
 import { createExperienceFact, type ExperienceStore } from '../experience/store.ts';
 import { reviewThinking } from '../thinking/generate.ts';
 import type { ThinkingStore } from '../thinking/store.ts';
+import type { MetaBeliefStore } from '../thinking/meta-store.ts';
+import type { BeliefQueryContext } from '../thinking/types.ts';
 import { CalibrationStore } from '../calibration/store.ts';
 import { auditDesires } from '../calibration/desire-audit.ts';
 import { reviewMotivation } from '../motivation/generate.ts';
 import type { MotivationStore } from '../motivation/store.ts';
 import { resolve } from 'node:path';
+
+function driftedDuringInference(before: World, after: World): boolean {
+  if (before.agent.energy !== after.agent.energy || (before.agent.health ?? 100) !== (after.agent.health ?? 100)) {
+    return true;
+  }
+  const p0 = before.predators?.[0];
+  const p1 = after.predators?.[0];
+  if (Boolean(p0) !== Boolean(p1)) return true;
+  return Boolean(p0 && p1 && (p0.x !== p1.x || p0.y !== p1.y));
+}
+
+// 思考间隙若独立山猫脉冲耗尽精力或突进堵住原定疾奔/移动路线，优雅降级为同向快步或侧身避让，避免把实时并发当成非法动作中断世界。
+function reconcileActionAfterMidThinkPulse(
+  before: World,
+  after: World,
+  action: Action,
+  reason: string,
+  life: LifeSettings,
+): { action: Action; reason: string } {
+  if ((action.type !== 'sprint' && action.type !== 'move') || !driftedDuringInference(before, after)) {
+    return { action, reason };
+  }
+  const legal = choices(after, life);
+  const stillLegal = legal.some(
+    c => c.action.type === action.type && 'dx' in c.action && c.action.dx === action.dx && c.action.dy === action.dy,
+  );
+  if (stillLegal) return { action, reason };
+
+  const legalMoves = legal.filter((c): c is { id: string; label: string; action: Extract<Action, { type: 'move' }> } => c.action.type === 'move');
+  if (action.type === 'sprint') {
+    const sameDir = legalMoves.find(c => c.action.dx === action.dx && c.action.dy === action.dy);
+    if (sameDir) {
+      return {
+        action: sameDir.action,
+        reason: `${reason}（思考间隙遭山猫逼近或耗力，疾奔受阻改为同向快步）`,
+      };
+    }
+  }
+  const cat = after.predators?.[0];
+  if (legalMoves.length) {
+    const ranked = [...legalMoves].sort((a, b) => {
+      if (!cat) return 0;
+      const da = Math.abs(after.agent.x + a.action.dx - cat.x) + Math.abs(after.agent.y + a.action.dy - cat.y);
+      const db = Math.abs(after.agent.x + b.action.dx - cat.x) + Math.abs(after.agent.y + b.action.dy - cat.y);
+      return db - da;
+    });
+    return {
+      action: ranked[0].action,
+      reason: `${reason}（思考间隙山猫突进堵住原去路，改为侧身避让）`,
+    };
+  }
+  return {
+    action: { type: 'rest' },
+    reason: `${reason}（思考间隙去路被山猫封死，被迫原地稳住）`,
+  };
+}
+
+// 组装按当下情境排序的信念检索上下文：让山猫预警、当前/周边地点与危急伤情相关信念优先进入决策。
+function beliefQueryContext(world: World, life: LifeSettings): BeliefQueryContext {
+  const perceived = perceive(world, life);
+  const env = environmentOf(world);
+  const nearbyPlaces = new Set(
+    perceived.nearby
+      .map(cell => cell.name)
+      .filter(name => Boolean(name) && name !== '草地' && name !== '深水' && name !== '可涉浅水'),
+  );
+  const currentPlace = world.places.find(p => p.x === world.agent.x && p.y === world.agent.y)?.name;
+  return {
+    canCarry: (life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood) > 0,
+    wildlifeActive: isUrgentWildlifeThreat(world, life),
+    ...(currentPlace ? { currentPlace } : {}),
+    nearbyPlaces,
+    daylight: env.daylight,
+    weather: env.weather,
+    season: env.season,
+    lowHealth: (world.agent.health ?? 100) <= 40,
+    lowEnergy: world.agent.energy <= life.tiredAt,
+    hungry: world.agent.hunger >= life.hungryAt,
+  };
+}
+
+// 统一归并「局内自我判断 + 跨局通用法则」：按情境相关度竞争有限的提示词槽位，自动去重。
+function selectDecisionBeliefs(
+  thinking: ThinkingStore | undefined,
+  metaMind: MetaBeliefStore | undefined,
+  limit: number,
+  context: BeliefQueryContext,
+): string[] {
+  if (limit <= 0) return [];
+  const episodic = thinking ? thinking.selfBeliefsScored(limit, context) : [];
+  const meta = metaMind ? metaMind.selectScored(limit, context) : [];
+  if (!meta.length) return episodic.map(b => b.statement);
+  if (!episodic.length) return meta.map(b => b.statement);
+  const byStatement = new Map<string, { statement: string; confidence: number; score: number }>();
+  for (const item of [...meta, ...episodic]) {
+    const prev = byStatement.get(item.statement);
+    if (!prev || item.score > prev.score) byStatement.set(item.statement, item);
+  }
+  return [...byStatement.values()]
+    .sort((a, b) => {
+      const diff = b.score - a.score;
+      if (Math.abs(diff) > 1e-6) return diff;
+      return b.confidence - a.confidence;
+    })
+    .slice(0, limit)
+    .map(b => b.statement);
+}
 
 // 心愿的 visit 度量按地点名对账：把世界到访计数转成 { 地点名: 次数 }
 function placeVisits(world: World): Record<string, number> {
@@ -24,7 +134,7 @@ function placeVisits(world: World): Record<string, number> {
   return Object.fromEntries(visits);
 }
 
-export async function tick(store: Store, options: { brain?: Brain; strict?: boolean; signal?: AbortSignal; settings?: Settings; experience?: ExperienceStore; thinking?: ThinkingStore; calibration?: CalibrationStore; motivation?: MotivationStore; fetcher?: typeof fetch; backgroundReflection?: boolean; skipReflection?: boolean; reflectionSignal?: AbortSignal; onBackgroundTask?: (task: Promise<void>) => void; deferReflection?: (runner: () => Promise<void>) => void } = {}) {
+export async function tick(store: Store, options: { brain?: Brain; strict?: boolean; signal?: AbortSignal; settings?: Settings; experience?: ExperienceStore; thinking?: ThinkingStore; metaMind?: MetaBeliefStore; calibration?: CalibrationStore; motivation?: MotivationStore; fetcher?: typeof fetch; backgroundReflection?: boolean; skipReflection?: boolean; reflectionSignal?: AbortSignal; onBackgroundTask?: (task: Promise<void>) => void; deferReflection?: (runner: () => Promise<void>) => void } = {}) {
   const world = store.load();
   if (!world) throw new Error('请先初始化世界');
   const settings = options.settings || DEFAULT_SETTINGS;
@@ -54,10 +164,16 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   const motivationEnabled = Boolean(experienceEnabled && options.motivation && settings.motivation.enabled);
   const desireCalibrationEnabled = Boolean(motivationEnabled && options.calibration && settings.calibration.enabled);
   const desires = motivationEnabled && options.brain
-    ? options.motivation!.selfDesires(settings.motivation.maxInPrompt, knownPlaceNames(world, settings.life), canCarry)
+    ? options.motivation!.selfDesires(settings.motivation.maxInPrompt, reachableKnownPlaceNames(world, settings.life), canCarry)
     : [];
-  const beliefs = thinkingEnabled && options.brain
-    ? options.thinking!.selfBeliefs(settings.thinking.maxBeliefsInPrompt).map(b => b.statement)
+  const beliefsActive = Boolean((thinkingEnabled || options.metaMind) && options.brain);
+  const beliefs = beliefsActive
+    ? selectDecisionBeliefs(
+      thinkingEnabled ? options.thinking : undefined,
+      options.metaMind,
+      settings.thinking.maxBeliefsInPrompt,
+      beliefQueryContext(world, settings.life),
+    )
     : [];
   const hints = experienceEnabled && options.brain
     ? retrieveHints(options.experience!, world, candidateActionIds(world, settings.life), settings.memory.experience, settings.life)
@@ -74,14 +190,11 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   if (options.brain) {
     const started = performance.now();
     try {
-      const observedDamage = experienceEnabled
-        ? store.visibleHazardObservations(world, settings.life.visionRadius)
+      // 使用本存档全部亲历过的危害观察（只含小鹿自己踩过的格子，绝不泄露未知险地），
+      // 让自由探索、目标候选、记忆、巡航与觅食导航全部共享同一份危害记忆。
+      const damage = experienceEnabled
+        ? store.knownHazardObservations({ maxTick: world.tick, maskThroughTick: settings.forage.maskHazardTicksThrough })
         : new Map();
-      // 对照实验开关：只屏蔽预热截止 tick 及更早的危害观察，之后的新伤照常进入。
-      const maskThrough = settings.forage.maskHazardTicksThrough;
-      const damage = maskThrough > 0
-        ? new Map([...observedDamage].filter(([, damage]) => damage.tick > maskThrough))
-        : observedDamage;
       const forage = experienceEnabled && settings.forage.enabled
         ? forageOptions(world, settings.life, () => damage, settings.forage.maxTargets, visitorSummary?.evidenceText)
         : [];
@@ -109,11 +222,11 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
         offeredMemoryIds: usedForagePrompt ? [] : memories.map(m => m.id),
         offeredExperienceTicks: usedForagePrompt ? [] : experiences.map(e => e.tick),
         ...(experienceEnabled ? { offeredExperienceHints: usedForagePrompt ? [] : hints.map(h => h.action) } : {}),
-        ...(thinkingEnabled ? { offeredSelfBeliefs: beliefs.length } : {}), ...(motivationEnabled ? { offeredDesires: desires.length } : {}) };
+        ...(thinkingEnabled || Boolean(options.metaMind) ? { offeredSelfBeliefs: beliefs.length } : {}), ...(motivationEnabled ? { offeredDesires: desires.length } : {}) };
     } catch (error) {
       if (options.strict || options.signal?.aborted) throw error;
       selected = decide(world, settings.life);
-      cognition = { source: 'fallback', model: options.brain.model, latencyMs: Math.round(performance.now() - started), offeredMemoryIds: memories.map(m => m.id), offeredExperienceTicks: experiences.map(e => e.tick), ...(experienceEnabled ? { offeredExperienceHints: hints.map(h => h.action) } : {}), ...(thinkingEnabled ? { offeredSelfBeliefs: beliefs.length } : {}), ...(motivationEnabled ? { offeredDesires: desires.length } : {}), error: error instanceof Error ? error.message : String(error) };
+      cognition = { source: 'fallback', model: options.brain.model, latencyMs: Math.round(performance.now() - started), offeredMemoryIds: memories.map(m => m.id), offeredExperienceTicks: experiences.map(e => e.tick), ...(experienceEnabled ? { offeredExperienceHints: hints.map(h => h.action) } : {}), ...(thinkingEnabled || Boolean(options.metaMind) ? { offeredSelfBeliefs: beliefs.length } : {}), ...(motivationEnabled ? { offeredDesires: desires.length } : {}), error: error instanceof Error ? error.message : String(error) };
     }
   } else {
     selected = decide(world, settings.life);
@@ -127,7 +240,8 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   if (baseWorld.dead) {
     throw new Error('小鹿在思考间隙已被山猫击倒');
   }
-  const result = advance(baseWorld, selected.action, selected.reason, settings.life, {
+  const committed = reconcileActionAfterMidThinkPulse(world, baseWorld, selected.action, selected.reason, settings.life);
+  const result = advance(baseWorld, committed.action, committed.reason, settings.life, {
     visitorUnfamiliar: hasVisitorContext ? isVisitorUnfamiliar(visitorSummary) : false,
     visitorFamiliar: hasVisitorContext ? visitorSummary?.stage === 'familiar' : false,
     recentlyInjured: store.recentlyInjured(baseWorld.tick),
@@ -146,7 +260,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
       throw new Error(`第 ${result.event.tick} 步已保存，经验待补写：${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
   }
-  const knownPlaces = motivationEnabled ? knownPlaceNames(result.world, settings.life) : undefined;
+  const knownPlaces = motivationEnabled ? reachableKnownPlaceNames(result.world, settings.life) : undefined;
   // 动机核算：心愿写下之后现实里发生了什么（囤粮、到访、探索），机械计算，不经模型。
   if (motivationEnabled) {
     try {
@@ -200,6 +314,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
           const review = await reviewThinking(settings.model, {
             experience: options.experience!,
             thinking: options.thinking!,
+            canCarry,
             maxActive: settings.thinking.maxActive,
             signal: reflectSignal,
             ...(options.calibration && settings.calibration.enabled ? { calibration: options.calibration } : {}),

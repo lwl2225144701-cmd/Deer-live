@@ -1,4 +1,4 @@
-import { canStep } from '../world/passage.ts';
+import { canStep, footing } from '../world/passage.ts';
 import { choices, describeBodyState, foodAvailable, perceivableVisitor, perceive, visitorFoodAt, type VisitorPerception, type World } from '../world/world.ts';
 import { DEFAULT_SETTINGS, type LifeSettings } from '../config/settings.ts';
 import { collectVisibleFoodSpots, type PlaceDamage } from '../experience/forage.ts';
@@ -39,7 +39,9 @@ const DIRS = [['east', 1, 0], ['south', 0, 1], ['west', -1, 0], ['north', 0, -1]
 const key = (a: { x: number; y: number } | number, b?: number) => typeof a === 'number' ? `${a},${b}` : `${a.x},${a.y}`;
 
 export function injuryEvidenceText(position: string, damage: PlaceDamage | undefined): string {
-  return damage ? `在 (${position}) 亲历危害：饥饿+${damage.extraHunger}，精力-${damage.energyLoss}（tick ${damage.tick}）` : '无已知受伤记录';
+  if (!damage) return '无已知受伤记录';
+  const healthPart = damage.healthLoss ? `，健康-${damage.healthLoss}` : '';
+  return `在 (${position}) 亲历危害：饥饿+${damage.extraHunger}，精力-${damage.energyLoss}${healthPart}（tick ${damage.tick}）`;
 }
 
 export function visitorInjuryEvidenceText(
@@ -81,22 +83,41 @@ export function visibleFoodTargets(
   }));
 }
 
-export function progressOption(world: World, life: LifeSettings, damage: ReadonlyMap<string, PlaceDamage>, goal: string): ProgressOption {
-  const visitor = perceivableVisitor(world, life);
-  const visitorSpan = visitor && `${visitor.x},${visitor.y}` === goal
-    ? Math.max(Math.abs(visitor.x - world.agent.x), Math.abs(visitor.y - world.agent.y))
-    : 0;
-  const effectiveLife = visitorSpan > life.visionRadius ? { ...life, visionRadius: visitorSpan } : life;
-  const nearby = perceive(world, effectiveLife).nearby;
-  const cells = new Map(nearby.map(cell => [key(cell), cell]));
-  const here = key(world.agent);
-  const origin = cells.get(here);
-  const target = cells.get(goal);
-  if (!origin || !target || target.surface === 'deep') {
-    return { goal, currentRemainingDistance: null, firstSteps: [], suggestedFirstStep: null,
-      note: '目标不在当前视野内，距离场无法给出继续首步。' };
+function buildKnownTerrainCells(world: World, life: LifeSettings, nearby: ReturnType<typeof perceive>['nearby']): Map<string, { x: number; y: number; surface?: 'bridge' | 'ford' | 'deep' }> {
+  const cells = new Map<string, { x: number; y: number; surface?: 'bridge' | 'ford' | 'deep' }>(
+    nearby.map(cell => [key(cell), { x: cell.x, y: cell.y, surface: cell.surface }]),
+  );
+  const radius = Math.max(1, life.visionRadius);
+  for (const pos of Object.keys(world.visits)) {
+    const comma = pos.indexOf(',');
+    if (comma < 0) continue;
+    const vx = Number(pos.slice(0, comma));
+    const vy = Number(pos.slice(comma + 1));
+    if (!Number.isInteger(vx) || !Number.isInteger(vy)) continue;
+    for (let y = Math.max(0, vy - radius); y <= Math.min(world.height - 1, vy + radius); y++) {
+      for (let x = Math.max(0, vx - radius); x <= Math.min(world.width - 1, vx + radius); x++) {
+        const k = `${x},${y}`;
+        if (cells.has(k)) continue;
+        const surface = footing(world, x, y);
+        cells.set(k, { x, y, ...(surface === 'land' ? {} : { surface }) });
+      }
+    }
   }
-  const allowed = new Set(nearby.filter(cell => !damage.has(key(cell))).map(cell => key(cell)));
+  return cells;
+}
+
+function bfsDistanceField(
+  world: World,
+  cells: ReadonlyMap<string, { x: number; y: number; surface?: 'bridge' | 'ford' | 'deep' }>,
+  damage: ReadonlyMap<string, PlaceDamage>,
+  here: string,
+  goal: string,
+  target: { x: number; y: number },
+): Map<string, number> {
+  const allowed = new Set<string>();
+  for (const k of cells.keys()) {
+    if (!damage.has(k)) allowed.add(k);
+  }
   // 目标格本身可能是已知危害：距离场仍以它为起点，但路线只经过非危害格。
   const distances = new Map<string, number>([[goal, 0]]);
   const queue: [number, number][] = [[target.x, target.y]];
@@ -105,37 +126,74 @@ export function progressOption(world: World, life: LifeSettings, damage: Readonl
     for (const [, dx, dy] of DIRS) {
       const next = `${x + dx},${y + dy}`;
       if (!cells.has(next) || !allowed.has(next) || distances.has(next)) continue;
-      if (!canStep(world,{x:x+dx,y:y+dy},{x,y}) || (next !== here && cells.get(next)?.surface === 'deep')) continue;
+      if (!canStep(world, { x: x + dx, y: y + dy }, { x, y }) || (next !== here && cells.get(next)?.surface === 'deep')) continue;
       distances.set(next, distances.get(`${x},${y}`)! + 1);
       queue.push([x + dx, y + dy]);
     }
   }
-  let hereDistance = distances.get(here) ?? null;
-  if (hereDistance === null && damage.has(here)) {
-    let bestNeighbor: number | null = null;
-    for (const { action } of choices(world, life)) {
-      if (action.type !== 'move') continue;
-      const d = distances.get(`${world.agent.x + action.dx},${world.agent.y + action.dy}`);
-      if (d !== undefined && (bestNeighbor === null || d < bestNeighbor)) bestNeighbor = d;
-    }
-    if (bestNeighbor !== null) hereDistance = bestNeighbor + 1;
+  return distances;
+}
+
+export function progressOption(world: World, life: LifeSettings, damage: ReadonlyMap<string, PlaceDamage>, goal: string): ProgressOption {
+  const visitor = perceivableVisitor(world, life);
+  const visitorSpan = visitor && `${visitor.x},${visitor.y}` === goal
+    ? Math.max(Math.abs(visitor.x - world.agent.x), Math.abs(visitor.y - world.agent.y))
+    : 0;
+  const effectiveLife = visitorSpan > life.visionRadius ? { ...life, visionRadius: visitorSpan } : life;
+  const nearby = perceive(world, effectiveLife).nearby;
+  const localCells = new Map(nearby.map(cell => [key(cell), cell]));
+  const here = key(world.agent);
+  const origin = localCells.get(here);
+  const target = localCells.get(goal);
+  if (!origin || !target || target.surface === 'deep') {
+    return { goal, currentRemainingDistance: null, firstSteps: [], suggestedFirstStep: null,
+      note: '目标不在当前视野内，距离场无法给出继续首步。' };
   }
-  const firstSteps: ProgressStep[] = [];
-  for (const { id, action } of choices(world, life)) {
-    if (action.type !== 'move') continue;
-    const to = `${world.agent.x + action.dx},${world.agent.y + action.dy}`;
-    const remainingDistance = distances.get(to);
-    if (remainingDistance === undefined || hereDistance === null || remainingDistance >= hereDistance) continue;
-    firstSteps.push({ choice: id, to, remainingDistance, shortensBy: hereDistance - remainingDistance });
+  const legalChoices = choices(world, life);
+  const resolveSteps = (distances: Map<string, number>) => {
+    let hereDistance = distances.get(here) ?? null;
+    if (hereDistance === null && damage.has(here)) {
+      let bestNeighbor: number | null = null;
+      for (const { action } of legalChoices) {
+        if (action.type !== 'move') continue;
+        const d = distances.get(`${world.agent.x + action.dx},${world.agent.y + action.dy}`);
+        if (d !== undefined && (bestNeighbor === null || d < bestNeighbor)) bestNeighbor = d;
+      }
+      if (bestNeighbor !== null) hereDistance = bestNeighbor + 1;
+    }
+    const firstSteps: ProgressStep[] = [];
+    for (const { id, action } of legalChoices) {
+      if (action.type !== 'move') continue;
+      const to = `${world.agent.x + action.dx},${world.agent.y + action.dy}`;
+      const remainingDistance = distances.get(to);
+      if (remainingDistance === undefined || hereDistance === null || remainingDistance >= hereDistance) continue;
+      firstSteps.push({ choice: id, to, remainingDistance, shortensBy: hereDistance - remainingDistance });
+    }
+    return { hereDistance, firstSteps };
+  };
+
+  let { hereDistance, firstSteps } = resolveSteps(bfsDistanceField(world, localCells, damage, here, goal, target));
+  let usedKnownMap = false;
+  // 若当前视野窗口被深水河道或已知险地截断，改在“已走过并亲眼见过的地形记忆”上寻路（如绕去已见过的木桥/浅滩），绝不使用未探索区域。
+  if (!firstSteps.length) {
+    const knownCells = buildKnownTerrainCells(world, effectiveLife, nearby);
+    const expanded = resolveSteps(bfsDistanceField(world, knownCells, damage, here, goal, target));
+    if (expanded.firstSteps.length) {
+      hereDistance = expanded.hereDistance;
+      firstSteps = expanded.firstSteps;
+      usedKnownMap = true;
+    }
   }
   return { goal, currentRemainingDistance: hereDistance, firstSteps,
     suggestedFirstStep: firstSteps[0]?.choice ?? null,
-    note: '候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。' };
+    note: usedKnownMap
+      ? '候选来自已知地形距离场（已绕开深水与已知危害，沿曾见过的过河/绕行通道推进）。是否继续由模型决定。'
+      : '候选只来自当前距离场：合法、避开已知危害、剩余距离严格变小。是否继续由模型决定。' };
 }
 
 export const AT_FOOD_TASK = '你已经站在有食物的目标格上。现在决定是否采集。explore 会在原地采集一份；移动会离开脚下的食物。如果饥饿、没有随身食物、所在格没有已观察的危害，优先采集。身体需要休息或当前位置有危害时，也可选其他合法动作。';
 
-export function stagePrompt(world: World, life: LifeSettings, phaseName: 'at-food' | 'carrying-food'): DecisionPrompt {
+export function stagePrompt(world: World, life: LifeSettings, phaseName: 'at-food' | 'carrying-food', beliefs: readonly string[] = [], underfootDamage?: PlaceDamage): DecisionPrompt {
   const underfoot = world.places.find(place => place.x === world.agent.x && place.y === world.agent.y);
   const visitorFood = visitorFoodAt(world, world.agent.x, world.agent.y);
   const wildFood = underfoot && foodAvailable(underfoot, world.tick) ? underfoot.food : 0;
@@ -152,11 +210,15 @@ export function stagePrompt(world: World, life: LifeSettings, phaseName: 'at-foo
   const legal = choices(world, life);
   const schema = { type: 'object', additionalProperties: false,
     properties: { choice: { type: 'string', enum: legal.map(choice => choice.id) } }, required: ['choice'] };
+  const selfBeliefs = beliefs.length ? beliefs.slice(0, 3) : undefined;
+  const underfootHazard = underfootDamage ? injuryEvidenceText(key(world.agent), underfootDamage) : undefined;
   return { messages: [{ role: 'user', content: JSON.stringify({
     task: `你是小鹿。${instruction.replace(/。$/, '')}。参考 phase 和身体状态。只输出含 choice 的 JSON。`,
     body: { hunger: world.agent.hunger, energy: world.agent.energy, curiosity: world.agent.curiosity,
       food: world.agent.food, health: world.agent.health ?? 100, position: key(world.agent) },
     bodyState: describeBodyState(world, life),
+    ...(underfootHazard ? { underfootHazard } : {}),
+    ...(selfBeliefs ? { selfBeliefs } : {}),
     phase: { name: phaseName, foodUnderfoot, foodCarried: world.agent.food,
       needsFood: world.agent.hunger >= life.hungryAt, tired, hungryAt: life.hungryAt, tiredAt: life.tiredAt,
       restEnergyGain: life.restEnergyGain },
@@ -173,36 +235,42 @@ function serializeCandidate(target: VisibleTarget, includeId: boolean) {
   return { ...base, distance: target.distance };
 }
 
-export function destinationPrompt(world: World, targets: VisibleTarget[], life: LifeSettings = DEFAULT_SETTINGS.life): DecisionPrompt {
+export function destinationPrompt(world: World, targets: VisibleTarget[], life: LifeSettings = DEFAULT_SETTINGS.life, beliefs: readonly string[] = []): DecisionPrompt {
   const schema = { type: 'object', additionalProperties: false,
     properties: { target: { type: 'string', enum: [...targets.map(target => target.id), 'none'] } }, required: ['target'] };
+  const selfBeliefs = beliefs.length ? beliefs.slice(0, 3) : undefined;
   return { messages: [{ role: 'user', content: JSON.stringify({
     task: DESTINATION_TASK,
     body: { hunger: world.agent.hunger, energy: world.agent.energy, food: world.agent.food, health: world.agent.health ?? 100 },
     bodyState: describeBodyState(world, life),
+    ...(selfBeliefs ? { selfBeliefs } : {}),
     candidates: targets.map(target => serializeCandidate(target, true)),
     responseSchema: schema,
   }) }], format: schema };
 }
 
-export function noGoalPrompt(world: World, life: LifeSettings, targets: VisibleTarget[]): DecisionPrompt {
+export function noGoalPrompt(world: World, life: LifeSettings, targets: VisibleTarget[], beliefs: readonly string[] = [], underfootDamage?: PlaceDamage): DecisionPrompt {
   const intents = targets.length ? ['rest', 'change-target'] : ['rest'];
   const goals = targets.length ? [null, ...targets.map(target => target.position)] : [null];
   const schema = { type: 'object', additionalProperties: false,
     properties: { intent: { type: 'string', enum: intents }, goal: { type: ['string', 'null'], enum: goals } },
     required: ['intent', 'goal'] };
+  const selfBeliefs = beliefs.length ? beliefs.slice(0, 3) : undefined;
+  const underfootHazard = underfootDamage ? injuryEvidenceText(key(world.agent), underfootDamage) : undefined;
   return { messages: [{ role: 'user', content: JSON.stringify({
     task: NO_GOAL_TASK,
     body: { hunger: world.agent.hunger, energy: world.agent.energy, food: world.agent.food, health: world.agent.health ?? 100,
       position: key(world.agent) },
     bodyState: describeBodyState(world, life),
+    ...(underfootHazard ? { underfootHazard } : {}),
+    ...(selfBeliefs ? { selfBeliefs } : {}),
     targets: targets.map(target => serializeCandidate(target, false)),
     phase: { hungryAt: life.hungryAt, tiredAt: life.tiredAt },
     responseSchema: schema,
   }) }], format: schema };
 }
 
-export function activeGoalPrompt(world: World, life: LifeSettings, damage: ReadonlyMap<string, PlaceDamage>, goal: string, targets: VisibleTarget[], navigationMemory: unknown = null): DecisionPrompt {
+export function activeGoalPrompt(world: World, life: LifeSettings, damage: ReadonlyMap<string, PlaceDamage>, goal: string, targets: VisibleTarget[], navigationMemory: unknown = null, beliefs: readonly string[] = []): DecisionPrompt {
   const progress = progressOption(world, life, damage, goal);
   const current = targets.find(target => target.position === goal);
   const others = targets.filter(target => target.position !== goal);
@@ -218,11 +286,16 @@ export function activeGoalPrompt(world: World, life: LifeSettings, damage: Reado
     properties: { intent: { const: 'change-target' }, goal: { type: 'string', enum: others.map(target => target.position) } },
     required: ['intent', 'goal'] });
   const schema = { oneOf: branches };
+  const selfBeliefs = beliefs.length ? beliefs.slice(0, 3) : undefined;
+  const underfootDamage = damage.get(key(world.agent));
+  const underfootHazard = underfootDamage ? injuryEvidenceText(key(world.agent), underfootDamage) : undefined;
   return { messages: [{ role: 'user', content: JSON.stringify({
     task: ACTIVE_TASK,
     body: { hunger: world.agent.hunger, energy: world.agent.energy, food: world.agent.food, health: world.agent.health ?? 100,
       position: key(world.agent) },
     bodyState: describeBodyState(world, life),
+    ...(underfootHazard ? { underfootHazard } : {}),
+    ...(selfBeliefs ? { selfBeliefs } : {}),
     activeGoal,
     progressOption: progress,
     changeTargets: others.map(target => serializeCandidate(target, false)),

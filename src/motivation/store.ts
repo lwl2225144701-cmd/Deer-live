@@ -109,7 +109,12 @@ export class MotivationStore {
     const now = new Date().toISOString();
     for (const desire of this.desireList) {
       if (desire.status !== 'active' || !isGrounded(desire.measure, context.knownPlaces)) continue;
-      if (context.canCarry === false && desire.measure.kind === 'food') continue;
+      if (context.canCarry === false && desire.measure.kind === 'food') {
+        desire.status = 'abandoned';
+        desire.updatedAt = now;
+        changed.push(desire);
+        continue;
+      }
       const progress = this.progressOf(desire, context);
       if (progress !== desire.progress) {
         desire.progress = progress;

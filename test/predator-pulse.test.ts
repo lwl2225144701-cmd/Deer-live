@@ -7,7 +7,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { Store } from '../src/storage/store.ts';
 import { WorldController } from '../src/web/controller.ts';
 import { DEFAULT_SETTINGS } from '../src/config/settings.ts';
-import { initialWorld } from '../src/world/world.ts';
+import { advance, initialWorld } from '../src/world/world.ts';
+import { advancePredatorPulse } from '../src/world/predators.ts';
 import { createExperienceFact, ExperienceStore } from '../src/experience/store.ts';
 import { candidateActionIds, retrieveHints } from '../src/experience/facts.ts';
 import type { Brain } from '../src/agent/brain.ts';
@@ -211,4 +212,90 @@ test('旧库同一步的休息记录和待写事实与后来的扑咬共存，�
   store.flushPendingExperience(path, pending => exp.persistPending(path, pending));
   assert.deepEqual(exp.facts().map(f => f.id), [rest.id, fact.id]);
   store.flushPendingExperience(path, () => assert.fail('重复写入'));
+});
+
+test('思考期间山猫脉冲耗掉精力或堵住疾奔路线时，优雅降级执行而不抛非法疾奔中断世界', async t => {
+  // 场景 A：思考前精力 14 可向西疾奔，思考期间遭脉冲扑咬精力降至 4（<10），优雅降级为同向普通移动而非红条报错暂停
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const dir = mkdtempSync(join(tmpdir(), 'deer-pulse-sprint-'));
+  const settings = structuredClone(DEFAULT_SETTINGS);
+  settings.life.maxCarryFood = 0;
+  settings.life.predators = 1;
+  settings.memory.experience.enabled = true;
+  settings.memory.experience.path = join(dir, 'experience.json');
+  settings.initialWorld = {
+    width: 22, height: 9,
+    places: [
+      { x: 2, y: 3, name: '林间小屋', food: 0, capacity: 0 },
+      { x: 17, y: 2, name: '岩洞口', food: 0, capacity: 0 },
+    ],
+    agent: { name: '小鹿', x: 9, y: 3, hunger: 20, energy: 14, curiosity: 10, food: 0, health: 100 },
+  };
+  const seed = initialWorld(settings.initialWorld);
+  seed.predators = [{ x: 10, y: 3, mode: 'stalk', waypoint: 0, cooldown: 0, stamina: 100, hunger: 70 }];
+  const store = new Store(join(dir, 'world.sqlite'));
+  store.initialize(seed);
+  const exp = ExperienceStore.load(settings.memory.experience.path);
+  let release!: () => void;
+  const brain: Brain = {
+    model: 'mock',
+    decide: async (_w, _m, signal) => {
+      await new Promise<void>((resolve, reject) => {
+        release = resolve;
+        signal!.addEventListener('abort', () => reject(signal!.reason), { once: true });
+      });
+      return { action: { type: 'sprint' as const, dx: -1, dy: 0 }, choice: 'sprint_west', model: 'mock', latencyMs: 1, reason: '向西疾奔' };
+    },
+  };
+  const controller = new WorldController(store, settings, brain, exp);
+  t.after(async () => { await controller.close(); store.close(); rmSync(dir, { recursive: true, force: true }); });
+
+  controller.start();
+  t.mock.timers.tick(1400); // 山猫脉冲扑咬：精力 14 -> 4
+  assert.equal(controller.snapshot().world.agent.energy, 4);
+  release();
+  await new Promise<void>(resolve => setImmediate(resolve));
+
+  const snap = controller.snapshot();
+  assert.equal(snap.simulation.error, null, '并发脉冲导致精力不足时不得抛非法疾奔错误');
+  assert.equal(snap.simulation.running, true, '世界应保持连续运行，不得意外暂停');
+  assert.equal(snap.world.tick, 1);
+  assert.equal(snap.world.agent.x, 8, '同向疾奔应优雅降级为同向移动 1 格');
+  assert.equal(snap.events[0].action.type, 'move');
+  assert.match(snap.events[0].reason, /疾奔受阻改为同向快步/);
+});
+
+test('雨雪天脉冲叠加回合追击时爪印按 8 条滚动截断，不再触发无效爪印报错', () => {
+  const life = { ...DEFAULT_SETTINGS.life, predators: 1 };
+  const w = initialWorld({
+    width: 22,
+    height: 9,
+    places: [
+      { x: 2, y: 3, name: '林间小屋', food: 0, capacity: 0 },
+      { x: 17, y: 2, name: '岩洞口', food: 0, capacity: 0 },
+    ],
+    agent: { name: '小鹿', x: 9, y: 3, hunger: 20, energy: 80, curiosity: 10, food: 0, health: 100 },
+  });
+  w.tick = 32;
+  w.environment = { daylight: 'day', season: 'spring', weather: 'rain', cottageLampOn: false, manualOverride: true };
+  w.predators = [{ x: 13, y: 3, mode: 'stalk', waypoint: 0, cooldown: 0, stamina: 100, hunger: 75 }];
+  // 模拟雨天脉冲已攒满 8 条仍在有效期内的爪印
+  w.predatorTrails = Array.from({ length: 8 }, (_, idx) => ({
+    x: 13 + (idx % 2),
+    y: 3,
+    dx: -1,
+    dy: 0,
+    tick: 31 + (idx >= 4 ? 1 : 0),
+    ground: 'mud' as const,
+  }));
+
+  const pulsed = advancePredatorPulse(w, life);
+  assert.equal(pulsed.changed, true);
+  assert.equal(pulsed.world.predatorTrails?.length, 8);
+  assert.equal(pulsed.world.predatorTrails!.at(-1)!.tick, 32);
+
+  // 紧接着推进正常回合：山猫再留新爪印应滚动丢弃最旧一条，保持 <= 8 且通过 validateWorld
+  const stepped = advance(pulsed.world, { type: 'rest' }, '雨中观望', life);
+  assert.equal(stepped.world.predatorTrails?.length, 8);
+  assert.equal(stepped.world.predatorTrails!.at(-1)!.tick, 33);
 });

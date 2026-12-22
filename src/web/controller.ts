@@ -2,7 +2,7 @@ import { channel } from '../world/passage.ts';
 import { resolve } from 'node:path';
 import { terrainFromPlaces } from "../world/procedural-forest.ts";
 import { advancePredatorPulse, lynxSenses, MAX_PULSES_PER_TICK, withWildlife } from '../world/predators.ts';
-import { applyEnvironmentPatch, applyVisitorAction, effectiveRegrowCadence, emergentMeetingSpot, environmentOf, familiarNestsOf, familiarTrailsOf, hazardKind, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, plantView, SEASON_REGROW_MULTIPLIER, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
+import { applyEnvironmentPatch, applyVisitorAction, effectiveRegrowCadence, emergentMeetingSpot, environmentOf, familiarNestsOf, familiarTrailsOf, hazardKind, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, plantView, SEASON_REGROW_MULTIPLIER, STARVATION_WARN_AT, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
@@ -12,11 +12,12 @@ import type { Settings } from '../config/settings.ts';
 import { createExperienceFact, type ExperienceStore } from '../experience/store.ts';
 import { pulseFactInput } from '../experience/facts.ts';
 import type { ThinkingStore } from '../thinking/store.ts';
+import type { MetaBeliefStore } from '../thinking/meta-store.ts';
 import { CalibrationStore } from '../calibration/store.ts';
 import type { MotivationStore } from '../motivation/store.ts';
 
 // 页面只读投影：世界规则、危害解析、感知范围都在服务端算好，前端不重复实现。
-const ACTION_LABELS: Record<string, string> = { move: '移动', explore: '探索', rest: '休息', eat: '进食', gift: '回赠' };
+const ACTION_LABELS: Record<string, string> = { move: '移动', sprint: '疾奔', explore: '探索', rest: '休息', eat: '进食', gift: '回赠' };
 const HAZARD_NOTE = /（[^（）]*危险在消耗身体[^（）]*）\s*$/;
 const VISITOR_STARTLE_NOTE = /（(?:[^（）]*，)?受访客惊动消耗身体：精力-\d+）/;
 const VISITOR_QUIET_NOTE = /（访客在近旁安静停留，未受伤害）/;
@@ -247,7 +248,7 @@ function buildGameOverView(world: World, events: Event[], store: Store, lastHit?
   } else if (fatalEvent?.effects?.environment?.kind === 'weather-drain' && /寒雪|严寒|冻/.test(outcome)) {
     causeKey = 'cold';
     cause = '寒雪夜露宿失温，体力耗尽';
-  } else if (world.agent.hunger >= 100) {
+  } else if (world.agent.hunger >= STARVATION_WARN_AT) {
     causeKey = 'starvation';
     cause = '极度饥饿，最终耗尽体力';
   }
@@ -302,11 +303,12 @@ export class WorldController {
   private brain: Brain;
   private experience?: ExperienceStore;
   private thinking?: ThinkingStore;
+  private metaMind?: MetaBeliefStore;
   private calibration?: CalibrationStore;
   private motivation?: MotivationStore;
   private readonly scene?: 'riverside' | 'expedition';
-  constructor(store: Store, settings: Settings, brain: Brain, experience?: ExperienceStore, thinking?: ThinkingStore, calibration?: CalibrationStore, motivation?: MotivationStore, scene?: 'riverside' | 'expedition') {
-    this.store = store; this.settings = settings; this.brain = brain; this.experience = experience; this.thinking = thinking; this.calibration = calibration; this.motivation = motivation;
+  constructor(store: Store, settings: Settings, brain: Brain, experience?: ExperienceStore, thinking?: ThinkingStore, calibration?: CalibrationStore, motivation?: MotivationStore, scene?: 'riverside' | 'expedition', metaMind?: MetaBeliefStore) {
+    this.store = store; this.settings = settings; this.brain = brain; this.experience = experience; this.thinking = thinking; this.calibration = calibration; this.motivation = motivation; this.metaMind = metaMind;
     const world = store.initialize(initialWorld(settings.initialWorld));
     const clock = store.pulseClock(world.tick);
     this.predatorPulseSeq = clock.seq;
@@ -387,6 +389,7 @@ export class WorldController {
       })()
       : undefined;
     const beliefs = this.thinking?.beliefs('active') ?? [];
+    const metaBeliefs = this.metaMind?.beliefs('active') ?? [];
     const records = this.calibration?.records() ?? [];
     const desires = this.motivation?.desires('active', undefined, this.settings.life.maxCarryFood > 0) ?? [];
     const byStatus = records.reduce<Record<string, number>>((acc, record) => { acc[record.status] = (acc[record.status] ?? 0) + 1; return acc; }, {});
@@ -428,7 +431,16 @@ export class WorldController {
       life: { steps: world.tick, lastEventTick: events.at(-1)?.tick ?? null },
       gameOverView: buildGameOverView(world, events, this.store, hits.at(-1)),
       ...(expSummary ? { experience: expSummary } : {}),
-      ...(this.thinking ? { thinking: { enabled: this.settings.thinking.enabled, active: beliefs.map(belief => ({ statement: belief.statement, confidence: belief.confidence })) } } : {}),
+      ...(this.thinking || metaBeliefs.length ? {
+        thinking: {
+          enabled: this.settings.thinking.enabled,
+          active: beliefs.map(belief => ({ statement: belief.statement, confidence: belief.confidence })),
+          ...(metaBeliefs.length ? {
+            metaGeneration: this.metaMind!.generation(),
+            metaActive: metaBeliefs.map(belief => ({ statement: belief.statement, confidence: belief.confidence, triggers: belief.triggers })),
+          } : {}),
+        },
+      } : {}),
       ...(this.calibration ? { calibration: { enabled: this.settings.calibration.enabled, total: records.length, byStatus,
         recent: records.slice(-6).map(record => ({ statement: record.statement, status: record.status, sinceTick: record.sinceTick })) } } : {}),
       ...(this.motivation ? { motivation: { enabled: this.settings.motivation.enabled,
@@ -652,7 +664,7 @@ export class WorldController {
         this.reflectionAbort = reflectionAbort;
         await tick(this.store, {
           brain: this.brain, settings: this.settings, strict: this.settings.run.strict, signal: inference.signal,
-          experience: this.experience, thinking: this.thinking, calibration: this.calibration, motivation: this.motivation,
+          experience: this.experience, thinking: this.thinking, metaMind: this.metaMind, calibration: this.calibration, motivation: this.motivation,
           backgroundReflection: true,
           skipReflection: Boolean(this.reflection || this.pendingReflection),
           reflectionSignal: reflectionAbort.signal,

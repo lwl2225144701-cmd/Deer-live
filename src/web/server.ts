@@ -107,17 +107,18 @@ async function main() {
   // 实时观察（森林场景）默认最多连续巡航 4 格；DEER_LIVE_CRUISE_STEPS=0 可关闭，回到逐格模型决策。
   const cruiseEnv = Number(process.env.DEER_LIVE_CRUISE_STEPS ?? (scene ? 4 : 0));
   const session = createLifeSession(settings, { withBrain: true, cruiseSteps: Number.isFinite(cruiseEnv) ? cruiseEnv : 0 });
-  const { dbPath: path, store, brain, experience, thinking, calibration, motivation } = session;
+  const { dbPath: path, store, brain, experience, thinking, metaMind, calibration, motivation } = session;
   // 实时森林场景自动落盘自然昼夜/天气/季节环境，确保模型感知天气消耗与小屋方位（兼容旧存档平滑补齐）。
   const initialLoaded = store.load();
   if (scene && initialLoaded && !initialLoaded.environment) {
     store.saveWorld({ ...initialLoaded, environment: environmentOf(initialLoaded) });
   }
-  const controller = new WorldController(store, settings, brain!, experience, thinking, calibration, motivation, scene);
+  const controller = new WorldController(store, settings, brain!, experience, thinking, calibration, motivation, scene, metaMind);
   const server = createWebServer(controller, sessionId);
   const stop = async () => { await controller.close(); server.close(() => { session.close(); process.exit(0); }); server.closeIdleConnections(); };
   process.once('SIGINT', stop); process.once('SIGTERM', stop);
   server.on('error', async error => { console.error(error.message); await controller.close(); session.close(); process.exitCode = 1; });
-  server.listen(port, '127.0.0.1', () => console.log(`DeerLive 森林内核：http://127.0.0.1:${port}/api/health${procedural ? `\n动态地区：seed=${procedural.seed} | layout=${procedural.layout} | preset=${procedural.preset} | 小屋 ${procedural.shelter.name}@(${procedural.shelter.x},${procedural.shelter.y}) | 食物点 ${procedural.stats.foodPlaceCount} | 险地 ${procedural.stats.hazardCount}` : ''}\n存档：${path}（第 ${store.load()!.tick} 步）${experience ? `\n经验库：${resolve(settings.memory.experience.path)}（事实 ${experience.facts().length} 条）` : '\n经验系统未启用'}${thinking ? `\n思考库：${resolve(settings.thinking.path)}（自我判断 ${thinking.beliefs('active').length} 条）` : ''}\n当前已暂停；在 3D 窗口点击“开始生活”后才会推进。`));
+  const metaCount = metaMind?.beliefs('active').length ?? 0;
+  server.listen(port, '127.0.0.1', () => console.log(`DeerLive 森林内核：http://127.0.0.1:${port}/api/health${procedural ? `\n动态地区：seed=${procedural.seed} | layout=${procedural.layout} | preset=${procedural.preset} | 小屋 ${procedural.shelter.name}@(${procedural.shelter.x},${procedural.shelter.y}) | 食物点 ${procedural.stats.foodPlaceCount} | 险地 ${procedural.stats.hazardCount}` : ''}\n存档：${path}（第 ${store.load()!.tick} 步）${experience ? `\n经验库：${resolve(settings.memory.experience.path)}（事实 ${experience.facts().length} 条）` : '\n经验系统未启用'}${thinking ? `\n思考库：${resolve(settings.thinking.path)}（自我判断 ${thinking.beliefs('active').length} 条）` : ''}${metaCount ? `\n跨局通用法则：第 ${metaMind!.generation()} 代（生效 ${metaCount} 条）` : ''}\n当前已暂停；在 3D 窗口点击“开始生活”后才会推进。`));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main().catch(error => { console.error(error.message); process.exitCode = 1; });

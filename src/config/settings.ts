@@ -33,7 +33,7 @@ export type ExperienceSettings = {
   enabled: boolean; path: string; maxPatterns: number; maxPerAction: number; minObservations: number;
 };
 export type ThinkingSettings = {
-  enabled: boolean; path: string; everyTicks: number; maxActive: number; maxBeliefsInPrompt: number;
+  enabled: boolean; path: string; metaPath: string; everyTicks: number; maxActive: number; maxBeliefsInPrompt: number;
 };
 export type CalibrationSettings = {
   enabled: boolean; path: string;
@@ -80,12 +80,12 @@ export const DEFAULT_CHARACTER: CharacterSettings = {
 };
 export const DEFAULT_RUNTIME: RuntimeSettings = {
   worldFile: '', characterFile: '',
-  life: { predators: 1, hungryAt: 60, tiredAt: 30, curiousAt: 60, hungerPerTick: 2, curiosityPerTick: 3, moveEnergyCost: 3, exploreEnergyCost: 5, restEnergyGain: 15, eatHungerRelief: 35, exploreCuriosityRelief: 35, visionRadius: 1, maxCarryFood: 3 },
+  life: { predators: 1, hungryAt: 60, tiredAt: 30, curiousAt: 60, hungerPerTick: 3, curiosityPerTick: 3, moveEnergyCost: 3, exploreEnergyCost: 5, restEnergyGain: 15, eatHungerRelief: 20, exploreCuriosityRelief: 35, visionRadius: 1, maxCarryFood: 3 },
   memory: {
     maxRecall: 4, maxExperiences: 3,
     experience: { enabled: true, path: 'data/experience.json', maxPatterns: 8, maxPerAction: 1, minObservations: 1 },
   },
-  thinking: { enabled: true, path: 'data/thinking.json', everyTicks: 20, maxActive: 20, maxBeliefsInPrompt: 3 },
+  thinking: { enabled: true, path: 'data/thinking.json', metaPath: 'data/mind-rsi/best-mind.json', everyTicks: 20, maxActive: 20, maxBeliefsInPrompt: 3 },
   calibration: { enabled: true, path: 'data/calibration.json' },
   motivation: { enabled: true, path: 'data/motivation.json', everyTicks: 30, maxActive: 3, maxInPrompt: 3 },
   forage: { enabled: true, separateGoal: true, maxTargets: 8, maskHazardTicksThrough: 0, maskVisitorTicksThrough: 0 },
@@ -169,6 +169,7 @@ export function validateSettings(s: Settings): void {
   number(s.memory.experience.minObservations, 'memory.experience.minObservations', 1, 1000);
   if (typeof s.thinking.enabled !== 'boolean') throw new Error('thinking.enabled 必须为 true 或 false');
   text(s.thinking.path, 'thinking.path', 500);
+  if (typeof s.thinking.metaPath !== 'string' || s.thinking.metaPath.length > 500) throw new Error('thinking.metaPath 必须是不超过 500 字符的路径字符串（可为空以关闭跨局法则）');
   number(s.thinking.everyTicks, 'thinking.everyTicks', 1, 1000);
   number(s.thinking.maxActive, 'thinking.maxActive', 1, 100);
   number(s.thinking.maxBeliefsInPrompt, 'thinking.maxBeliefsInPrompt', 0, 20);
@@ -270,6 +271,11 @@ export function loadSettings(env: NodeJS.ProcessEnv = process.env, cwd = process
     settings.thinking.enabled = env.DEER_LIVE_THINKING === '1';
   }
   if (env.DEER_LIVE_THINKING_PATH !== undefined) settings.thinking.path = env.DEER_LIVE_THINKING_PATH;
+  if (env.DEER_LIVE_META_MIND !== undefined) {
+    if (!['0', '1'].includes(env.DEER_LIVE_META_MIND)) throw new Error('DEER_LIVE_META_MIND 必须为 0 或 1');
+    if (env.DEER_LIVE_META_MIND === '0') settings.thinking.metaPath = '';
+  }
+  if (env.DEER_LIVE_META_MIND_PATH !== undefined) settings.thinking.metaPath = env.DEER_LIVE_META_MIND_PATH;
   if (env.DEER_LIVE_CALIBRATION !== undefined) {
     if (!['0', '1'].includes(env.DEER_LIVE_CALIBRATION)) throw new Error('DEER_LIVE_CALIBRATION 必须为 0 或 1');
     settings.calibration.enabled = env.DEER_LIVE_CALIBRATION === '1';

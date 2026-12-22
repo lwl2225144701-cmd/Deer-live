@@ -201,17 +201,17 @@ test('真实决策请求把可见食物、第一步和本存档观察到的危�
     const { event } = await tick(store, { brain, settings, experience: new ExperienceStore(), strict: true });
     assert.ok(requestFormat.properties.choice.enum.includes('west'));
     assert.match(systemPrompt, /observedDamage/);
-    // 每个食物点都列出全部合法移动，并标注是否靠近目标、该格的已观察危害
+    // 每个食物点都列出全部合法移动，并标注是否靠近目标、该格的已观察危害（第 1 步踏入浆果丛即刻记录危害）
     const berry = payload.forage.find((route: { place: string }) => route.place === '浆果丛');
-    assert.deepEqual(berry.observedDamage, { tick: 2, extraHunger: 12, energyLoss: 6, healthLoss: 2 });
+    assert.deepEqual(berry.observedDamage, { tick: 1, extraHunger: 12, energyLoss: 6, healthLoss: 2 });
     const westStep = berry.firstActions.find((step: { choice: string }) => step.choice === 'west');
-    assert.deepEqual(westStep, { choice: 'west', toward: true, observedDamage: { tick: 2, extraHunger: 12, energyLoss: 6, healthLoss: 2 } });
+    assert.deepEqual(westStep, { choice: 'west', toward: true, observedDamage: { tick: 1, extraHunger: 12, energyLoss: 6, healthLoss: 2 } });
     const apple = payload.forage.find((route: { place: string }) => route.place === '白果树');
     assert.deepEqual(apple.firstActions.map((step: { choice: string; toward: boolean }) => [step.choice, step.toward]),
       [['east', true], ['south', true], ['west', false], ['north', false]]);
     // 同一个危害格对两个目标都会标注：向西走回去仍带着该格记录
     const back = apple.firstActions.find((step: { choice: string }) => step.choice === 'west');
-    assert.deepEqual(back.observedDamage, { tick: 2, extraHunger: 12, energyLoss: 6, healthLoss: 2 });
+    assert.deepEqual(back.observedDamage, { tick: 1, extraHunger: 12, energyLoss: 6, healthLoss: 2 });
     assert.equal(back.toward, false);
     assert.deepEqual(event.action, { type: 'move', dx: 0, dy: 1 });
     assert.equal(event.learning?.goalAfter?.x, 2);

@@ -30,6 +30,19 @@ export function canStep(w: MapData, a:Cell, b:Cell) {
   return !river || a.x !== river.x || b.x !== river.x;
 }
 
+// Two-tile burst sprint along a cardinal axis: requires firm, unobstructed ground across both cells.
+export function canSprint(w: MapData & { width: number; height: number }, from: Cell, dx: number, dy: number): Cell | null {
+  if (!Number.isInteger(dx) || !Number.isInteger(dy) || Math.abs(dx) + Math.abs(dy) !== 1) return null;
+  const mid: Cell = { x: from.x + dx, y: from.y + dy };
+  const dest: Cell = { x: from.x + dx * 2, y: from.y + dy * 2 };
+  if (mid.x < 0 || mid.x >= w.width || mid.y < 0 || mid.y >= w.height) return null;
+  if (dest.x < 0 || dest.x >= w.width || dest.y < 0 || dest.y >= w.height) return null;
+  if (!canStep(w, from, mid) || !canStep(w, mid, dest)) return null;
+  if (footing(w, mid.x, mid.y) === 'ford' || footing(w, dest.x, dest.y) === 'ford') return null;
+  if (!clearLine(w, from, dest, false)) return null;
+  return dest;
+}
+
 function separation(a:Cell,b:Cell,x:number,y:number) {
   const dx=b.x-a.x, dy=b.y-a.y;
   const t=Math.min(1,Math.max(0,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy || 1)));

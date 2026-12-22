@@ -26,5 +26,50 @@ export type BeliefInput = { statement: string; basisFactIds: string[]; confidenc
 // 提供给提示词的自我信念：只有判断文本与置信度，不携带行动指令。
 export type SelfBelief = { statement: string; confidence: number };
 
+// 按当下情境检索自我信念的查询上下文（只影响排序与过时规则过滤，不篡改信念内容）。
+export type BeliefQueryContext = {
+  canCarry?: boolean;
+  wildlifeActive?: boolean;
+  currentPlace?: string;
+  nearbyPlaces?: ReadonlySet<string>;
+  daylight?: 'day' | 'dusk' | 'night';
+  weather?: 'clear' | 'rain' | 'snow';
+  season?: 'spring' | 'summer' | 'autumn' | 'winter';
+  lowHealth?: boolean;
+  lowEnergy?: boolean;
+  hungry?: boolean;
+};
+
+// 跨地图/跨生死通用生存法则的情境触发维度（用于精准召回，与具体地图解耦）。
+export type MetaBeliefTrigger = 'wildlife' | 'low_health' | 'low_energy' | 'hungry' | 'hazard' | 'weather' | 'general';
+
+export type MetaBeliefStatus = 'active' | 'retired';
+
+export type MetaBelief = {
+  id: string;
+  statement: string;
+  triggers: MetaBeliefTrigger[];
+  confidence: number;
+  generation: number;
+  evidenceSummary: string;
+  status: MetaBeliefStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MetaBeliefInput = {
+  statement: string;
+  triggers: MetaBeliefTrigger[];
+  confidence: number;
+  evidenceSummary?: string;
+};
+
+export type MetaBeliefPatch = {
+  reasoning: string;
+  add: MetaBeliefInput[];
+  rewrite: Array<{ id: string; statement: string; triggers?: MetaBeliefTrigger[]; confidence?: number; evidenceSummary?: string }>;
+  retire: string[];
+};
+
 // 一次复核的结果：模型对已有判断的立场。
 export type ReviewVerdict = { id: string; verdict: 'keep' | 'drop' };

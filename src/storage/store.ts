@@ -1,11 +1,11 @@
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import { initialWorld, restoreWorld, validateWorld, type Event, type World } from '../world/world.ts';
+import { initialWorld, isLocomotionAction, restoreWorld, validateWorld, type Event, type World } from '../world/world.ts';
 import { MAX_PULSES_PER_TICK } from '../world/predators.ts';
 import { DEFAULT_SETTINGS } from '../config/settings.ts';
 import { explorationFacts, type ExplorationFact, type LearningContext } from '../agent/learning.ts';
 import type { ExperienceFact } from '../experience/types.ts';
 import type { PlaceDamage } from '../experience/forage.ts';
-import { eventHazardDamage } from '../calibration/hazard.ts';
+import { eventHazardDamage, hazardPositionOf } from '../calibration/hazard.ts';
 import { summarizeVisitorEncounters, type VisitorEncounterSummary } from '../experience/visitor.ts';
 
 import type { Memory, Experience } from '../agent/memory.ts';
@@ -96,9 +96,9 @@ function indexEvent(index: EventIndex, event: Event): void {
   if (damage) {
     index.hazardTicks.push(event.tick);
     index.stats.hazardHits += 1;
-    const before = event.experience?.before;
-    if (before) {
-      index.knownHazards.set(`${before.x},${before.y}`, { tick: event.tick, ...damage });
+    const pos = hazardPositionOf(event);
+    if (pos) {
+      index.knownHazards.set(`${pos.x},${pos.y}`, { tick: event.tick, ...damage });
     }
   }
   if (isVisitorEvent(event)) {
@@ -379,21 +379,40 @@ export class Store {
     for (let i = index.events.length - 1; i >= 0; i--) {
       const event = index.events[i];
       if (event.tick > world.tick) continue;
-      const before = event.experience?.before;
-      if (!before || before.x < minX || before.x > maxX || before.y < minY || before.y > maxY) continue;
-      const pos = `${before.x},${before.y}`;
-      if (observations.has(pos)) continue;
       const damage = eventHazardDamage(event);
-      if (damage) observations.set(pos, { tick: event.tick, ...damage });
+      if (!damage) continue;
+      const hpos = hazardPositionOf(event);
+      if (!hpos || hpos.x < minX || hpos.x > maxX || hpos.y < minY || hpos.y > maxY) continue;
+      const pos = `${hpos.x},${hpos.y}`;
+      if (observations.has(pos)) continue;
+      observations.set(pos, { tick: event.tick, ...damage });
     }
     return observations;
   }
 
-  // 已知受伤地点：这只鹿存档里所有亲历过的危害，不按当前视野裁剪；供只读页面图层使用。
-  knownHazardObservations(): ReadonlyMap<string, PlaceDamage> {
+  // 已知受伤地点：这只鹿存档里所有亲历过的危害，不按当前视野裁剪；供决策记忆与只读页面图层共用。
+  knownHazardObservations(options: { maxTick?: number; maskThroughTick?: number } = {}): ReadonlyMap<string, PlaceDamage> {
+    const index = this.ensureIndex();
+    const maskThrough = options.maskThroughTick ?? 0;
+    const lastTick = index.events.at(-1)?.tick ?? 0;
     const copy = new Map<string, PlaceDamage>();
-    for (const [pos, damage] of this.ensureIndex().knownHazards) {
-      copy.set(pos, { ...damage });
+    if (options.maxTick === undefined || options.maxTick >= lastTick) {
+      for (const [pos, damage] of index.knownHazards) {
+        if (maskThrough > 0 && damage.tick <= maskThrough) continue;
+        copy.set(pos, { ...damage });
+      }
+      return copy;
+    }
+    for (let i = index.events.length - 1; i >= 0; i--) {
+      const event = index.events[i];
+      if (event.tick > options.maxTick) continue;
+      if (maskThrough > 0 && event.tick <= maskThrough) break;
+      const damage = eventHazardDamage(event);
+      if (!damage) continue;
+      const hpos = hazardPositionOf(event);
+      if (!hpos) continue;
+      const pos = `${hpos.x},${hpos.y}`;
+      if (!copy.has(pos)) copy.set(pos, { tick: event.tick, ...damage });
     }
     return copy;
   }
@@ -452,7 +471,7 @@ export class Store {
       .slice(0, 6)
       .map(f => ({ ...f }));
     const recentMoves = recent
-      .filter(e => e.action.type === 'move' && e.experience)
+      .filter(e => isLocomotionAction(e.action) && e.experience)
       .map(e => ({
         tick: e.tick,
         from: { x: e.experience!.before.x, y: e.experience!.before.y },

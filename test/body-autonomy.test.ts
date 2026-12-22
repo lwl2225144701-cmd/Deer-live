@@ -27,12 +27,12 @@ test('精力归零后勉强移动/探索产生真实生理透支且不与危险�
     width: 5,
     height: 5,
     places: [
-      { x: 1, y: 2, name: '险地荆棘', food: 0, capacity: 0, hazard: { hunger: 4, energy: 3 } },
+      { x: 2, y: 2, name: '险地荆棘', food: 0, capacity: 0, hazard: { hunger: 4, energy: 3 } },
     ],
     agent: { name: '小鹿', x: 1, y: 2, hunger: 10, energy: 0, curiosity: 10, food: 0, health: 90 },
   });
 
-  // 精力为 0 时仍允许自主移动，但会扣体力、额外增饥饿，且抑制同一步的被动体力回升
+  // 精力为 0 时仍允许自主踏入险地，同时产生透支与地形危害，且抑制同一步的被动体力回升
   const moved = advance(base, { type: 'move', dx: 1, dy: 0 }, '勉强向前走', life);
   assert.equal(moved.world.agent.x, 2);
   assert.equal(moved.world.agent.health, 90 - EXHAUSTION_HEALTH_LOSS - 2);
@@ -426,23 +426,25 @@ test('重度险地显式 health 伤害与暴雪寒夜额外消耗生效，小屋
       { x: 1, y: 1, name: '林间小屋', food: 0, capacity: 0 },
       { x: 3, y: 1, name: '深林野莓丛', food: 2, capacity: 2, hazard: { energy: 7, hunger: 3, health: 4 } },
     ],
-    agent: { name: '小鹿', x: 3, y: 1, hunger: 20, energy: 60, curiosity: 10, food: 0, health: 100 },
+    agent: { name: '小鹿', x: 2, y: 1, hunger: 20, energy: 60, curiosity: 10, food: 0, health: 100 },
   });
   world = applyEnvironmentPatch(world, { daylight: 'night', weather: 'snow', season: 'winter', cottageLampOn: true, manualOverride: true });
   world.restSpots = { '3,1': 4, '4,1': 4 };
 
-  // 显式 hazard.health=4 + 暴雪寒夜外出移动额外消耗 3 点精力
-  const moved = advance(world, { type: 'move', dx: 1, dy: 0 }, '踏雪离开险地', life);
+  // 踏入重度险地显式 hazard.health=4 + 暴雪寒夜外出移动额外消耗 3 点精力
+  const moved = advance(world, { type: 'move', dx: 1, dy: 0 }, '踏雪进入险地', life);
   assert.equal(moved.event.effects?.hazard?.healthLoss, 4);
   assert.equal(moved.world.agent.health, 96);
   assert.equal(moved.world.agent.energy, 60 - 7 - life.moveEnergyCost - SNOW_NIGHT_EXTRA_ENERGY_COST);
   assert.equal(moved.event.effects?.environment?.energyDelta, -SNOW_NIGHT_EXTRA_ENERGY_COST);
 
-  // 暴雪寒夜在露天（哪怕是熟悉草窝）休息：不给草窝额外加成，且承受受寒减益 -4
-  const outdoorRest = advance(moved.world, { type: 'rest' }, '雪夜露天休息', life);
+  // 离开险地到露天 (4,1) 再休息：暴雪寒夜不给草窝额外加成，且承受受寒减益 -4
+  const escaped = advance(moved.world, { type: 'move', dx: 1, dy: 0 }, '离开险地', life);
+  assert.equal(escaped.event.effects?.hazard, undefined);
+  const outdoorRest = advance(escaped.world, { type: 'rest' }, '雪夜露天休息', life);
   assert.equal(
     outdoorRest.world.agent.energy,
-    moved.world.agent.energy + life.restEnergyGain - SNOW_NIGHT_OUTDOOR_REST_PENALTY,
+    escaped.world.agent.energy + life.restEnergyGain - SNOW_NIGHT_OUTDOOR_REST_PENALTY,
   );
   assert.match(outdoorRest.event.outcome, /寒雪夜露天休息受寒/);
 });

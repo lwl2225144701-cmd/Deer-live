@@ -6,6 +6,7 @@ import { initialWorld } from '../world/world.ts';
 import { ModelBrain } from '../agent/brain.ts';
 import { ExperienceStore } from '../experience/store.ts';
 import { ThinkingStore } from '../thinking/store.ts';
+import { MetaBeliefStore } from '../thinking/meta-store.ts';
 import { CalibrationStore } from '../calibration/store.ts';
 import { MotivationStore } from '../motivation/store.ts';
 
@@ -15,6 +16,7 @@ export type LifeSession = {
   brain?: ModelBrain;
   experience?: ExperienceStore;
   thinking?: ThinkingStore;
+  metaMind?: MetaBeliefStore;
   calibration?: CalibrationStore;
   motivation?: MotivationStore;
   close(): void;
@@ -38,6 +40,9 @@ export function createLifeSession(
   const thinking = loadMind && settings.thinking.enabled && experience
     ? ThinkingStore.load(resolve(settings.thinking.path))
     : undefined;
+  const metaMind = loadMind && settings.thinking.enabled && settings.thinking.metaPath
+    ? MetaBeliefStore.load(resolve(settings.thinking.metaPath))
+    : undefined;
   const motivation = loadMind && settings.motivation.enabled && experience
     ? MotivationStore.load(resolve(settings.motivation.path))
     : undefined;
@@ -59,6 +64,7 @@ export function createLifeSession(
     brain,
     experience,
     thinking,
+    metaMind,
     calibration,
     motivation,
     close() {

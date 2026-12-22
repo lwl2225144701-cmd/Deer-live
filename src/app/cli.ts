@@ -131,7 +131,7 @@ async function main() {
     console.log(`角色设定：${settings.character.description} 目标：${settings.character.motivation}`);
     console.log(`身体设定：饥饿 ≥${settings.life.hungryAt}；疲倦精力 ≤${settings.life.tiredAt}；好奇心 ≥${settings.life.curiousAt}（状态范围 0–100）。`);
     if (brain) console.log(`模型：${describeModel(settings.model)}；存档：${path}；${settings.run.strict ? '严格模式' : '推理失败时明确记录规则接管'}`);
-    const { experience, thinking, motivation: motivations, calibration } = session;
+    const { experience, thinking, metaMind, motivation: motivations, calibration } = session;
     if (experience) console.log(`经验库：${resolve(settings.memory.experience.path)}（事实 ${experience.facts().length} 条，模式 ${experience.patterns().length} 个）`);
     if (motivations) {
       const active = motivations.desires('active');
@@ -143,8 +143,11 @@ async function main() {
       console.log(`思考库：${resolve(settings.thinking.path)}（自我判断 ${active.length} 条，每 ${settings.thinking.everyTicks} 步复核一次）`);
       for (const belief of active.slice(0, 3)) console.log(`  · ${belief.statement}`);
     }
+    if (metaMind && metaMind.beliefs('active').length) {
+      console.log(`跨局通用法则：第 ${metaMind.generation()} 代（生效 ${metaMind.beliefs('active').length} 条）`);
+    }
     for (let i = 0; i < count && !controller.signal.aborted; i++) {
-      const { event, world: next } = await tick(store, { brain, strict: settings.run.strict, signal: controller.signal, settings, experience, thinking, calibration, motivation: motivations });
+      const { event, world: next } = await tick(store, { brain, strict: settings.run.strict, signal: controller.signal, settings, experience, thinking, metaMind, calibration, motivation: motivations });
       if (next.dead) {
         console.log(`[${event.tick}] ${event.outcome}`);
         console.log('世界进入终局，循环结束。');

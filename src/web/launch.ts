@@ -37,7 +37,14 @@ export function webLaunch(args: string[], environment: NodeJS.ProcessEnv, cwd: s
     DEER_LIVE_STRICT: '1',
   } : environment;
   const { settings, procedural } = loadSettings(env, cwd);
-  if (scene) settings.life.visionRadius = Math.max(3, settings.life.visionRadius);
+  if (scene) {
+    settings.life.visionRadius = Math.max(3, settings.life.visionRadius);
+    // 正式 3D 森林默认走完整自由决策（generalDecision），不启用旧版小模型分步导航接管轨迹；
+    // 如需兼容极小本地模型仍可显式传 DEER_LIVE_FORAGE_SEPARATE=1 开启。
+    if (environment.DEER_LIVE_FORAGE_SEPARATE === undefined) {
+      settings.forage.separateGoal = false;
+    }
+  }
 
   // Compare the session without exposing local paths or model endpoints over HTTP.
   const layers = [settings.memory.experience, settings.thinking, settings.calibration, settings.motivation];

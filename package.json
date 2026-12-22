@@ -12,6 +12,7 @@
     "evaluate:local": "node scripts/evaluation/evaluate-local.ts",
     "evaluate:learning": "node scripts/evaluation/evaluate-learning.ts",
     "rsi:local": "node train/local-rsi-loop.mjs",
+    "rsi:mind": "node train/mind-rsi-loop.mjs",
     "rsi:audit:data": "node train/rsi-audit.mjs data",
     "rsi:audit:kl": "node train/rsi-audit.mjs kl",
     "rsi:audit:eval": "node train/rsi-audit.mjs eval",

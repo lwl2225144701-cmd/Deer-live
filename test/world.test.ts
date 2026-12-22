@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { advance, foodAvailable, initialWorld, perceive, restoreWorld, step } from '../src/world/world.ts';
+import { advance, foodAvailable, initialWorld, perceive, restoreWorld, SEVERE_HUNGER_HEALTH_LOSS, STARVATION_HEALTH_LOSS, STARVATION_WARN_AT, step } from '../src/world/world.ts';
 import { DEFAULT_SETTINGS } from '../src/config/settings.ts';
 
 test('自动行为保持在合法范围；纯反射策略在默认世界终有一死', () => {
@@ -16,10 +16,10 @@ test('自动行为保持在合法范围；纯反射策略在默认世界终有�
     assert.ok(world.agent.food >= 0);
     assert.ok((world.agent.health ?? 100) >= 0);
   }
-  // 死亡 enabled 后，只靠反射不囤粮的规则鹿会饿死（实测 ~240 步）；
+  // 死亡 enabled 后，只靠反射不囤粮的规则鹿在收紧后的饥饿节奏下会真实饿死（实测 ~83 步）；
   // 能活着多久成为衡量心智价值的指标。
   assert.equal(world.dead, true);
-  assert.ok(world.tick >= 100 && world.tick <= 10000, `反射鹿死亡时间应在合理区间，实际 ${world.tick}`);
+  assert.ok(world.tick >= 40 && world.tick <= 10000, `反射鹿死亡时间应在合理区间，实际 ${world.tick}`);
   assert.deepEqual(seen, new Set(['move', 'explore', 'rest', 'eat']));
 });
 
@@ -34,7 +34,7 @@ test('非法行动失败且不修改原状态', () => {
 
 test('相同初始状态生成可重复的行动序列', () => {
   let a = initialWorld(); let b = initialWorld();
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 100 && !a.dead; i++) {
     const x = step(a); const y = step(b);
     assert.deepEqual(x, y);
     a = x.world; b = y.world;
@@ -61,25 +61,34 @@ test('每个地点可以有独立再生节奏：0 永不再生，未声明沿用
   assert.throws(() => initialWorld({ width: 1, height: 1, places: [{ x: 0, y: 0, name: 'x', food: 0, capacity: 1, foodRegrowEveryTicks: -1 }], agent: { name: '小鹿', x: 0, y: 0, hunger: 0, energy: 0, curiosity: 0, food: 0 } }), /无效的地点或资源状态/);
 });
 
-test('隐形危害：在危害地点行动时受伤并写进结果，视野里看不到', () => {
-  const makeWorld = () => initialWorld({ width: 3, height: 3, places: [
+test('隐形危害：踏入或滞留危害地点时即时结算并写进结果，离开险地脱困免罚，视野里看不到', () => {
+  const makeWorld = (x = 1, y = 1) => initialWorld({ width: 3, height: 3, places: [
     { x: 1, y: 1, name: '雾泽', food: 0, capacity: 0, hazard: { hunger: 10, energy: 6 } },
     { x: 2, y: 1, name: '蜜树', food: 1, capacity: 1 },
-  ], agent: { name: '小鹿', x: 1, y: 1, hunger: 20, energy: 80, curiosity: 0, food: 1 } });
-  let world = makeWorld();
+  ], agent: { name: '小鹿', x, y, hunger: 20, energy: 80, curiosity: 0, food: 1 } });
+  let world = makeWorld(1, 1);
   // 视野里看不到危害
   const seen = JSON.stringify(perceive(world));
   assert.ok(!seen.includes('hazard') && !seen.includes('危险'));
-  // 在危害地点 explore：额外损失写进 outcome 与前后状态
+  // 在危害地点 explore：额外损失写进 outcome、结构化坐标与前后状态
   const result = advance(world, { type: 'explore' }, 't');
-  assert.equal(result.world.agent.hunger, 20 + 10 + 2);
+  assert.equal(result.world.agent.hunger, 20 + 10 + DEFAULT_SETTINGS.life.hungerPerTick);
   assert.equal(result.world.agent.energy, 80 - 5 - 6);
+  assert.deepEqual(result.event.effects?.hazard, { place: '雾泽', x: 1, y: 1, extraHunger: 10, energyLoss: 6 });
   assert.match(result.event.outcome, /雾泽的危险在消耗身体：饥饿\+10，精力-6/);
-  // 离开危害地点的行动也承受损失（当时还站在上面）
-  world = makeWorld();
-  const moved = advance(world, { type: 'move', dx: 1, dy: 0 }, 't');
-  assert.equal(moved.world.agent.hunger, 20 + 10 + 2);
-  assert.match(moved.event.outcome, /雾泽的危险/);
+  // 从安全格踏入危害地点：踏入当步即刻触发危害并记录危害格坐标
+  const entered = advance(makeWorld(0, 1), { type: 'move', dx: 1, dy: 0 }, 't');
+  assert.equal(entered.world.agent.hunger, 20 + 10 + DEFAULT_SETTINGS.life.hungerPerTick);
+  assert.equal(entered.world.agent.energy, 80 - DEFAULT_SETTINGS.life.moveEnergyCost - 6);
+  assert.equal(entered.event.effects?.hazard?.x, 1);
+  assert.equal(entered.event.effects?.hazard?.y, 1);
+  assert.match(entered.event.outcome, /雾泽的危险/);
+  // 从危害地点迈入安全地点：脱困不再重复吃险地惩罚
+  world = makeWorld(1, 1);
+  const escaped = advance(world, { type: 'move', dx: 1, dy: 0 }, 't');
+  assert.equal(escaped.world.agent.hunger, 20 + DEFAULT_SETTINGS.life.hungerPerTick);
+  assert.equal(escaped.event.effects?.hazard, undefined);
+  assert.ok(!escaped.event.outcome.includes('危险'));
   // 安全地点无额外损失
   const safe = advance(initialWorld(), { type: 'rest' }, 't');
   assert.ok(!safe.event.outcome.includes('危险'));
@@ -87,27 +96,34 @@ test('隐形危害：在危害地点行动时受伤并写进结果，视野里�
   assert.throws(() => initialWorld({ width: 1, height: 1, places: [{ x: 0, y: 0, name: 'x', food: 0, capacity: 0, hazard: { hunger: 101 } }], agent: { name: '小鹿', x: 0, y: 0, hunger: 0, energy: 0, curiosity: 0, food: 0 } }), /无效的地点或资源状态/);
 });
 
-test('饥饿顶格持续耗体力，归零死亡；进食恢复体力；旧存档默认满体力', () => {
+test('严重饥饿开始虚弱掉血，顶格剧烈耗体力并归零死亡；安全进食恢复体力；旧存档默认满体力', () => {
   const life = { ...DEFAULT_SETTINGS.life, hungerPerTick: 30 };
   let world = initialWorld();
+  // 达到严重饥饿警戒线（>=85 且 <100）时先开始缓慢虚弱损体力
+  world.agent.hunger = STARVATION_WARN_AT; world.agent.health = 100;
+  const warned = advance(world, { type: 'rest' }, 't', { ...DEFAULT_SETTINGS.life, hungerPerTick: 2 }).world;
+  assert.equal(warned.agent.hunger, STARVATION_WARN_AT + 2);
+  assert.equal(warned.agent.health, 100 - SEVERE_HUNGER_HEALTH_LOSS);
+
+  world = initialWorld();
   world.agent.hunger = 70; world.agent.health = 100;
-  // 第 1 步饥饿到顶 100，立刻开始流失
+  // 第 1 步饥饿到顶 100，立刻按 STARVATION_HEALTH_LOSS 流失
   world = advance(world, { type: 'rest' }, 't', life).world;
   assert.equal(world.agent.hunger, 100);
-  assert.equal(world.agent.health, 96);
+  assert.equal(world.agent.health, 100 - STARVATION_HEALTH_LOSS);
   world = advance(world, { type: 'rest' }, 't', life).world;
   world = advance(world, { type: 'rest' }, 't', life).world;
-  assert.equal(world.agent.health, 88);
+  assert.equal(world.agent.health, 100 - STARVATION_HEALTH_LOSS * 3);
   assert.ok(!world.dead);
   // 归零 → 死亡，世界进入终态
-  world.agent.health = 8;
+  world.agent.health = STARVATION_HEALTH_LOSS * 2;
   world = advance(world, { type: 'rest' }, 't', life).world;
   world = advance(world, { type: 'rest' }, 't', life).world;
   assert.equal(world.agent.health, 0);
   assert.equal(world.dead, true);
   // 死亡后不可再行动
   assert.throws(() => advance(world, { type: 'rest' }, 't', life), /终局/);
-  // 进食且饥饿低于 60 → 体力回升
+  // 安全进食且饥饿低于 60 → 体力回升
   const healed = initialWorld();
   healed.agent.hunger = 30; healed.agent.health = 50; healed.agent.food = 1;
   const after = advance(healed, { type: 'eat' }, 't', life).world;

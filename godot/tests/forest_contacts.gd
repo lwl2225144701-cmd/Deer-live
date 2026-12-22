@@ -560,6 +560,57 @@ func test_senses_and_gaits() -> void:
 		check(steps == prior and fawn.get_grid_pos().distance_to(Vector2(goal))<0.03,"Preview moved or stamped ground")
 	print("Hearing, sight, run, bound and preview checked. Bound apex ",top)
 
+
+func test_sprint_and_zero_lag_gait() -> void:
+	# 1) 0-tick threat lag: lynx appears in snapshot.perception on the EXACT tick the fawn moves
+	var start_cell := Vector2i(9, 3)
+	var escape_cell := Vector2i(8, 3)
+	var calm := snapshot(0, start_cell, "idle")
+	calm.world.agent.energy = 60
+	forest.apply_snapshot(calm)
+	check(not fawn._cat_near and fawn._gait_mode == "walk", "Expected calm walk baseline")
+
+	var sudden := snapshot(1, escape_cell, "move")
+	sudden.world.agent.energy = 57
+	sudden.world.predators = [{"x": 10, "y": 3, "mode": "stalk"}]
+	sudden.perception = {"lynx": {"seen": true, "close": true, "dx": 1, "dy": 0}}
+	forest.apply_snapshot(sudden)
+	check(fawn._gait_mode == "sprint" and fawn._sprint, "Current-tick lynx perception must trigger sprint with zero lag")
+	var peak_speed: float = 0.0
+	for frame in 45:
+		advance(1)
+		peak_speed = maxf(peak_speed, fawn._speed)
+	check(peak_speed > 4.6, "Urgent sprint speed too slow: %.2f" % peak_speed)
+	check(fawn.get_grid_pos().distance_to(Vector2(escape_cell)) < 0.03, "Zero-lag sprint missed destination")
+
+	# 2) Explicit 2-tile sprint action crosses 6 m quickly in gallop ("run") without clobbering urgency
+	var sprint_goal := Vector2i(6, 3)
+	var burst := snapshot(2, sprint_goal, "sprint")
+	burst.world.agent.energy = 48
+	burst.world.predators = [{"x": 10, "y": 3, "mode": "miss"}]
+	forest.apply_snapshot(burst)
+	check(fawn._gait_mode == "sprint" and fawn._sprint_action, "Explicit sprint action did not engage sprint gait")
+	var burst_ran: bool = false
+	var burst_peak: float = 0.0
+	for frame in 65:
+		advance(1)
+		burst_ran = burst_ran or fawn._resolve_active_pose() == "run"
+		burst_peak = maxf(burst_peak, fawn._speed)
+	check(burst_ran and burst_peak > 5.0, "2-tile sprint failed to gallop briskly (peak=%.2f)" % burst_peak)
+	check(fawn.get_grid_pos().distance_to(Vector2(sprint_goal)) < 0.03, "2-tile sprint did not reach destination")
+
+	# 3) Injury urgency is preserved on the immediate next 1-tile move (not clobbered by jump_dist < 1.65)
+	fawn.react_to_injury("predator")
+	check(fawn._hurry_move, "Injury did not set hurry flag")
+	var post_hit := snapshot(3, Vector2i(6, 4), "move")
+	post_hit.world.agent.energy = 40
+	post_hit.world.startledUntilTick = 7
+	forest.apply_snapshot(post_hit)
+	check(fawn._gait_mode in ["sprint", "bound"] and fawn._sprint, "Post-injury move lost sprint urgency")
+	advance(50)
+	check(fawn.get_grid_pos().distance_to(Vector2(6, 4)) < 0.03, "Post-injury flee missed landing")
+	print("Zero-lag threat sprint, 2-tile burst and post-injury urgency checked (burst peak %.2f m/s)" % burst_peak)
+
 func test_meal() -> void:
 	var cell := Vector2i(7,2)
 	var plant := {"x":7,"y":2,"name":"野莓丛","food":2,"capacity":3}
@@ -837,6 +888,7 @@ func _run() -> void:
 	test_trunk_detour()
 	test_meal()
 	test_senses_and_gaits()
+	test_sprint_and_zero_lag_gait()
 	test_lynx_gaits()
 	test_lynx_tail()
 	test_strikes()

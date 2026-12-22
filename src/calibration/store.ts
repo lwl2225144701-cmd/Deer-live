@@ -4,7 +4,7 @@ import type { ExperienceFact } from '../experience/types.ts';
 import type { ThinkingBelief } from '../thinking/types.ts';
 import type { BeliefClaim, CalibrationRecord, CalibrationStatus } from './types.ts';
 import type { DesireAudit } from './desire-audit.ts';
-import { hasObservedHazardDamage } from './hazard.ts';
+import { factMatchesPlace, hasObservedHazardDamage } from './hazard.ts';
 
 const AVOID_KEYWORDS = ['回避', '避开', '避免', '不要', '不宜', '远离', '绕开', '非必要不', '别在', '别去'];
 const PREFER_KEYWORDS = ['优先', '值得', '应去', '前往', '先去', '稳定获得', '可稳定', '产出', '换到食物'];
@@ -73,7 +73,7 @@ export class CalibrationStore {
         continue; // 首次登记只建立基线，从下一步开始对账
       }
       if (!record.claim && belief.claim) { record.claim = belief.claim; record.claimSource = 'model'; }
-      const relevant = facts.filter(f => f.tick > record!.lastCheckedTick && f.tick <= tick && f.situation.place === record!.claim.place);
+      const relevant = facts.filter(f => f.tick > record!.lastCheckedTick && f.tick <= tick && factMatchesPlace(f, record!.claim.place));
       if (relevant.length === 0) continue;
       record.visitsSince += relevant.length;
       for (const fact of relevant) {

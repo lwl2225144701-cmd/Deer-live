@@ -15,6 +15,7 @@ export type PredatorState = Cell & {
   lastSeen?: Cell & {tick:number};
 };
 const MAX_CHASE_STEPS = 8;
+const MAX_PREDATOR_TRAILS = 8;
 const POUNCE_BASE_DAMAGE = 18;
 const POUNCE_HEAVY_DAMAGE = 22;
 const POUNCE_COOLDOWN = 2;
@@ -30,6 +31,11 @@ const inside = (w: World, p: Cell) => p && Number.isSafeInteger(p.x) && Number.i
   && p.x >= 0 && p.x < w.width && p.y >= 0 && p.y < w.height;
 const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
 
+function appendPredatorTrail(trails: PredatorTrail[], trail: PredatorTrail): PredatorTrail[] {
+  const next = [...trails, trail];
+  return next.length > MAX_PREDATOR_TRAILS ? next.slice(-MAX_PREDATOR_TRAILS) : next;
+}
+
 export function validateWildlife(w: World) {
   if (w.predators !== undefined && (!Array.isArray(w.predators) || w.predators.length > 1 ||
     w.predators.some(p => !inside(w,p) || !count(p.waypoint) || !count(p.cooldown)
@@ -40,7 +46,7 @@ export function validateWildlife(w: World) {
       || (p.stamina !== undefined && (!count(p.stamina) || p.stamina > 100))
       || (p.lastSeen !== undefined && (!inside(w,p.lastSeen) || !count(p.lastSeen.tick) || p.lastSeen.tick > w.tick))
       || !['watch','patrol','stalk','pounce','miss','retreat'].includes(p.mode)))) throw new Error('无效的巡游者状态');
-  if (w.predatorTrails !== undefined && (!Array.isArray(w.predatorTrails) || w.predatorTrails.length > 8 ||
+  if (w.predatorTrails !== undefined && (!Array.isArray(w.predatorTrails) || w.predatorTrails.length > MAX_PREDATOR_TRAILS ||
     w.predatorTrails.some(p => !inside(w,p) || !count(p.tick) || p.tick > w.tick || !Number.isInteger(p.dx)
       || !Number.isInteger(p.dy) || Math.abs(p.dx)+Math.abs(p.dy)!==1 || !['snow','mud'].includes(p.ground)))) throw new Error('无效的爪印');
   if (w.startledUntilTick !== undefined && !count(w.startledUntilTick)) throw new Error('无效的受惊期限');
@@ -73,8 +79,24 @@ export function withWildlife(w: World, life: LifeSettings): World {
   return {...w, predators:[{x:spawn.x,y:spawn.y,mode:'watch',waypoint:0,cooldown:0,hunger:DEFAULT_PREDATOR_HUNGER}]};
 }
 
-function bearing(a: Cell, b: Cell) {
+export function cardinalBearing(a: Cell, b: Cell) {
   return ((b.y < a.y ? '北' : b.y > a.y ? '南' : '') + (b.x < a.x ? '西' : b.x > a.x ? '东' : '')) || '身旁';
+}
+
+// Single source of truth for predator strike lethality across tick pounces and real-time combo pulses:
+// preserve 1 HP only as a one-time warning buffer on a fresh, non-pulse, un-locked first hit.
+function resolvePredatorStrikeDamage(params: {
+  health: number;
+  baseDamage: number;
+  startled: boolean;
+  bloodLocked: boolean;
+  isComboPulse: boolean;
+}): number {
+  const { health, baseDamage, startled, bloodLocked, isComboPulse } = params;
+  if (health <= 0) return 0;
+  const lethalAllowed = startled || bloodLocked || health <= 1 || (isComboPulse && health <= baseDamage);
+  const maxLoss = lethalAllowed ? health : Math.max(0, health - 1);
+  return Math.min(baseDamage, maxLoss);
 }
 
 // Only the warning visible to the deer belongs in a learned situation.
@@ -115,7 +137,7 @@ export function lynxSenses(w: World, life: LifeSettings) {
   const sound = !heard ? null : impact ? '一声沉闷的落地声'
     : footing(w,p.x,p.y) === 'ford' ? '浅水里传来踩水声'
     : d >= 4 ? '草叶窸窣，夹着枯枝折断声' : '草叶突然被拨动，传来轻而急的脚步声';
-  return {direction:bearing(w.agent,p), seen, heard, posture, sound, poised, close:seen && d<=2,
+  return {direction:cardinalBearing(w.agent,p), seen, heard, posture, sound, poised, close:seen && d<=2,
     dx:Math.sign(p.x-w.agent.x), dy:Math.sign(p.y-w.agent.y)};
 }
 
@@ -126,7 +148,7 @@ export function wildlifeCues(w: World, life: LifeSettings): string[] {
   if (sense?.posture) cues.push(`目击：${sense.direction}，${sense.posture}`);
   if (sense?.sound) cues.push(`听见：${sense.direction}，${sense.sound}`);
   const print = w.predatorTrails?.findLast(t => distance(w.agent,t) <= Math.min(2,life.visionRadius) && w.tick-t.tick < 8 && clearLine(w,w.agent,t));
-  if (print) cues.push(bearing(w.agent,print) + '的' + (print.ground==='mud'?'泥':'雪')+'地留有新鲜兽爪印，朝'+bearing({x:0,y:0},{x:print.dx,y:print.dy}));
+  if (print) cues.push(cardinalBearing(w.agent,print) + '的' + (print.ground==='mud'?'泥':'雪')+'地留有新鲜兽爪印，朝'+cardinalBearing({x:0,y:0},{x:print.dx,y:print.dy}));
   if ((w.startledUntilTick ?? 0)>w.tick) cues.push('刚受到扑击，心跳仍快');
   return cues;
 }
@@ -136,6 +158,24 @@ export function predatorThreatDistance(w: World, life: LifeSettings): number | n
   const p = w.predators?.[0];
   if (!p || !lynxWarning(w) || !lynxSenses(w,life)?.seen) return null;
   return distance(w.agent, p);
+}
+
+// 高危山猫预警单一事实源：目击活跃山猫、近旁急促脚步/踩水/落地声、近旁新鲜兽爪印或刚遭扑击受惊；
+// 远处 4–5 格仅闻微弱“草叶窸窣”，或已转身退开/在巢穴蜷卧歇息且未贴身，不误触发山猫逃生法则。
+export function isUrgentWildlifeThreat(w: World, life: LifeSettings): boolean {
+  if (life.predators === 0) return false;
+  if ((w.startledUntilTick ?? 0) > w.tick) return true;
+  const sense = lynxSenses(w, life);
+  if (sense) {
+    if (sense.poised || sense.close) return true;
+    const p = w.predators?.[0];
+    const passive = p?.mode === 'retreat' || Boolean(sense.posture?.includes('蜷卧'));
+    if (sense.seen && !passive) return true;
+    if (sense.sound && !sense.sound.includes('草叶窸窣') && !passive) return true;
+  }
+  return Boolean(w.predatorTrails?.some(
+    t => distance(w.agent, t) <= Math.min(2, life.visionRadius) && w.tick - t.tick < 8 && clearLine(w, w.agent, t),
+  ));
 }
 
 // Only locations observed before this turn may guide pursuit. The new position
@@ -179,7 +219,7 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
     cat.stamina = Math.max(0,stamina-22);
     cat.cooldown = POUNCE_COOLDOWN;
     const moved = distance(old.agent,next.agent) !== 0;
-    const evaded = moved && old.agent.energy > 10 && distance(p,next.agent) >= distance(p,old.agent);
+    const evaded = moved && (actionType === 'sprint' || old.agent.energy > 10) && distance(p,next.agent) >= distance(p,old.agent);
     if (evaded) {
       cat.mode = 'miss';
       effects.predatorMiss = {x:old.agent.x,y:old.agent.y};
@@ -189,8 +229,15 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
     const energyLoss = Math.min(a.energy,14);
     const health = a.health ?? 100;
     const repeat = (old.startledUntilTick ?? 0) > old.tick;
+    const bloodLocked = (p.lockTicks ?? 0) > 0;
     const heavy = actionType === 'rest' || health <= 45;
-    const healthLoss = Math.min(heavy ? POUNCE_HEAVY_DAMAGE : POUNCE_BASE_DAMAGE, repeat ? health : Math.max(0,health-1));
+    const healthLoss = resolvePredatorStrikeDamage({
+      health,
+      baseDamage: heavy ? POUNCE_HEAVY_DAMAGE : POUNCE_BASE_DAMAGE,
+      startled: repeat,
+      bloodLocked,
+      isComboPulse: false,
+    });
     a.energy -= energyLoss;
     a.health = health-healthLoss;
     effects.predator = {kind:'pounce',energyLoss,healthLoss};
@@ -282,7 +329,14 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
   if (footing(old,dest.x,dest.y) === 'ford') cat.stamina = Math.max(0,cat.stamina-2);
   const muddy = env.weather==='rain' || old.places.some(s=>distance(s,p)<=1 && /湿地|泥沼|浅滩|溪流/.test(s.name));
   if (muddy || env.weather==='snow' || env.season==='winter') {
-    trails.push({x:p.x,y:p.y,dx:cat.x-p.x,dy:cat.y-p.y,tick:next.tick,ground:env.weather==='snow'||env.season==='winter'?'snow':'mud'});
+    next.predatorTrails = appendPredatorTrail(trails, {
+      x: p.x,
+      y: p.y,
+      dx: cat.x - p.x,
+      dy: cat.y - p.y,
+      tick: next.tick,
+      ground: env.weather === 'snow' || env.season === 'winter' ? 'snow' : 'mud',
+    });
   }
   return '';
 }
@@ -336,7 +390,14 @@ export function advancePredatorPulse(world: World, life: LifeSettings): Predator
       const energyLoss = Math.min(a.energy, 10);
       const health = a.health ?? 100;
       const repeat = (world.startledUntilTick ?? 0) > world.tick;
-      const healthLoss = Math.min(repeat ? 18 : 14, repeat ? health : Math.max(0, health - 1));
+      const bloodLocked = (p.lockTicks ?? 0) > 0;
+      const healthLoss = resolvePredatorStrikeDamage({
+        health,
+        baseDamage: repeat ? 18 : 14,
+        startled: repeat,
+        bloodLocked,
+        isComboPulse: true,
+      });
       a.energy -= energyLoss;
       a.health = health - healthLoss;
       next.startledUntilTick = next.tick + 4;
@@ -396,8 +457,8 @@ export function advancePredatorPulse(world: World, life: LifeSettings): Predator
   cat.steppedAtTick = next.tick;
   if (seen) cat.lastSeen = { x: world.agent.x, y: world.agent.y, tick: world.tick };
   const muddy = env.weather === 'rain' || world.places.some(s => distance(s, p) <= 1 && /湿地|泥沼|浅滩|溪流/.test(s.name));
-  if ((muddy || env.weather === 'snow' || env.season === 'winter') && trails.length < 8) {
-    trails.push({
+  if (muddy || env.weather === 'snow' || env.season === 'winter') {
+    next.predatorTrails = appendPredatorTrail(trails, {
       x: p.x,
       y: p.y,
       dx: cat.x - p.x,

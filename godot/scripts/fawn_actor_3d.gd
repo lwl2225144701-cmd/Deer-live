@@ -10,9 +10,12 @@ signal action_sfx_triggered(kind: String, world_pos: Vector3)
 const LEG_ORDER := ["BL", "FL", "BR", "FR"]
 const FAWN_MODEL_SCALE := 1.18
 const WALK_MAX_SPEED := 2.65        # m/s (~0.88 tiles/s, calm woodland stroll)
-const TROT_MAX_SPEED := 4.75        # m/s (~1.58 tiles/s, startled or hurried multi-tile trot)
+const TROT_MAX_SPEED := 4.75        # m/s (~1.58 tiles/s, hurried multi-tile trot)
+const SPRINT_MAX_SPEED := 6.45      # m/s (~2.15 tiles/s, urgent gallop or 2-tile sprint burst)
+const BOUND_MAX_SPEED := 6.65       # m/s (~2.22 tiles/s, poised 1-tile dodge leap)
 const WALK_STRIDE_LEN := 0.94       # meters per full 4-beat walk cycle (locked to hoof sweep)
 const TROT_STRIDE_LEN := 1.48       # meters per full 2-beat trot cycle
+const SPRINT_STRIDE_LEN := 2.02     # meters per full canter/gallop cycle
 const ACCEL_RATE := 5.6             # m/s^2 smooth acceleration
 const DECEL_DIST := 0.62            # meters over which fawn eases smoothly to a stop without choppy tile-to-tile braking
 
@@ -59,6 +62,9 @@ var _trot_blend: float = 0.0
 var _stride_phase: float = 0.0
 var _turn_rate: float = 0.0
 var _hurry_move: bool = false
+var _gait_mode: String = "walk"       # Single source of truth: "walk" | "trot" | "sprint" | "bound"
+var _startled: bool = false           # Backend startledUntilTick > tick
+var _sprint_action: bool = false      # Backend explicitly executed action.type == "sprint"
 var _in_water: bool = false
 
 # Pose & Transition state
@@ -527,6 +533,110 @@ func sense_cat(point: Vector3, aware: bool, seen: bool = false, close_now: bool 
 	_cat_poised = poised
 	_cat_close = close_now
 	_cat_point = point
+	_refresh_active_gait()
+
+
+func _apply_gait_mode(mode: String) -> void:
+	_gait_mode = mode
+	_sprint = (mode == "sprint" or mode == "bound")
+
+
+func _gait_profile(mode: String) -> Dictionary:
+	match mode:
+		"bound":
+			return {
+				"max_speed": BOUND_MAX_SPEED,
+				"accel": 26.0,
+				"turn_rate": 16.0,
+				"turn_throttle_min": 0.80,
+				"fatigue_speed_min": 0.88,
+				"fatigue_turn_min": 0.92,
+				"cover_floor": 0.85,
+				"arrive_floor": 0.72,
+				"stride_len": SPRINT_STRIDE_LEN,
+			}
+		"sprint":
+			return {
+				"max_speed": SPRINT_MAX_SPEED,
+				"accel": 22.0,
+				"turn_rate": 14.0,
+				"turn_throttle_min": 0.74,
+				"fatigue_speed_min": 0.84,
+				"fatigue_turn_min": 0.88,
+				"cover_floor": 0.78,
+				"arrive_floor": 0.62,
+				"stride_len": SPRINT_STRIDE_LEN,
+			}
+		"trot":
+			return {
+				"max_speed": TROT_MAX_SPEED,
+				"accel": 9.5,
+				"turn_rate": 8.5,
+				"turn_throttle_min": 0.52,
+				"fatigue_speed_min": 0.76,
+				"fatigue_turn_min": 0.80,
+				"cover_floor": 0.68,
+				"arrive_floor": 0.48,
+				"stride_len": TROT_STRIDE_LEN,
+			}
+		_:
+			return {
+				"max_speed": WALK_MAX_SPEED,
+				"accel": ACCEL_RATE,
+				"turn_rate": 5.8,
+				"turn_throttle_min": 0.36,
+				"fatigue_speed_min": 0.56,
+				"fatigue_turn_min": 0.68,
+				"cover_floor": 0.45,
+				"arrive_floor": 0.36,
+				"stride_len": WALK_STRIDE_LEN,
+			}
+
+
+func _extract_snapshot_threat(snapshot: Dictionary, world_data: Dictionary, tick_num: int) -> Dictionary:
+	var perception_raw: Variant = snapshot.get("perception", {})
+	var perception: Dictionary = perception_raw if perception_raw is Dictionary else {}
+	var lynx_raw: Variant = perception.get("lynx", {})
+	var lynx: Dictionary = lynx_raw if lynx_raw is Dictionary else {}
+	var seen: bool = bool(lynx.get("seen", false))
+	var heard: bool = bool(lynx.get("heard", false))
+	var close_now: bool = bool(lynx.get("close", false))
+	var poised: bool = bool(lynx.get("poised", false))
+	var startled_until: int = int(world_data.get("startledUntilTick", 0))
+	return {
+		"aware": seen or heard,
+		"seen": seen,
+		"close": close_now,
+		"poised": poised,
+		"startled": startled_until > tick_num,
+	}
+
+
+func _resolve_move_gait(jump_dist: float, landing: Vector2, threat_near: bool, threat_urgent: bool, is_sprint_action: bool) -> String:
+	_bound_distance = 0.0
+	if _footpath.is_empty():
+		return "walk"
+	if is_sprint_action:
+		return "sprint"
+	if (threat_near or _startled or _hurry_move) and _energy > 4.0:
+		if threat_urgent and _energy >= 10.0 and _footpath.size() == 1 and jump_dist >= 0.8 and jump_dist <= 1.25:
+			var start: Vector2 = (_grid_pos + Vector2.ONE * 0.5) * 3.0
+			var end: Vector2 = (landing + Vector2.ONE * 0.5) * 3.0
+			if _can_bound(start, end):
+				_bound_distance = start.distance_to(end)
+				_bound_phase = 0.0
+				return "bound"
+		return "sprint"
+	if jump_dist >= 1.65 or (jump_dist * 3.0 > 5.0 and _fatigue < 0.55):
+		return "trot"
+	return "walk"
+
+
+func _refresh_active_gait() -> void:
+	if _dead or _footpath.is_empty():
+		return
+	if (_cat_near or _startled or _hurry_move) and _energy > 4.0 and _gait_mode in ["walk", "trot"]:
+		_apply_gait_mode("sprint")
 
 
 func notify_lamp_lit(cottage_world_pos: Vector3) -> void:
@@ -560,6 +670,23 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	elif not _thinking:
 		_thinking_elapsed = 0.0
 
+	var events: Array = snapshot.get("events", [])
+	var latest_event_action: String = ""
+	if not events.is_empty():
+		var peek_latest: Variant = events.back()
+		if peek_latest is Dictionary:
+			var peek_dict: Dictionary = peek_latest
+			if int(peek_dict.get("tick", -1)) == tick_num:
+				var peek_act_raw: Variant = peek_dict.get("action", {})
+				var peek_act: Dictionary = peek_act_raw if peek_act_raw is Dictionary else {}
+				latest_event_action = String(peek_act.get("type", "")).to_lower()
+	var is_sprint_action: bool = latest_event_action == "sprint"
+	var snap_threat: Dictionary = _extract_snapshot_threat(snapshot, world_data, tick_num)
+	var prev_cat_near: bool = _cat_near
+	var prev_cat_poised: bool = _cat_poised
+	var prev_startled: bool = _startled
+	_startled = bool(snap_threat["startled"])
+
 	var agent: Dictionary = world_data.get("agent", {})
 	if not agent.is_empty():
 		_energy = float(agent.get("energy", _energy))
@@ -589,9 +716,12 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 			_cat_near = false
 			_cat_seen = false
 			_cat_poised = false
-			_sprint = false
-			_bound_distance = 0.0
 			_cat_close = false
+			_startled = bool(snap_threat["startled"])
+			_hurry_move = false
+			_sprint_action = false
+			_apply_gait_mode("walk")
+			_bound_distance = 0.0
 			_arousal = 0.15
 			_comfort = 0.60
 			_target_grid = landing
@@ -606,16 +736,17 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 				_solids_revision = _world.solids.revision
 				_target_grid = landing
 				_footpath = _world.solids.path(_grid_pos, landing)
-				# Only change how an already selected move looks. Never invent a move.
-				_sprint = _cat_near and _energy > 4.0 and not _footpath.is_empty()
-				_bound_distance = 0.0
-				if _sprint and _cat_poised and _energy >= 12.0 and _footpath.size() == 1 and jump_dist >= 0.8 and jump_dist <= 1.2:
-					var start: Vector2 = (_grid_pos + Vector2.ONE * 0.5) * 3.0
-					var end: Vector2 = (landing + Vector2.ONE * 0.5) * 3.0
-					if _can_bound(start, end):
-						_bound_distance = start.distance_to(end)
-						_bound_phase = 0.0
-			_hurry_move = (jump_dist >= 1.65)
+				_sprint_action = is_sprint_action
+				# Combine pre-move threat (escaping away) and current-snapshot threat (0-tick lag).
+				var threat_near: bool = prev_cat_near or bool(snap_threat["aware"]) or prev_startled or _startled
+				var threat_urgent: bool = prev_cat_poised or bool(snap_threat["poised"]) or prev_startled or _startled
+				var chosen_gait: String = _resolve_move_gait(jump_dist, landing, threat_near, threat_urgent, is_sprint_action)
+				_apply_gait_mode(chosen_gait)
+				if is_sprint_action:
+					_hurry_move = true
+					_spawn_hoof_burst(_world_pos, 7)
+				elif _startled:
+					_hurry_move = true
 
 	# Environment & relationship context for living internal drives
 	var env: Dictionary = snapshot.get("environmentView", {})
@@ -668,7 +799,6 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_meeting_spot_name = ""
 
 	# Parse latest event & view for pose + bubble
-	var events: Array = snapshot.get("events", [])
 	var event_views: Array = snapshot.get("eventViews", [])
 	var view_by_tick: Dictionary = {}
 	for v in event_views:
@@ -723,9 +853,11 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 				_spawn_golden_sparkles(_world_pos + Vector3(0.0, 0.55, 0.0), 3)
 			elif action_type == "explore":
 				_set_backend_pose("gather", 2.3)
+			elif action_type == "sprint":
+				_set_backend_pose("alert", 1.4)
 			elif action_type == "rest":
 				var rest_outcome: String = str(latest.get("outcome", ""))
-				if _cat_close or "不敢合眼" in rest_outcome:
+				if _cat_close or bool(snap_threat["close"]) or "不敢合眼" in rest_outcome:
 					_set_backend_pose("alert", 2.4)
 				else:
 					_set_backend_pose("rest", 0.0)
@@ -735,11 +867,13 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		if _dead:
 			_last_bubble_summary = "倒在林间草地上…"
 		elif effects.has("predatorMiss"):
-			_last_bubble_summary = "山猫扑空了"
+			_last_bubble_summary = "疾奔甩开扑击！" if is_sprint_action else "山猫扑空了"
 		elif effects.has("predator"):
 			var pred_fx: Dictionary = effects["predator"] if effects["predator"] is Dictionary else {}
 			var p_dmg: int = int(pred_fx.get("healthLoss", 0))
 			_last_bubble_summary = "遭山猫扑咬！健康-%d" % p_dmg if p_dmg > 0 else "遭山猫扑咬！"
+		elif is_sprint_action:
+			_last_bubble_summary = "疾奔拉开距离！"
 		else:
 			var raw_summary: Variant = ev_view.get("cause", ev_view.get("summary", latest.get("outcome", "")))
 			var summary: String = str(raw_summary) if raw_summary != null else ""
@@ -918,7 +1052,7 @@ func _can_bound(start: Vector2, end: Vector2) -> bool:
 		return false
 	for i in 7:
 		var p: Vector2 = start.lerp(end, float(i) / 6.0)
-		if _query_surface_type(p.x,p.y) != "grass" or _sample_walk_normal(p.x,p.y).y < 0.91:
+		if _query_surface_type(p.x,p.y) != "grass" or _sample_walk_normal(p.x,p.y).y < 0.86:
 			return false
 	return true
 
@@ -953,34 +1087,34 @@ func _update_locomotion(dt: float) -> void:
 		var desired_yaw := atan2(dir_xz.x, dir_xz.y)
 		var yaw_err := absf(wrapf(desired_yaw - _yaw, -PI, PI))
 
-		# Smooth turn rate (faster when trotting, heavier when tired/exhausted)
-		var fatigue_turn: float = lerpf(1.0, 0.68, _fatigue)
-		var turn_k: float = (7.2 if _hurry_move else 5.8) * fatigue_turn
+		# Single-source gait profile controls turn responsiveness, fatigue floor and brush resistance.
+		var profile: Dictionary = _gait_profile(_gait_mode)
+		var fatigue_turn: float = lerpf(1.0, float(profile["fatigue_turn_min"]), _fatigue)
+		var turn_k: float = float(profile["turn_rate"]) * fatigue_turn
 		_yaw = lerp_angle(_yaw, desired_yaw, clampf(dt * turn_k, 0.0, 1.0))
 
-		# Slow slightly when making sharp turns (>45 deg) or when fatigued
-		var turn_throttle: float = clampf(1.0 - maxf(0.0, yaw_err - 0.55) * 0.58, 0.32, 1.0)
-		var allow_trot: bool = _hurry_move or (dist_m > 5.0 and _fatigue < 0.55)
-		var base_max: float = 5.9 if _sprint else (TROT_MAX_SPEED if allow_trot else WALK_MAX_SPEED)
-		var fatigue_speed: float = lerpf(1.0, 0.56, _fatigue) if not _hurry_move else lerpf(1.0, 0.78, _fatigue)
-		var on_ground: Vector2 = (_grid_pos + Vector2.ONE*0.5)*3.0
-		var cover: float = _world.solids.speed_at(on_ground)
-		base_max *= fatigue_speed * cover * clampf(_sample_walk_normal(on_ground.x,on_ground.y).y,0.65,1.0)
+		var turn_throttle: float = clampf(1.0 - maxf(0.0, yaw_err - 0.55) * 0.52, float(profile["turn_throttle_min"]), 1.0)
+		var fatigue_speed: float = lerpf(1.0, float(profile["fatigue_speed_min"]), _fatigue)
+		var on_ground: Vector2 = (_grid_pos + Vector2.ONE * 0.5) * 3.0
+		var cover: float = maxf(_world.solids.speed_at(on_ground), float(profile["cover_floor"]))
+		var slope: float = clampf(_sample_walk_normal(on_ground.x, on_ground.y).y, 0.72 if _sprint else 0.65, 1.0)
+		var base_max: float = float(profile["max_speed"]) * fatigue_speed * cover * slope
 		if _in_water:
-			base_max = minf(base_max, 2.25) # Gentle careful wading through shallow stream
+			base_max = minf(base_max, 2.85 if _sprint else 2.25) # Careful wading through shallow stream
 
-		# Graceful deceleration ramp into arrival (high enough floor so multi-step walks stay fluid)
-		var arrive_factor: float = 1.0 if _footpath.size() > 1 else clampf(dist_m / DECEL_DIST, 0.36, 1.0)
-		var desired_speed := base_max * arrive_factor * turn_throttle
+		var arrive_factor: float = 1.0 if _footpath.size() > 1 else clampf(dist_m / DECEL_DIST, float(profile["arrive_floor"]), 1.0)
+		var desired_speed: float = base_max * arrive_factor * turn_throttle
 		if _sprint and _footpath.size() == 1:
-			desired_speed = minf(desired_speed, sqrt(32.0 * dist_m))
-		_speed = move_toward(_speed, desired_speed, (16.0 if _sprint else ACCEL_RATE) * dt)
+			desired_speed = minf(desired_speed, sqrt(36.0 * dist_m))
+		_speed = move_toward(_speed, desired_speed, float(profile["accel"]) * dt)
 
 		var step_m := minf(dist_m, _speed * dt)
 		var landing: Vector2 = on_ground + dir_xz*step_m
 		if not _world.solids._clear(on_ground,landing):
 			_speed = 0.0
 			_bound_distance = 0.0
+			if _gait_mode == "bound":
+				_apply_gait_mode("sprint")
 			_footpath = _world.solids.path(_grid_pos,_target_grid)
 			return
 		_grid_pos += dir_xz * (step_m / 3.0)
@@ -992,7 +1126,7 @@ func _update_locomotion(dt: float) -> void:
 		_trot_blend = lerpf(_trot_blend, target_trot, clampf(dt * 6.0, 0.0, 1.0))
 
 		# Keep the gait in phase with distance travelled, including acceleration.
-		var eff_stride: float = 2.02 if _sprint else lerpf(WALK_STRIDE_LEN, TROT_STRIDE_LEN, _trot_blend)
+		var eff_stride: float = float(profile["stride_len"]) if _sprint else lerpf(WALK_STRIDE_LEN, TROT_STRIDE_LEN, _trot_blend)
 		_stride_phase = fmod(_stride_phase + step_m * (TAU / eff_stride), TAU)
 	else:
 		_speed = move_toward(_speed, 0.0, ACCEL_RATE * 1.45 * dt)
@@ -1003,9 +1137,10 @@ func _update_locomotion(dt: float) -> void:
 				if _bound_distance > 0.0 and _preview_pose.is_empty() and not _dead:
 					_hoof_contact(_world_pos)
 				_speed = 0.0
-			_sprint = false
+			_apply_gait_mode("walk")
 			_bound_distance = 0.0
-			_hurry_move = false
+			_sprint_action = false
+			_hurry_move = _startled
 		_idle_t += dt
 
 		if _micro_pose == "drink":

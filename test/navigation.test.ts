@@ -225,3 +225,54 @@ test('对照屏蔽只过滤预热截止 tick 的旧伤，之后的新伤仍进�
     assert.equal(seen[1].get('0,2')?.tick, 8, '新伤 tick 8 应可见');
   } finally { store.close(); rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('隔河望见对岸食物时：记住过河木桥则沿已知地形绕桥导航，未见过桥则安全回退通用决策绝不报错暂停', async () => {
+  const life = { ...DEFAULT_SETTINGS.life, visionRadius: 3, maxCarryFood: 0, predators: 0 };
+  const makeRiverWorld = (visits: Record<string, number>) => {
+    const w = initialWorld({
+      width: 10,
+      height: 9,
+      agent: { name: '小鹿', x: 4, y: 8, hunger: 64, energy: 72, curiosity: 40, food: 0, health: 100 },
+      places: [
+        { x: 5, y: 1, name: '清泉溪流', food: 0, capacity: 0 },
+        { x: 5, y: 3, name: '砾石浅滩', food: 0, capacity: 0 },
+        { x: 5, y: 6, name: '芦苇浅池', food: 0, capacity: 0 },
+        { x: 6, y: 5, name: '对岸莓丛', food: 2, capacity: 2 },
+      ],
+    });
+    w.visits = visits;
+    return w;
+  };
+
+  // 1) 曾沿西岸走到 (4,4) 亲眼见过木桥 (5,3)：即使当前视野窗口 (y=5..8) 被深水截断，仍能沿已知地形记忆绕北过桥
+  const knownBridge = makeRiverWorld({ '4,4': 1, '4,5': 1, '4,6': 1, '4,7': 1, '4,8': 1 });
+  const routed = progressOption(knownBridge, life, new Map(), '6,5');
+  assert.equal(routed.suggestedFirstStep, 'north');
+  assert.equal(routed.currentRemainingDistance, 9);
+  assert.match(routed.note, /已知地形距离场/);
+
+  // 2) 从未见过任何过河通道：不透视未探索地形，且分步觅食过滤不可达对岸目标并回退通用决策，绝不抛错冻结世界
+  const neverSawBridge = makeRiverWorld({ '4,8': 1 });
+  const unrouted = progressOption(neverSawBridge, life, new Map(), '6,5');
+  assert.equal(unrouted.suggestedFirstStep, null);
+
+  let usedGeneralPrompt = false;
+  const brain = new ModelBrain({
+    model: 'mock',
+    life,
+    fetcher: async (_url, init) => {
+      const body = JSON.parse(String(init?.body ?? '{}'));
+      const payload = JSON.parse(body.messages[body.messages.length - 1].content);
+      if ('observation' in payload) usedGeneralPrompt = true;
+      return new Response(JSON.stringify({ done: true, done_reason: 'stop', message: { content: '{"choice":"north"}' } }));
+    },
+  });
+  const decision = await brain.decide(neverSawBridge, [], undefined, [], undefined, [], [], [], [{
+    place: '对岸莓丛',
+    goal: '6,5',
+    food: 2,
+    firstActions: [{ choice: 'north', toward: true }],
+  }]);
+  assert.equal(usedGeneralPrompt, true, '唯一可见食物被深水隔断且未见过桥时应回退到通用决策自主探路');
+  assert.deepEqual(decision.action, { type: 'move', dx: 0, dy: -1 });
+});

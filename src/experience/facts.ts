@@ -26,17 +26,21 @@ export function pulseFactInput(world: World, injury: PulseInjury, life: LifeSett
 // 正式循环与经验系统之间的转换层：
 // 世界事件 → 经验事实（只含观察到的变化），世界状态 → 检索情境。
 
+function directionNameOf(dx: number, dy: number): string {
+  return dx > 0 ? 'east' : dx < 0 ? 'west' : dy > 0 ? 'south' : 'north';
+}
+
 export function actionIdOf(action: Action): string {
-  if (action.type === 'move') {
-    return `move:${action.dx > 0 ? 'east' : action.dx < 0 ? 'west' : action.dy > 0 ? 'south' : 'north'}`;
+  if (action.type === 'move' || action.type === 'sprint') {
+    return `${action.type}:${directionNameOf(action.dx, action.dy)}`;
   }
   return action.type;
 }
 
-// 候选动作的动作 ID：与经验事实中的 action 命名一致（移动带方向），
+// 候选动作的动作 ID：与经验事实中的 action 命名一致（移动与疾奔带方向），
 // 否则按动作过滤的检索会永远为空。
 export function candidateActionIds(world: World, life: LifeSettings): string[] {
-  return choices(world, life).map(c => c.action.type === 'move' ? actionIdOf(c.action) : c.id);
+  return choices(world, life).map(c => (c.action.type === 'move' || c.action.type === 'sprint') ? actionIdOf(c.action) : c.id);
 }
 
 export function placeAt(world: World, x: number, y: number): string {
