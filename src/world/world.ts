@@ -1,4 +1,4 @@
-import { canSprint, canStep, footing } from './passage.ts';
+import { canSprint, canStep, clearLine, footing } from './passage.ts';
 import { advanceWildlife, cardinalBearing, isUrgentWildlifeThreat, lynxSenses, predatorThreatDistance, validateWildlife, wildlifeCues, withWildlife, type PredatorState, type PredatorTrail } from './predators.ts';
 export type { PredatorState, PredatorTrail } from './predators.ts';
 import { DEFAULT_SETTINGS, type InitialWorldSettings, type LifeSettings } from '../config/settings.ts';
@@ -7,7 +7,7 @@ import type { LearningRecord } from '../agent/learning.ts';
 export type Action =
   | { type: 'move'; dx: number; dy: number }
   | { type: 'sprint'; dx: number; dy: number }
-  | { type: 'rest' | 'eat' | 'explore' | 'gift' };
+  | { type: 'rest' | 'eat' | 'explore' | 'gift' | 'defend' };
 
 export function isLocomotionAction(action: Action | { type?: string } | undefined | null): boolean {
   return action?.type === 'move' || action?.type === 'sprint';
@@ -187,6 +187,7 @@ export type EventExhaustionEffect = {
   extraHunger: number;
 };
 export type EventEffects = {
+  defense?: { stage: 'yearling' | 'stag'; x: number; y: number; energyCost: number; retreatTicks: number };
   meal?: { source: 'wild' | 'visitor'; hungerRelief: number };
   predatorMiss?: { x: number; y: number };
   predator?: { kind: 'pounce'; healthLoss: number; energyLoss: number };
@@ -594,6 +595,22 @@ function shouldOfferSprint(world: World, life: LifeSettings): boolean {
   return startled || criticalHealth || lynxSenses(world, life) !== null;
 }
 
+// Derive age from elapsed life steps. Weather/season overrides and real-time pulses do not age a deer.
+export function growthStage(tick: number): 'fawn' | 'yearling' | 'stag' {
+  const year = SEASON_CYCLE_TICKS * SEASON_ORDER.length;
+  return tick < year ? 'fawn' : tick < 2 * year ? 'yearling' : 'stag';
+}
+
+function antlerDefense(world: World, life: LifeSettings): EventEffects['defense'] {
+  const stage = growthStage(world.tick);
+  const cat = world.predators?.[0];
+  if (world.dead || stage === 'fawn' || !cat || (cat.mode !== 'stalk' && cat.mode !== 'pounce')) return;
+  const energyCost = stage === 'stag' ? 8 : 10;
+  if (world.agent.energy < energyCost || predatorThreatDistance(world, life) !== 1
+      || !canStep(world, world.agent, cat) || !clearLine(world, world.agent, cat, true)) return;
+  return { stage, x: cat.x, y: cat.y, energyCost, retreatTicks: stage === 'stag' ? 3 : 1 };
+}
+
 function mealHere(world: World) {
   const {x,y} = world.agent;
   if (visitorFoodAt(world,x,y) > 0) return 'visitor';
@@ -622,6 +639,11 @@ export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life
     { id: 'explore', label: exploreLabel, action: { type: 'explore' } },
     { id: 'rest', label: `休息恢复精力 +${predatorRestWarning ? DISTURBED_REST_ENERGY_GAIN : life.restEnergyGain}${restTag}`, action: { type: 'rest' } },
   ];
+  const guard = antlerDefense(world, life);
+  if (guard) {
+    const strike = guard.stage === 'stag' ? '用分叉鹿角上挑' : '用短角前顶';
+    result.push({ id: 'defend', label: `${strike}，逼退近身山猫（原地防卫，消耗精力 ${guard.energyCost}）`, action: {type:'defend'} });
+  }
   const local = !maxCarryFood && mealHere(world);
   if (local) {
     const effectiveRelief = Math.min(a.hunger, life.eatHungerRelief);
@@ -953,6 +975,15 @@ export function advance(world: World, action: Action, reason: string, life: Life
       a.energy = clamp(a.energy - life.moveEnergyCost - (ford ? 2 : 0));
       next.visits[key(a.x, a.y)] = (next.visits[key(a.x, a.y)] || 0) + 1;
       outcome = `移动到 (${a.x}, ${a.y})` + (ford ? '（涉过浅水）' : ''); break;
+    }
+    case 'defend': {
+      const guard = antlerDefense(world, life);
+      if (!guard) throw new Error('无法顶角：当前体龄、精力或近身威胁条件不满足');
+      a.energy -= guard.energyCost;
+      effects.defense = guard;
+      outcome = (guard.stage === 'stag' ? '压低头颈，用分叉鹿角上挑' : '用短角向前一顶')
+        + `，逼得山猫收身退让（精力-${guard.energyCost}）`;
+      break;
     }
     case 'sprint': {
       const corridor = openSprint(world, life, action.dx, action.dy);

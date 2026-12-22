@@ -7,6 +7,13 @@ signal branch_contact(point: Vector3)
 signal footstep_triggered(surface_type: String, world_pos: Vector3, intensity: float)
 signal action_sfx_triggered(kind: String, world_pos: Vector3)
 
+const GROWTH_MODELS: Dictionary = {
+	"fawn": "fawn_3d_hero", "yearling": "fawn_3d_yearling", "stag": "fawn_3d_stag",
+}
+var growth_stage: String = ""
+var _maturity: float = 0.0
+var _guard_yaw: float = 0.0
+
 const LEG_ORDER := ["BL", "FL", "BR", "FR"]
 const FAWN_MODEL_SCALE := 1.18
 const WALK_MAX_SPEED := 2.65        # m/s (~0.88 tiles/s, calm woodland stroll)
@@ -125,6 +132,7 @@ var _ear_focus_l: float = 0.0
 var _ear_focus_r: float = 0.0
 
 const PREVIEW_LABELS: Dictionary = {
+	"defend": "压低鹿角，护住身前…",
 	"drink": "预览 · 低头饮水",
 	"eat": "预览 · 进食咀嚼",
 	"gather": "预览 · 低头采集",
@@ -180,25 +188,44 @@ func setup(lib: RefCounted, ui_font: Font, world_ref: Node3D, fx_root: Node3D) -
 	_fx_root = fx_root
 	_rng.seed = 41209
 
-	_visual = _lib.instantiate("fawn_3d_hero")
-	if _visual != null:
-		_visual.scale = Vector3.ONE * FAWN_MODEL_SCALE
-		add_child(_visual)
-		_setup_coat()
-		_expression_rng.seed = 8421
-		_skel = _find_skeleton(_visual)
-		if _skel != null:
-			for i in range(_skel.get_bone_count()):
-				var bname: String = _skel.get_bone_name(i)
-				_bones[bname] = i
-				_bone_eulers[bname] = Vector3.ZERO
-			if _bones.has("Pelvis"):
-				_pelvis_rest = _skel.get_bone_rest(int(_bones["Pelvis"])).origin
-
+	_set_growth_stage("fawn")
+	_expression_rng.seed = 8421
 	_build_contact_shadow()
 	_build_thought_bubble()
 	_build_fx_meshes()
 	_snap_to_grid(_grid_pos)
+
+
+# Swap only the skin and its rest rig. Keep the actor, route, gait and current pose.
+func _set_growth_stage(stage: String) -> void:
+	if not GROWTH_MODELS.has(stage):
+		stage = "fawn"
+	if stage == growth_stage:
+		return
+	var model: Node3D = _lib.instantiate(GROWTH_MODELS[stage])
+	if model == null:
+		return
+	var skeleton: Skeleton3D = _find_skeleton(model)
+	if skeleton == null:
+		model.free()
+		return
+	if _visual != null:
+		_visual.hide()
+		_visual.queue_free()
+	growth_stage = stage
+	_maturity = 1.0 if stage == "stag" else (0.48 if stage == "yearling" else 0.0)
+	_visual = model
+	_visual.scale = Vector3.ONE * FAWN_MODEL_SCALE
+	add_child(_visual)
+	_setup_coat()
+	_skel = skeleton
+	_bones.clear()
+	_planted.fill(false)
+	for i in range(_skel.get_bone_count()):
+		var bname: String = _skel.get_bone_name(i)
+		_bones[bname] = i
+		_bone_eulers[bname] = _bone_eulers.get(bname, Vector3.ZERO)
+	_pelvis_rest = _skel.get_bone_rest(int(_bones["Pelvis"])).origin
 
 
 func _setup_coat() -> void:
@@ -206,6 +233,8 @@ func _setup_coat() -> void:
 	_coat.shader = preload("res://shaders/fawn_coat.gdshader")
 	var eye := ShaderMaterial.new()
 	eye.shader = preload("res://shaders/fawn_eye.gdshader")
+	eye.set_shader_parameter("shaped", _maturity > 0.0)
+	_coat.set_shader_parameter("maturity", _maturity)
 	for child in _visual.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		for index in range(mesh.mesh.get_surface_count()):
@@ -218,6 +247,16 @@ func _setup_coat() -> void:
 					mesh.set_surface_override_material(index, _coat)
 				"Eye_Glossy":
 					mesh.set_surface_override_material(index, eye)
+				"Antler":
+					var antler := ShaderMaterial.new()
+					antler.resource_name = "Antler"
+					antler.shader = preload("res://shaders/fawn_antler.gdshader")
+					mesh.set_surface_override_material(index, antler)
+				"Nose":
+					if _maturity > 0.0:
+						var nose := ShaderMaterial.new()
+						nose.shader = preload("res://shaders/fawn_nose.gdshader")
+						mesh.set_surface_override_material(index, nose)
 
 
 func _update_expression(dt: float, pose: String) -> void:
@@ -232,6 +271,10 @@ func _update_expression(dt: float, pose: String) -> void:
 	var closure := maxf(blink, maxf(sleepy, tired_lid)) if alive else 1.0
 	for side in ["L", "R"]:
 		var eye: int = _bones["Eye" + side]
+		if _maturity > 0.0:
+			# The upper rim slides over the sloping cheek as it closes.
+			var offset := Vector3(0.005 if side == "L" else -0.005, 0.0, 0.0025)
+			_skel.set_bone_pose_position(eye, _skel.get_bone_rest(eye).origin + offset * closure)
 		_skel.set_bone_pose_scale(eye, Vector3(1.0, 1.0 - closure * 0.93, 1.0))
 		_skel.set_bone_pose_rotation(eye, Quaternion(Vector3.UP, _look_yaw * 0.12))
 	var breath_rate: float = lerpf(2.4 + _arousal + _fatigue * 1.15 + (0.86 if _cat_near else 0.0), 1.45, sleepy)
@@ -249,9 +292,44 @@ func _update_expression(dt: float, pose: String) -> void:
 	_skel.set_bone_pose_rotation(_bones.Tail, Quaternion.from_euler(tail * tail_vitality if alive else Vector3.ZERO))
 
 
+func _muzzle_length() -> float:
+	return 0.234 + 0.061 * _maturity
+
+
+# A longer neck overshoots the low fruit. Fold the poll above the muzzle
+# using the two actual segment lengths; leave the contact radius unchanged.
+func _aim_at_branch() -> void:
+	var elapsed: float = 2.3 - _pose_timer
+	var weight: float = smoothstep(0.16, 0.58, elapsed) - smoothstep(0.72, 1.10, elapsed)
+	if weight <= 0.0:
+		return
+	var neck: Transform3D = _skel.get_bone_global_pose(_bones.Neck)
+	var head: Transform3D = _skel.get_bone_global_pose(_bones.Head)
+	var offset: Vector3 = _skel.to_local(_fruit_target) - neck.origin
+	if offset.z <= 0.0 or absf(offset.x) > 0.35:
+		return
+	var axis: Vector3 = offset.normalized()
+	var pole: Vector3 = Vector3.BACK.slide(axis).normalized()
+	var a: float = neck.origin.distance_to(head.origin)
+	var b: float = _muzzle_length()
+	var d: float = clampf(offset.length(), absf(a - b) + 0.001, a + b - 0.001)
+	var along: float = (a*a - b*b + d*d) / (2.0*d)
+	var poll: Vector3 = axis * along + pole * sqrt(maxf(0.0, a*a - along*along))
+	var neck_inv: Basis = neck.basis.inverse()
+	var bend: Quaternion = Quaternion((neck_inv * (head.origin - neck.origin)).normalized(), (neck_inv * poll).normalized())
+	var n_rot: Quaternion = _skel.get_bone_pose_rotation(_bones.Neck)
+	var corrected: Quaternion = n_rot * Quaternion.IDENTITY.slerp(bend, weight)
+	_skel.set_bone_pose_rotation(_bones.Neck, corrected)
+	_skel.set_bone_pose_rotation(_bones.Withers, Quaternion.IDENTITY.slerp(corrected, 0.5))
+	head = _skel.get_bone_global_pose(_bones.Head)
+	var aim: Vector3 = head.basis.inverse() * (neck.origin + offset - head.origin)
+	var head_rot: Quaternion = _skel.get_bone_pose_rotation(_bones.Head)
+	_skel.set_bone_pose_rotation(_bones.Head, head_rot * Quaternion.IDENTITY.slerp(Quaternion(Vector3.BACK, aim.normalized()), weight))
+
+
 func _update_muzzle(dt: float, pose: String) -> void:
 	var head := _skel.get_bone_global_pose(_bones.Head)
-	var muzzle := _skel.global_transform * (head * Vector3(0.0, 0.0, 0.234))
+	var muzzle := _skel.global_transform * (head * (Vector3.BACK * _muzzle_length()))
 	if pose == "gather" and _reaching_for_fruit and not _touched_branch and _preview_pose.is_empty():
 		if muzzle.distance_to(_fruit_target) < 0.085:
 			_touched_branch = true
@@ -267,7 +345,7 @@ func _update_muzzle(dt: float, pose: String) -> void:
 			var grip := _skel.global_transform * head
 			var center := _picked_fruit.get_aabb().get_center()
 			_picked_fruit.global_transform = grip.scaled_local(Vector3.ONE * scale_factor)
-			_picked_fruit.global_position = grip * Vector3(0, -0.032, 0.225) - _picked_fruit.global_basis * center
+			_picked_fruit.global_position = grip * Vector3(0, -0.032, _muzzle_length() - 0.009) - _picked_fruit.global_basis * center
 	if pose == "eat" or (pose == "gather" and _local_meal and _reaching_for_fruit and _touched_branch):
 		_eat_sfx_accum += dt
 		if _eat_sfx_accum >= 0.92:
@@ -484,8 +562,12 @@ func preview_action(pose: String) -> void:
 	var norm: String = pose.to_lower()
 	if norm == "sleep":
 		norm = "rest"
+	if norm == "defend" and _maturity == 0.0:
+		norm = "alert"
 	_preview_pose = norm
 	_preview_duration = 3.4 if norm != "rest" else 4.2
+	if norm == "defend":
+		_preview_duration = _guard_duration()
 	_preview_timer = _preview_duration
 	_eat_sfx_accum = 0.85
 	_drink_sfx_accum = 0.90
@@ -650,6 +732,7 @@ func notify_lamp_lit(cottage_world_pos: Vector3) -> void:
 
 
 func apply_snapshot(snapshot: Dictionary) -> void:
+	_set_growth_stage(str(snapshot.get("growthStage", "fawn")))
 	var world_data: Dictionary = snapshot.get("world", {})
 	if world_data.is_empty():
 		return
@@ -818,7 +901,13 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 			var action_type: String = String(action_dict.get("type", "idle")).to_lower()
 			_local_meal = effects.get("meal",{}).get("source","") == "wild" and ev_tick == tick_num and _last_tick >= 0
 			_missed_pick = action_type == "explore" and not ev_view.get("collected",false) and not latest.get("observation",{}).get("foodRemaining",0)
-			if effects.has("hazard") and _last_tick >= 0 and tick_num == _last_tick + 1 and ev_tick == tick_num:
+			var fresh: bool = _last_tick >= 0 and tick_num == _last_tick + 1 and ev_tick == tick_num
+			if fresh and action_type == "defend" and effects.has("defense") and _maturity > 0.0:
+				var defense: Dictionary = effects["defense"]
+				var toward: Vector3 = _sample_world_pos(float(defense.x), float(defense.y)) - _world_pos
+				_guard_yaw = atan2(toward.x, toward.z)
+				_set_backend_pose("defend", _guard_duration())
+			elif fresh and effects.has("hazard"):
 				# The forest synchronizes this reaction with the actual branch contact.
 				if action_type in ["eat", "rest"]:
 					_resume_after_hurt = action_type
@@ -1001,7 +1090,7 @@ func _process(delta: float) -> void:
 
 func waiting_for_interaction() -> bool:
 	# Rising and finishing a step take priority over the next feeding animation.
-	return _base_pose in ["eat", "gather"] and (_transition != "" or _speed > 0.14)
+	return _base_pose in ["eat", "gather", "defend"] and (_transition != "" or _speed > 0.14)
 
 
 func _update_preview_and_pose_timers(dt: float) -> void:
@@ -1145,6 +1234,8 @@ func _update_locomotion(dt: float) -> void:
 
 		if _micro_pose == "drink":
 			_yaw = lerp_angle(_yaw, _drink_yaw, 1.0-exp(-6.0*dt))
+		if _base_pose == "defend":
+			_yaw = lerp_angle(_yaw, _guard_yaw, 1.0 - exp(-13.0 * dt))
 		if _reaching_for_fruit and _base_pose == "gather":
 			var to_fruit := _fruit_target - _world_pos
 			_yaw = lerp_angle(_yaw, atan2(to_fruit.x, to_fruit.z), 1.0 - exp(-8.0 * dt))
@@ -1399,7 +1490,7 @@ func _update_thought_bubble() -> void:
 	if _bubble.modulate != target_col:
 		_bubble.modulate = target_col
 
-	var base_y: float = lerpf(1.88, 1.38, _lie_progress)
+	var base_y: float = lerpf(1.88, 1.38, _lie_progress) + 0.77 * _maturity
 	_bubble.position.y = base_y + sin(_anim_t * 2.4) * 0.05
 
 
@@ -1442,6 +1533,22 @@ func _leg_phase(index: int) -> float:
 	return fposmod(_stride_phase / TAU + offset, 1.0)
 
 
+# Local preview must never elicit a response from a real lynx.
+func defense_phase() -> float:
+	if _base_pose != "defend" or _dead or not _preview_pose.is_empty() or waiting_for_interaction():
+		return -1.0
+	return _guard_phase()
+
+
+func _guard_duration() -> float:
+	return 1.48 if growth_stage == "stag" else 1.17
+
+
+func _guard_phase() -> float:
+	var left: float = _preview_timer if _preview_pose == "defend" else _pose_timer
+	return clampf(1.0 - left / _guard_duration(), 0.0, 1.0)
+
+
 func _ground_legs(pose: String, dt: float) -> void:
 	var walking: bool = pose == "move" or pose == "run"
 	var free_pose := pose in ["jump", "dead", "happy", "play", "greet", "stretch"]
@@ -1463,6 +1570,11 @@ func _ground_legs(pose: String, dt: float) -> void:
 		var rest := _skel.get_bone_global_rest(hoof).origin
 		var sole := rest - Vector3.UP * rest.y
 		var front := i % 2 == 1
+		if pose == "defend":
+			var phase_guard: float = _guard_phase()
+			var brace: float = smoothstep(0.12, 0.39, phase_guard) - smoothstep(0.64, 0.96, phase_guard)
+			sole.x *= 1.0 + 0.41 * brace
+			sole.z += ((0.19 if leg == "FL" else 0.07) if front else -0.065) * brace
 		if not front:
 			# Fold the thigh under the haunch as the pelvis settles.
 			var hip := _skel.get_bone_rest(upper).origin
@@ -1498,6 +1610,10 @@ func _ground_legs(pose: String, dt: float) -> void:
 				target.y += -0.055 * (1.0 - smoothstep(0.04,0.2,elapsed)) + 0.24 * sin(PI * smoothstep(0.07,0.56,elapsed))
 			elif _injury_kind == "thorn":
 				target.y += 0.19 * sin(PI * smoothstep(0.0,0.47,elapsed))
+		if pose == "defend" and front:
+			var stamp: float = _guard_phase() + (0.08 if leg == "FR" else 0.0)
+			target.y += 0.06 * sin(PI * smoothstep(0.15, 0.39, stamp))
+			target.y += (0.13 if leg == "FL" else 0.045) * sin(PI * smoothstep(0.63, 0.96, stamp))
 		var ankle := _skel.to_local(target + normal * rest.y * FAWN_MODEL_SCALE)
 		var local_up := (_skel.global_basis.inverse() * normal).normalized()
 		_solve_leg(upper, lower, hoof, ankle, local_up, front, _ground_weight * (1.0 - tuck))
@@ -1561,7 +1677,7 @@ func _fill_rest_pose(targets: Dictionary, t: float) -> float:
 	targets["LegBL_Lower"] = Vector3(-2.54, 0.0, 0.0)
 	targets["LegBR_Upper"] = Vector3(1.02, 0.0, -0.14)
 	targets["LegBR_Lower"] = Vector3(-2.52, 0.0, 0.0)
-	return -0.432 + slow_b * 0.005
+	return -0.432 - 0.054 * _maturity + slow_b * 0.005
 
 
 func _update_skeleton(dt: float, active_pose: String) -> void:
@@ -1583,7 +1699,26 @@ func _update_skeleton(dt: float, active_pose: String) -> void:
 	var breath: float = sin(t * breath_freq)
 	var breath_amp: float = 1.0 + _fatigue * 1.45
 
+	var drive: float = 0.0
 	match active_pose:
+		"defend":
+			# Load the hind legs, brace, thrust with the poll, lift out of contact.
+			var u: float = _guard_phase()
+			var load_back: float = smoothstep(0.0, 0.18, u) - smoothstep(0.2, 0.43, u)
+			var strike: float = smoothstep(0.18, 0.48, u) - smoothstep(0.56, 0.8, u)
+			var lift: float = sin(PI * smoothstep(0.55, 0.97, u))
+			var hook: float = (lift * 0.36 - strike * 0.13) if growth_stage == "stag" else 0.0
+			look_weight = 0.0
+			blend_speed = 27.0
+			drive = -0.055 * load_back + (0.095 + 0.036 * _maturity) * strike
+			pelvis_y = -0.059 * load_back - 0.042 * strike + 0.012 * lift
+			targets["Pelvis"] = Vector3(-0.075 * load_back + 0.07 * strike, 0, 0)
+			targets["Chest"] = Vector3(0.13 * strike - 0.085 * lift, hook * 0.28, 0)
+			targets["Neck"] = Vector3(1.04 * strike - 0.22 * lift, hook * 0.72, 0)
+			targets["Head"] = Vector3(0.57 * strike + 0.12 * load_back, hook * 0.30, -hook * 0.35)
+			var pin: float = load_back + strike + 0.6 * lift
+			targets["EarL"] = Vector3(-0.44, 0.30, -0.36) * pin
+			targets["EarR"] = Vector3(-0.44, -0.30, 0.36) * pin
 		"dead":
 			look_weight = 0.0
 			blend_speed = 6.0
@@ -1703,6 +1838,7 @@ func _update_skeleton(dt: float, active_pose: String) -> void:
 				# Account for the torso's pitch and roll on the bank.
 				var local_fruit := _skel.to_local(_fruit_target)
 				var fruit_height := local_fruit.y * FAWN_MODEL_SCALE
+				drive = -0.095 * _maturity * (smoothstep(0.0, 0.5, elapsed) - smoothstep(0.72, 1.15, elapsed))
 				var grab := clampf(0.69 - (fruit_height - 0.34) * 0.84, 0.49, 0.92)
 				var pull := smoothstep(0.78, 1.12, elapsed)
 				dip = lerpf(grab, 0.24, pull)
@@ -1960,7 +2096,7 @@ func _update_skeleton(dt: float, active_pose: String) -> void:
 
 	if _bones.has("Pelvis"):
 		var pidx: int = int(_bones["Pelvis"])
-		_skel.set_bone_pose_position(pidx, _pelvis_rest + Vector3(0.0, _pelvis_y_off, 0.0))
+		_skel.set_bone_pose_position(pidx, _pelvis_rest + Vector3(0.0, _pelvis_y_off, drive))
 
 	if _bones.has("Withers"):
 		var feeding := active_pose in ["eat", "drink", "gather", "forage"]
@@ -1973,6 +2109,8 @@ func _update_skeleton(dt: float, active_pose: String) -> void:
 		_skel.set_bone_pose_position(_bones.Head, poll + Vector3(0, 0.05, 0.044) * reach)
 		var neck := _skel.get_bone_rest(_bones.Neck).origin
 		_skel.set_bone_pose_position(_bones.Neck, neck + Vector3(0, -0.018, 0.035) * reach)
+		if _maturity > 0.0 and active_pose == "gather" and _reaching_for_fruit and _preview_pose.is_empty():
+			_aim_at_branch()
 		_update_expression(dt, active_pose)
 		_ground_legs(active_pose, dt)
 		_update_muzzle(dt, active_pose)
@@ -1989,7 +2127,7 @@ func _update_contact_shadow(active_pose: String) -> void:
 	var scale_y := lerpf(1.0, 0.86, _lie_progress) * clampf(1.0 - lift * 0.85, 0.62, 1.15)
 	if active_pose == "stretch":
 		scale_y *= 1.14
-	_shadow_mesh.scale = Vector3(scale_x, scale_y, 1.0)
+	_shadow_mesh.scale = Vector3(scale_x * (1.0 + 0.46 * _maturity), scale_y * (1.0 + 0.35 * _maturity), 1.0)
 	var mat := _shadow_mesh.material_override as StandardMaterial3D
 	if mat != null:
 		var day_alpha := 1.0 if _daylight == "day" else (0.78 if _daylight == "dusk" else 0.45)

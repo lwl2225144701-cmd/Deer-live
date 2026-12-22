@@ -879,8 +879,10 @@ func _build_deer_drawer() -> void:
 	var rel: Dictionary = _snapshot.get("relationshipView", {})
 	var sim: Dictionary = _snapshot.get("simulation", {})
 
-	_add_note("%s · 第 %d 步 · 位置 (%d, %d)" % [
-		String(agent.get("name", "小鹿")),
+	var stage: String = str(_snapshot.get("growthStage", "fawn"))
+	var stage_name: String = {"fawn": "幼年", "yearling": "成长", "stag": "成熟"}.get(stage, "幼年")
+	_add_note("%s · %s期 · 第 %d 步 · 位置 (%d, %d)" % [
+		String(agent.get("name", "小鹿")), stage_name,
 		int(world.get("tick", 0)),
 		int(agent.get("x", 0)),
 		int(agent.get("y", 0)),
@@ -942,7 +944,10 @@ func _build_deer_drawer() -> void:
 	_add_preview_row({"gather": "低头采集", "eat": "进食咀嚼", "hurt": "受惊恢复"})
 	_add_preview_row({"stretch": "伸懒腰", "shake": "抖水珠", "groom": "理毛"})
 	_add_preview_row({"happy": "欢喜蹦跳", "alert": "警觉张望"})
-	_add_preview_row({"run": "林间奔跑", "jump": "腾身跳跃"})
+	var movement: Dictionary = {"run": "林间奔跑", "jump": "腾身跳跃"}
+	if stage in ["yearling", "stag"]:
+		movement["defend"] = "短角前顶" if stage == "yearling" else "挑角自卫"
+	_add_preview_row(movement)
 
 	_add_note("心智模型：%s" % String(sim.get("model", "—")), 12, Color(0.42, 0.39, 0.31, 0.85))
 

@@ -7,6 +7,7 @@ const LEG_PHASE_OFFSETS: Array[float] = [0.0, 0.5, 0.25, 0.75]  # 4-beat feline 
 const Capture = preload("res://scripts/lynx_capture.gd")
 const POUNCE_DURATION: float = Capture.DURATION
 var capture: Capture = Capture.new()
+var parried: bool = false
 var strike_hit: bool = false
 
 var body_root: Node3D
@@ -177,6 +178,8 @@ func sync(forest: Node, w: Dictionary, env: Dictionary, effects: Dictionary = {}
 	var new_pos: Vector3 = forest.grid_to_walk_3d(goal.x, goal.y)
 	var pulse_fresh: bool = pulse_seq > last_pulse_seq and last_tick >= 0 and tick == last_tick
 	var fresh: bool = (tick == last_tick + 1 and last_tick >= 0) or pulse_fresh
+	if tick != last_tick:
+		parried = fresh and effects.has("defense")
 	if tick != last_tick and not fresh:
 		position = new_pos
 		route.clear()
@@ -321,7 +324,13 @@ func animate(forest: Node, dt: float) -> void:
 		forest._audio.play_action_sfx("lynx", position)
 	var watch: Vector3 = (strike_point if strike > 0.0 else last_observation) - position
 	var flat_watch: float = Vector2(watch.x, watch.z).length()
-	var lock_prey: bool = (tracking or strike > 0.0) and mode != "retreat" and flat_watch < 20.0
+	# Sample the deer's actual pose, even if it first has to stand up. A guard
+	# cuts short the approach before the jaws can close or create a second hit.
+	var guard_phase: float = forest._fawn.defense_phase() if parried and not wants_move else -1.0
+	if guard_phase >= 0.0:
+		watch = forest._fawn.get_world_pos() - position
+		flat_watch = Vector2(watch.x, watch.z).length()
+	var lock_prey: bool = ((tracking or strike > 0.0) and mode != "retreat" or guard_phase >= 0.0) and flat_watch < 20.0
 	var prey_yaw: float = atan2(watch.x, watch.z) if flat_watch > 0.05 else rotation.y
 
 	# Smooth acceleration & deceleration; during active pounce lock body yaw straight onto the prey!
@@ -406,6 +415,14 @@ func animate(forest: Node, dt: float) -> void:
 	var leap_y: float = 0.31 * capture.flight + 0.18 * capture.spring
 	var recover_dip: float = 0.36 * capture.landing
 	var target_root_z: float = strike_reach * capture.reach - 0.15 * active_coil
+	if guard_phase >= 0.0 and flat_watch < 4.0:
+		var close_in: float = smoothstep(0.17, 0.51, guard_phase) - smoothstep(0.53, 0.81, guard_phase)
+		var recoil: float = sin(PI * smoothstep(0.52, 0.93, guard_phase))
+		var clearance: float = 2.00 if forest._fawn.growth_stage == "stag" else 1.61
+		target_root_z += clampf(flat_watch - clearance, 0.0, 1.85) * close_in - 0.22 * recoil
+		lunge += 0.60 * close_in
+		leap_y += 0.13 * close_in + 0.19 * recoil
+		recover_dip += 0.65 * recoil
 	var target_root_y: float = 0.064 * bound_w * maxf(0.0,sin(phase)) + leap_y - 0.11*active_coil - 0.07*recover_dip - 0.24*rest_w
 	var root_z: float = lerpf(body_root.position.z,target_root_z,1.0-exp(-32.0*step_dt))
 	var here: Vector2 = Vector2(position.x,position.z)

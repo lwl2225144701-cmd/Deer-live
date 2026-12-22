@@ -2,7 +2,7 @@ import { channel } from '../world/passage.ts';
 import { resolve } from 'node:path';
 import { terrainFromPlaces } from "../world/procedural-forest.ts";
 import { advancePredatorPulse, lynxSenses, MAX_PULSES_PER_TICK, withWildlife } from '../world/predators.ts';
-import { applyEnvironmentPatch, applyVisitorAction, effectiveRegrowCadence, emergentMeetingSpot, environmentOf, familiarNestsOf, familiarTrailsOf, hazardKind, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, plantView, SEASON_REGROW_MULTIPLIER, STARVATION_WARN_AT, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
+import { applyEnvironmentPatch, applyVisitorAction, effectiveRegrowCadence, emergentMeetingSpot, environmentOf, familiarNestsOf, familiarTrailsOf, growthStage, hazardKind, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, plantView, SEASON_REGROW_MULTIPLIER, STARVATION_WARN_AT, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
@@ -17,7 +17,7 @@ import { CalibrationStore } from '../calibration/store.ts';
 import type { MotivationStore } from '../motivation/store.ts';
 
 // 页面只读投影：世界规则、危害解析、感知范围都在服务端算好，前端不重复实现。
-const ACTION_LABELS: Record<string, string> = { move: '移动', sprint: '疾奔', explore: '探索', rest: '休息', eat: '进食', gift: '回赠' };
+const ACTION_LABELS: Record<string, string> = { move: '移动', sprint: '疾奔', explore: '探索', rest: '休息', eat: '进食', gift: '回赠', defend: '顶角自卫' };
 const HAZARD_NOTE = /（[^（）]*危险在消耗身体[^（）]*）\s*$/;
 const VISITOR_STARTLE_NOTE = /（(?:[^（）]*，)?受访客惊动消耗身体：精力-\d+）/;
 const VISITOR_QUIET_NOTE = /（访客在近旁安静停留，未受伤害）/;
@@ -400,6 +400,7 @@ export class WorldController {
       eventViews,
       journalViews,
       ...(this.scene ? { scene: this.scene } : {}),
+      growthStage: growthStage(world.tick),
       goalView: goalView(world, events, learning),
       perception: { lynx: lynxSenses(world,this.settings.life) ?? {}, visionRadius: this.settings.life.visionRadius, cells: perception.nearby, ...(perception.wildlife ? { wildlife: perception.wildlife } : {}) },
       hazards: [...hazards].map(([position, damage]) => ({ position, ...damage })),

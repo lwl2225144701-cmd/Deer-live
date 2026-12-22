@@ -36,6 +36,10 @@ function reconcileActionAfterMidThinkPulse(
   reason: string,
   life: LifeSettings,
 ): { action: Action; reason: string } {
+  // A pulse may change attack mode without changing position or health.
+  if (action.type === 'defend' && !choices(after, life).some(c => c.id === 'defend')) {
+    return { action: {type: 'rest'}, reason: `${reason}（近身防卫条件已变化，收势歇息）` };
+  }
   if ((action.type !== 'sprint' && action.type !== 'move') || !driftedDuringInference(before, after)) {
     return { action, reason };
   }
