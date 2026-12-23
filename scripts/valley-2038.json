@@ -1,0 +1,384 @@
+{
+  "seed": 2038,
+  "world": {
+    "width": 22,
+    "height": 9,
+    "foodRegrowEveryTicks": 84,
+    "places": [
+      {
+        "x": 1,
+        "y": 3,
+        "name": "风铃小屋",
+        "food": 0,
+        "capacity": 0
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "name": "草坪醋栗丛",
+        "food": 1,
+        "capacity": 1,
+        "foodKind": "spring_sprout",
+        "foodRegrowEveryTicks": 84,
+        "cadence": {
+          "spring": 60,
+          "summer": 84,
+          "autumn": 97,
+          "winter": 185
+        }
+      },
+      {
+        "x": 4,
+        "y": 4,
+        "name": "浅滩早果丛",
+        "food": 2,
+        "capacity": 2,
+        "foodKind": "spring_sprout",
+        "foodRegrowEveryTicks": 65,
+        "cadence": {
+          "spring": 47,
+          "summer": 65,
+          "autumn": 75,
+          "winter": 143
+        }
+      },
+      {
+        "x": 5,
+        "y": 1,
+        "name": "林间溪流",
+        "food": 0,
+        "capacity": 0
+      },
+      {
+        "x": 5,
+        "y": 3,
+        "name": "渡溪浅滩",
+        "food": 0,
+        "capacity": 0
+      },
+      {
+        "x": 5,
+        "y": 7,
+        "name": "静水池塘",
+        "food": 0,
+        "capacity": 0
+      },
+      {
+        "x": 6,
+        "y": 2,
+        "name": "泥沼黑莓丛",
+        "food": 2,
+        "capacity": 2,
+        "foodRegrowEveryTicks": 70,
+        "hazard": {
+          "energy": 5,
+          "hunger": 5
+        },
+        "foodKind": "hazard_forage",
+        "cadence": {
+          "spring": 70,
+          "summer": 53,
+          "autumn": 46,
+          "winter": 126
+        }
+      },
+      {
+        "x": 6,
+        "y": 5,
+        "name": "避风石凹",
+        "food": 0,
+        "capacity": 0,
+        "sanctuary": {
+          "radius": 1,
+          "kind": "hollow"
+        }
+      },
+      {
+        "x": 8,
+        "y": 1,
+        "name": "松根苔藓地",
+        "food": 2,
+        "capacity": 2,
+        "foodKind": "winter_forage",
+        "foodRegrowEveryTicks": 28,
+        "cadence": {
+          "spring": 28,
+          "summer": 34,
+          "autumn": 28,
+          "winter": 22
+        }
+      },
+      {
+        "x": 9,
+        "y": 3,
+        "name": "苔藓岩石",
+        "food": 0,
+        "capacity": 0
+      },
+      {
+        "x": 10,
+        "y": 5,
+        "name": "暖坡浆果丛",
+        "food": 3,
+        "capacity": 3,
+        "foodKind": "summer_berry",
+        "foodRegrowEveryTicks": 42,
+        "cadence": {
+          "spring": 42,
+          "summer": 27,
+          "autumn": 36,
+          "winter": 84
+        }
+      },
+      {
+        "x": 11,
+        "y": 2,
+        "name": "橡根蘑菇圈",
+        "food": 2,
+        "capacity": 2,
+        "foodRegrowEveryTicks": 0,
+        "foodCycle": {
+          "period": 30,
+          "open": 18,
+          "phase": 4
+        },
+        "cadence": {
+          "spring": 0,
+          "summer": 0,
+          "autumn": 0,
+          "winter": 0
+        }
+      },
+      {
+        "x": 11,
+        "y": 4,
+        "name": "林深野莓丛",
+        "food": 3,
+        "capacity": 3,
+        "foodKind": "hazard_forage",
+        "foodRegrowEveryTicks": 60,
+        "hazard": {
+          "energy": 5,
+          "hunger": 3,
+          "health": 6
+        },
+        "cadence": {
+          "spring": 60,
+          "summer": 45,
+          "autumn": 39,
+          "winter": 108
+        }
+      },
+      {
+        "x": 11,
+        "y": 7,
+        "name": "松林松籽坡",
+        "food": 2,
+        "capacity": 2,
+        "foodKind": "autumn_nut",
+        "foodRegrowEveryTicks": 54,
+        "cadence": {
+          "spring": 62,
+          "summer": 49,
+          "autumn": 31,
+          "winter": 78
+        }
+      },
+      {
+        "x": 12,
+        "y": 1,
+        "name": "松林入口",
+        "food": 1,
+        "capacity": 1,
+        "foodKind": "winter_forage",
+        "foodRegrowEveryTicks": 33,
+        "cadence": {
+          "spring": 33,
+          "summer": 40,
+          "autumn": 33,
+          "winter": 26
+        }
+      },
+      {
+        "x": 13,
+        "y": 3,
+        "name": "倒木边的野莓",
+        "food": 2,
+        "capacity": 2,
+        "foodKind": "hazard_forage",
+        "foodRegrowEveryTicks": 61,
+        "hazard": {
+          "energy": 4,
+          "health": 5
+        },
+        "cadence": {
+          "spring": 61,
+          "summer": 46,
+          "autumn": 40,
+          "winter": 110
+        }
+      },
+      {
+        "x": 14,
+        "y": 2,
+        "name": "高地雪芽丛",
+        "food": 2,
+        "capacity": 2,
+        "foodKind": "winter_forage",
+        "foodRegrowEveryTicks": 35,
+        "cadence": {
+          "spring": 35,
+          "summer": 42,
+          "autumn": 35,
+          "winter": 27
+        }
+      },
+      {
+        "x": 14,
+        "y": 5,
+        "name": "林间野栗丛",
+        "food": 2,
+        "capacity": 2,
+        "foodKind": "autumn_nut",
+        "foodRegrowEveryTicks": 51,
+        "cadence": {
+          "spring": 59,
+          "summer": 46,
+          "autumn": 30,
+          "winter": 74
+        }
+      },
+      {
+        "x": 16,
+        "y": 1,
+        "name": "岩洞口",
+        "food": 0,
+        "capacity": 0,
+        "foodRegrowEveryTicks": 0
+      },
+      {
+        "x": 16,
+        "y": 5,
+        "name": "暗隙菌菇圈",
+        "food": 3,
+        "capacity": 3,
+        "foodRegrowEveryTicks": 89,
+        "hazard": {
+          "energy": 4,
+          "health": 6
+        },
+        "foodKind": "hazard_forage",
+        "cadence": {
+          "spring": 89,
+          "summer": 67,
+          "autumn": 58,
+          "winter": 160
+        }
+      },
+      {
+        "x": 18,
+        "y": 3,
+        "name": "石隙野莓丛",
+        "food": 2,
+        "capacity": 2,
+        "foodKind": "summer_berry",
+        "foodRegrowEveryTicks": 53,
+        "cadence": {
+          "spring": 53,
+          "summer": 34,
+          "autumn": 45,
+          "winter": 106
+        }
+      },
+      {
+        "x": 19,
+        "y": 2,
+        "name": "高地花甸草莓丛",
+        "food": 4,
+        "capacity": 4,
+        "foodKind": "summer_berry",
+        "foodRegrowEveryTicks": 54,
+        "foodCycle": {
+          "period": 30,
+          "open": 19,
+          "phase": 21
+        },
+        "cadence": {
+          "spring": 54,
+          "summer": 35,
+          "autumn": 46,
+          "winter": 108
+        }
+      },
+      {
+        "x": 19,
+        "y": 5,
+        "name": "向阳花甸莓丛",
+        "food": 2,
+        "capacity": 2,
+        "foodKind": "summer_berry",
+        "foodRegrowEveryTicks": 47,
+        "cadence": {
+          "spring": 47,
+          "summer": 31,
+          "autumn": 40,
+          "winter": 94
+        }
+      },
+      {
+        "x": 20,
+        "y": 3,
+        "name": "高地望风苔岩",
+        "food": 0,
+        "capacity": 0
+      },
+      {
+        "x": 20,
+        "y": 6,
+        "name": "林下冬芽丛",
+        "food": 2,
+        "capacity": 2,
+        "foodKind": "winter_forage",
+        "foodRegrowEveryTicks": 28,
+        "cadence": {
+          "spring": 28,
+          "summer": 34,
+          "autumn": 28,
+          "winter": 22
+        }
+      }
+    ]
+  },
+  "profiles": {
+    "winter_forage": {
+      "spring": 36,
+      "summer": 43,
+      "autumn": 36,
+      "winter": 28
+    },
+    "autumn_nut": {
+      "spring": 55,
+      "summer": 43,
+      "autumn": 28,
+      "winter": 70
+    },
+    "summer_berry": {
+      "spring": 53,
+      "summer": 34,
+      "autumn": 45,
+      "winter": 106
+    },
+    "spring_sprout": {
+      "spring": 37,
+      "summer": 52,
+      "autumn": 60,
+      "winter": 114
+    },
+    "hazard_forage": {
+      "spring": 36,
+      "summer": 27,
+      "autumn": 23,
+      "winter": 65
+    }
+  }
+}

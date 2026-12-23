@@ -762,6 +762,12 @@ func _build_terrain_mesh() -> void:
 	terrain_mi.mesh = mesh
 	terrain_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+	_init_terrain_material()
+	terrain_mi.material_override = _terrain_mat
+	_static_props_root.add_child(terrain_mi)
+
+
+func _init_terrain_material() -> void:
 	_terrain_mat = ShaderMaterial.new()
 	_terrain_mat.shader = load("res://shaders/terrain_3d.gdshader")
 	_terrain_mat.set_shader_parameter("tex_meadow", _lib.load_terrain_texture("terrain_meadow_grass"))
@@ -772,8 +778,6 @@ func _build_terrain_mesh() -> void:
 	_terrain_mat.set_shader_parameter("water_level", WATER_LEVEL)
 	_terrain_mat.set_shader_parameter("path_start", _path_origin)
 	_terrain_mat.set_shader_parameter("path_span", _path_span)
-	terrain_mi.material_override = _terrain_mat
-	_static_props_root.add_child(terrain_mi)
 
 
 func _build_water_mesh() -> void:
@@ -3385,6 +3389,12 @@ func focus_cell(gx: float, gy: float) -> void:
 	_cam_target_dist = clampf(_cam_target_dist, 12.0, 24.0)
 
 
+func _limit_camera_target() -> void:
+	# Clamp camera target inside the playable forest bounds
+	_cam_target.x = clampf(_cam_target.x, -2.0, float(_world_w) * TILE_SIZE + 2.0)
+	_cam_target.z = clampf(_cam_target.z, -2.0, float(_world_h) * TILE_SIZE + 2.0)
+
+
 func _update_camera(delta: float) -> void:
 	# Keyboard WASD / Arrows panning
 	var move := Vector2.ZERO
@@ -3412,9 +3422,7 @@ func _update_camera(delta: float) -> void:
 	else:
 		_cam_target.y = lerpf(_cam_target.y, maxf(sample_height(_cam_target.x, _cam_target.z) + 0.45, 0.1), 1.0 - exp(-6.5 * delta))
 
-	# Clamp camera target inside the playable forest bounds
-	_cam_target.x = clampf(_cam_target.x, -2.0, float(_world_w) * TILE_SIZE + 2.0)
-	_cam_target.z = clampf(_cam_target.z, -2.0, float(_world_h) * TILE_SIZE + 2.0)
+	_limit_camera_target()
 
 	_cam_dist = lerpf(_cam_dist, _cam_target_dist, 1.0 - exp(-10.0 * delta))
 	var target_fov: float = 26.0 if _cinema_cam else 38.0
