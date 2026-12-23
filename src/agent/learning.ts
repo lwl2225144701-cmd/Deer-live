@@ -5,14 +5,29 @@ export type ExplorationFact = {
   x: number; y: number; attempts: number; emptyAttempts: number; foodCollected: number;
   energySpent: number; firstTick: number; lastTick: number; lastFoodRemaining: number;
 };
-export type ExplorationGoal = { x: number; y: number; selectedAt: number; source: 'ollama'; stalledMoves: number; bestDistance: number; purpose?: 'forage' };
+export type ExplorationGoal = { x: number; y: number; selectedAt: number; source: 'ollama'; stalledMoves: number; bestDistance: number; purpose?: 'forage'; observedDamage?: string };
+export type LocomotionMove = { tick: number; from: { x: number; y: number }; to: { x: number; y: number }; source: string };
 export type LearningContext = {
   facts: ExplorationFact[];
-  recentMoves: { tick: number; from: { x: number; y: number }; to: { x: number; y: number }; source: string }[];
+  recentMoves: LocomotionMove[];
   immediateReversals: number;
   goal: ExplorationGoal | null;
 };
 export type LearningRecord = { offered: LearningContext; goalBeforeAction?: ExplorationGoal | null; goalAfter: ExplorationGoal | null; goalEnd?: 'explored' | 'stalled' };
+
+// 单一事实源：判定紧邻两步位移（含普通移动、2 格疾奔及二者混用）是否沿同轴原路反向折返。
+export function isImmediateAxisReversal(
+  prev: Pick<LocomotionMove, 'tick' | 'from' | 'to'>,
+  curr: Pick<LocomotionMove, 'tick' | 'from' | 'to'>,
+): boolean {
+  if (curr.tick !== prev.tick + 1) return false;
+  if (curr.to.x === prev.from.x && curr.to.y === prev.from.y) return true;
+  const pdx = Math.sign(prev.to.x - prev.from.x);
+  const pdy = Math.sign(prev.to.y - prev.from.y);
+  const cdx = Math.sign(curr.to.x - curr.from.x);
+  const cdy = Math.sign(curr.to.y - curr.from.y);
+  return (pdx !== 0 || pdy !== 0) && cdx === -pdx && cdy === -pdy;
+}
 
 // Statistics describe observed outcomes, never inferred permanent world rules.
 export function explorationFacts(events: Event[]): ExplorationFact[] {

@@ -7,8 +7,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { Store } from '../src/storage/store.ts';
 import { WorldController } from '../src/web/controller.ts';
 import { DEFAULT_SETTINGS } from '../src/config/settings.ts';
-import { advance, initialWorld } from '../src/world/world.ts';
-import { advancePredatorPulse } from '../src/world/predators.ts';
+import { advance, initialWorld, SPRINT_MIN_ENERGY } from '../src/world/world.ts';
+import { advancePredatorPulse, PULSE_ENERGY_LOSS } from '../src/world/predators.ts';
 import { createExperienceFact, ExperienceStore } from '../src/experience/store.ts';
 import { candidateActionIds, retrieveHints } from '../src/experience/facts.ts';
 import type { Brain } from '../src/agent/brain.ts';
@@ -74,12 +74,12 @@ test('思考期间追近和扑咬，暂停与重新打开存档均不重复伤�
   const hit = f.controller.snapshot();
   assert.equal(hit.world.tick, 0);
   assert.equal(hit.world.agent.health, 86);
-  assert.equal(hit.world.agent.energy, 70);
+  assert.equal(hit.world.agent.energy, 80 - PULSE_ENERGY_LOSS);
   assert.equal(hit.predatorPulse?.seq, 2);
   assert.equal(hit.events.length, 0);
   assert.equal(hit.eventViews.length, 0);
   assert.equal(hit.journalViews.length, 1);
-  assert.match(hit.journalViews[0].summary, /精力-10，健康-14/);
+  assert.match(hit.journalViews[0].summary, new RegExp(`精力-${PULSE_ENERGY_LOSS}，健康-14`));
   assert.equal(f.store.lifetimeStats().totalEvents, 0);
   assert.equal(f.store.lifetimeStats().predatorPounces, 1);
   await f.reopen();
@@ -114,7 +114,7 @@ test('延迟决策从最新伤情起算，行动和步间受击分开记录，�
   assert.equal(snap.simulation.error, null);
   assert.equal(snap.world.tick, 1);
   assert.equal(snap.events[0].experience!.before.health, 86);
-  assert.equal(snap.events[0].experience!.before.energy, 70);
+  assert.equal(snap.events[0].experience!.before.energy, 80 - PULSE_ENERGY_LOSS);
   assert.equal(snap.journalViews.length, 2);
   assert.equal(snap.journalViews[1].actionLabel, '休息');
   assert.equal(f.exp.factCount(), 2);
@@ -215,7 +215,7 @@ test('旧库同一步的休息记录和待写事实与后来的扑咬共存，�
 });
 
 test('思考期间山猫脉冲耗掉精力或堵住疾奔路线时，优雅降级执行而不抛非法疾奔中断世界', async t => {
-  // 场景 A：思考前精力 14 可向西疾奔，思考期间遭脉冲扑咬精力降至 4（<10），优雅降级为同向普通移动而非红条报错暂停
+  // 场景 A：思考前精力足以向西疾奔，思考期间遭脉冲扑咬精力跌破 SPRINT_MIN_ENERGY，优雅降级为同向普通移动而非红条报错暂停
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const dir = mkdtempSync(join(tmpdir(), 'deer-pulse-sprint-'));
   const settings = structuredClone(DEFAULT_SETTINGS);
@@ -223,13 +223,14 @@ test('思考期间山猫脉冲耗掉精力或堵住疾奔路线时，优雅降�
   settings.life.predators = 1;
   settings.memory.experience.enabled = true;
   settings.memory.experience.path = join(dir, 'experience.json');
+  const startEnergy = SPRINT_MIN_ENERGY + PULSE_ENERGY_LOSS - 1;
   settings.initialWorld = {
     width: 22, height: 9,
     places: [
       { x: 2, y: 3, name: '林间小屋', food: 0, capacity: 0 },
       { x: 17, y: 2, name: '岩洞口', food: 0, capacity: 0 },
     ],
-    agent: { name: '小鹿', x: 9, y: 3, hunger: 20, energy: 14, curiosity: 10, food: 0, health: 100 },
+    agent: { name: '小鹿', x: 9, y: 3, hunger: 20, energy: startEnergy, curiosity: 10, food: 0, health: 100 },
   };
   const seed = initialWorld(settings.initialWorld);
   seed.predators = [{ x: 10, y: 3, mode: 'stalk', waypoint: 0, cooldown: 0, stamina: 100, hunger: 70 }];
@@ -251,8 +252,8 @@ test('思考期间山猫脉冲耗掉精力或堵住疾奔路线时，优雅降�
   t.after(async () => { await controller.close(); store.close(); rmSync(dir, { recursive: true, force: true }); });
 
   controller.start();
-  t.mock.timers.tick(1400); // 山猫脉冲扑咬：精力 14 -> 4
-  assert.equal(controller.snapshot().world.agent.energy, 4);
+  t.mock.timers.tick(1400); // 山猫脉冲扑咬：精力跌破 SPRINT_MIN_ENERGY
+  assert.equal(controller.snapshot().world.agent.energy, SPRINT_MIN_ENERGY - 1);
   release();
   await new Promise<void>(resolve => setImmediate(resolve));
 

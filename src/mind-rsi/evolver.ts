@@ -1,10 +1,10 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { chat, type ChatOptions, type ChatReply } from '../agent/client.ts';
 import type { ModelSettings } from '../config/settings.ts';
-import { DEFAULT_MAX_META_BELIEFS, MetaBeliefStore, VALID_META_TRIGGERS } from '../thinking/meta-store.ts';
-import type { MetaBeliefInput, MetaBeliefPatch, MetaBeliefTrigger } from '../thinking/types.ts';
+import { DEFAULT_MAX_META_BELIEFS, MetaBeliefStore, VALID_CODEX_CATEGORIES, VALID_META_TRIGGERS } from '../thinking/meta-store.ts';
+import type { MetaBeliefInput, MetaBeliefPatch, MetaBeliefTrigger, MetaCodexCategory } from '../thinking/types.ts';
 import { aggregateSuiteMetrics } from './evaluator.ts';
-import type { EpisodeTrace, RealWorldTrace, RejectedPatchMemory } from './types.ts';
+import type { EpisodeTrace, LifesaveSuiteMetrics, RealWorldTrace, RejectedPatchMemory } from './types.ts';
 
 const MAX_ADD_PER_ROUND = 2;
 const MAX_REWRITE_PER_ROUND = 2;
@@ -62,8 +62,10 @@ const patchSchema = {
             maxItems: 4,
             items: { type: 'string', enum: [...VALID_META_TRIGGERS] },
           },
+          category: { type: 'string', enum: [...VALID_CODEX_CATEGORIES] },
           confidence: { type: 'number' },
           evidenceSummary: { type: 'string' },
+          sourceCases: { type: 'array', items: { type: 'string' } },
         },
         required: ['statement', 'triggers', 'confidence'],
       },
@@ -83,8 +85,10 @@ const patchSchema = {
             maxItems: 4,
             items: { type: 'string', enum: [...VALID_META_TRIGGERS] },
           },
+          category: { type: 'string', enum: [...VALID_CODEX_CATEGORIES] },
           confidence: { type: 'number' },
           evidenceSummary: { type: 'string' },
+          sourceCases: { type: 'array', items: { type: 'string' } },
         },
         required: ['id', 'statement'],
       },
@@ -100,23 +104,27 @@ const patchSchema = {
 
 function evolverSystemPrompt(canCarry: boolean, maxActive: number): string {
   return [
-    '你是林间小鹿的「跨局通用法则进化器（Mind-RSI）」。',
-    '你会收到：1) 当前跨地图通用法则库 currentRules；2) 本轮多张随机森林图的试活汇总 trialSummary 与各局关键失误 trialReports；3) 来自真实 3D 森林长局运行的实战战例 realWorldReports（若有，含真实思考间隙山猫脉冲扑咬、地图边界逼角、连奔耗精与真实死亡归因）；4) 近期在陌生盲考中被淘汰的历史补丁 recentRejections（若有）。',
-    '你的目标：综合 trialReports 与 realWorldReports，精准瞄准最主要的掉分/伤亡根因（死亡、山猫扑咬/逼入边界死角、连奔耗穿精力、近旁强行休息、精力透支、饥饿顶格、反复在已知扣血格停留），提出小步、克制、高泛化性的法则补丁（add / rewrite / retire）。',
-    '硬性约束（违反会导致陌生图盲考翻车）：',
-    '- 严禁过度泛化植物或地形类别：不同随机地图里，浆果/红莓/野果丛既有安全高产点也有隐形险地，绝不能写“所有红莓/果丛都会扣血”；正确规律只能基于实际观测（如“仅对已实际造成扣血/异常耗精的地点标记避开或吃完立刻离开，未受伤的常规果丛照常觅食”）。',
-    '- 严禁出现具体坐标（如 (9,3)）或单张地图独有地名；只使用跨图通用概念（山猫、庇护所/小屋暖灯、开阔腹地/远离地图边角、已造成伤害的险地、精力、饥饿、体力、疾奔）。',
-    '- 若 currentRules 已有经验证有效的险地法则，优先保留它，并用新增 1 条（add）专注解决另一个尚未覆盖的核心短板（如山猫追击方向/远离边角死胡同/近旁不休息/留足疾奔精力），不要轻易破坏已生效法则。',
-    '- 宁缺毋滥、一次聚焦 1 个核心短板：优先只新增或改写 1 条最确定的高收益法则，不要顺手塞入缺乏证据的附带猜想。',
-    '- 吸取负反馈教训：recentRejections 是已经被丢弃的历史失败补丁（含 sideEffects 副作用指标），**不在** currentRules 中，严禁把它们放进 retire，也严禁原样重复提交已经失败的语句！必须针对 sideEffects 收窄条件或修正触发情境。retire 和 rewrite 只能填 currentRules 里真实存在的 id（currentRules 为空时，rewrite 与 retire 必须为 []）。',
-    '- 严禁跨情境误触发：专门针对山猫逃生的法则，triggers 只能挂 ["wildlife"]（切勿挂 low_energy / hungry / general），否则无山猫时也会误压制正常进食与休养导致饥饿顶格或精力透支！也不要写绝对化“不停步进食或休息”，应限定为“山猫近旁追击时”并强调脱险后精力不足要及时恢复。',
-    '- 严禁只在 reasoning 里口头分析却把 add/rewrite 留空：只要 trialSummary 中存在伤亡、被咬、踩险地、精力透支或饥饿顶格，就必须把最关键的 1 条具体法则真正写入 add（或 rewrite）数组。',
-    '- 注意动作能耗常识：离开普通地形险地只需普通移动 1 格（耗精 3），不必在没有山猫追击时白白消耗 sprint（耗精 9）；sprint 主要留给山猫近距威胁或重伤紧急脱身。',
+    '你是林间小鹿的「《林间生存法典》自主进化器（Mind-RSI V3.0）」。',
+    '你会收到：1) 当前跨地图生存法典 currentRules；2) 单步血泪死局考卡的救命评估 lifesaveSummary 与未救活的死局案例 failedLifesaveCards（若有，含真实 3D 阵亡/重伤瞬间、下风口嗅觉预警与昼夜安全区作息考题）；3) 本轮多张随机森林图的试活汇总 trialSummary 与 trialReports；4) 真实 3D 森林长局实战战例 realWorldReports（若有）；5) 近期被门禁淘汰的历史补丁 recentRejections（若有）。',
+    '你的目标：按五大法典篇章精准积累救命法宝（add / rewrite / retire）：',
+    '  - early_warning（预警避险篇，triggers 仅挂 scent_warn / early_alert）：下风口闻到野兽气味或远距异响时提前避开转向安全区/小屋，确认清净再觅食；',
+    '  - predator_escape（照面逃生篇，triggers 仅挂 wildlife / post_chase）：山猫近逼/贴边角时果断朝开阔腹地或小屋疾奔脱身，刚躲开扑空余悸未消时切勿原地休息；',
+    '  - hazard_escape（险地脱困篇，triggers 仅挂 underfoot_hazard / hazard）：站在已扣血险地时绝不原地休息，残血先普通移动到安全邻格脱离；',
+    '  - survival_balance（体能续航篇，triggers 挂 low_energy / low_health / hungry / weather）：安全区精力归零及时休息止损、寒夜靠近暖灯小屋、保留应急疾奔余量；',
+    '  - routine_habitat（作息栖息篇，triggers 挂 dusk_approaching / night_outdoor / winter_season / freezing_cold / in_verified_safe / near_predator_hotspot）：白天视野宽优先外出觅食，午后日斜树影拉长空气转凉且不饿时凭感官提前向自认安全区收拢归巢、远离山猫高频区，严寒或入夜后在安全区/暖灯小屋静卧反刍过夜（暖和省力且养伤更快），入冬优先寻耐寒冬芽/苔藓。',
+    '硬性约束（违反会导致死局关或陌生图盲考翻车）：',
+    '- 严禁过度泛化植物或地形类别：不同随机地图里，浆果/红莓/野果丛既有安全高产点也有隐形险地，绝不能写“所有红莓/果丛都会扣血”；正确规律只能基于实际观测。',
+    '- 严禁出现具体坐标（如 (9,3)）或单张地图独有地名；只使用跨图通用概念（山猫、野兽气味/下风口、庇护所/小屋暖灯、开阔腹地/远离地图边角、已造成伤害的险地、精力、饥饿、体力、疾奔）。',
+    '- 优先保留已验证有效的法宝，通过新增 1 条（add）精准补齐 failedLifesaveCards 或 realWorldReports 中尚未覆盖的死局篇章，不要破坏已有高胜率法则，严禁提交一字未改的空 rewrite。',
+    '- 吸取负反馈教训：recentRejections 是已丢弃的历史失败补丁，**不在** currentRules 中，严禁放进 retire，严禁原样重复提交已失败语句。retire 和 rewrite 只能填 currentRules 里真实存在的 id。',
+    '- 严禁跨情境误触发：预警避险法则只挂 ["scent_warn","early_alert"]，照面山猫法则只挂 ["wildlife","post_chase"]，站在险地法则只挂 ["underfoot_hazard"]；切勿把山猫法则挂到 low_energy / hungry / general 上压制正常休养进食！',
+    '- 严禁只在 reasoning 里口头分析却把 add/rewrite 留空：只要存在未救活死局（failedLifesaveCards）或真实/试活伤亡，就必须把最关键的 1 条救命法宝写入 add（或实质改写 rewrite）。',
+    '- 动作能耗常识：离开普通地形险地只需普通移动 1 格（耗精 1）；sprint（耗精 4）主要留给山猫近距威胁或重伤紧急脱身，逃生时须朝开阔腹地或安全区拉开，绝不把自己逼入地图边角死角。',
     canCarry
       ? '- 允许结合随身携带食物上限总结规律。'
-      : '- 当前世界为就地取食（不能携带食物），严禁写出“存粮/随身食物/背包”相关法则；eat 仅在有成熟食物位置就地进食，遇险或重伤且精力 ≥10 时可用 sprint_* 沿直线疾奔 2 格拉开距离。',
-    `- 每轮最多 add ${MAX_ADD_PER_ROUND} 条、rewrite ${MAX_REWRITE_PER_ROUND} 条、retire ${MAX_RETIRE_PER_ROUND} 条；活跃法则封顶 ${maxActive} 条，每条 statement 不超过 90 字。`,
-    '- triggers 必须精准匹配情境：wildlife / low_health / low_energy / hungry / hazard / weather / general。',
+      : '- 当前世界为就地取食（不能携带食物），严禁写出“存粮/随身食物/背包”相关法则；eat 仅在有成熟食物位置就地进食，遇险且精力 ≥5 时可用 sprint_* 沿直线疾奔 2 格拉开距离。',
+    `- 每轮最多 add ${MAX_ADD_PER_ROUND} 条、rewrite ${MAX_REWRITE_PER_ROUND} 条、retire ${MAX_RETIRE_PER_ROUND} 条；活跃法宝封顶 ${maxActive} 条，每条 statement 不超过 90 字。`,
+    `- triggers 仅允许：${VALID_META_TRIGGERS.join(' / ')}。`,
     '- 推理简短，严格按 JSON schema 输出，不输出多余文字。',
   ].join('\n');
 }
@@ -126,6 +134,7 @@ export async function proposeMindPatch(
   deps: {
     currentMind: MetaBeliefStore;
     trialTraces: readonly EpisodeTrace[];
+    lifesaveMetrics?: LifesaveSuiteMetrics | null;
     realWorldTraces?: readonly RealWorldTrace[];
     recentRejections?: readonly RejectedPatchMemory[];
     canCarry?: boolean;
@@ -168,16 +177,40 @@ export async function proposeMindPatch(
       criticalMoments: r.criticalMoments.slice(0, 6),
     }))
     : undefined;
+  const failedLifesaveCards = deps.lifesaveMetrics
+    ? deps.lifesaveMetrics.results
+      .filter(r => !r.saved)
+      .slice(0, 8)
+      .map(r => ({
+        cardId: r.cardId,
+        source: r.source,
+        category: r.category,
+        label: r.label,
+        chosenAction: r.chosenAction,
+        detail: r.detail,
+        note: r.note,
+      }))
+    : undefined;
   const payload = {
     generation: deps.currentMind.generation(),
     maxActive,
     currentRules: deps.currentMind.beliefs('active').map(b => ({
       id: b.id,
+      category: b.category,
       statement: b.statement,
       triggers: b.triggers,
       confidence: b.confidence,
       generation: b.generation,
     })),
+    ...(deps.lifesaveMetrics ? {
+      lifesaveSummary: {
+        saved: deps.lifesaveMetrics.saved,
+        total: deps.lifesaveMetrics.total,
+        passRate: deps.lifesaveMetrics.passRate,
+        byCategory: deps.lifesaveMetrics.byCategory,
+      },
+      ...(failedLifesaveCards?.length ? { failedLifesaveCards } : {}),
+    } : {}),
     ...(deps.recentRejections?.length ? { recentRejections: deps.recentRejections.slice(-3) } : {}),
     ...(realWorldReports ? { realWorldReports } : {}),
     trialSummary,
@@ -202,11 +235,13 @@ export async function proposeMindPatch(
     })),
   };
 
+  const hasLifesaveFailures = Boolean(deps.lifesaveMetrics && deps.lifesaveMetrics.saved < deps.lifesaveMetrics.total);
   const hasRealFailures = Boolean(deps.realWorldTraces?.some(r =>
     r.dead || r.predatorHits > 0 || r.hazardHits > 0 || r.exhaustionTicks > 0 || r.starvationTicks > 0 || r.disturbedRests > 0,
   ));
   const hasFailures =
-    hasRealFailures
+    hasLifesaveFailures
+    || hasRealFailures
     || trialSummary.deaths > 0
     || trialSummary.predatorHits > 0
     || trialSummary.hazardHits > 0
@@ -228,6 +263,7 @@ export async function proposeMindPatch(
         .map(item => ({
           ...item,
           ...(item.triggers ? { triggers: item.triggers as MetaBeliefTrigger[] } : {}),
+          ...(item.category ? { category: item.category as MetaCodexCategory } : {}),
         })),
       retire: parsed.retire.map(String).filter(id => validIds.has(id)).slice(0, MAX_RETIRE_PER_ROUND),
     };

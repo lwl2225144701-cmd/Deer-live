@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { BeliefClaim, BeliefInput, BeliefQueryContext, ReviewVerdict, SelfBelief, ThinkingBelief, ThinkingStatus } from './types.ts';
+import type { BeliefClaim, BeliefInput, BeliefQueryContext, ReviewVerdict, SelfBelief, ThinkingBelief, ThinkingScope, ThinkingStatus } from './types.ts';
 
 const VERSION = 1;
 const MAX_BASIS = 50;
@@ -9,6 +9,9 @@ const LEGACY_CARRY_PATTERN = /随身食物|存粮|背包|携带食物|最多携�
 const WILDLIFE_BELIEF_PATTERN = /山猫|扑咬|扑击|异响|兽爪|捕食|追击|避险|伏身|蓄势/;
 const HEALTH_BELIEF_PATTERN = /健康|体力|受伤|危急|小屋|庇护|倒下/;
 const ENERGY_BELIEF_PATTERN = /精力|疲惫|透支|休息/;
+const ROUTINE_BELIEF_PATTERN = /昼|夜|晚|黄昏|傍晚|清晨|午后|日斜|斜阳|树影|日落|日出|天黑|入夜|拂晓|作息|过夜|反刍|归巢|返巢|入冬|寒冬|冬季|冬芽|苔藓|春芽|秋实|坚果|安全区|栖息|草窝|庇护|暖灯|避风|温度|严寒|寒冷|受冻|暖和|高频区|猎场|山猫常/;
+const SAFE_TERRITORY_PATTERN = /安全区|栖息|小屋|草窝|庇护|暖灯|避风|安眠/;
+const HOTSPOT_PATTERN = /高频区|猎场|洞口|山猫常|远离/;
 const SEASON_KEYWORD: Record<NonNullable<BeliefQueryContext['season']>, RegExp> = {
   spring: /春/,
   summer: /夏/,
@@ -20,10 +23,16 @@ export function isLegacyCarryBelief(statement: string): boolean {
   return LEGACY_CARRY_PATTERN.test(statement);
 }
 
+export function inferBeliefScope(statement: string): ThinkingScope {
+  return ROUTINE_BELIEF_PATTERN.test(statement) ? 'routine' : 'episodic';
+}
+
 function contextRelevance(belief: ThinkingBelief, ctx: BeliefQueryContext): number {
   const s = belief.statement;
   let boost = 0;
   if (ctx.wildlifeActive && WILDLIFE_BELIEF_PATTERN.test(s)) boost += 0.45;
+  if (ctx.nearPredatorHotspot && HOTSPOT_PATTERN.test(s)) boost += 0.28;
+  if (ctx.inVerifiedSafe && SAFE_TERRITORY_PATTERN.test(s)) boost += 0.20;
   if (ctx.currentPlace && (belief.claim?.place === ctx.currentPlace || s.includes(ctx.currentPlace))) {
     boost += 0.30;
   } else if (ctx.nearbyPlaces?.size) {
@@ -39,12 +48,13 @@ function contextRelevance(belief: ThinkingBelief, ctx: BeliefQueryContext): numb
   if (ctx.lowHealth && HEALTH_BELIEF_PATTERN.test(s)) boost += 0.22;
   if (ctx.lowEnergy && ENERGY_BELIEF_PATTERN.test(s)) boost += 0.14;
   let envBoost = 0;
-  if (ctx.daylight === 'night' && /夜|晚/.test(s)) envBoost += 0.08;
-  else if (ctx.daylight === 'dusk' && /黄昏|傍晚/.test(s)) envBoost += 0.08;
+  if (ctx.daylight === 'night' && /夜|晚|过夜|反刍/.test(s)) envBoost += 0.12;
+  else if ((ctx.daylight === 'dusk' || ctx.approachingNight) && /黄昏|傍晚|午后|日斜|天黑|入夜|归巢|返巢|夜/.test(s)) envBoost += 0.12;
   if (ctx.weather === 'rain' && /雨/.test(s)) envBoost += 0.08;
-  else if (ctx.weather === 'snow' && /雪|寒/.test(s)) envBoost += 0.08;
-  if (ctx.season && SEASON_KEYWORD[ctx.season].test(s)) envBoost += 0.06;
-  return boost + Math.min(0.16, envBoost);
+  else if (ctx.weather === 'snow' && /雪|寒/.test(s)) envBoost += 0.10;
+  if (ctx.freezingCold && /冷|寒|冻|温度|暖|避风|暖灯|小屋/.test(s)) envBoost += 0.12;
+  if (ctx.season && SEASON_KEYWORD[ctx.season].test(s)) envBoost += ctx.season === 'winter' ? 0.14 : 0.08;
+  return boost + Math.min(0.24, envBoost);
 }
 
 const clone = <T>(value: T): T => structuredClone(value);
@@ -88,12 +98,17 @@ function beliefOf(value: unknown): ThinkingBelief {
     if (typeof value[field] !== 'string' || Number.isNaN(Date.parse(value[field] as string))) throw new Error(`判断 ${field} 必须是有效时间字符串`);
   }
   if (!Number.isSafeInteger(value.reviewCount) || (value.reviewCount as number) < 0) throw new Error('判断 reviewCount 必须是非负整数');
+  const stmt = statementOf(value.statement);
+  const scope: ThinkingScope = value.scope === 'routine' || value.scope === 'episodic'
+    ? value.scope
+    : inferBeliefScope(stmt);
   return {
     id: String(value.id),
-    statement: statementOf(value.statement),
+    statement: stmt,
     basisFactIds: basisOf(value.basisFactIds),
     confidence: confidenceOf(value.confidence),
     status,
+    scope,
     source: 'model',
     createdAt: String(value.createdAt),
     updatedAt: String(value.updatedAt),
@@ -135,8 +150,11 @@ export class ThinkingStore {
       if (!existing.claim && input.claim) existing.claim = claimOf(input.claim);
       return clone(existing);
     }
+    const scope: ThinkingScope = input.scope === 'routine' || input.scope === 'episodic'
+      ? input.scope
+      : inferBeliefScope(statement);
     const belief: ThinkingBelief = {
-      id: randomUUID(), statement, basisFactIds, confidence, status: 'active',
+      id: randomUUID(), statement, basisFactIds, confidence, status: 'active', scope,
       source: 'model', createdAt: now, updatedAt: now, reviewCount: 0,
       ...(claimOf(input.claim) ? { claim: claimOf(input.claim) } : {}),
     };

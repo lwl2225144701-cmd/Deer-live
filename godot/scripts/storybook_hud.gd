@@ -184,8 +184,49 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	var dead := bool(world.get("dead", false))
 
 	var state_text := "林间归于寂静" if dead else ("小鹿正在思考" if busy else ("世界运行中" if running else "世界已暂停"))
-	var env_tag := "%s · %s · %s" % [_season_zh(String(env.get("season", "spring"))), _daylight_zh(String(env.get("daylight", "day"))), _weather_zh(String(env.get("weather", "clear")))]
-	_status_label.text = "%s  |  第 %d 步  ·  %s" % [state_text, tick_num, env_tag]
+	var wind_text := _wind_zh(str(env.get("wind", "west")))
+	var clk_raw: Variant = snapshot.get("clockView", null)
+	if typeof(clk_raw) == TYPE_DICTIONARY and not (clk_raw as Dictionary).is_empty():
+		var clk: Dictionary = clk_raw
+		if not dead and bool(clk.get("sleeping", false)):
+			var scale_n := int(round(float(clk.get("timeScale", 4.0))))
+			state_text = "安全区安眠中（×%d）" % maxi(1, scale_n)
+		var yr_n := int(clk.get("year", 1))
+		var season_lbl := str(clk.get("seasonLabel", _season_zh(str(env.get("season", "spring")))))
+		var solar_term := str(clk.get("solarTerm", ""))
+		var time_txt := str(clk.get("timeText", "06:30"))
+		var temp_c := int(round(float(clk.get("ambientTempC", 15.0))))
+		var term_seg := (" · " + solar_term) if not solar_term.is_empty() else ""
+		_status_label.text = "%s  |  第 %d 年 · %s%s · %s · %d°C · %s · %s" % [
+			state_text,
+			yr_n,
+			season_lbl,
+			term_seg,
+			time_txt,
+			temp_c,
+			_weather_zh(str(env.get("weather", "clear"))),
+			wind_text,
+		]
+	else:
+		var rhythm_raw: Variant = snapshot.get("timeRhythmView", null)
+		var day_phase_text := _daylight_zh(str(env.get("daylight", "day")))
+		var day_prefix := ""
+		if typeof(rhythm_raw) == TYPE_DICTIONARY:
+			var rd: Dictionary = rhythm_raw
+			var p_lbl := str(rd.get("phaseLabel", ""))
+			if not p_lbl.is_empty():
+				day_phase_text = p_lbl
+			var d_num := int(rd.get("dayNumber", 0))
+			if d_num >= 1:
+				day_prefix = "第 %d 天 · " % d_num
+		var env_tag := "%s · %s · %s · %s" % [_season_zh(str(env.get("season", "spring"))), day_phase_text, _weather_zh(str(env.get("weather", "clear"))), wind_text]
+		var annual_raw: Variant = snapshot.get("annualView", null)
+		var year_prefix := ""
+		if typeof(annual_raw) == TYPE_DICTIONARY:
+			var yr := int((annual_raw as Dictionary).get("year", 1))
+			if yr >= 2:
+				year_prefix = "第 %d 年 · " % yr
+		_status_label.text = "%s  |  %s%s第 %d 步  ·  %s" % [state_text, year_prefix, day_prefix, tick_num, env_tag]
 
 	_run_btn.disabled = running or busy or dead
 	_pause_btn.disabled = (not running) and (not busy)
@@ -794,7 +835,12 @@ func _drawer_signature(drawer_key: String) -> String:
 			var beliefs: Array = _snapshot.get("thinking", {}).get("active", [])
 			var desires: Array = _snapshot.get("motivation", {}).get("active", [])
 			var hazards: Array = _snapshot.get("hazards", [])
-			return "a:%d|%d|%d|%d|%d" % [tick_num, (rel.get("recent", []) as Array).size(), beliefs.size(), desires.size(), hazards.size()]
+			var terr_raw: Variant = _snapshot.get("territoryView", null)
+			var terr_count := 0
+			if typeof(terr_raw) == TYPE_DICTIONARY:
+				var td: Dictionary = terr_raw
+				terr_count = (td.get("verifiedSafe", []) as Array).size() + (td.get("predatorHotspots", []) as Array).size()
+			return "a:%d|%d|%d|%d|%d|%d" % [tick_num, (rel.get("recent", []) as Array).size(), beliefs.size(), desires.size(), hazards.size(), terr_count]
 		"settings":
 			var env: Dictionary = _snapshot.get("environmentView", {})
 			return "s:%s|%s|%s|%s|%s|%s|%s|%s|%s" % [
@@ -885,6 +931,26 @@ func _build_deer_drawer() -> void:
 		int(agent.get("x", 0)),
 		int(agent.get("y", 0)),
 	], 14)
+	var clk_v: Variant = _snapshot.get("clockView", null)
+	if typeof(clk_v) == TYPE_DICTIONARY and not (clk_v as Dictionary).is_empty():
+		var cd: Dictionary = clk_v
+		var sleep_note := " · 安眠快进 ×%d" % maxi(1, int(round(float(cd.get("timeScale", 4.0))))) if bool(cd.get("sleeping", false)) else ""
+		_add_note("节气与体感：第 %d 年 · %s·%s（第 %d/365 日）· %s · 气温 %d°C（体感 %d°C）%s" % [
+			int(cd.get("year", 1)),
+			str(cd.get("seasonLabel", "春日")),
+			str(cd.get("solarTerm", "立春")),
+			int(cd.get("calendarDay365", 1)),
+			str(cd.get("timeText", "06:30")),
+			int(round(float(cd.get("ambientTempC", 15.0)))),
+			int(round(float(cd.get("feltTempC", 15.0)))),
+			sleep_note,
+		], 12, Color("#5f5546"))
+	else:
+		var rhythm_v: Variant = _snapshot.get("timeRhythmView", null)
+		if typeof(rhythm_v) == TYPE_DICTIONARY:
+			var cue_txt := str((rhythm_v as Dictionary).get("cue", ""))
+			if not cue_txt.is_empty():
+				_add_note("林间时序：%s" % cue_txt, 12, Color("#5f5546"))
 
 	_add_stat_row("饥饿", int(agent.get("hunger", 0)), Color("#c47c54"))
 	_add_stat_row("精力", int(agent.get("energy", 0)), Color("#6f9474"))
@@ -993,14 +1059,71 @@ func _build_archive_drawer() -> void:
 				_add_note("· 第 %d 步：%s" % [int(item.get("tick", 0)), String(item.get("summary", item.get("outcome", "")))])
 
 	_drawer_body.add_child(HSeparator.new())
-	_add_section_heading("自我判断（信念）")
-	var beliefs: Array = _snapshot.get("thinking", {}).get("active", [])
+	var thinking_block: Dictionary = _snapshot.get("thinking", {})
+	var meta_rules: Array = thinking_block.get("metaActive", [])
+	var meta_gen: int = int(thinking_block.get("metaGeneration", 0))
+	_add_section_heading("林间生存法典（第 %d 代 · 跨生死传承）" % meta_gen)
+	if meta_rules.is_empty():
+		_add_note("尚未沉淀跨生死法宝，随历练与 Mind-RSI 自动积累。", 13, Color(0.45, 0.41, 0.34, 0.8))
+	else:
+		for rule in meta_rules:
+			if typeof(rule) == TYPE_DICTIONARY:
+				var cat_tag := _codex_category_zh(str(rule.get("category", "survival_balance")))
+				var stats_raw: Variant = rule.get("lifesaveStats", null)
+				var stat_suffix := ""
+				if typeof(stats_raw) == TYPE_DICTIONARY:
+					var st: Dictionary = stats_raw
+					if int(st.get("total", 0)) > 0:
+						stat_suffix = "（死局救命 %d/%d）" % [int(st.get("saved", 0)), int(st.get("total", 0))]
+				_add_note("· [%s] %s%s" % [cat_tag, str(rule.get("statement", "")), stat_suffix])
+
+	_drawer_body.add_child(HSeparator.new())
+	var annual_v: Variant = _snapshot.get("annualView", null)
+	if typeof(annual_v) == TYPE_DICTIONARY:
+		var ad: Dictionary = annual_v
+		_add_section_heading("生命年轮 · 第 %d 年（%s）" % [int(ad.get("year", 1)), str(ad.get("ageLabel", "林间幼鹿"))])
+		var clk_arch: Variant = _snapshot.get("clockView", null)
+		if typeof(clk_arch) == TYPE_DICTIONARY and not (clk_arch as Dictionary).is_empty():
+			var cad: Dictionary = clk_arch
+			_add_note("本年进度：%d%%（第 %d / 365 日 · %s·%s）" % [
+				int(round(float(ad.get("yearProgress", 0.0)) * 100.0)),
+				int(cad.get("calendarDay365", 1)),
+				str(cad.get("seasonLabel", "春日")),
+				str(cad.get("solarTerm", "立春")),
+			], 13, Color(0.45, 0.41, 0.34, 0.85))
+		else:
+			_add_note("本年进度：%d%%（第 %d / 384 步）" % [int(round(float(ad.get("yearProgress", 0.0)) * 100.0)), int(ad.get("tickInYear", 0))], 13, Color(0.45, 0.41, 0.34, 0.85))
+		_drawer_body.add_child(HSeparator.new())
+
+	_add_section_heading("领地认知（经验自然涌现）")
+	var terr_v: Variant = _snapshot.get("territoryView", null)
+	var has_terr := false
+	if typeof(terr_v) == TYPE_DICTIONARY:
+		var td: Dictionary = terr_v
+		var safe_list: Array = td.get("verifiedSafe", [])
+		var hot_list: Array = td.get("predatorHotspots", [])
+		for item in safe_list:
+			if typeof(item) == TYPE_DICTIONARY:
+				has_terr = true
+				_add_note("· [自认安全区] %s" % str((item as Dictionary).get("summary", "")), 13, Color("#3d6140"))
+		for item in hot_list:
+			if typeof(item) == TYPE_DICTIONARY:
+				has_terr = true
+				_add_note("· [山猫高频区] %s" % str((item as Dictionary).get("summary", "")), 13, Color("#8a4337"))
+	if not has_terr:
+		_add_note("尚未通过足够经历认定安全栖息区或山猫高频区。", 13, Color(0.45, 0.41, 0.34, 0.8))
+
+	_drawer_body.add_child(HSeparator.new())
+	_add_section_heading("本局自我判断（信念与作息）")
+	var beliefs: Array = thinking_block.get("active", [])
 	if beliefs.is_empty():
 		_add_note("小鹿还在摸索这片森林。", 13, Color(0.45, 0.41, 0.34, 0.8))
 	else:
 		for b in beliefs:
 			if typeof(b) == TYPE_DICTIONARY:
-				_add_note("· %s" % String(b.get("statement", "")))
+				var bd: Dictionary = b
+				var scope_tag := "[作息] " if str(bd.get("scope", "")) == "routine" else ""
+				_add_note("· %s%s" % [scope_tag, str(bd.get("statement", ""))])
 
 	_drawer_body.add_child(HSeparator.new())
 	_add_section_heading("活跃心愿")
@@ -1151,7 +1274,9 @@ func _update_cell_card() -> void:
 				var label: String = "野果"
 				for view: Dictionary in _snapshot.get("ecologyView", {}).get("places", []):
 					if Vector2i(view.x,view.y) == _selected_cell:
-						label = str({"fungus":"菌菇","strawberry":"草莓"}.get(view.get("species",""),"浆果"))
+						var fk: String = str(view.get("foodKind", "")) if view.get("foodKind") != null else ""
+						var fk_map := {"spring_sprout": "春芽早果", "summer_berry": "林间浆果", "autumn_nut": "秋实坚果", "winter_forage": "耐寒冬食", "hazard_forage": "林间野果"}
+						label = str(fk_map.get(fk, {"fungus":"菌菇","strawberry":"草莓"}.get(view.get("species",""),"浆果")))
 						food = int(view.get("harvestable",food))
 						if view.stage == "recovering":
 							label += " · 休养中"
@@ -1209,3 +1334,20 @@ func _season_zh(s: String) -> String:
 		"autumn": return "金秋"
 		"winter": return "冬日"
 		_: return "春日"
+
+
+func _wind_zh(w: String) -> String:
+	match w:
+		"east": return "东风"
+		"north": return "北风"
+		"south": return "南风"
+		_: return "西风"
+
+
+func _codex_category_zh(cat: String) -> String:
+	match cat:
+		"early_warning": return "预警避险"
+		"predator_escape": return "照面逃生"
+		"hazard_escape": return "险地脱困"
+		"routine_habitat": return "作息栖息"
+		_: return "体能续航"

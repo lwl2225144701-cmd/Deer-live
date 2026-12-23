@@ -1,5 +1,5 @@
-import { canOfferKeepsake, choices, describeBodyState, foodAvailable, perceivableVisitor, perceive, STARVATION_WARN_AT, visibleVisitorOffers, visitorFoodAt, type Action, type VisitorPerception, type World } from '../world/world.ts';
-import { isUrgentWildlifeThreat } from '../world/predators.ts';
+import { canOfferKeepsake, choices, describeBodyState, describeTimeRhythm, DUSK_START_TICK, ecoTickOf, environmentOf, foodAvailable, isSanctuaryAt, LATE_AFTERNOON_START_TICK, NIGHT_START_TICK, perceivableVisitor, perceive, STARVATION_WARN_AT, visibleVisitorOffers, visitorFoodAt, worldClockOf, type Action, type TimePhase, type VisitorPerception, type World } from '../world/world.ts';
+import { isUrgentWildlifeThreat, lynxSenses } from '../world/predators.ts';
 import type { Memory, Experience } from './memory.ts';
 import { goalCandidates, type LearningContext } from './learning.ts';
 import { DEFAULT_SETTINGS, type LifeSettings, type CharacterSettings, type ModelSettings } from '../config/settings.ts';
@@ -8,6 +8,7 @@ import type { ExperienceHint } from '../experience/types.ts';
 import type { ForageOption, PlaceDamage } from '../experience/forage.ts';
 import { formatHazardSummary } from '../calibration/hazard.ts';
 import type { VisitorEncounterSummary } from '../experience/visitor.ts';
+import { formatTerritoryPrompt, type TerritorySummary } from '../experience/territory.ts';
 import type { SelfDesire } from '../motivation/types.ts';
 import type { DecisionPrompt, VisitorEncounterIntent } from './navigation.ts';
 import { activeGoalPrompt, destinationPrompt, noGoalPrompt, parseActiveGoal, parseDestination, parseNoGoal, parseVisitorEncounterIntent, progressOption, resolveVisitorEncounterChoice, stagePrompt, visibleFoodTargets, visitorEncounterPrompt } from './navigation.ts';
@@ -18,13 +19,14 @@ import { setTimeout as delay } from 'node:timers/promises';
 const RETRY_DELAY_MS = 1000;
 
 export type Decision = { action: Action; reason: string; model: string; latencyMs: number; choice: string; goal?: { x: number; y: number } | null; goalPurpose?: 'forage'; visitorIntent?: VisitorEncounterIntent; cruise?: boolean };
-export type Brain = { readonly model?: string; decide(world: World, memories: Memory[], signal?: AbortSignal, experiences?: Experience[], learning?: LearningContext, hints?: ExperienceHint[], beliefs?: string[], desires?: SelfDesire[], forage?: ForageOption[], damage?: ReadonlyMap<string, PlaceDamage>, visitorSummary?: VisitorEncounterSummary): Promise<Decision> };
+export type BrainExtras = { territorySummary?: TerritorySummary };
+export type Brain = { readonly model?: string; decide(world: World, memories: Memory[], signal?: AbortSignal, experiences?: Experience[], learning?: LearningContext, hints?: ExperienceHint[], beliefs?: string[], desires?: SelfDesire[], forage?: ForageOption[], damage?: ReadonlyMap<string, PlaceDamage>, visitorSummary?: VisitorEncounterSummary, extras?: BrainExtras): Promise<Decision> };
 
 const SLOW_DECISION_LOG_MS = 8000;
 const MAX_MEMORIES_IN_PROMPT = 4;
 const MAX_EXPERIENCES_IN_PROMPT = 3;
 const MAX_HINTS_IN_PROMPT = 4;
-const MAX_BELIEFS_IN_PROMPT = 3;
+const MAX_BELIEFS_IN_PROMPT = 4;
 const MAX_LEARNING_FACTS_IN_PROMPT = 12;
 
 const feedingGuide = (capacity: number) => capacity === 0
@@ -39,15 +41,16 @@ export function decisionSystemPrompt(character: CharacterSettings, maxCarryFood:
     feedingGuide(maxCarryFood),
     '生存原则：依据眼前 observation、bodyState（疲惫、饱腹与行动代价）、地点记忆和真实经历自主决定下一步。hunger 越高越饿（≥85 开始虚弱损健康，顶格 100 剧烈损健康，健康归零死亡），energy 越低越累；精力归零后勉强移动或探索会透支身体（损健康并加重饥饿），吃饱后不必急着进食或觅食。explore 只检查脚下不移动，脚下无食物且已探索过时去别处；历史无食物不代表永久无食物，资源会随时间恢复。',
     '字段说明：',
-    '- observedDamage（若有）：你此前在该格亲历过的真实地形危害（如泥沼、荆棘、毒菌）；未曾踩过的格子不会提前显示。',
+    '- observedDamage（若有）：你此前在该格亲历过的真实地形危害（如泥沼、荆棘、毒菌）；再次踏入、途经或原地停留都会再次承受该损耗，未曾踩过的格子不会提前显示。',
     '- memories：过往地点记忆（可能过期），nextAction 为前往有粮记忆点的第一步。',
     '- experiences：最近真实行动的身体变化与结果，不得虚构未发生的经历。',
     '- experienceHints（若有）：按当前状态和候选动作检索的过往事实摘要，仅供参考，不限制你的选择。',
     '- selfBeliefs / selfDesires（若有）：你此前写下的自我判断与心愿，可被新经历修正；先顾身体还是追心愿由你自主权衡。',
     '- forage（若有）：可见食物点与通往它的首步及 observedDamage 危害记录（toward=false 为绕路），到脚下后' + (localGrazing ? '用 eat 就地取食。' : '用 explore 采集。'),
     '- learning / explorationFacts（若有）：累计探索统计、recentMoves 与 immediateReversals（近 6 步原路折返），避免反复空跑；有 goal 时先顾身体再前往并探索（到达不算完成），需填 goal 时从 goalCandidates 选坐标或 none。',
-    '- observation.environment（若有）：天色、天气与小屋暖灯，雨雪/夜晚外出多耗精力，暖灯亮时在小屋旁休息可避风并额外回精力。',
-    '- observation.wildlife（若有）：耳闻、目击、爪印或受惊余悸，草叶异响不定物种；近处逗留可能遭山猫扑击，小屋暖灯与安静访客附近更安全。精力充足且路线畅通时，遇险、受惊或危急伤势下可选 sprint_* 疾奔 2 格迅速拉开距离（能耗高于普通移动）。',
+    '- observation.environment（若有）：天色、纯感官光影与体感温度（sensory，含视觉光线、当前体感温度与自然冷暖/天色趋势，无数字钟表或倒计时）、天气、季节、林间风向（wind，下风口更易远距闻到捕食者气味）与小屋暖灯；不同季节的嫩芽/浆果/秋实坚果/耐寒冬芽营养与再生节律不同，白昼透亮视野宽适合觅食，午后日斜光线转暗空气转凉时可留意天黑前向安全处收拢，夜晚在安全处静卧反刍休息更暖和省力且养伤更快，严寒、雨雪或暗夜露天游荡则消耗加重且山猫更活跃。',
+    '- territorySummary（若有）：由你自身亲历统计出的领地印象（verifiedSafe 是多次安稳歇脚且零遇猫的自认安全栖息区，含返巢方向提示；predatorHotspots 是曾遇猫或遇袭的高危猎场），可随新经历自行修正，午后日斜、入夜或残血时可自行权衡是否向安全区收拢。',
+    '- observation.wildlife（若有）：视觉目击、听觉声响、嗅觉气味（下风口可提前远距嗅到野兽气味，不受黑夜与树干遮挡）、爪印或受惊余悸；嗅到或听到远距动静时可提前避开转向安全区，近处逗留可能遭山猫扑击，小屋暖灯与安静访客附近更安全。精力充足且路线畅通时，遇险、受惊或危急伤势下可选 sprint_* 疾奔 2 格迅速拉开距离（能耗高于普通移动）。',
     '- observation.visitor / visitorOffers / meetingSpot / gift（若有）：森林访客、留果与常遇地标及过往客观记录 visitorEvidence，靠近、取果、观望、远离或顺路 gift 均由你自主决定。',
     '输出要求：简短思考，直接按 schema 输出紧凑 JSON（如 {"choice":"rest"} 或 {"choice":"west","goal":"none"}），不解释、不输出多余字段。',
   ].join('\n');
@@ -57,15 +60,35 @@ type DecisionContext = {
   life?: LifeSettings; character?: CharacterSettings; experiences?: Experience[]; learning?: LearningContext;
   experienceHints?: ExperienceHint[]; selfBeliefs?: string[]; selfDesires?: SelfDesire[];
   forage?: ForageOption[]; damage?: ReadonlyMap<string, PlaceDamage>; visitorSummary?: VisitorEncounterSummary;
+  territorySummary?: TerritorySummary;
 };
 
-function trimLearning(learning: LearningContext | undefined): LearningContext | undefined {
+function trimLearning(learning: LearningContext | undefined, damage?: ReadonlyMap<string, PlaceDamage>): LearningContext | undefined {
   if (!learning) return undefined;
-  if (learning.facts.length <= MAX_LEARNING_FACTS_IN_PROMPT) return learning;
-  const recentFacts = [...learning.facts]
-    .sort((a, b) => b.lastTick - a.lastTick)
-    .slice(0, MAX_LEARNING_FACTS_IN_PROMPT);
-  return { ...learning, facts: recentFacts };
+  const facts = learning.facts.length <= MAX_LEARNING_FACTS_IN_PROMPT
+    ? learning.facts
+    : [...learning.facts].sort((a, b) => b.lastTick - a.lastTick).slice(0, MAX_LEARNING_FACTS_IN_PROMPT);
+  const goalDamage = learning.goal ? damage?.get(`${learning.goal.x},${learning.goal.y}`) : undefined;
+  const goal = learning.goal && goalDamage
+    ? { ...learning.goal, observedDamage: formatHazardSummary(goalDamage) }
+    : learning.goal;
+  if (facts === learning.facts && goal === learning.goal) return learning;
+  return { ...learning, facts, goal };
+}
+
+// 统一计算原路折返方向集合：同时覆盖单格 move 与 2 格 sprint，避免疾奔时忽略折返提示导致原地来回空耗。
+function resolveReversalChoiceIds(world: World, learning: LearningContext | undefined): { ids: Set<string>; reversals: number } {
+  const empty = { ids: new Set<string>(), reversals: 0 };
+  if (!learning || learning.immediateReversals < 1) return empty;
+  const lastMove = learning.recentMoves?.at(-1);
+  if (!lastMove || lastMove.to.x !== world.agent.x || lastMove.to.y !== world.agent.y) return empty;
+  const dir = lastMove.from.x > world.agent.x ? 'east'
+    : lastMove.from.x < world.agent.x ? 'west'
+      : lastMove.from.y > world.agent.y ? 'south'
+        : lastMove.from.y < world.agent.y ? 'north'
+          : null;
+  if (!dir) return empty;
+  return { ids: new Set([dir, `sprint_${dir}`]), reversals: learning.immediateReversals };
 }
 
 function buildDecisionPayload(world: World, memories: Memory[], context: DecisionContext = {}) {
@@ -107,28 +130,24 @@ function buildDecisionPayload(world: World, memories: Memory[], context: Decisio
     ? `第${latest.tick}步在(${latest.before.x},${latest.before.y})执行${latest.action.type}，结果：${latest.outcome}。随后位于(${latest.after.x},${latest.after.y})，${life.maxCarryFood === 0 ? `饥饿从${latest.before.hunger}变为${latest.after.hunger}` : `随身食物从${latest.before.food}变为${latest.after.food}`}，精力从${latest.before.energy}变为${latest.after.energy}。`
     : '尚无可提供的行动经历。';
   const rawPerceived = perceive(world, life, { canGift });
-  // 近期刚发生原路折返时，在对应方向选项旁标注“刚从该格折返”；同时对已知亲历危害格给出客观标注（不删减任何合法动作）。
-  const lastMove = context.learning?.recentMoves?.at(-1);
-  const reverseChoiceId = context.learning && context.learning.immediateReversals >= 1 && lastMove
-    && lastMove.to.x === world.agent.x && lastMove.to.y === world.agent.y
-    ? (lastMove.from.x > world.agent.x ? 'east' : lastMove.from.x < world.agent.x ? 'west' : lastMove.from.y > world.agent.y ? 'south' : lastMove.from.y < world.agent.y ? 'north' : null)
-    : null;
+  // 近期刚发生原路折返时，在对应方向（含单格 move 与 2 格 sprint）旁标注折返提醒；同时对已知亲历危害格给出客观标注（不删减任何合法动作）。
+  const reversal = resolveReversalChoiceIds(world, context.learning);
   const choiceById = new Map(legalChoices.map(c => [c.id, c]));
   const underfootDamage = damage?.get(`${world.agent.x},${world.agent.y}`);
-  const hazardForChoice = (id: string): { damage: PlaceDamage; staying: boolean } | undefined => {
+  const hazardForChoice = (id: string): { damage: PlaceDamage; kind: 'stay' | 'move' | 'sprint' } | undefined => {
     if (!damage?.size) return undefined;
     const action = choiceById.get(id)?.action;
     if (!action) return undefined;
     if (action.type === 'move') {
       const d = damage.get(`${world.agent.x + action.dx},${world.agent.y + action.dy}`);
-      return d ? { damage: d, staying: false } : undefined;
+      return d ? { damage: d, kind: 'move' } : undefined;
     }
     if (action.type === 'sprint') {
       const d = damage.get(`${world.agent.x + action.dx * 2},${world.agent.y + action.dy * 2}`)
         ?? damage.get(`${world.agent.x + action.dx},${world.agent.y + action.dy}`);
-      return d ? { damage: d, staying: false } : undefined;
+      return d ? { damage: d, kind: 'sprint' } : undefined;
     }
-    return underfootDamage ? { damage: underfootDamage, staying: true } : undefined;
+    return underfootDamage ? { damage: underfootDamage, kind: 'stay' } : undefined;
   };
   const annotatedNearby = damage?.size
     ? rawPerceived.nearby.map(cell => {
@@ -138,12 +157,18 @@ function buildDecisionPayload(world: World, memories: Memory[], context: Decisio
     : rawPerceived.nearby;
   const annotatedChoices = rawPerceived.choices.map(c => {
     let label = c.label;
-    if (c.id === reverseChoiceId) label += '（刚从该格折返）';
+    if (reversal.ids.has(c.id)) {
+      label += reversal.reversals >= 2
+        ? `（已连续折返 ${reversal.reversals} 次，刚从该格折返，避免来回空耗）`
+        : '（刚从该格折返）';
+    }
     const hd = hazardForChoice(c.id);
     if (hd) {
-      label += hd.staying
+      label += hd.kind === 'stay'
         ? `（原地停留将再次受脚下险地危害：${formatHazardSummary(hd.damage)}）`
-        : `（曾在此受危害：${formatHazardSummary(hd.damage)}）`;
+        : hd.kind === 'sprint'
+          ? `（曾在此受危害：${formatHazardSummary(hd.damage)}，途经或落脚将再次受损）`
+          : `（曾在此受危害：${formatHazardSummary(hd.damage)}，再入将再次受损）`;
     }
     return label === c.label ? c : { ...c, label };
   });
@@ -165,18 +190,20 @@ function buildDecisionPayload(world: World, memories: Memory[], context: Decisio
   const system = decisionSystemPrompt({ ...character, name: world.agent.name }, bodyState.carry.maxCarryFood);
   const experienceHints = context.experienceHints?.length ? context.experienceHints.slice(0, MAX_HINTS_IN_PROMPT) : undefined;
   const selfBeliefs = context.selfBeliefs?.length ? context.selfBeliefs.slice(0, MAX_BELIEFS_IN_PROMPT) : undefined;
-  const learning = trimLearning(context.learning);
-  return { format, candidates, recalled, experiences, lastExperienceInWords, observation, bodyState, system, experienceHints, selfBeliefs, learning };
+  const learning = trimLearning(context.learning, damage);
+  const territorySummary = formatTerritoryPrompt(context.territorySummary);
+  return { format, candidates, recalled, experiences, lastExperienceInWords, observation, bodyState, system, experienceHints, selfBeliefs, learning, territorySummary };
 }
 
 export function compactDecisionRequest(world: World, memories: Memory[], context: DecisionContext = {}) {
-  const { format, candidates, recalled, experiences, lastExperienceInWords, observation, bodyState, system, experienceHints, selfBeliefs, learning } = buildDecisionPayload(world, memories, context);
+  const { format, candidates, recalled, experiences, lastExperienceInWords, observation, bodyState, system, experienceHints, selfBeliefs, learning, territorySummary } = buildDecisionPayload(world, memories, context);
   return {
     messages: [
       { role: 'system' as const, content: system },
       { role: 'user' as const, content: JSON.stringify({
         bodyState,
         observation,
+        ...(territorySummary ? { territorySummary } : {}),
         ...(context.forage?.length ? { forage: context.forage } : {}),
         memories: recalled, experiences, lastExperienceInWords,
         ...(experienceHints ? { experienceHints } : {}),
@@ -197,13 +224,14 @@ export function compactDecisionRequest(world: World, memories: Memory[], context
 
 // 默认自由探索提示词（云端 API 与本地 MLX / GRPO 共用的唯一模板源）。
 export function decisionRequest(world: World, memories: Memory[], context: DecisionContext = {}) {
-  const { format, candidates, recalled, experiences, observation, bodyState, system, experienceHints, selfBeliefs, learning } = buildDecisionPayload(world, memories, context);
+  const { format, candidates, recalled, experiences, observation, bodyState, system, experienceHints, selfBeliefs, learning, territorySummary } = buildDecisionPayload(world, memories, context);
   const hasDesires = Boolean(context.selfDesires?.length);
   return {
     messages: [
       { role: 'system' as const, content: system },
       { role: 'user' as const, content: JSON.stringify({
         bodyState,
+        ...(territorySummary ? { territorySummary } : {}),
         ...(context.forage?.length ? { forage: context.forage } : {}),
         observation, memories: recalled, experiences,
         ...(hasDesires ? { selfDesires: context.selfDesires, bodySignals: { hunger: observation.self.hunger, energy: observation.self.energy, food: observation.self.food } } : {}),
@@ -229,6 +257,7 @@ export class ModelBrain implements Brain {
   private cruiseSteps: number;
   private cruiseStreak = 0;
   private cruiseWorldTick = -10;
+  private lastCruisePhase: TimePhase | null = null;
   constructor(options: { model?: string; baseUrl?: string; timeoutMs?: number; fetcher?: typeof fetch; modelConfig?: ModelSettings; life?: LifeSettings; character?: CharacterSettings; separateForageGoal?: boolean; cruiseSteps?: number } = {}) {
     this.modelConfig = structuredClone(options.modelConfig || DEFAULT_SETTINGS.model);
     if (options.model) this.modelConfig.name = options.model;
@@ -248,7 +277,7 @@ export class ModelBrain implements Brain {
     this.cruiseSteps = Math.max(0, Math.min(8, Math.floor(options.cruiseSteps ?? 0)));
   }
   // 已有目标、身体平稳、没有新事件时，沿既定目标巡航一格，不调用模型。返回 null 表示需要模型重新思考。
-  private tryCruise(world: World, learning: LearningContext | undefined, damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, underfootFood: boolean, started: number): Decision | null {
+  private tryCruise(world: World, learning: LearningContext | undefined, damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, underfootFood: boolean, started: number, territorySummary?: TerritorySummary): Decision | null {
     const goal = learning?.goal;
     if (!this.cruiseSteps || !goal || goal.stalledMoves > 1 || underfootFood) return null;
     const continuing = this.cruiseWorldTick === world.tick - 1;
@@ -256,10 +285,29 @@ export class ModelBrain implements Brain {
     if (streak >= this.cruiseSteps) return null;
     const { hungryAt, tiredAt } = this.life;
     if (world.agent.energy <= tiredAt || world.agent.hunger >= STARVATION_WARN_AT) return null;
+    if ((world.agent.health ?? 100) <= 35) return null;
     if (goal.purpose !== 'forage' && world.agent.hunger >= hungryAt) return null;
+    // 自然昼夜跨入午后日斜/黄昏/入夜转折时唤醒模型，让小鹿及时凭感官光线与空气转凉决定是否提前返巢
+    if (world.environment && !world.environment.manualOverride) {
+      if (world.worldTimeMinutes !== undefined) {
+        const phase = worldClockOf(world).phase;
+        const enteredTwilight = phase !== this.lastCruisePhase
+          && (phase === 'late_afternoon' || phase === 'dusk' || phase === 'night');
+        this.lastCruisePhase = phase;
+        if (enteredTwilight) return null;
+      } else {
+        const rhythm = describeTimeRhythm(world.tick, environmentOf(world));
+        if (
+          rhythm.stepInDay === LATE_AFTERNOON_START_TICK
+          || rhythm.stepInDay === DUSK_START_TICK
+          || rhythm.stepInDay === NIGHT_START_TICK
+        ) return null;
+      }
+    }
+    if (territorySummary?.nearPredatorHotspot) return null;
     const hereKey = `${world.agent.x},${world.agent.y}`;
-    if (damage.has(hereKey)) return null;
     const goalKey = `${goal.x},${goal.y}`;
+    if (damage.has(hereKey) || (damage.get(goalKey)?.healthLoss ?? 0) > 0) return null;
     if (world.agent.x === goal.x && world.agent.y === goal.y) return null;
     if (goal.purpose === 'forage' && !visibleFoodTargets(world, this.life, damage, visitorSummary).some(target => target.position === goalKey)) return null;
     const legal = choices(world, this.life);
@@ -280,15 +328,37 @@ export class ModelBrain implements Brain {
       stepId = best?.id ?? null;
     }
     if (!stepId) return null;
-    // 巡航绝不免思考踏入已知危害格（即使目标格本身就是已知险地）：交还模型自主权衡。
+    // 巡航绝不免思考踏入已知危害格、山猫高频区邻域或迎着清晰兽味方向前进：交还模型自主权衡。
     const stepAction = legal.find(c => c.id === stepId)?.action;
-    if (stepAction?.type === 'move' && damage.has(`${world.agent.x + stepAction.dx},${world.agent.y + stepAction.dy}`)) {
-      return null;
+    if (stepAction?.type === 'move') {
+      const nx = world.agent.x + stepAction.dx;
+      const ny = world.agent.y + stepAction.dy;
+      if (damage.has(`${nx},${ny}`)) return null;
+      if (territorySummary?.predatorHotspots.some(h => Math.abs(h.x - nx) + Math.abs(h.y - ny) <= 2)) return null;
+      const sense = lynxSenses(world, this.life);
+      if (sense && (sense.scentIntensity === 'clear' || sense.scentIntensity === 'strong')
+        && (stepAction.dx * sense.dx > 0 || stepAction.dy * sense.dy > 0)) {
+        return null;
+      }
     }
     this.cruiseStreak = streak + 1;
     this.cruiseWorldTick = world.tick;
     const decision = this.actionDecision(world, stepId, `沿既定目标巡航（第 ${this.cruiseStreak}/${this.cruiseSteps} 格），执行 ${stepId}`, started);
     return { ...decision, latencyMs: 0, cruise: true };
+  }
+  // 夜间安全区安眠续睡：仅当小鹿自己在黄昏/夜晚于安全区主动选择了 rest，且当下安全、不饿、无访客打扰时，
+  // 零延迟安稳续睡度过黑夜，并在天亮（清晨 day）或出现任何威胁/饥饿时立刻唤醒模型出门觅食。
+  private trySleepCruise(world: World, experiences: Experience[], damage: ReadonlyMap<string, PlaceDamage>, started: number): Decision | null {
+    if (!this.cruiseSteps || !world.environment || world.environment.manualOverride) return null;
+    const env = environmentOf(world);
+    if (env.daylight === 'day') return null;
+    if ((world.startledUntilTick ?? 0) > world.tick) return null;
+    if (world.agent.hunger >= Math.min(55, this.life.hungryAt)) return null;
+    const hereKey = `${world.agent.x},${world.agent.y}`;
+    if (damage.has(hereKey) || !isSanctuaryAt(world, world.agent.x, world.agent.y)) return null;
+    const latest = experiences.reduce<Experience | undefined>((a, b) => !a || b.tick > a.tick ? b : a, undefined);
+    if (!latest || latest.tick !== world.tick || latest.action.type !== 'rest') return null;
+    return { action: { type: 'rest' }, choice: 'rest', reason: '在安全处安稳静卧反刍，静待天亮', model: this.model, latencyMs: 0, cruise: true };
   }
   private async requestModel(request: DecisionPrompt, signal?: AbortSignal) {
     const t0 = performance.now();
@@ -344,10 +414,10 @@ export class ModelBrain implements Brain {
   }
   // 无目标：饿时先按 18B 选点（仅提供当前已知地形下确实有安全首步可达的候选）；
   // 若隔河无路、脚下正处于已知险地，或视野内只剩已知险地而无安全食物点，全部交回全自由决策（绝不剥夺小鹿自由移动权）。
-  private async travelDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, started: number): Promise<Decision> {
+  private async travelDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, started: number, extras?: BrainExtras): Promise<Decision> {
     const underfootDamage = damage.get(`${world.agent.x},${world.agent.y}`);
     if (underfootDamage) {
-      return this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started);
+      return this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started, extras);
     }
     const rawTargets = visibleFoodTargets(world, this.life, damage, visitorSummary);
     const targets = rawTargets
@@ -368,14 +438,14 @@ export class ModelBrain implements Brain {
     }
     // 视野内没有任何安全食物点（全是已知险地或为空）：交回全自由决策，允许小鹿自由探索新区域而非在“原地等死 / 硬闯险地”之间二选一。
     if (!targets.length || targets.every(target => damage.has(target.position))) {
-      return this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started);
+      return this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started, extras);
     }
     const reply = await this.requestModel(noGoalPrompt(world, this.life, targets, beliefs, underfootDamage), signal);
     const intent = parseNoGoal(reply.content, targets);
     if (intent.intent === 'rest') return this.restDecision(started, '无目标导航：rest');
     const changed = this.startToward(world, intent.goal, damage, `无目标导航：change-target 到 ${intent.goal}`, started);
     if (changed) return changed;
-    return this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started);
+    return this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started, extras);
   }
   private async stageDecision(world: World, signal: AbortSignal | undefined, phaseName: 'at-food' | 'carrying-food', beliefs: string[], underfootDamage: PlaceDamage | undefined, started: number): Promise<Decision> {
     const reply = await this.requestModel(stagePrompt(world, this.life, phaseName, beliefs, underfootDamage), signal);
@@ -385,9 +455,9 @@ export class ModelBrain implements Brain {
     if (!choice) throw new Error(`模型输出了非法动作：${String(parsed.choice)}`);
     return { action: choice.action, choice: choice.id, reason: `阶段提示：${choice.label}`, model: this.model, latencyMs: Math.round(performance.now() - started) };
   }
-  private async generalDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, started: number): Promise<Decision> {
+  private async generalDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, started: number, extras?: BrainExtras): Promise<Decision> {
     const canGift = canOfferKeepsake(world, this.life, visitorSummary?.stage === 'familiar');
-    const request = decisionRequest(world, memories, { life: this.life, character: this.character, experiences, learning, experienceHints: hints, selfBeliefs: beliefs, selfDesires: desires, forage, damage, visitorSummary });
+    const request = decisionRequest(world, memories, { life: this.life, character: this.character, experiences, learning, experienceHints: hints, selfBeliefs: beliefs, selfDesires: desires, forage, damage, visitorSummary, territorySummary: extras?.territorySummary });
     const reply = await this.requestModel(request, signal);
     const parsed = JSON.parse(reply.content) as { choice?: unknown; goal?: unknown };
     const choice = choices(world, this.life, { canGift }).find(c => c.id === parsed?.choice);
@@ -435,12 +505,12 @@ export class ModelBrain implements Brain {
     return null;
   }
   // 统一四态意图路由：1) 紧急进食 2) 访客互动/危险格呼唤 3) 饥饿分步觅食与导航 4) 自由林间探索
-  async decide(world: World, memories: Memory[], signal?: AbortSignal, experiences: Experience[] = [], learning?: LearningContext, hints: ExperienceHint[] = [], beliefs: string[] = [], desires: SelfDesire[] = [], forage: ForageOption[] = [], damage: ReadonlyMap<string, PlaceDamage> = new Map(), visitorSummary?: VisitorEncounterSummary): Promise<Decision> {
+  async decide(world: World, memories: Memory[], signal?: AbortSignal, experiences: Experience[] = [], learning?: LearningContext, hints: ExperienceHint[] = [], beliefs: string[] = [], desires: SelfDesire[] = [], forage: ForageOption[] = [], damage: ReadonlyMap<string, PlaceDamage> = new Map(), visitorSummary?: VisitorEncounterSummary, extras?: BrainExtras): Promise<Decision> {
     const started = performance.now();
     const maxCarryFood = this.life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
     const underfoot = world.places.find(place => place.x === world.agent.x && place.y === world.agent.y);
     const visitorFood = visitorFoodAt(world, world.agent.x, world.agent.y);
-    const wildFood = underfoot && foodAvailable(underfoot, world.tick) ? underfoot.food : 0;
+    const wildFood = underfoot && foodAvailable(underfoot, ecoTickOf(world)) ? underfoot.food : 0;
     const hungry = world.agent.hunger >= this.life.hungryAt;
     const visitorTarget = this.activeVisitorPromptTarget(world, damage, true);
     let lastError: unknown;
@@ -450,7 +520,7 @@ export class ModelBrain implements Brain {
         const underfootDamage = damage.get(`${world.agent.x},${world.agent.y}`);
         // 目击、近旁急促声响、爪印或刚受扑击立即唤醒全量决策；远处微弱草叶异响不强行打断安全短距巡航。
         if (isUrgentWildlifeThreat(world, this.life)) {
-          return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started);
+          return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started, extras);
         }
         // 1) 饥饿且随身有粮：在分步模式下优先进入清晰进食阶段
         if (this.separateForageGoal && maxCarryFood > 0 && hungry && world.agent.food > 0) {
@@ -458,13 +528,16 @@ export class ModelBrain implements Brain {
         }
         // 2) 危险格轻唤引离或非饥饿访客互动（通用模式与分步模式统一入口）
         if (maxCarryFood === 0 && visitorFood > 0) {
-          return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started);
+          return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started, extras);
         }
         if (visitorTarget) {
           return await this.visitorDecision(world, visitorTarget, damage, visitorSummary, signal, started);
         }
+        // 2.4) 夜间安全区自主入睡后：安稳续睡至清晨天亮，遇威胁/饥饿/访客立即唤醒模型
+        const sleepCruise = this.trySleepCruise(world, experiences, damage, started);
+        if (sleepCruise) return sleepCruise;
         // 2.5) 已选定目标、身体平稳且无新事件：沿目标巡航，省去逐格联网推理
-        const cruise = this.tryCruise(world, learning, damage, visitorSummary, (wildFood + visitorFood) > 0 && (maxCarryFood === 0 || world.agent.food < maxCarryFood), started);
+        const cruise = this.tryCruise(world, learning, damage, visitorSummary, (wildFood + visitorFood) > 0 && (maxCarryFood === 0 || world.agent.food < maxCarryFood), started, extras?.territorySummary);
         if (cruise) return cruise;
         // 3) 分步觅食与导航（仅当显式开启 separateForageGoal 且未站在已知险地上时启用）
         const hasActiveForageGoal = learning?.goal?.purpose === 'forage';
@@ -472,10 +545,10 @@ export class ModelBrain implements Brain {
           if ((wildFood + visitorFood) > 0 && (maxCarryFood === 0 || world.agent.food < maxCarryFood)) {
             return await this.stageDecision(world, signal, 'at-food', beliefs, underfootDamage, started);
           }
-          return await this.travelDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started);
+          return await this.travelDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started, extras);
         }
         // 4) 吃饱自由生活（含空包饱腹）、带粮状态或显式关闭分步觅食：回到携带记忆、信念与心愿的自由林间生活决策
-        return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started);
+        return await this.generalDecision(world, memories, signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, started, extras);
       } catch (error) {
         if (signal?.aborted) throw error;
         lastError = error;

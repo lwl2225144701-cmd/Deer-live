@@ -7,12 +7,18 @@
     "curiousAt": 60,
     "hungerPerTick": 3,
     "curiosityPerTick": 3,
-    "moveEnergyCost": 3,
-    "exploreEnergyCost": 5,
-    "restEnergyGain": 15,
+    "moveEnergyCost": 1,
+    "exploreEnergyCost": 2,
+    "restEnergyGain": 20,
     "eatHungerRelief": 20,
     "exploreCuriosityRelief": 35,
     "visionRadius": 1
+  },
+  "clock": {
+    "realSecondsPerGameDay": 150,
+    "daysPerSeason": 8,
+    "sleepTimeMultiplier": 4,
+    "minutesPerEvalStep": 30
   },
   "memory": {
     "maxRecall": 6,

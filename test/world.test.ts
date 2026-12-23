@@ -73,7 +73,7 @@ test('隐形危害：踏入或滞留危害地点时即时结算并写进结果�
   // 在危害地点 explore：额外损失写进 outcome、结构化坐标与前后状态
   const result = advance(world, { type: 'explore' }, 't');
   assert.equal(result.world.agent.hunger, 20 + 10 + DEFAULT_SETTINGS.life.hungerPerTick);
-  assert.equal(result.world.agent.energy, 80 - 5 - 6);
+  assert.equal(result.world.agent.energy, 80 - DEFAULT_SETTINGS.life.exploreEnergyCost - 6);
   assert.deepEqual(result.event.effects?.hazard, { place: '雾泽', x: 1, y: 1, extraHunger: 10, energyLoss: 6 });
   assert.match(result.event.outcome, /雾泽的危险在消耗身体：饥饿\+10，精力-6/);
   // 从安全格踏入危害地点：踏入当步即刻触发危害并记录危害格坐标
@@ -152,10 +152,10 @@ test('旧存档无 health 字段恢复为满；季节性食物对鹿隐形', () 
 });
 
 test('世界环境：昼夜、天气与四季按步自然轮转，手动覆盖后保持不变', async () => {
-  const { naturalDaylight, naturalWeather, naturalSeason, environmentOf, applyEnvironmentPatch, DAY_CYCLE_TICKS, SEASON_CYCLE_TICKS } = await import('../src/world/world.ts');
+  const { naturalDaylight, naturalWeather, naturalSeason, environmentOf, applyEnvironmentPatch, DAY_CYCLE_TICKS, DUSK_START_TICK, NIGHT_START_TICK, SEASON_CYCLE_TICKS } = await import('../src/world/world.ts');
   assert.equal(naturalDaylight(0), 'day');
-  assert.equal(naturalDaylight(15), 'dusk');
-  assert.equal(naturalDaylight(20), 'night');
+  assert.equal(naturalDaylight(DUSK_START_TICK), 'dusk');
+  assert.equal(naturalDaylight(NIGHT_START_TICK), 'night');
   assert.equal(naturalDaylight(DAY_CYCLE_TICKS), 'day');
   assert.equal(naturalSeason(0), 'spring');
   assert.equal(naturalSeason(SEASON_CYCLE_TICKS), 'summer');
@@ -167,11 +167,11 @@ test('世界环境：昼夜、天气与四季按步自然轮转，手动覆盖�
   assert.equal(naturalWeather(30, 'summer'), 'rain');
   assert.equal(naturalWeather(30, 'winter'), 'snow');
   let world = initialWorld();
-  assert.deepEqual(environmentOf(world), { daylight: 'day', weather: 'clear', season: 'spring', cottageLampOn: false });
+  assert.deepEqual(environmentOf(world), { daylight: 'day', weather: 'clear', season: 'spring', wind: 'west', cottageLampOn: false });
   // 只开灯不算手动覆盖：昼夜与季节仍随步数推进
   world = applyEnvironmentPatch(world, { cottageLampOn: true });
   assert.equal(world.environment?.manualOverride, undefined);
-  for (let i = 0; i < 15; i++) world = advance(world, { type: 'rest' }, 'test').world;
+  for (let i = 0; i < DUSK_START_TICK; i++) world = advance(world, { type: 'rest' }, 'test').world;
   assert.equal(environmentOf(world).daylight, 'dusk');
   assert.equal(environmentOf(world).cottageLampOn, true);
   // 跨过四季周期后自动轮转到夏季

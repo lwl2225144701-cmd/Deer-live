@@ -573,7 +573,7 @@ func test_sprint_and_zero_lag_gait() -> void:
 	var sudden := snapshot(1, escape_cell, "move")
 	sudden.world.agent.energy = 57
 	sudden.world.predators = [{"x": 10, "y": 3, "mode": "stalk"}]
-	sudden.perception = {"lynx": {"seen": true, "close": true, "dx": 1, "dy": 0}}
+	sudden.perception = {"lynx": {"seen": true, "heard": false, "smelled": false, "scentIntensity": null, "close": true, "dx": 1, "dy": 0}}
 	forest.apply_snapshot(sudden)
 	check(fawn._gait_mode == "sprint" and fawn._sprint, "Current-tick lynx perception must trigger sprint with zero lag")
 	var peak_speed: float = 0.0
@@ -852,11 +852,142 @@ func test_same_tick_pursuit() -> void:
 	var sig: String = hud._drawer_signature("journal")
 	hit.journalViews = entries.slice(1)
 	hit.journalViews.append({"tick":30, "seq":2, "actionLabel":"遭遇山猫", "summary":"精力-10，健康-14"})
+	hit.annualView = {"year": 2, "tickInYear": 45, "yearProgress": 0.12, "ageStage": "yearling", "ageLabel": "亚成林鹿"}
+	hit.timeRhythmView = {"dayNumber": 2, "stepInDay": 12, "phase": "late_afternoon", "phaseLabel": "午后日斜", "approachingNight": true, "cue": "第 2 天·午后日斜（太阳西沉，距黄昏 2 步、距天黑 6 步）"}
+	hit.territoryView = {
+		"inVerifiedSafe": true,
+		"nearPredatorHotspot": false,
+		"verifiedSafe": [{"summary": "避风石凹(7,4)｜脚下｜安稳休息 3 次，0 次遇猫"}],
+		"predatorHotspots": [{"summary": "岩洞口(16,3)｜东 9 格｜曾遇山猫 3 次（被咬 1 次）"}],
+	}
+	hit.thinking = {
+		"enabled": true,
+		"metaGeneration": 3,
+		"metaActive": [{"id": "m1", "statement": "黄昏残血优先回安全区休整", "category": "routine_habitat"}],
+		"active": [{"statement": "夜晚山猫更活跃，宜在安全区安眠", "confidence": 0.9, "scope": "routine"}],
+	}
 	hud.apply_snapshot(hit)
+	check(hud._status_label.text.contains("第 2 天") and hud._status_label.text.contains("午后日斜"), "HUD status pill missing timeRhythmView dayNumber/phaseLabel")
 	check(sig != hud._drawer_signature("journal"), "Full journal skipped same-tick injury")
 	check(hud._last_drawer_sig == hud._drawer_signature("journal"), "Open journal failed to refresh")
+	hud._open_drawer("deer")
+	hud._open_drawer("archive")
+	check(hud._codex_category_zh("routine_habitat") == "作息栖息", "Missing routine_habitat label")
 	hud.queue_free()
 	print("Checked same-tick approach, single impact, stale snapshots and full journal")
+
+
+func test_recenter_camera_guard() -> void:
+	forest.apply_snapshot(snapshot(40, Vector2i(8, 3), "idle"))
+	advance(8)
+	# Simulate stuck drag + tilted orbit + zoomed out before clicking Recenter
+	forest._is_left_dragging = true
+	forest._drag_moved = true
+	forest._is_orbit_dragging = true
+	forest._cam_yaw = 1.65
+	forest._cam_pitch = -0.82
+	forest._cam_dist = 20.0
+	forest._cam_target_dist = 20.0
+	forest._cam_target = Vector3(45.0, 0.5, 22.0)
+	forest._auto_follow = false
+
+	forest.recenter_camera()
+	check(forest._auto_follow, "Recenter did not re-enable auto follow")
+	check(not forest._is_left_dragging and not forest._is_orbit_dragging and not forest._drag_moved, "Recenter failed to clear stuck drag flags")
+	check(absf(forest._cam_yaw - ForestWorld3D.DEFAULT_CAM_YAW) < 0.001, "Recenter did not reset yaw")
+	check(absf(forest._cam_pitch - ForestWorld3D.DEFAULT_CAM_PITCH) < 0.001, "Recenter did not reset pitch")
+	check(absf(forest._cam_dist - ForestWorld3D.FOLLOW_DISTANCE) < 0.001, "Recenter did not reset distance")
+	var expected_target: Vector3 = fawn.get_world_pos() + Vector3.UP * ForestWorld3D.FOLLOW_HEIGHT
+	check(forest._cam_target.distance_to(expected_target) < 0.05, "Recenter did not snap target onto fawn")
+
+	# Trailing macOS pan inertia right after recenter must be ignored
+	var inertia := InputEventPanGesture.new()
+	inertia.delta = Vector2(1.4, -0.9)
+	forest._unhandled_input(inertia)
+	check(forest._auto_follow, "Trailing pan inertia broke recenter auto-follow")
+	check(forest._cam_target.distance_to(expected_target) < 0.05, "Trailing pan inertia drifted recenter target")
+
+	# Stuck left-drag without left button held must self-heal without drifting camera
+	forest._is_left_dragging = true
+	forest._drag_moved = true
+	var drift_motion := InputEventMouseMotion.new()
+	drift_motion.button_mask = 0
+	drift_motion.relative = Vector2(120.0, -80.0)
+	forest._unhandled_input(drift_motion)
+	check(not forest._is_left_dragging and forest._auto_follow, "Released mouse motion failed to clear stuck drag")
+	check(forest._cam_target.distance_to(expected_target) < 0.05, "Stuck drag drifted camera on hover")
+
+	# After guard window expires, deliberate pan works again
+	for _i in range(20):
+		forest._update_camera(DT)
+	var deliberate_pan := InputEventPanGesture.new()
+	deliberate_pan.delta = Vector2(1.0, 0.0)
+	forest._unhandled_input(deliberate_pan)
+	check(not forest._auto_follow, "Deliberate pan after guard failed to release auto-follow")
+	print("Checked recenter snap, stuck-drag self-heal and pan inertia guard")
+
+
+func test_v4_world_clock_sun_and_hud() -> void:
+	# 1) Continuous solar elevation & azimuth arc driven by clockView
+	var morning := snapshot(50, Vector2i(8, 3), "idle")
+	morning.environmentView = {"season": "spring", "daylight": "day", "weather": "clear", "wind": "west", "cottageLampOn": false}
+	morning.clockView = {
+		"worldTimeMinutes": 450, "year": 1, "season": "spring", "seasonLabel": "春日",
+		"dayInSeason": 6, "daysPerSeason": 8, "dayOfYear": 6, "daysPerYear": 32,
+		"calendarDay365": 68, "solarTerm": "谷雨", "hour": 7, "minute": 30, "timeText": "07:30",
+		"hourOfDay": 7.5, "solarElevation": 0.30, "daylight": "day", "phase": "dawn", "phaseLabel": "清晨",
+		"approachingNight": false, "ambientTempC": 12, "feltTempC": 12, "manualOverride": false,
+		"sleeping": false, "timeScale": 1, "realSecondsPerGameDay": 150,
+	}
+	forest.apply_snapshot(morning)
+	for _i in range(80):
+		forest._update_atmosphere(DT)
+	var morning_rot: Vector3 = forest._sun_light.rotation_degrees
+
+	var noon := morning.duplicate(true)
+	noon.clockView.hour = 13
+	noon.clockView.minute = 0
+	noon.clockView.timeText = "13:00"
+	noon.clockView.hourOfDay = 13.0
+	noon.clockView.solarElevation = 0.88
+	noon.clockView.ambientTempC = 17
+	noon.clockView.feltTempC = 17
+	forest.apply_snapshot(noon)
+	for _i in range(120):
+		forest._update_atmosphere(DT)
+	var noon_rot: Vector3 = forest._sun_light.rotation_degrees
+	check(noon_rot.x < morning_rot.x - 10.0, "Noon sun pitch should be steeper than morning (%s vs %s)" % [noon_rot, morning_rot])
+	check(noon_rot.y < morning_rot.y - 20.0, "Sun azimuth should travel east->west from morning to noon (%s vs %s)" % [noon_rot, morning_rot])
+
+	var midnight := morning.duplicate(true)
+	midnight.environmentView.daylight = "night"
+	midnight.clockView.hour = 23
+	midnight.clockView.minute = 30
+	midnight.clockView.timeText = "23:30"
+	midnight.clockView.hourOfDay = 23.5
+	midnight.clockView.solarElevation = -0.82
+	midnight.clockView.daylight = "night"
+	midnight.clockView.ambientTempC = -4
+	midnight.clockView.feltTempC = 1
+	midnight.clockView.sleeping = true
+	midnight.clockView.timeScale = 4
+	forest.apply_snapshot(midnight)
+	for _i in range(160):
+		forest._update_atmosphere(DT)
+	check(forest._night_blend > 0.75, "Midnight clockView should smoothly darken to night (%f)" % forest._night_blend)
+
+	# 2) HUD displays Year / Season / Solar Term / HH:MM / °C and sleep fast-forward state
+	var hud: StorybookHUD = StorybookHUD.new()
+	root.add_child(hud)
+	hud.setup()
+	hud.apply_snapshot(noon)
+	check(hud._status_label.text.contains("第 1 年") and hud._status_label.text.contains("谷雨") and hud._status_label.text.contains("13:00") and hud._status_label.text.contains("17°C"), "HUD missing V4.0 calendar/time/temperature: " + hud._status_label.text)
+	hud.apply_snapshot(midnight)
+	check(hud._status_label.text.contains("安全区安眠中（×4）") and hud._status_label.text.contains("-4°C"), "HUD missing sanctuary sleep fast-forward indicator: " + hud._status_label.text)
+	hud._open_drawer("deer")
+	hud._open_drawer("archive")
+	hud.queue_free()
+	print("Checked V4.0 continuous solar arc, calendar/temperature HUD and sanctuary sleep badge")
 
 
 func _run() -> void:
@@ -893,6 +1024,8 @@ func _run() -> void:
 	test_lynx_tail()
 	test_strikes()
 	test_same_tick_pursuit()
+	test_recenter_camera_guard()
+	test_v4_world_clock_sun_and_hud()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--passages="):
 			test_passage_maps(arg.trim_prefix("--passages="))

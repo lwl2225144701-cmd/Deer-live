@@ -25,6 +25,8 @@ const WoodlandAudio3DScript = preload("res://scripts/woodland_audio_3d.gd")
 var left_drag_pan_enabled: bool = true:
 	set(value):
 		left_drag_pan_enabled = value
+		if not value:
+			_clear_camera_drag()
 		_update_cell_rings()
 
 var _lib: RefCounted
@@ -70,6 +72,13 @@ var _cottage_lamp_on: bool = false
 var _lamps_lit: bool = true
 var _night_blend: float = 0.0
 var _dusk_blend: float = 0.0
+var _has_clock_view: bool = false
+var _clock_manual_override: bool = false
+var _target_solar_elev: float = 0.65
+var _target_hour_of_day: float = 10.0
+var _solar_elev: float = 0.65
+var _hour_of_day: float = 10.0
+var _last_eco_tick: int = -1
 var _water_cycle := WoodlandHydrology.new()
 var _traces := WoodlandTraces.new()
 var _trace_cell := Vector2i(-1, -1)
@@ -196,8 +205,11 @@ var _cam_attrs: CameraAttributesPractical
 var _cinema_cam: bool = false
 var _cam_target: Vector3 = Vector3(10.0, 0.4, 12.0)
 # A slight diagonal keeps the muzzle visible on north/south paths.
-var _cam_yaw: float = 0.43
-var _cam_pitch: float = -0.36
+const DEFAULT_CAM_YAW := 0.43
+const DEFAULT_CAM_PITCH := -0.36
+const FOLLOW_HEIGHT := 0.69
+var _cam_yaw: float = DEFAULT_CAM_YAW
+var _cam_pitch: float = DEFAULT_CAM_PITCH
 var _clearance_lift := 0.0
 var _tree_bounds: Dictionary[MeshInstance3D, AABB] = {}
 var _tree_groups: Array[Dictionary] = []
@@ -207,6 +219,7 @@ const FOLLOW_DISTANCE := 9.25
 var _cam_dist: float = FOLLOW_DISTANCE
 var _cam_target_dist: float = FOLLOW_DISTANCE
 var _auto_follow: bool = true
+var _recenter_guard: float = 0.0
 var _is_left_dragging: bool = false
 var _is_orbit_dragging: bool = false
 var _drag_moved: bool = false
@@ -1960,6 +1973,8 @@ func set_audio_active(active: bool) -> void:
 
 
 func set_window_focused(focused: bool) -> void:
+	if not focused:
+		_clear_camera_drag()
 	if _audio != null:
 		_audio.set_window_focused(focused)
 
@@ -2446,8 +2461,19 @@ func _update_atmosphere(delta: float) -> void:
 	# Frame-rate independent smooth exponential crossfades (gentler for seasons, responsive for daylight/weather)
 	var k_sky := 1.0 - exp(-1.55 * delta)
 	var k_season := 1.0 - exp(-1.15 * delta)
-	_night_blend = lerpf(_night_blend, 1.0 if _target_daylight == "night" else 0.0, k_sky)
-	_dusk_blend  = lerpf(_dusk_blend,  1.0 if _target_daylight == "dusk" else 0.0, k_sky)
+	var use_continuous_sun: bool = _has_clock_view and not _clock_manual_override
+	if use_continuous_sun:
+		_solar_elev = lerpf(_solar_elev, _target_solar_elev, k_sky)
+		var dh := fposmod(_target_hour_of_day - _hour_of_day + 12.0, 24.0) - 12.0
+		_hour_of_day = fposmod(_hour_of_day + dh * k_sky, 24.0)
+		var target_night := clampf(inverse_lerp(0.04, -0.22, _solar_elev), 0.0, 1.0)
+		var dusk_band := 1.0 - clampf(absf(_solar_elev - 0.08) / 0.24, 0.0, 1.0)
+		var target_dusk := clampf(dusk_band * (1.0 - target_night * 0.72), 0.0, 1.0)
+		_night_blend = lerpf(_night_blend, target_night, k_sky)
+		_dusk_blend  = lerpf(_dusk_blend,  target_dusk,  k_sky)
+	else:
+		_night_blend = lerpf(_night_blend, 1.0 if _target_daylight == "night" else 0.0, k_sky)
+		_dusk_blend  = lerpf(_dusk_blend,  1.0 if _target_daylight == "dusk" else 0.0, k_sky)
 	_rain_blend  = lerpf(_rain_blend,  1.0 if _target_weather == "rain" else 0.0, k_sky)
 	var target_snow: float = 0.78 if _target_weather == "snow" else 0.0
 	_snow_blend  = lerpf(_snow_blend, target_snow, k_sky)
@@ -2467,10 +2493,13 @@ func _update_atmosphere(delta: float) -> void:
 
 	# Dirty-checked sky, sun, fog, terrain & water uniforms: avoids forcing ProceduralSkyMaterial
 	# cubemap re-bakes and redundant shader writes once daylight/weather/season reach equilibrium.
+	var sun_elev_q := snappedf(_solar_elev, 0.004) if use_continuous_sun else 0.0
+	var sun_hour_q := snappedf(_hour_of_day, 0.02) if use_continuous_sun else 0.0
 	var atmo_sig: Array[float] = [
 		_night_blend, _dusk_blend, _rain_blend, _snow_blend,
 		ws, wu, wa, ww,
 		_water_cycle.snow, _water_cycle.wetness, _water_cycle.puddles, _water_cycle.rise(), _water_cycle.runoff,
+		sun_elev_q, sun_hour_q, 1.0 if use_continuous_sun else 0.0,
 	]
 	var atmo_dirty: bool = _last_atmo_sig.size() != atmo_sig.size()
 	if not atmo_dirty:
@@ -2499,10 +2528,21 @@ func _update_atmosphere(delta: float) -> void:
 		var sun_energy: float = lerpf(lerpf(base_sun_energy, 0.82, _dusk_blend), 0.24, _night_blend) * (1.0 - _rain_blend * 0.38) * (1.0 - _snow_blend * 0.14)
 		_sun_light.light_color = sun_col
 		_sun_light.light_energy = sun_energy
-		var day_pitch: float = -30.0 * ws - 28.0 * wu - 24.0 * wa - 22.0 * ww
-		var sun_pitch: float = lerpf(lerpf(day_pitch, -16.0, _dusk_blend), -30.0, _night_blend)
-		var day_yaw: float = -35.0 * ws - 41.0 * wu - 49.0 * wa - 25.0 * ww
-		_sun_light.rotation_degrees = Vector3(sun_pitch, lerpf(day_yaw, -68.0, _dusk_blend), 0.0)
+		if use_continuous_sun:
+			var elev_pos := clampf(_solar_elev, 0.0, 1.0)
+			var arc_pitch := lerpf(-12.0, -56.0, elev_pos)
+			var day_frac := clampf((_hour_of_day - 5.5) / 13.5, 0.0, 1.0)
+			var arc_yaw := lerpf(62.0, -78.0, day_frac)
+			_sun_light.rotation_degrees = Vector3(
+				lerpf(arc_pitch, -32.0, _night_blend),
+				lerpf(arc_yaw, -38.0, _night_blend),
+				0.0
+			)
+		else:
+			var day_pitch: float = -30.0 * ws - 28.0 * wu - 24.0 * wa - 22.0 * ww
+			var sun_pitch: float = lerpf(lerpf(day_pitch, -16.0, _dusk_blend), -30.0, _night_blend)
+			var day_yaw: float = -35.0 * ws - 41.0 * wu - 49.0 * wa - 25.0 * ww
+			_sun_light.rotation_degrees = Vector3(sun_pitch, lerpf(day_yaw, -68.0, _dusk_blend), 0.0)
 
 		var clear_light: float = (1.0 - _rain_blend) * (1.0 - _night_blend) * (1.0 - _snow_blend)
 		_sun_light.light_volumetric_fog_energy = (0.55 + 1.45 * clear_light) * (1.10 * ws + 0.90 * wu + 0.95 * wa + 0.80 * ww)
@@ -3256,7 +3296,10 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	var is_reset := (_fawn_last_tick < 0 or tick_num < _fawn_last_tick)
 	var picked_cell := Vector2i(-1, -1)
 	_sync_trace_action(snapshot, tick_num, world_data.get("agent", {}))
+	var eco_tick_num: int = int(world_data.get("clockEcoTicks", tick_num))
 	var tick_changed: bool = (tick_num != _fawn_last_tick) or is_reset or resized
+	var eco_changed: bool = tick_changed or (eco_tick_num != _last_eco_tick)
+	_last_eco_tick = eco_tick_num
 	if tick_num != _fawn_last_tick:
 		if not fresh_event:
 			_pending_hurt = {}
@@ -3278,8 +3321,8 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_last_keepsakes_sig = ""
 		_sightline_settling = true
 
-	# Sync Stage 5 ecologyView & places only when tick/world actually changed (skip on same-tick thinking/visitor frames)
-	if tick_changed:
+	# Sync Stage 5 ecologyView & places when tick or real-time eco clock advanced (berries ripen smoothly even while resting)
+	if eco_changed:
 		var eco: Dictionary = snapshot.get("ecologyView", {})
 		var ecology_stages: Dictionary = {}
 		if not eco.is_empty():
@@ -3364,6 +3407,20 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 			if _cottage_lamp_on and _fawn != null and (_target_daylight != "day" or _target_weather != "clear"):
 				_fawn.notify_lamp_lit(_cottage_world_pos)
 		_lamp_state_initialized = true
+	var clk_raw: Variant = snapshot.get("clockView", null)
+	if typeof(clk_raw) == TYPE_DICTIONARY and not (clk_raw as Dictionary).is_empty():
+		var clk: Dictionary = clk_raw
+		var first_clk := not _has_clock_view
+		_has_clock_view = true
+		_clock_manual_override = bool(clk.get("manualOverride", false))
+		_target_solar_elev = clampf(float(clk.get("solarElevation", 0.65)), -1.0, 1.0)
+		_target_hour_of_day = clampf(float(clk.get("hourOfDay", 10.0)), 0.0, 24.0)
+		if first_clk or is_reset:
+			_solar_elev = _target_solar_elev
+			_hour_of_day = _target_hour_of_day
+	else:
+		_has_clock_view = false
+		_clock_manual_override = false
 	if _audio != null:
 		_audio.update_atmosphere(_target_daylight, _target_weather, _target_season, _sim_paused)
 
@@ -3372,20 +3429,40 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 # 3D Camera Controls & Terrain Raycast Clicking
 # ---------------------------------------------------------------------------
 
+func _clear_camera_drag() -> void:
+	_is_left_dragging = false
+	_is_orbit_dragging = false
+	_drag_moved = false
+
+
 func recenter_camera() -> void:
+	_clear_camera_drag()
 	_auto_follow = true
-	var p := _fawn.get_world_pos() + Vector3(0.0, 0.55, 0.0) if _fawn != null else grid_to_walk_3d(2.0, 4.0)
-	_cam_target = p
+	_cinema_cam = false
+	_recenter_guard = 0.45
+	_cam_yaw = DEFAULT_CAM_YAW
+	_cam_pitch = DEFAULT_CAM_PITCH
+	_clearance_lift = 0.0
 	_cam_target_dist = FOLLOW_DISTANCE
+	_cam_dist = FOLLOW_DISTANCE
+	var p := _fawn.get_world_pos() + Vector3.UP * FOLLOW_HEIGHT if _fawn != null else grid_to_walk_3d(2.0, 4.0) + Vector3.UP * FOLLOW_HEIGHT
+	_cam_target = p
+	if _camera != null:
+		var horizontal := Vector3(sin(_cam_yaw), 0.0, cos(_cam_yaw))
+		var offset := (horizontal * cos(_cam_pitch) - Vector3.UP * sin(_cam_pitch)) * _cam_dist
+		_camera.look_at_from_position(_cam_target + offset, _cam_target, Vector3.UP)
 
 
 func focus_cell(gx: float, gy: float) -> void:
+	_clear_camera_drag()
 	_auto_follow = false
 	_cam_target = grid_to_walk_3d(gx, gy) + Vector3(0.0, 0.4, 0.0)
 	_cam_target_dist = clampf(_cam_target_dist, 12.0, 24.0)
 
 
 func _update_camera(delta: float) -> void:
+	if _recenter_guard > 0.0:
+		_recenter_guard = maxf(0.0, _recenter_guard - delta)
 	# Keyboard WASD / Arrows panning
 	var move := Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
@@ -3407,7 +3484,7 @@ func _update_camera(delta: float) -> void:
 
 	if _auto_follow and _fawn != null:
 		# Follow the walk surface, including the bridge deck above the riverbed.
-		var desired := _fawn.get_world_pos() + Vector3.UP * 0.69
+		var desired := _fawn.get_world_pos() + Vector3.UP * FOLLOW_HEIGHT
 		_cam_target = _cam_target.lerp(desired, 1.0 - exp(-6.2 * delta))
 	else:
 		_cam_target.y = lerpf(_cam_target.y, maxf(sample_height(_cam_target.x, _cam_target.z) + 0.45, 0.1), 1.0 - exp(-6.5 * delta))
@@ -3587,11 +3664,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventPanGesture:
 		var pan := event as InputEventPanGesture
+		if _recenter_guard > 0.0:
+			return
+		var vp := get_viewport()
+		if vp != null and vp.gui_get_hovered_control() != null:
+			return
+		if pan.delta.length_squared() < 0.0004:
+			return
 		_auto_follow = false
 		var forward := Vector3(-sin(_cam_yaw), 0.0, -cos(_cam_yaw))
 		var right := Vector3(cos(_cam_yaw), 0.0, -sin(_cam_yaw))
 		var pan_scale := _cam_dist * 0.042
-		_cam_target += right * (pan.delta.x * pan_scale) - forward * (pan.delta.y * pan_scale)
+		var dx := clampf(pan.delta.x, -2.5, 2.5)
+		var dy := clampf(pan.delta.y, -2.5, 2.5)
+		_cam_target += right * (dx * pan_scale) - forward * (dy * pan_scale)
 		return
 	if event is InputEventMagnifyGesture:
 		var mag := event as InputEventMagnifyGesture
@@ -3630,7 +3716,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
-		var delta_m := mm.position - _last_mouse_pos
+		if _is_orbit_dragging and (mm.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE)) == 0:
+			_is_orbit_dragging = false
+		if _is_left_dragging and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			_is_left_dragging = false
+			_drag_moved = false
+		var delta_m := mm.relative
 		_last_mouse_pos = mm.position
 
 		if _is_orbit_dragging:

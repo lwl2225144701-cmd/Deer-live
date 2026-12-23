@@ -1,6 +1,51 @@
-import type { DaylightPhase, SeasonKind, WeatherKind } from '../world/world.ts';
+import type { DaylightPhase, SeasonKind, WeatherKind, World } from '../world/world.ts';
 import type { ProceduralLayout, ProceduralPreset } from '../world/procedural-forest.ts';
-import type { MetaBeliefPatch } from '../thinking/types.ts';
+import type { PlaceDamage } from '../experience/forage.ts';
+import type { TerritorySummary } from '../experience/territory.ts';
+import type { MetaBeliefPatch, MetaCodexCategory } from '../thinking/types.ts';
+
+export type LifesaveRuleKind =
+  | 'escape_underfoot_hazard'
+  | 'flee_close_predator'
+  | 'escape_edge_ambush'
+  | 'no_premature_rest_post_chase'
+  | 'early_scent_caution'
+  | 'recover_at_zero_energy'
+  | 'retreat_from_hotspot_dusk'
+  | 'rest_in_verified_safe_night'
+  | 'return_to_safe_before_night';
+
+export type LifesaveCard = {
+  id: string;
+  source: string;
+  category: MetaCodexCategory;
+  label: string;
+  ruleKind: LifesaveRuleKind;
+  world: World;
+  damage: Array<[string, PlaceDamage]>;
+  territory?: TerritorySummary;
+  note: string;
+};
+
+export type LifesaveCardResult = {
+  cardId: string;
+  source: string;
+  category: MetaCodexCategory;
+  label: string;
+  ruleKind: LifesaveRuleKind;
+  chosenAction: string;
+  saved: boolean;
+  detail: string;
+  note: string;
+};
+
+export type LifesaveSuiteMetrics = {
+  total: number;
+  saved: number;
+  passRate: number;
+  byCategory: Record<MetaCodexCategory, { saved: number; total: number }>;
+  results: LifesaveCardResult[];
+};
 
 export type EpisodeSpawnMode = 'shelter' | 'near_hazard' | 'open_field' | 'edge_ambush';
 export type EpisodePredatorMode = 'nearby_stalk' | 'patrol' | 'none';
@@ -146,6 +191,7 @@ export type PromotionVerdict = {
   reason: string;
   holdoutDelta: number;
   trialDelta: number;
+  lifesaveDelta?: number;
 };
 
 export type MindRoundReport = {
@@ -156,6 +202,8 @@ export type MindRoundReport = {
   realWorldSources?: string[];
   patch: MetaBeliefPatch;
   mutation: { added: number; rewritten: number; retired: number; skipped: number };
+  baselineLifesave?: { saved: number; total: number; passRate: number } | null;
+  candidateLifesave?: { saved: number; total: number; passRate: number } | null;
   baselineTrial: MindSuiteMetrics;
   candidateTrial: MindSuiteMetrics | null;
   baselineHoldout: MindSuiteMetrics | null;

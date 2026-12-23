@@ -10,12 +10,13 @@ import {
   EXHAUSTION_HEALTH_LOSS,
   initialWorld,
   perceive,
+  SAFE_MEAL_ENERGY_GAIN,
   SATIATED_HUNGER_BELOW,
   SNOW_NIGHT_EXTRA_ENERGY_COST,
   SNOW_NIGHT_OUTDOOR_REST_PENALTY,
 } from '../src/world/world.ts';
 import { DEFAULT_SETTINGS } from '../src/config/settings.ts';
-import { advancePredatorPulse } from '../src/world/predators.ts';
+import { advancePredatorPulse, POUNCE_ENERGY_LOSS } from '../src/world/predators.ts';
 import { decisionRequest, compactDecisionRequest, ModelBrain } from '../src/agent/brain.ts';
 import { eventHazardDamage, observedHazardDamage } from '../src/calibration/hazard.ts';
 import { Store } from '../src/storage/store.ts';
@@ -334,11 +335,11 @@ test('山猫仅在实际接触时命中，扑空消耗体能，庇护边界与�
   assert.equal(warned.event.effects?.predator,undefined);
   assert.match(perceive(warned.world,life).wildlife![0],/即将扑/);
 
-  // 当着 1 格开外山猫的面原地休息：无法安眠（仅恢复 +3 而非 +15），且直接遭暴露要害重扑扣 22 点健康
+  // 当着 1 格开外山猫的面原地休息：无法安眠（仅恢复 +3 而非完整休息），且直接遭暴露要害重扑扣 22 点健康
   const sleptExposed = advance(stalkWorld, { type: 'rest' }, '当面睡觉', life);
   assert.equal(sleptExposed.event.effects?.predator?.healthLoss, 22);
   assert.equal(sleptExposed.world.agent.health, 78);
-  assert.equal(sleptExposed.world.agent.energy, Math.min(100, stalkWorld.agent.energy + DISTURBED_REST_ENERGY_GAIN) - 14);
+  assert.equal(sleptExposed.world.agent.energy, Math.min(100, stalkWorld.agent.energy + DISTURBED_REST_ENERGY_GAIN) - POUNCE_ENERGY_LOSS);
   assert.match(sleptExposed.event.outcome, /不敢合眼/);
 
   assert.equal(sleptExposed.world.predators![0].lockTicks,12);
@@ -504,4 +505,36 @@ test('Boss 节奏山猫独立脉冲：实时逼近、连招蓄力扑咬，逃出
   const farWorld = structuredClone(world);
   farWorld.predators![0].x = 20;
   assert.equal(advancePredatorPulse(farWorld, life).changed, false, '脱离山猫视野且无血迹锁定时脉冲应中止');
+});
+
+test('零精力低血量透支致死预警，以及安全进食温和回精力而险地进食不回精力', () => {
+  const life = { ...DEFAULT_SETTINGS.life, maxCarryFood: 0, predators: 0 };
+  const lethalExhausted = initialWorld({
+    width: 6,
+    height: 5,
+    places: [
+      { x: 2, y: 2, name: '向阳野莓丛', food: 2, capacity: 2 },
+      { x: 3, y: 2, name: '沼泽湿莓丛', food: 2, capacity: 2, hazard: { hunger: 2, energy: 4, health: 4 } },
+    ],
+    agent: { name: '小鹿', x: 2, y: 2, hunger: 55, energy: 0, curiosity: 20, food: 0, health: EXHAUSTION_HEALTH_LOSS },
+  });
+  const body = describeBodyState(lethalExhausted, life);
+  assert.match(body.summary, /会直接倒下/);
+  const list = choices(lethalExhausted, life);
+  const moveChoice = list.find(c => c.id === 'west')!;
+  assert.match(moveChoice.label, /强行行动会透支致死/);
+
+  // 在安全点进食（确实减轻饥饿）：额外恢复 SAFE_MEAL_ENERGY_GAIN 点精力
+  const safeAte = advance(lethalExhausted, { type: 'eat' }, '安全进食', life);
+  assert.equal(safeAte.world.agent.energy, SAFE_MEAL_ENERGY_GAIN);
+  assert.match(safeAte.event.outcome, new RegExp(`饱食补充精力\\+${SAFE_MEAL_ENERGY_GAIN}`));
+
+  // 在险地进食：不触发安全进食精力恢复
+  const hazardMeal = structuredClone(lethalExhausted);
+  hazardMeal.agent.x = 3;
+  hazardMeal.agent.energy = 20;
+  hazardMeal.agent.health = 50;
+  const badAte = advance(hazardMeal, { type: 'eat' }, '险地进食', life);
+  assert.equal(badAte.world.agent.energy, 20 - 4);
+  assert.doesNotMatch(badAte.event.outcome, /饱食补充精力/);
 });

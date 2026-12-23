@@ -9,20 +9,57 @@ import type {
   MetaBeliefPatch,
   MetaBeliefStatus,
   MetaBeliefTrigger,
+  MetaCodexCategory,
+  MetaLifesaveStats,
   SelfBelief,
 } from './types.ts';
 
 const VERSION = 1;
 export const DEFAULT_MAX_META_BELIEFS = 10;
 export const VALID_META_TRIGGERS: readonly MetaBeliefTrigger[] = [
+  'scent_warn',
+  'early_alert',
   'wildlife',
+  'post_chase',
+  'underfoot_hazard',
   'low_health',
   'low_energy',
   'hungry',
   'hazard',
   'weather',
+  'dusk_approaching',
+  'night_outdoor',
+  'winter_season',
+  'freezing_cold',
+  'in_verified_safe',
+  'near_predator_hotspot',
   'general',
 ];
+
+export const VALID_CODEX_CATEGORIES: readonly MetaCodexCategory[] = [
+  'early_warning',
+  'predator_escape',
+  'hazard_escape',
+  'survival_balance',
+  'routine_habitat',
+];
+
+export function inferCodexCategory(triggers: readonly MetaBeliefTrigger[]): MetaCodexCategory {
+  if (triggers.includes('scent_warn') || triggers.includes('early_alert')) return 'early_warning';
+  if (triggers.includes('wildlife') || triggers.includes('post_chase')) return 'predator_escape';
+  if (triggers.includes('underfoot_hazard') || triggers.includes('hazard')) return 'hazard_escape';
+  if (
+    triggers.includes('dusk_approaching')
+    || triggers.includes('night_outdoor')
+    || triggers.includes('winter_season')
+    || triggers.includes('freezing_cold')
+    || triggers.includes('in_verified_safe')
+    || triggers.includes('near_predator_hotspot')
+  ) {
+    return 'routine_habitat';
+  }
+  return 'survival_balance';
+}
 
 const COORDINATE_PATTERN = /(?:\(\s*\d+\s*[,，]\s*\d+\s*\))|(?:\b\d+\s*,\s*\d+\b)/;
 const clone = <T>(value: T): T => structuredClone(value);
@@ -68,6 +105,27 @@ function evidenceOf(value: unknown): string {
   return value.trim();
 }
 
+function categoryOf(value: unknown, triggers: readonly MetaBeliefTrigger[]): MetaCodexCategory {
+  if (typeof value === 'string' && VALID_CODEX_CATEGORIES.includes(value as MetaCodexCategory)) {
+    return value as MetaCodexCategory;
+  }
+  return inferCodexCategory(triggers);
+}
+
+function sourceCasesOf(value: unknown): string[] | undefined {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  const cleaned = [...new Set(value.filter(v => typeof v === 'string' && v.trim()).map(v => v.trim().slice(0, 64)))].slice(0, 8);
+  return cleaned.length ? cleaned : undefined;
+}
+
+function lifesaveStatsOf(value: unknown): MetaLifesaveStats | undefined {
+  if (!isObject(value)) return undefined;
+  const saved = Number(value.saved);
+  const total = Number(value.total);
+  if (!Number.isSafeInteger(saved) || !Number.isSafeInteger(total) || saved < 0 || total < 1 || saved > total) return undefined;
+  return { saved, total };
+}
+
 function metaBeliefOf(value: unknown): MetaBelief {
   if (!isObject(value)) throw new Error('通用法则条目必须是对象');
   const status: MetaBeliefStatus = value.status === 'retired' ? 'retired' : 'active';
@@ -81,13 +139,19 @@ function metaBeliefOf(value: unknown): MetaBelief {
     }
   }
   if (typeof value.id !== 'string' || !value.id.trim()) throw new Error('通用法则缺少有效 id');
+  const triggers = triggersOf(value.triggers);
+  const sourceCases = sourceCasesOf(value.sourceCases);
+  const lifesaveStats = lifesaveStatsOf(value.lifesaveStats);
   return {
     id: value.id.trim(),
     statement: validateMetaStatement(value.statement),
-    triggers: triggersOf(value.triggers),
+    triggers,
+    category: categoryOf(value.category, triggers),
     confidence: confidenceOf(value.confidence),
     generation: value.generation as number,
     evidenceSummary: evidenceOf(value.evidenceSummary),
+    ...(sourceCases ? { sourceCases } : {}),
+    ...(lifesaveStats ? { lifesaveStats } : {}),
     status,
     createdAt: String(value.createdAt),
     updatedAt: String(value.updatedAt),
@@ -98,8 +162,20 @@ function metaTriggerBoost(belief: MetaBelief, ctx: BeliefQueryContext): number {
   let boost = 0;
   for (const trigger of belief.triggers) {
     switch (trigger) {
+      case 'scent_warn':
+        if (ctx.scentWarn) boost += 0.36;
+        break;
+      case 'early_alert':
+        if (ctx.earlyWildlifeAlert) boost += 0.32;
+        break;
       case 'wildlife':
         if (ctx.wildlifeActive) boost += 0.50;
+        break;
+      case 'post_chase':
+        if (ctx.postChase) boost += 0.46;
+        break;
+      case 'underfoot_hazard':
+        if (ctx.underfootHazard) boost += 0.52;
         break;
       case 'low_health':
         if (ctx.lowHealth) boost += 0.36;
@@ -111,12 +187,32 @@ function metaTriggerBoost(belief: MetaBelief, ctx: BeliefQueryContext): number {
         if (ctx.hungry) boost += 0.22;
         break;
       case 'hazard':
-        boost += (ctx.lowHealth || ctx.nearbyPlaces?.size) ? 0.16 : 0.08;
+        if (ctx.underfootHazard) boost += 0.34;
+        else if (ctx.nearKnownHazard) boost += 0.20;
+        else if (ctx.nearKnownHazard === undefined && (ctx.lowHealth || ctx.nearbyPlaces?.size)) boost += 0.16;
         break;
       case 'weather':
         if (ctx.weather === 'rain' || ctx.weather === 'snow' || ctx.daylight === 'night' || ctx.daylight === 'dusk') {
           boost += 0.18;
         }
+        break;
+      case 'dusk_approaching':
+        if (ctx.daylight === 'dusk' || ctx.approachingNight) boost += 0.30;
+        break;
+      case 'night_outdoor':
+        if (ctx.daylight === 'night' && !ctx.inVerifiedSafe) boost += 0.34;
+        break;
+      case 'winter_season':
+        if (ctx.season === 'winter') boost += 0.32;
+        break;
+      case 'freezing_cold':
+        if (ctx.freezingCold) boost += 0.30;
+        break;
+      case 'in_verified_safe':
+        if (ctx.inVerifiedSafe) boost += 0.28;
+        break;
+      case 'near_predator_hotspot':
+        if (ctx.nearPredatorHotspot) boost += 0.38;
         break;
       case 'general':
         boost += 0.06;
@@ -168,16 +264,20 @@ export class MetaBeliefStore {
       throw new Error('不携带食物模式下不得写入存粮/随身食物法则');
     }
     const triggers = triggersOf(input.triggers);
+    const category = categoryOf(input.category, triggers);
     const confidence = confidenceOf(input.confidence);
     const evidenceSummary = evidenceOf(input.evidenceSummary);
+    const sourceCases = sourceCasesOf(input.sourceCases);
     const generation = options.generation ?? this.meta.generation;
     const now = new Date().toISOString();
     const existing = this.beliefList.find(b => b.status === 'active' && b.statement === statement);
     if (existing) {
       existing.triggers = [...new Set([...existing.triggers, ...triggers])].slice(0, 4);
+      existing.category = categoryOf(input.category ?? existing.category, existing.triggers);
       existing.confidence = Math.max(existing.confidence, confidence);
       existing.generation = Math.max(existing.generation, generation);
       if (evidenceSummary) existing.evidenceSummary = evidenceSummary;
+      if (sourceCases) existing.sourceCases = [...new Set([...(existing.sourceCases ?? []), ...sourceCases])].slice(0, 8);
       existing.updatedAt = now;
       return clone(existing);
     }
@@ -185,15 +285,25 @@ export class MetaBeliefStore {
       id: `meta_${randomUUID().slice(0, 8)}`,
       statement,
       triggers,
+      category,
       confidence,
       generation,
       evidenceSummary,
+      ...(sourceCases ? { sourceCases } : {}),
       status: 'active',
       createdAt: now,
       updatedAt: now,
     };
     this.beliefList.push(created);
     return clone(created);
+  }
+
+  recordLifesaveResult(stats: MetaLifesaveStats): void {
+    const valid = lifesaveStatsOf(stats);
+    if (!valid) return;
+    for (const b of this.beliefList) {
+      if (b.status === 'active') b.lifesaveStats = { ...valid };
+    }
   }
 
   // 原子应用一轮 Mind-RSI 变异补丁（淘汰 -> 改写 -> 新增 -> 封顶裁剪），返回变更摘要。
@@ -235,8 +345,11 @@ export class MetaBeliefStore {
         }
         target.statement = statement;
         target.triggers = nextTriggers;
+        target.category = categoryOf(item.category ?? target.category, nextTriggers);
         target.confidence = nextConfidence;
         target.evidenceSummary = nextEvidence;
+        const nextCases = sourceCasesOf(item.sourceCases);
+        if (nextCases) target.sourceCases = [...new Set([...(target.sourceCases ?? []), ...nextCases])].slice(0, 8);
         target.generation = options.generation;
         target.updatedAt = now;
         rewritten += 1;

@@ -1,8 +1,8 @@
 import { channel } from '../world/passage.ts';
 import { resolve } from 'node:path';
 import { terrainFromPlaces } from "../world/procedural-forest.ts";
-import { advancePredatorPulse, lynxSenses, MAX_PULSES_PER_TICK, withWildlife } from '../world/predators.ts';
-import { applyEnvironmentPatch, applyVisitorAction, effectiveRegrowCadence, emergentMeetingSpot, environmentOf, familiarNestsOf, familiarTrailsOf, hazardKind, initialWorld, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, perceive, plantView, SEASON_REGROW_MULTIPLIER, STARVATION_WARN_AT, visitorFoodAt, visitorOffersOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World } from '../world/world.ts';
+import { advancePredatorPulse, isUrgentWildlifeThreat, lynxSenses, MAX_PULSES_PER_TICK, withWildlife } from '../world/predators.ts';
+import { advanceWorldTime, applyEnvironmentPatch, applyVisitorAction, describeAnnualCycle, describeSensoryEnvironment, describeTimeRhythm, ecoTickOf, effectiveRegrowCadence, emergentMeetingSpot, ensureWorldClock, environmentOf, familiarNestsOf, familiarTrailsOf, hazardKind, initialWorld, isSanctuaryAt, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, MINUTES_PER_DAY, perceive, plantView, SEASON_REGROW_MULTIPLIER, shelterKindAt, STARVATION_WARN_AT, visitorFoodAt, visitorOffersOf, worldClockOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World, type WorldClockSettings } from '../world/world.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
@@ -78,7 +78,8 @@ function eventView(event: Event, model: string) {
   const collected = Boolean(meal || before && after && after.food > before.food);
   const collectedAmount = meal ? 1 : before && after ? Math.max(0, after.food - before.food) : 0;
   const actionType = event.action?.type ?? 'unknown';
-  const actionLabel = ACTION_LABELS[actionType] ?? '行动';
+  const source = event.cognition?.source ?? 'history';
+  const actionLabel = source === 'clock' ? '林间时光' : (ACTION_LABELS[actionType] ?? '行动');
   let summary = outcome;
   if (meal) summary = outcome.replace(HAZARD_NOTE, '');
   else if (keepsake) {
@@ -110,10 +111,12 @@ function eventView(event: Event, model: string) {
   }
   const finalInjury = predatorInjury ?? injury;
   const finalCause = predator ? '遭山猫扑咬' : cause;
-  const source = event.cognition?.source ?? 'history';
   const sourceLabel = source === 'ollama' ? (event.cognition?.model || model)
-    : source === 'fallback' ? '规则接管'
-      : source === 'rule' ? (event.reason?.includes('巡航') ? '沿目标巡航' : '规则行动') : '历史事件';
+    : source === 'clock' ? '自然时钟'
+      : source === 'fallback' ? '规则接管'
+        : source === 'rule'
+          ? (event.reason?.includes('静卧反刍') ? '夜间安眠' : event.reason?.includes('巡航') ? '沿目标巡航' : '规则行动')
+          : '历史事件';
   return {
     tick: event.tick,
     actionType,
@@ -184,8 +187,8 @@ export type ControllerStreamEvent = { type: ControllerStreamEventType; snapshot:
 
 // 思考期间排队的外部输入：访客动作或环境调整，本步结束后按顺序写回。
 type QueuedWorldInput = VisitorActionInput | { type: 'environment'; patch: EnvironmentPatch };
-function applyQueued(world: World, input: QueuedWorldInput): World {
-  return input.type === 'environment' ? applyEnvironmentPatch(world, input.patch) : applyVisitorAction(world, input);
+function applyQueued(world: World, input: QueuedWorldInput, clock?: Partial<WorldClockSettings>): World {
+  return input.type === 'environment' ? applyEnvironmentPatch(world, input.patch, clock) : applyVisitorAction(world, input);
 }
 
 function isTransientModelError(error: unknown): boolean {
@@ -276,13 +279,21 @@ function buildGameOverView(world: World, events: Event[], store: Store, lastHit?
   };
 }
 
+// V4.0 独立连续世界历法时钟默认刷新节拍（1000ms 真实秒表心跳，纯内存/状态推进，零伪造日记事件）。
+export const DEFAULT_WORLD_CLOCK_INTERVAL_MS = 1_000;
+
 export class WorldController {
   private running = false;
   private busy = false;
+  private sleepingInSanctuary = false;
+  private lastClockWallMs = 0;
+  private lastActionWallMs = 0;
   private error: string | null = null;
   private consecutiveErrors = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private predatorTimer?: ReturnType<typeof setTimeout>;
+  private worldClockTimer?: ReturnType<typeof setTimeout>;
+  private readonly worldClockIntervalMs: number;
   private predatorPulseSeq = 0;
   private predatorPulseEffect: { seq: number; tick: number; predator?: { kind: 'pounce'; energyLoss: number; healthLoss: number }; outcome?: string } | null = null;
   private predatorPulsesThisTick = 0;
@@ -307,9 +318,31 @@ export class WorldController {
   private calibration?: CalibrationStore;
   private motivation?: MotivationStore;
   private readonly scene?: 'riverside' | 'expedition';
-  constructor(store: Store, settings: Settings, brain: Brain, experience?: ExperienceStore, thinking?: ThinkingStore, calibration?: CalibrationStore, motivation?: MotivationStore, scene?: 'riverside' | 'expedition', metaMind?: MetaBeliefStore) {
+  constructor(
+    store: Store,
+    settings: Settings,
+    brain: Brain,
+    experience?: ExperienceStore,
+    thinking?: ThinkingStore,
+    calibration?: CalibrationStore,
+    motivation?: MotivationStore,
+    scene?: 'riverside' | 'expedition',
+    metaMind?: MetaBeliefStore,
+    options?: { worldClockIntervalMs?: number },
+  ) {
     this.store = store; this.settings = settings; this.brain = brain; this.experience = experience; this.thinking = thinking; this.calibration = calibration; this.motivation = motivation; this.metaMind = metaMind;
-    const world = store.initialize(initialWorld(settings.initialWorld));
+    let world = store.initialize(initialWorld(settings.initialWorld));
+    const clockActive = Boolean(scene || world.worldTimeMinutes !== undefined || world.environment || options?.worldClockIntervalMs !== undefined);
+    this.worldClockIntervalMs = options?.worldClockIntervalMs !== undefined
+      ? Math.max(0, Math.floor(options.worldClockIntervalMs))
+      : (clockActive ? DEFAULT_WORLD_CLOCK_INTERVAL_MS : 0);
+    if (scene || world.worldTimeMinutes !== undefined) {
+      const initialized = ensureWorldClock(world, settings.clock, { syncEnvironment: Boolean(scene && !world.environment) });
+      if (initialized.worldTimeMinutes !== world.worldTimeMinutes || initialized.environment !== world.environment) {
+        store.saveWorld(initialized);
+        world = initialized;
+      }
+    }
     const clock = store.pulseClock(world.tick);
     this.predatorPulseSeq = clock.seq;
     this.predatorPulseTick = world.tick;
@@ -326,11 +359,11 @@ export class WorldController {
     const learning = this.store.learning(world);
     const model = this.brain.model || this.settings.model.name;
     const hazards = this.store.knownHazardObservations();
-    const perception = perceive(world, this.settings.life);
+    const perception = perceive(world, this.settings.life, { clock: this.settings.clock });
     let effectiveWorld = world;
     if (this.queuedVisitorActions.length && !world.dead) {
       let preview = world;
-      for (const action of this.queuedVisitorActions) preview = applyQueued(preview, action);
+      for (const action of this.queuedVisitorActions) preview = applyQueued(preview, action, this.settings.clock);
       effectiveWorld = preview;
     }
     const effectiveVisitor = effectiveWorld.visitor;
@@ -393,7 +426,47 @@ export class WorldController {
     const records = this.calibration?.records() ?? [];
     const desires = this.motivation?.desires('active', undefined, this.settings.life.maxCarryFood > 0) ?? [];
     const byStatus = records.reduce<Record<string, number>>((acc, record) => { acc[record.status] = (acc[record.status] ?? 0) + 1; return acc; }, {});
-    const env = environmentOf(effectiveWorld);
+    const env = environmentOf(effectiveWorld, this.settings.clock);
+    const clockSnap = worldClockOf(effectiveWorld, this.settings.clock);
+    const clockView = {
+      ...clockSnap,
+      sleeping: this.sleepingInSanctuary,
+      timeScale: this.sleepingInSanctuary ? this.settings.clock.sleepTimeMultiplier : 1,
+      realSecondsPerGameDay: this.settings.clock.realSecondsPerGameDay,
+    };
+    const territory = this.store.territory(world, hazards);
+    const annualView = effectiveWorld.worldTimeMinutes !== undefined
+      ? (() => {
+          const year = clockSnap.year;
+          const ageStage = year <= 1 ? 'fawn' as const : year === 2 ? 'yearling' as const : 'adult' as const;
+          const ageLabel = ageStage === 'fawn' ? '初生幼鹿' : ageStage === 'yearling' ? '一岁少鹿' : '成年林鹿';
+          const yearProgress = Math.round(((clockSnap.dayOfYear - 1) / Math.max(1, clockSnap.daysPerYear)) * 1000) / 1000;
+          return {
+            year,
+            yearProgress,
+            ageStage,
+            ageLabel,
+            summary: `第 ${year} 年 · ${ageLabel}（${clockSnap.seasonLabel}·${clockSnap.solarTerm}）`,
+          };
+        })()
+      : describeAnnualCycle(effectiveWorld.tick);
+    const timeRhythmView = effectiveWorld.worldTimeMinutes !== undefined
+      ? (() => {
+          const sensory = describeSensoryEnvironment(clockSnap, env.weather, shelterKindAt(effectiveWorld, effectiveWorld.agent.x, effectiveWorld.agent.y));
+          return {
+            dayNumber: clockSnap.dayOfYear,
+            stepInDay: Math.floor(clockSnap.hourOfDay),
+            phase: clockSnap.phase,
+            phaseLabel: clockSnap.phaseLabel,
+            approachingNight: clockSnap.approachingNight,
+            ticksUntilDusk: null,
+            ticksUntilNight: null,
+            ticksUntilDawn: null,
+            cue: `${sensory.light}；${sensory.trend}`,
+          };
+        })()
+      : describeTimeRhythm(effectiveWorld.tick, env);
+    const currentEcoTick = ecoTickOf(effectiveWorld);
     return {
       world,
       events,
@@ -404,6 +477,15 @@ export class WorldController {
       perception: { lynx: lynxSenses(world,this.settings.life) ?? {}, visionRadius: this.settings.life.visionRadius, cells: perception.nearby, ...(perception.wildlife ? { wildlife: perception.wildlife } : {}) },
       hazards: [...hazards].map(([position, damage]) => ({ position, ...damage })),
       environmentView: env,
+      clockView,
+      timeRhythmView,
+      annualView,
+      territoryView: {
+        inVerifiedSafe: territory.inVerifiedSafe,
+        nearPredatorHotspot: territory.nearPredatorHotspot,
+        verifiedSafe: territory.verifiedSafe,
+        predatorHotspots: territory.predatorHotspots,
+      },
       terrainView: this.terrainCacheValue,
       passageView: channel(effectiveWorld),
       ecologyView: {
@@ -415,7 +497,7 @@ export class WorldController {
           name: place.name,
           food: place.food,
           capacity: place.capacity,
-          ...plantView(place, effectiveWorld.tick, env.season),
+          ...plantView(place, currentEcoTick, env.season),
           effectiveRegrowCadence: effectiveRegrowCadence(place, this.settings.life, env.season),
           recoveringUntilTick: place.restUntilTick ?? null,
         })),
@@ -434,10 +516,18 @@ export class WorldController {
       ...(this.thinking || metaBeliefs.length ? {
         thinking: {
           enabled: this.settings.thinking.enabled,
-          active: beliefs.map(belief => ({ statement: belief.statement, confidence: belief.confidence })),
+          active: beliefs.map(belief => ({ statement: belief.statement, confidence: belief.confidence, scope: belief.scope ?? 'episodic' })),
           ...(metaBeliefs.length ? {
             metaGeneration: this.metaMind!.generation(),
-            metaActive: metaBeliefs.map(belief => ({ statement: belief.statement, confidence: belief.confidence, triggers: belief.triggers })),
+            metaActive: metaBeliefs.map(belief => ({
+              id: belief.id,
+              statement: belief.statement,
+              confidence: belief.confidence,
+              triggers: belief.triggers,
+              category: belief.category ?? 'survival_balance',
+              ...(belief.sourceCases?.length ? { sourceCases: belief.sourceCases } : {}),
+              ...(belief.lifesaveStats ? { lifesaveStats: belief.lifesaveStats } : {}),
+            })),
           } : {}),
         },
       } : {}),
@@ -446,7 +536,7 @@ export class WorldController {
       ...(this.motivation ? { motivation: { enabled: this.settings.motivation.enabled,
         active: desires.map(desire => ({ statement: desire.statement, priority: desire.priority, progress: desire.progress })) } } : {}),
       predatorPulse: this.predatorPulseEffect,
-      simulation: { running: this.running, busy: this.busy, error: this.error, model, strict: this.settings.run.strict },
+      simulation: { running: this.running, busy: this.busy, reflecting: Boolean(this.reflection), error: this.error, model, strict: this.settings.run.strict },
       thresholds: { hungryAt: this.settings.life.hungryAt, tiredAt: this.settings.life.tiredAt },
     };
   }
@@ -466,12 +556,16 @@ export class WorldController {
     if (this.busy) {
       // 校验参数合法性（不落盘），待本步思考结束后立即顺序写入，避免连续运行时按钮长期不可点。
       let preview = world;
-      for (const queued of this.queuedVisitorActions) preview = applyQueued(preview, queued);
-      applyQueued(preview, input);
+      for (const queued of this.queuedVisitorActions) preview = applyQueued(preview, queued, this.settings.clock);
+      applyQueued(preview, input, this.settings.clock);
       this.queuedVisitorActions.push(input);
       if (this.queuedVisitorActions.length > 16) this.queuedVisitorActions.shift();
     } else {
-      this.store.saveWorld(applyQueued(world, input));
+      this.store.saveWorld(applyQueued(world, input, this.settings.clock));
+    }
+    if (this.sleepingInSanctuary) {
+      this.sleepingInSanctuary = false;
+      this.wakeCycleFromSleep();
     }
     const snap = this.snapshot();
     this.emit(eventType, snap);
@@ -497,19 +591,92 @@ export class WorldController {
     if (this.running) return;
     if (this.busy) throw new Error('请等待当前行动结束');
     this.running = true;
+    this.sleepingInSanctuary = false;
+    this.lastClockWallMs = Date.now();
+    this.lastActionWallMs = Date.now();
     this.consecutiveErrors = 0;
     this.error = null;
     this.emit('control');
     this.schedulePredatorPulse();
+    this.scheduleWorldClock();
     void this.cycle();
   }
   pause() {
     this.running = false;
+    this.sleepingInSanctuary = false;
     this.consecutiveErrors = 0;
     if (this.timer) clearTimeout(this.timer);
     if (this.predatorTimer) clearTimeout(this.predatorTimer);
+    if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
     this.inference?.abort();
     this.emit('control');
+  }
+  private canStaySleepingInSanctuary(world: World): boolean {
+    if (!this.running || world.dead || this.worldClockIntervalMs <= 0) return false;
+    if (!world.environment || world.environment.manualOverride) return false;
+    const env = environmentOf(world, this.settings.clock);
+    if (env.daylight === 'day') return false;
+    if (!isSanctuaryAt(world, world.agent.x, world.agent.y)) return false;
+    if (world.places.some(p => p.x === world.agent.x && p.y === world.agent.y && p.hazard)) return false;
+    if (world.agent.hunger >= 55) return false;
+    if (world.visitor?.present) return false;
+    if (isUrgentWildlifeThreat(withWildlife(world, this.settings.life), this.settings.life)) return false;
+    return true;
+  }
+  private wakeCycleFromSleep() {
+    if (!this.running || this.busy) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.cycle(), 50);
+  }
+  private scheduleWorldClock() {
+    if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
+    if (!this.running || this.worldClockIntervalMs <= 0) return;
+    this.worldClockTimer = setTimeout(() => {
+      try { this.runWorldClockTick(); }
+      catch (err) {
+        this.error = err instanceof Error ? err.message : String(err);
+        this.pause();
+      }
+    }, this.worldClockIntervalMs);
+  }
+  private runWorldClockTick() {
+    if (!this.running) return;
+    const raw = this.store.load();
+    if (!raw || raw.dead) {
+      this.running = false;
+      this.sleepingInSanctuary = false;
+      if (this.timer) clearTimeout(this.timer);
+      if (this.predatorTimer) clearTimeout(this.predatorTimer);
+      if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
+      return;
+    }
+    const now = Date.now();
+    const elapsedSec = this.lastClockWallMs > 0
+      ? Math.max(0.05, Math.min(30, (now - this.lastClockWallMs) / 1000))
+      : this.worldClockIntervalMs / 1000;
+    this.lastClockWallMs = now;
+
+    if (this.sleepingInSanctuary && !this.canStaySleepingInSanctuary(raw)) {
+      this.sleepingInSanctuary = false;
+      this.wakeCycleFromSleep();
+    }
+
+    const timeScale = this.sleepingInSanctuary ? this.settings.clock.sleepTimeMultiplier : 1;
+    const deltaGameMinutes = (elapsedSec / this.settings.clock.realSecondsPerGameDay) * MINUTES_PER_DAY * timeScale;
+    const idleMs = this.lastActionWallMs > 0 ? now - this.lastActionWallMs : 0;
+    const res = advanceWorldTime(raw, deltaGameMinutes, this.settings.life, this.settings.clock, {
+      sleepingInSanctuary: this.sleepingInSanctuary,
+      applyIdleMetabolism: !this.sleepingInSanctuary && idleMs >= 12_000,
+    });
+    this.store.saveWorld(res.world);
+
+    if (this.sleepingInSanctuary && (res.wokeAtDawn || res.world.agent.hunger >= 55 || !this.canStaySleepingInSanctuary(res.world))) {
+      this.sleepingInSanctuary = false;
+      this.wakeCycleFromSleep();
+    }
+
+    this.emit('environment');
+    if (this.running) this.scheduleWorldClock();
   }
   private schedulePredatorPulse() {
     if (this.predatorTimer) clearTimeout(this.predatorTimer);
@@ -565,9 +732,14 @@ export class WorldController {
         };
         if (res.world.dead) {
           this.running = false;
+          this.sleepingInSanctuary = false;
           if (this.timer) clearTimeout(this.timer);
           if (this.predatorTimer) clearTimeout(this.predatorTimer);
+          if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
           this.inference?.abort();
+        } else if (this.sleepingInSanctuary && isUrgentWildlifeThreat(res.world, this.settings.life)) {
+          this.sleepingInSanctuary = false;
+          this.wakeCycleFromSleep();
         }
         if (experience) {
           try { this.flushExperience(); }
@@ -585,9 +757,11 @@ export class WorldController {
     if (this.restarting) return this.restarting;
     const task = (async () => {
       this.running = false;
+      this.sleepingInSanctuary = false;
       this.consecutiveErrors = 0;
       if (this.timer) clearTimeout(this.timer);
       if (this.predatorTimer) clearTimeout(this.predatorTimer);
+      if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
       this.predatorPulseSeq = 0;
       this.predatorPulseEffect = null;
       this.predatorPulsesThisTick = 0;
@@ -601,9 +775,9 @@ export class WorldController {
       this.queuedVisitorActions = [];
       this.error = null;
       const previous = this.store.load();
-      const fresh = initialWorld(this.settings.initialWorld);
-      if (this.scene || previous?.environment) {
-        fresh.environment = environmentOf(fresh);
+      let fresh = initialWorld(this.settings.initialWorld);
+      if (this.scene || previous?.worldTimeMinutes !== undefined || previous?.environment) {
+        fresh = ensureWorldClock(fresh, this.settings.clock, { syncEnvironment: Boolean(this.scene || previous?.environment) });
       }
       this.store.reset(fresh);
       this.eventViewCache.clear();
@@ -643,12 +817,13 @@ export class WorldController {
     return tracked;
   }
   private async cycle() {
-    if (!this.running) return;
+    if (!this.running || this.sleepingInSanctuary) return;
     await this.perform();
+    // 反思/动机复核彻底后台非阻塞执行（自带 25s 独立超时与单飞防重），绝不再 await 冻住世界主循环！
     if (this.running && this.pendingReflection) {
-      await this.drainReflection();
+      void this.drainReflection();
     }
-    if (this.running) {
+    if (this.running && !this.sleepingInSanctuary) {
       const delayMs = this.consecutiveErrors > 0 ? Math.max(2000, this.settings.run.intervalMs) : this.settings.run.intervalMs;
       this.timer = setTimeout(() => void this.cycle(), delayMs);
     }
@@ -662,9 +837,10 @@ export class WorldController {
       try {
         const reflectionAbort = this.reflectionAbort ?? new AbortController();
         this.reflectionAbort = reflectionAbort;
-        await tick(this.store, {
+        const result = await tick(this.store, {
           brain: this.brain, settings: this.settings, strict: this.settings.run.strict, signal: inference.signal,
           experience: this.experience, thinking: this.thinking, metaMind: this.metaMind, calibration: this.calibration, motivation: this.motivation,
+          realTimeClock: this.running && this.worldClockIntervalMs > 0,
           backgroundReflection: true,
           skipReflection: Boolean(this.reflection || this.pendingReflection),
           reflectionSignal: reflectionAbort.signal,
@@ -672,12 +848,23 @@ export class WorldController {
             this.pendingReflection = runner;
           },
         });
+        this.lastActionWallMs = Date.now();
         this.consecutiveErrors = 0;
         // 致命一步完成后立即优雅停机，避免下一轮计时器误触终局异常导致红色错误条循环弹出。
-        if (this.store.load()?.dead) {
+        const latestAfter = this.store.load();
+        if (latestAfter?.dead) {
           this.running = false;
+          this.sleepingInSanctuary = false;
           if (this.timer) clearTimeout(this.timer);
           if (this.predatorTimer) clearTimeout(this.predatorTimer);
+          if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
+        } else if (
+          latestAfter
+          && result.event.action.type === 'rest'
+          && this.canStaySleepingInSanctuary(latestAfter)
+        ) {
+          // 小鹿自主决定在黄昏/夜晚于安全区歇息：切入平滑 4x 安眠快进，天明或饥饿/惊动时瞬间自然苏醒。
+          this.sleepingInSanctuary = true;
         }
       } catch (error) {
         if (!inference.signal.aborted) {
@@ -702,8 +889,9 @@ export class WorldController {
           try {
             let latest = this.store.load();
             if (latest && !latest.dead) {
-              for (const action of actions) latest = applyQueued(latest, action);
+              for (const action of actions) latest = applyQueued(latest, action, this.settings.clock);
               this.store.saveWorld(latest);
+              this.sleepingInSanctuary = false;
             }
           } catch (flushError) {
             if (!this.error) this.error = flushError instanceof Error ? flushError.message : String(flushError);

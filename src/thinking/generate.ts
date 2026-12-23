@@ -36,10 +36,10 @@ const responseSchema = {
 
 const thinkingSystemPrompt = (canCarry: boolean) => [
   '你是林间小鹿的自我反思模块。',
-  'recentFacts 是你亲身经历的事实（带 ID），patterns 是按情境聚合的模式，currentBeliefs 是需要复核的已有自我判断，calibration 是现实对账记录（violated 表示现实与判断相反）。',
+  'recentFacts 是你亲身经历的事实（带 ID），patterns 是按情境聚合的模式，currentBeliefs 是需要复核的已有自我判断，calibration 是现实对账记录。注意区分 claim.kind：对 prefer（偏好某处）的 violated 表示现实未如预期拿到食物，可考虑 drop；对 avoid（规避危险处）的 violated 表示虽然曾提醒自己避开但后来又误入受了伤，这反而再次证实该地确有危害，应优先 keep 而不是 drop！',
   '请完成两件事：',
-  '1) 对 currentBeliefs 里每条已有判断给出 verdict（仍成立 keep，冲突或过时 drop' + (canCarry ? '' : '；当前不携带食物，旧的随身食物/存粮相关判断请 drop') + '）；',
-  '2) 若发现值得记住的新规律，补充最多 3 条新判断（statement ≤ 100 字、引用 recentFacts ID、confidence 0–1）。总结地点经验时必须同时写明伴随的危害代价（健康/精力/额外饥饿损失），勿将已知险地总结成安全食物点，也勿重复添加与 currentBeliefs 意思相同的判断。',
+  '1) 对 currentBeliefs 里每条已有判断给出 verdict（仍成立 keep，冲突或过时 drop' + (canCarry ? '' : '；当前不携带食物，旧的随身食物/存粮相关判断请 drop') + '；scope="routine" 的昼夜/四季/安全区作息习惯只要未被现实对账证伪（violated），应优先 keep，不要因为刚换了地点就轻易丢弃）；',
+  '2) 若发现值得记住的新规律，补充最多 3 条新判断（statement ≤ 100 字、引用 recentFacts ID、confidence 0–1）。总结地点经验时必须同时写明伴随的危害代价（健康/精力/额外饥饿损失），勿将已知险地总结成安全食物点；同时也欢迎归纳长期的昼夜出食作息、季节食源切换与安全栖息区/山猫高频区经验，勿重复添加与 currentBeliefs 意思相同的判断。',
   '不要复述事实，推理务必简短，直接按 schema 输出紧凑 JSON，不解释。',
 ].join('\n');
 
@@ -87,7 +87,7 @@ export async function reviewThinking(model: ModelSettings, deps: {
   const payload = {
     recentFacts: facts.map(f => ({ id: f.id, tick: f.tick, action: f.action, situation: f.situation, effect: f.effect })),
     patterns: patterns.map(p => ({ action: p.action, text: describePattern(p) })),
-    currentBeliefs: beliefsToReview.map(b => ({ id: b.id, statement: b.statement, confidence: b.confidence, claim: b.claim, ...(calibrationByBelief.get(b.id) ? { calibration: calibrationByBelief.get(b.id) } : {}) })),
+    currentBeliefs: beliefsToReview.map(b => ({ id: b.id, statement: b.statement, confidence: b.confidence, scope: b.scope ?? 'episodic', claim: b.claim, ...(calibrationByBelief.get(b.id) ? { calibration: calibrationByBelief.get(b.id) } : {}) })),
   };
   const reply = await chat(model, {
     messages: [

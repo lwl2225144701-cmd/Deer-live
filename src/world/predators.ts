@@ -14,16 +14,28 @@ export type PredatorState = Cell & {
   stamina?: number;
   lastSeen?: Cell & {tick:number};
 };
-const MAX_CHASE_STEPS = 8;
+const MAX_CHASE_STEPS_DAY = 6;
+const MAX_CHASE_STEPS_DUSK = 7;
+const MAX_CHASE_STEPS_NIGHT = 8;
 const MAX_PREDATOR_TRAILS = 8;
 const POUNCE_BASE_DAMAGE = 18;
 const POUNCE_HEAVY_DAMAGE = 22;
+export const POUNCE_ENERGY_LOSS = 5;
+export const PULSE_ENERGY_LOSS = 4;
 const POUNCE_COOLDOWN = 2;
 const BLOOD_LOCK_TICKS = 12;
 const DEFAULT_PREDATOR_HUNGER = 58;
 const SATED_HUNGER = 22;
-const WAKE_TO_HUNT_HUNGER = 38;
+const WAKE_TO_HUNT_DAY = 50;
+const WAKE_TO_HUNT_DUSK = 36;
+const WAKE_TO_HUNT_NIGHT = 28;
 const DESPERATE_HUNGER = 75;
+
+function predatorRhythm(daylight: 'day' | 'dusk' | 'night'): { wakeThreshold: number; maxChaseSteps: number } {
+  if (daylight === 'night') return { wakeThreshold: WAKE_TO_HUNT_NIGHT, maxChaseSteps: MAX_CHASE_STEPS_NIGHT };
+  if (daylight === 'dusk') return { wakeThreshold: WAKE_TO_HUNT_DUSK, maxChaseSteps: MAX_CHASE_STEPS_DUSK };
+  return { wakeThreshold: WAKE_TO_HUNT_DAY, maxChaseSteps: MAX_CHASE_STEPS_DAY };
+}
 const clampHunger = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 export type PredatorTrail = Cell & { tick: number; dx: number; dy: number; ground: 'snow' | 'mud' };
 const distance = (a: Cell, b: Cell) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -57,7 +69,14 @@ function shelterMargin(w: World, pos: Cell) {
   const v = w.visitor;
   const house = home ? distance(home,pos) - (w.environment?.cottageLampOn ? 4 : 2) : Infinity;
   const guest = v?.present && ['quiet','call'].includes(v.posture) ? distance(v,pos) - (v.posture === 'call' ? 3 : 2) : Infinity;
-  return Math.min(house, guest);
+  let natural = Infinity;
+  for (const place of w.places) {
+    if (place.sanctuary) {
+      const m = distance(place, pos) - place.sanctuary.radius;
+      if (m < natural) natural = m;
+    }
+  }
+  return Math.min(house, guest, natural);
 }
 
 function den(w: World): Cell {
@@ -104,74 +123,148 @@ export function lynxWarning(w: World): 'windup' | 'nearby' | undefined {
   const p = w.predators?.[0];
   if (!p || p.mode === 'retreat' || distance(w.agent,p)>2 || shelterMargin(w,w.agent)<=0 || shelterMargin(w,p)<=0
     || (p.hunger ?? DEFAULT_PREDATOR_HUNGER)<=SATED_HUNGER || !clearLine(w,p,w.agent)) return;
-  if (p.mode === 'watch' && (p.hunger ?? DEFAULT_PREDATOR_HUNGER)<WAKE_TO_HUNT_HUNGER && distance(p,den(w))<=1) return;
+  const rhythm = predatorRhythm(environmentOf(w).daylight);
+  if (p.mode === 'watch' && (p.hunger ?? DEFAULT_PREDATOR_HUNGER)<rhythm.wakeThreshold && distance(p,den(w))<=1) return;
   return p.mode === 'stalk' && !p.cooldown && distance(w.agent,p)===1
-    && (p.stamina ?? 100)>=24 && (p.chase ?? 0)<MAX_CHASE_STEPS - 1 && clearLine(w,p,w.agent,true) ? 'windup' : 'nearby';
+    && (p.stamina ?? 100)>=24 && (p.chase ?? 0)<rhythm.maxChaseSteps - 1 && clearLine(w,p,w.agent,true) ? 'windup' : 'nearby';
 }
 
-// A rustle reveals a sector, never a species, cell or pursuit state. Sight and
-// sound are independent, and both use the same snapshot in the brain and HUD.
+// 气象风向（来风方向）转气流推进向量：例如西风（west）自西向东吹，气流向量 (+1, 0)，
+// 位于捕食者东侧（下风口）的小鹿会迎风闻到远距气味；上风口小鹿几乎闻不到被吹走的气味。
+function windFlowVector(wind: 'west' | 'north' | 'east' | 'south' | undefined): { dx: number; dy: number } {
+  switch (wind) {
+    case 'east': return { dx: -1, dy: 0 };
+    case 'north': return { dx: 0, dy: 1 };
+    case 'south': return { dx: 0, dy: -1 };
+    default: return { dx: 1, dy: 0 }; // west
+  }
+}
+
+export type ScentIntensity = 'faint' | 'clear' | 'strong';
+
+// 鹿的三感分层生态感知（按 1 格 = 3 米换算到 66m × 27m 3D 森林）：
+// 1) 嗅觉（最远，穿树干穿黑夜，强依赖风向：下风口 7 格/21m、侧风 4 格/12m、上风口 1 格/3m，雨雪 -2 格）
+// 2) 听觉（中远，穿树干，晴/雪 6 格/18m、雨天 3 格/9m，静止伏击无声）
+// 3) 视觉（中近精准确认，受树干视线遮挡：白天移动 4 格/12m、静止或黄昏 3 格/9m、夜晚 2 格/6m，雨雪 -1 格）
+// 绝不透视精确坐标；大脑与 3D HUD 共享同一快照。
 export function lynxSenses(w: World, life: LifeSettings) {
   const p = w.predators?.[0];
   if (!p || life.predators === 0) return null;
-  const d = distance(w.agent,p);
-  if (d > 5) return null;
-  const {daylight,weather} = environmentOf(w);
-  const light = daylight === 'night' ? 2 : daylight === 'dusk' ? 3 : 5;
-  const sight = Math.max(1, Math.min(light, Math.max(2,life.visionRadius)) - (weather === 'clear' ? 0 : 1));
-  const seen = life.visionRadius > 0 && d <= sight && clearLine(w,p,w.agent);
+  const d = distance(w.agent, p);
+  if (d > 8) return null;
+  const { daylight, weather, wind } = environmentOf(w);
   const stepping = p.steppedAtTick === w.tick;
   const impact = p.mode === 'miss' || p.mode === 'pounce';
-  const heard = (stepping || impact) && d <= (weather === 'rain' ? 3 : 5);
-  if (!seen && !heard) return null;
-  const resting = p.mode === 'watch' && !stepping && distance(p,den(w)) <= 1 && (p.hunger ?? DEFAULT_PREDATOR_HUNGER) < WAKE_TO_HUNT_HUNGER;
-  const poised = seen && lynxWarning(w) === 'windup';
+  const poisedRaw = lynxWarning(w) === 'windup';
+
+  // 1) 视觉：白天对移动/蓄势目标更敏锐（12m=4格），静止或黄昏 9m=3格，夜晚 6m=2格，雨雪衰减 1 格。
+  const baseLight = daylight === 'night'
+    ? 2
+    : daylight === 'dusk'
+      ? 3
+      : (stepping || impact || poisedRaw ? Math.max(4, life.visionRadius) : Math.max(3, life.visionRadius));
+  const maxSight = daylight === 'day' ? Math.max(4, life.visionRadius) : Math.max(2, life.visionRadius);
+  const sight = Math.max(1, Math.min(baseLight, maxSight) - (weather === 'clear' ? 0 : 1));
+  const seen = life.visionRadius > 0 && d <= sight && clearLine(w, p, w.agent);
+
+  // 2) 听觉：晴天与静雪林间 6 格（18m），雨声干扰衰减至 3 格（9m）。
+  const hearRange = weather === 'rain' ? 3 : 6;
+  const heard = (stepping || impact) && d <= hearRange;
+
+  // 3) 嗅觉：下风口 7 格（21m）、侧风 4 格（12m）、上风口 1 格（3m），雨雪冲淡 -2 格（最低 0）。
+  const flow = windFlowVector(wind);
+  const toDeerX = w.agent.x - p.x;
+  const toDeerY = w.agent.y - p.y;
+  const dot = toDeerX * flow.dx + toDeerY * flow.dy;
+  const downwind = dot > 0;
+  const baseScentRange = downwind ? 7 : dot === 0 ? 4 : 1;
+  const scentRange = Math.max(0, baseScentRange - (weather === 'clear' ? 0 : 2));
+  const smelled = d > 0 && d <= scentRange;
+
+  if (!seen && !heard && !smelled) return null;
+  const { wakeThreshold } = predatorRhythm(daylight);
+  const resting = p.mode === 'watch' && !stepping && distance(p, den(w)) <= 1 && (p.hunger ?? DEFAULT_PREDATOR_HUNGER) < wakeThreshold;
+  const poised = seen && poisedRaw;
   const posture = !seen ? null : poised ? '山猫压低前身，后腿绷紧，即将扑向这里'
     : resting ? '山猫蜷卧在暗处歇息'
     : p.mode === 'miss' ? '山猫扑空落地，正在喘息'
     : p.mode === 'retreat' ? '山猫转身退开'
-    : p.mode === 'stalk' && shelterMargin(w,w.agent)<=0 ? '山猫在安全边界外伏身死盯'
+    : p.mode === 'stalk' && shelterMargin(w, w.agent) <= 0 ? '山猫在安全边界外伏身死盯'
     : p.cooldown ? '山猫正在落地喘息'
     : p.mode === 'stalk' ? (stepping ? '山猫伏低身子逼近' : '山猫伏身凝望')
     : stepping ? '山猫穿过林下草丛' : '山猫驻足张望';
   const sound = !heard ? null : impact ? '一声沉闷的落地声'
-    : footing(w,p.x,p.y) === 'ford' ? '浅水里传来踩水声'
+    : footing(w, p.x, p.y) === 'ford' ? '浅水里传来踩水声'
     : d >= 4 ? '草叶窸窣，夹着枯枝折断声' : '草叶突然被拨动，传来轻而急的脚步声';
-  return {direction:cardinalBearing(w.agent,p), seen, heard, posture, sound, poised, close:seen && d<=2,
-    dx:Math.sign(p.x-w.agent.x), dy:Math.sign(p.y-w.agent.y)};
+  const scentIntensity: ScentIntensity | null = !smelled ? null : d <= 2 ? 'strong' : d <= 4 ? 'clear' : 'faint';
+  const scent = !smelled ? null : scentIntensity === 'strong'
+    ? '空气里弥漫刺鼻的野兽腥臊味，捕食者就在附近'
+    : scentIntensity === 'clear'
+      ? (downwind ? '下风口飘来明显的野兽腥臊味' : '空气里飘来明显的野兽气味')
+      : '随风飘来极淡的野兽气味';
+  return {
+    direction: cardinalBearing(w.agent, p),
+    seen,
+    heard,
+    smelled,
+    scentIntensity,
+    downwind,
+    posture,
+    sound,
+    scent,
+    poised,
+    close: seen && d <= 2,
+    dx: Math.sign(p.x - w.agent.x),
+    dy: Math.sign(p.y - w.agent.y),
+  };
 }
 
 export function wildlifeCues(w: World, life: LifeSettings): string[] {
   if (life.predators === 0) return [];
   const cues: string[] = [];
-  const sense = lynxSenses(w,life);
+  const sense = lynxSenses(w, life);
   if (sense?.posture) cues.push(`目击：${sense.direction}，${sense.posture}`);
   if (sense?.sound) cues.push(`听见：${sense.direction}，${sense.sound}`);
-  const print = w.predatorTrails?.findLast(t => distance(w.agent,t) <= Math.min(2,life.visionRadius) && w.tick-t.tick < 8 && clearLine(w,w.agent,t));
-  if (print) cues.push(cardinalBearing(w.agent,print) + '的' + (print.ground==='mud'?'泥':'雪')+'地留有新鲜兽爪印，朝'+cardinalBearing({x:0,y:0},{x:print.dx,y:print.dy}));
-  if ((w.startledUntilTick ?? 0)>w.tick) cues.push('刚受到扑击，心跳仍快');
+  if (sense?.scent) cues.push(`闻到：${sense.direction}，${sense.scent}`);
+  const print = w.predatorTrails?.findLast(t => distance(w.agent, t) <= Math.min(2, life.visionRadius) && w.tick - t.tick < 8 && clearLine(w, w.agent, t));
+  if (print) cues.push(cardinalBearing(w.agent, print) + '的' + (print.ground === 'mud' ? '泥' : '雪') + '地留有新鲜兽爪印，朝' + cardinalBearing({ x: 0, y: 0 }, { x: print.dx, y: print.dy }));
+  if ((w.startledUntilTick ?? 0) > w.tick) cues.push('刚受到扑击，心跳仍快');
   return cues;
 }
 
 export function predatorThreatDistance(w: World, life: LifeSettings): number | null {
   if (life.predators === 0) return null;
   const p = w.predators?.[0];
-  if (!p || !lynxWarning(w) || !lynxSenses(w,life)?.seen) return null;
+  if (!p || !lynxWarning(w) || !lynxSenses(w, life)?.seen) return null;
   return distance(w.agent, p);
 }
 
-// 高危山猫预警单一事实源：目击活跃山猫、近旁急促脚步/踩水/落地声、近旁新鲜兽爪印或刚遭扑击受惊；
-// 远处 4–5 格仅闻微弱“草叶窸窣”，或已转身退开/在巢穴蜷卧歇息且未贴身，不误触发山猫逃生法则。
+// 提前警觉预警单一事实源：下风口/侧风闻到野兽气味、远距枯枝窸窣声，或远距发现活跃捕食者。
+// 用于激活《生存法典》中的「预警避险篇」（提前绕往安全区、确认清净再觅食），不误触紧急疾奔。
+export function isEarlyWildlifeAlert(w: World, life: LifeSettings): boolean {
+  if (life.predators === 0) return false;
+  const sense = lynxSenses(w, life);
+  if (!sense) return false;
+  const p = w.predators?.[0];
+  const passive = p?.mode === 'retreat' || Boolean(sense.posture?.includes('蜷卧'));
+  if (passive && !sense.close) return false;
+  return Boolean(sense.smelled || sense.heard || sense.seen);
+}
+
+// 高危山猫预警单一事实源：目击活跃山猫、刺鼻近距气味、近旁急促脚步/踩水/落地声、近旁新鲜兽爪印；
+// 若山猫已转身退开（retreat）或完全脱离感知范围，仅剩心跳余悸（startledUntilTick）不再误报“原地休息易被追上”。
 export function isUrgentWildlifeThreat(w: World, life: LifeSettings): boolean {
   if (life.predators === 0) return false;
-  if ((w.startledUntilTick ?? 0) > w.tick) return true;
+  const p = w.predators?.[0];
+  if (p?.mode === 'retreat') return false;
   const sense = lynxSenses(w, life);
   if (sense) {
     if (sense.poised || sense.close) return true;
-    const p = w.predators?.[0];
-    const passive = p?.mode === 'retreat' || Boolean(sense.posture?.includes('蜷卧'));
+    const passive = Boolean(sense.posture?.includes('蜷卧'));
     if (sense.seen && !passive) return true;
     if (sense.sound && !sense.sound.includes('草叶窸窣') && !passive) return true;
+    if (sense.scentIntensity === 'strong' && !passive) return true;
+    if ((w.startledUntilTick ?? 0) > w.tick && !passive) return true;
   }
   return Boolean(w.predatorTrails?.some(
     t => distance(w.agent, t) <= Math.min(2, life.visionRadius) && w.tick - t.tick < 8 && clearLine(w, w.agent, t),
@@ -185,6 +278,7 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
   if (!p || !cat) return '';
   const env = environmentOf(old);
   const day = env.daylight === 'day', nest = den(old);
+  const { wakeThreshold, maxChaseSteps } = predatorRhythm(env.daylight);
   const trails = (old.predatorTrails ?? []).filter(t => next.tick-t.tick < 8);
   next.predatorTrails = trails;
   if ((next.startledUntilTick ?? 0) <= next.tick) delete next.startledUntilTick;
@@ -192,12 +286,12 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
   const hunger = p.hunger ?? DEFAULT_PREDATOR_HUNGER;
   const atDen = distance(p,nest) <= 1;
   cat.hunger = clampHunger(hunger + (day || (atDen && p.mode === 'watch') ? 1 : 2));
-  const sated = cat.hunger <= SATED_HUNGER || (atDen && p.mode === 'watch' && hunger < WAKE_TO_HUNT_HUNGER);
+  const sated = cat.hunger <= SATED_HUNGER || (atDen && p.mode === 'watch' && hunger < wakeThreshold);
   const stamina = p.stamina ?? 100;
   const margin = shelterMargin(next,p);
   const safe = shelterMargin(old,old.agent) <= 0 || shelterMargin(next,next.agent) <= 0;
   const dist = distance(p,old.agent);
-  const exhausted = stamina < 24 || (p.chase ?? 0) >= MAX_CHASE_STEPS - 1;
+  const exhausted = stamina < 24 || (p.chase ?? 0) >= maxChaseSteps - 1;
   const leaving = dist === 0 || margin <= 0 || exhausted || (p.mode === 'retreat' && p.cooldown > 0);
   const lock = leaving || next.dead ? 0 : Math.max(0,(p.lockTicks ?? 0) - (safe ? 3 : 1));
   if (lock) cat.lockTicks = lock;
@@ -226,7 +320,7 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
       return '（山猫扑向刚才的落脚处，扑空了）';
     }
     const a = next.agent;
-    const energyLoss = Math.min(a.energy,14);
+    const energyLoss = Math.min(a.energy, POUNCE_ENERGY_LOSS);
     const health = a.health ?? 100;
     const repeat = (old.startledUntilTick ?? 0) > old.tick;
     const bloodLocked = (p.lockTicks ?? 0) > 0;
@@ -288,7 +382,8 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
       return '';
     }
     cat.mode = 'watch';
-    if (day && hunger < DESPERATE_HUNGER && old.tick%2 !== 0) return '';
+    // 真实欧亚猞猁昼伏夜出节律：正午非极饿时更偏伏卧省力，黄昏与夜间则积极出猎巡游。
+    if (day && hunger < DESPERATE_HUNGER && old.tick % 3 !== 0) return '';
     const route = day ? [{ x: Math.floor(old.width*0.55), y: Math.min(old.height-2,nest.y+2) },nest]
       : [...old.places.filter(s => s.capacity>0 && shelterMargin(old,s)>0).sort((a,b)=>a.x-b.x),
         {x:old.width-2,y:old.height-2},nest];
@@ -360,13 +455,14 @@ export function advancePredatorPulse(world: World, life: LifeSettings): Predator
   const hunger = p.hunger ?? DEFAULT_PREDATOR_HUNGER;
   const nest = den(world);
   const atDen = distance(p, nest) <= 1;
-  const sated = hunger <= SATED_HUNGER || (atDen && p.mode === 'watch' && hunger < WAKE_TO_HUNT_HUNGER);
+  const env = environmentOf(world);
+  const { wakeThreshold } = predatorRhythm(env.daylight);
+  const sated = hunger <= SATED_HUNGER || (atDen && p.mode === 'watch' && hunger < wakeThreshold);
   const stamina = p.stamina ?? 100;
   if (sated || stamina < 18) return { world, changed: false };
   if (shelterMargin(world, world.agent) <= 0 || shelterMargin(world, p) <= 0) {
     return { world, changed: false };
   }
-  const env = environmentOf(world);
   const day = env.daylight === 'day';
   const range = (day ? 5 : 7) + (hunger >= DESPERATE_HUNGER ? 1 : 0);
   const dist = distance(p, world.agent);
@@ -387,7 +483,7 @@ export function advancePredatorPulse(world: World, life: LifeSettings): Predator
       cat.mode = 'pounce';
       cat.lastSeen = { x: world.agent.x, y: world.agent.y, tick: world.tick };
       const a = next.agent;
-      const energyLoss = Math.min(a.energy, 10);
+      const energyLoss = Math.min(a.energy, PULSE_ENERGY_LOSS);
       const health = a.health ?? 100;
       const repeat = (world.startledUntilTick ?? 0) > world.tick;
       const bloodLocked = (p.lockTicks ?? 0) > 0;

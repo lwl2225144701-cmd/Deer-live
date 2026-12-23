@@ -174,6 +174,10 @@ export function buildTrialSuite(round: number, count = 4, steps = 20): MindEpiso
   return specs;
 }
 
+function inNaturalSanctuary(world: World, x: number, y: number): boolean {
+  return world.places.some(p => p.sanctuary && Math.abs(p.x - x) + Math.abs(p.y - y) <= p.sanctuary.radius);
+}
+
 function predatorDirectionsAt(world: World, cell: { x: number; y: number }, shelter: { x: number; y: number }): Array<{ x: number; y: number; dx: number; dy: number }> {
   const dirs: Array<{ x: number; y: number; dx: number; dy: number }> = [];
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -181,6 +185,7 @@ function predatorDirectionsAt(world: World, cell: { x: number; y: number }, shel
     const py = cell.y + dy;
     if (px < 0 || px >= world.width || py < 0 || py >= world.height) continue;
     if (Math.abs(px - shelter.x) + Math.abs(py - shelter.y) <= 4) continue;
+    if (inNaturalSanctuary(world, px, py)) continue;
     if (footing(world, px, py) !== 'land') continue;
     if (canStep(world, { x: px, y: py }, cell) && clearLine(world, { x: px, y: py }, cell, true)) {
       dirs.push({ x: px, y: py, dx, dy });
@@ -228,7 +233,7 @@ function chooseSpawnCell(world: World, spec: MindEpisodeSpec, shelter: { x: numb
     let bestEdge = { x: shelter.x, y: shelter.y, score: -Infinity };
     for (const x of [farEdgeX, shelter.x < world.width / 2 ? world.width - 3 : 2]) {
       for (let y = 1; y < world.height - 1; y++) {
-        if (!isWalkableLand(x, y)) continue;
+        if (!isWalkableLand(x, y) || inNaturalSanctuary(world, x, y)) continue;
         if (world.places.some(p => p.x === x && p.y === y && p.hazard)) continue;
         const distHome = Math.abs(x - shelter.x) + Math.abs(y - shelter.y);
         if (distHome < 6) continue;
@@ -245,7 +250,7 @@ function chooseSpawnCell(world: World, spec: MindEpisodeSpec, shelter: { x: numb
   let best = { x: shelter.x, y: shelter.y, score: -Infinity };
   for (let y = 1; y < world.height - 1; y++) {
     for (let x = 1; x < world.width - 1; x++) {
-      if (!isWalkableLand(x, y)) continue;
+      if (!isWalkableLand(x, y) || inNaturalSanctuary(world, x, y)) continue;
       if (world.places.some(p => p.x === x && p.y === y && p.hazard)) continue;
       const distHome = Math.abs(x - shelter.x) + Math.abs(y - shelter.y);
       if (distHome < 5) continue;
@@ -283,6 +288,7 @@ function placeNearbyPredator(world: World, shelter: { x: number; y: number }, pr
     for (let x = 0; x < world.width; x++) {
       if (Math.abs(x - a.x) + Math.abs(y - a.y) !== 2) continue;
       if (Math.abs(x - shelter.x) + Math.abs(y - shelter.y) <= 4) continue;
+      if (inNaturalSanctuary(world, x, y)) continue;
       if (footing(world, x, y) !== 'land') continue;
       if (!canStep(world, { x, y }, a) || !clearLine(world, { x, y }, a, true)) continue;
       world.predators = [{
@@ -359,9 +365,11 @@ export function buildEpisodeWorld(spec: MindEpisodeSpec, baseSettings: Settings 
 }
 
 export function scoreEpisodeTrace(trace: Omit<EpisodeTrace, 'score'>): number {
+  // 平滑生死得分断崖（从 50 分断崖收敛为 20 分温和差值），因为晋升门禁已对 deaths 单独硬锁；
+  // 避免单局偶然生死波动在长局均分里炸出 ±85 分伪噪声。
   const score =
     trace.survivedTicks * 2.0
-    + (trace.dead ? -35 : 15)
+    + (trace.dead ? -12 : 8)
     + trace.finalHealth * 0.25
     + trace.mealsEaten * 5.0
     + trace.visitedCells * 1.2

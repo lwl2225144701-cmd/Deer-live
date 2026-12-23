@@ -2,11 +2,12 @@ import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { initialWorld, isLocomotionAction, restoreWorld, validateWorld, type Event, type World } from '../world/world.ts';
 import { MAX_PULSES_PER_TICK } from '../world/predators.ts';
 import { DEFAULT_SETTINGS } from '../config/settings.ts';
-import { explorationFacts, type ExplorationFact, type LearningContext } from '../agent/learning.ts';
+import { explorationFacts, isImmediateAxisReversal, type ExplorationFact, type LearningContext } from '../agent/learning.ts';
 import type { ExperienceFact } from '../experience/types.ts';
 import type { PlaceDamage } from '../experience/forage.ts';
 import { eventHazardDamage, hazardPositionOf } from '../calibration/hazard.ts';
 import { summarizeVisitorEncounters, type VisitorEncounterSummary } from '../experience/visitor.ts';
+import { summarizeTerritory, type TerritorySummary } from '../experience/territory.ts';
 
 import type { Memory, Experience } from '../agent/memory.ts';
 
@@ -104,7 +105,8 @@ function indexEvent(index: EventIndex, event: Event): void {
   if (isVisitorEvent(event)) {
     index.visitorEvents.push(event);
   }
-  if (event.experience && typeof event.experience === 'object' && event.action?.type) {
+  const isClockEvent = event.cognition?.source === 'clock';
+  if (!isClockEvent && event.experience && typeof event.experience === 'object' && event.action?.type) {
     index.latestByActionType.set(event.action.type, {
       tick: event.tick,
       action: event.action,
@@ -122,7 +124,7 @@ function indexEvent(index: EventIndex, event: Event): void {
   if (event.effects?.meal) { index.stats.collectedFood++; index.stats.mealsEaten++; }
   if (before && after && after.food > before.food) index.stats.collectedFood += after.food - before.food;
   if (event.action?.type === 'eat' && before && after && after.food < before.food) index.stats.mealsEaten += 1;
-  if (event.action?.type === 'rest') index.stats.rests += 1;
+  if (!isClockEvent && event.action?.type === 'rest') index.stats.rests += 1;
   if (event.effects?.predator) index.stats.predatorPounces += 1;
   if (event.effects?.exhaustion) index.stats.exhaustionTicks += 1;
 }
@@ -269,6 +271,19 @@ export class Store {
 
   recentPulseInjuries(limit = 25): PulseInjury[] {
     return this.stmtRecentHits.all(limit).reverse().map(row => JSON.parse(String(row.injury)));
+  }
+
+  allPulseInjuries(): PulseInjury[] {
+    const rows = this.db.prepare('SELECT injury FROM predator_pulses WHERE injury IS NOT NULL ORDER BY seq ASC').all() as Array<{ injury: string }>;
+    return rows.map(row => JSON.parse(String(row.injury)) as PulseInjury);
+  }
+
+  // 经验涌现的领地记忆：只根据本存档亲历事件与脉冲伤情统计自认安全栖息区与山猫高频区，绝不泄露隐藏安全区配置。
+  territory(world: World, damage?: ReadonlyMap<string, PlaceDamage>): TerritorySummary {
+    const index = this.ensureIndex();
+    const pulses = this.allPulseInjuries();
+    const knownDamage = damage ?? this.knownHazardObservations({ maxTick: world.tick });
+    return summarizeTerritory(world, index.events, pulses, knownDamage);
   }
 
   // 步间外部交互（如森林访客放置食物、轻唤或离开）：只更新当前 tick 的世界快照，不推进模拟步。
@@ -478,10 +493,7 @@ export class Store {
         to: { x: e.experience!.after.x, y: e.experience!.after.y },
         source: e.cognition?.source || 'unknown',
       }));
-    const immediateReversals = recentMoves.slice(1).filter((m, i) => {
-      const p = recentMoves[i];
-      return m.tick === p.tick + 1 && m.to.x === p.from.x && m.to.y === p.from.y;
-    }).length;
+    const immediateReversals = recentMoves.slice(1).filter((m, i) => isImmediateAxisReversal(recentMoves[i]!, m)).length;
     return { facts, recentMoves, immediateReversals, goal };
   }
 

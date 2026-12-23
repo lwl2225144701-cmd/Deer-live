@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Store } from '../src/storage/store.ts';
 import { advance, initialWorld, choices, type Action } from '../src/world/world.ts';
+import { DEFAULT_SETTINGS } from '../src/config/settings.ts';
 import { OllamaBrain, decisionRequest } from '../src/agent/brain.ts';
 import { tick } from '../src/app/runtime.ts';
 import { updateGoal, type ExplorationGoal } from '../src/agent/learning.ts';
@@ -26,7 +27,7 @@ test('累计空探索与成本，采完最后一份不误计失败，旧经历�
     delete old.event.experience; store.save(old.world, old.event);
     const facts = store.learning(store.load()!).facts;
     const home = facts.find(f => f.x === 2)!;
-    assert.equal(home.attempts, 2); assert.equal(home.emptyAttempts, 2); assert.equal(home.energySpent, 10);
+    assert.equal(home.attempts, 2); assert.equal(home.emptyAttempts, 2); assert.equal(home.energySpent, DEFAULT_SETTINGS.life.exploreEnergyCost * 2);
     const food = facts.find(f => f.x === 0)!;
     assert.equal(food.attempts, 4); assert.equal(food.emptyAttempts, 1); assert.equal(food.foodCollected, 3);
     assert.equal(food.lastFoodRemaining, 0); assert.equal(food.lastTick, 8);

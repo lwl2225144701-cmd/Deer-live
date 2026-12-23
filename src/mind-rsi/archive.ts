@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { actionIdOf } from '../experience/facts.ts';
-import { SPRINT_MIN_ENERGY, STARVATION_WARN_AT, type Event, type World } from '../world/world.ts';
+import { isImmediateAxisReversal } from '../agent/learning.ts';
+import { isLocomotionAction, SPRINT_MIN_ENERGY, STARVATION_WARN_AT, type Event, type World } from '../world/world.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import type { CriticalMoment, RealWorldTrace } from './types.ts';
 
@@ -112,6 +113,8 @@ export function extractSaveTrace(sqlitePath: string): RealWorldTrace {
     const seenHazardCoords = new Set<string>();
     let repeatHazardEntries = 0;
     let hazardRestTicks = 0;
+    let hungryPingPongReversals = 0;
+    let lastLoco: { tick: number; from: { x: number; y: number }; to: { x: number; y: number }; type: 'move' | 'sprint' } | null = null;
 
     type RankedMoment = { priority: number; moment: CriticalMoment };
     const ranked: RankedMoment[] = [];
@@ -135,6 +138,20 @@ export function extractSaveTrace(sqlitePath: string): RealWorldTrace {
         }
       }
       if (ev.action.type === 'sprint') sprints += 1;
+      if (isLocomotionAction(ev.action) && before && after) {
+        const currLoco = {
+          tick: ev.tick,
+          from: { x: before.x, y: before.y },
+          to: { x: after.x, y: after.y },
+          type: ev.action.type,
+        } as const;
+        if (lastLoco && isImmediateAxisReversal(lastLoco, currLoco)) {
+          if (ev.action.type === 'sprint' || lastLoco.type === 'sprint' || after.hunger >= STARVATION_WARN_AT - 10) {
+            hungryPingPongReversals += 1;
+          }
+        }
+        lastLoco = currLoco;
+      }
       if (ev.effects?.predator) turnBites += 1;
       if (ev.effects?.predatorMiss) predatorDodges += 1;
       if (ev.effects?.exhaustion) exhaustionTicks += 1;
@@ -312,6 +329,12 @@ export function extractSaveTrace(sqlitePath: string): RealWorldTrace {
     }
     if (slowMoveWhileChased > 0 && pulseBites > 0) {
       tacticalFindings.push(`山猫追击期间仍有精力 ≥${SPRINT_MIN_ENERGY} 却选择普通单格移动 ${slowMoveWhileChased} 次，随即在间隙遭扑咬；确认山猫近逼且精力充足时应优先疾奔拉开 2 格。`);
+    }
+    if (exhaustionTicks >= 2 || deathCause === 'exhaustion') {
+      tacticalFindings.push(`本局发生 ${exhaustionTicks} 次精力归零强行移动透支${deathCause === 'exhaustion' ? '（并直接透支致死）' : ''}；当山猫已退开且身处安全格、精力归零时必须立刻原地休息止损，绝不残血硬走。`);
+    }
+    if (hungryPingPongReversals >= 2) {
+      tacticalFindings.push(`饥饿或疾奔阶段出现 ${hungryPingPongReversals} 次连续同轴往返折返空跑，白耗步数与精力并把饥饿推高至掉血；脱险或寻食时应选定开阔方向持续推进，切忌原地来回疾奔折返。`);
     }
     if (repeatHazardEntries > 0 || hazardRestTicks > 0) {
       tacticalFindings.push(`对已亲历过的险地出现 ${repeatHazardEntries} 次再次踏入、${hazardRestTicks} 次原地停留休息，应牢记已观察危害并绕行/立即离开。`);

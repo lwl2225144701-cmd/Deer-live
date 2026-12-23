@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { webLaunch } from './launch.ts';
 import { createLifeSession } from '../app/session.ts';
-import { environmentOf } from '../world/world.ts';
+import { ensureWorldClock } from '../world/world.ts';
 import { WorldController } from './controller.ts';
 
 function json(res: ServerResponse, status: number, data: unknown) {
@@ -90,7 +90,7 @@ export function createWebServer(controller: WorldController, sessionId?: string)
         const parsed = await readLocalJson(req, res, url) as Record<string, unknown> | undefined;
         if (parsed === undefined) return;
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) { json(res, 400, { error: '无效的环境参数' }); return; }
-        const allowed = ['daylight', 'weather', 'season', 'cottageLampOn', 'manualOverride'];
+        const allowed = ['daylight', 'weather', 'season', 'wind', 'cottageLampOn', 'manualOverride'];
         if (Object.keys(parsed).some(k => !allowed.includes(k))) { json(res, 400, { error: '包含未知的环境字段' }); return; }
         json(res, 200, controller.setEnvironment(parsed)); return;
       }
@@ -108,10 +108,10 @@ async function main() {
   const cruiseEnv = Number(process.env.DEER_LIVE_CRUISE_STEPS ?? (scene ? 4 : 0));
   const session = createLifeSession(settings, { withBrain: true, cruiseSteps: Number.isFinite(cruiseEnv) ? cruiseEnv : 0 });
   const { dbPath: path, store, brain, experience, thinking, metaMind, calibration, motivation } = session;
-  // 实时森林场景自动落盘自然昼夜/天气/季节环境，确保模型感知天气消耗与小屋方位（兼容旧存档平滑补齐）。
+  // 实时森林场景自动初始化 V4.0 独立历法时钟与自然昼夜/天气/季节环境（兼容旧存档平滑迁移）。
   const initialLoaded = store.load();
-  if (scene && initialLoaded && !initialLoaded.environment) {
-    store.saveWorld({ ...initialLoaded, environment: environmentOf(initialLoaded) });
+  if (scene && initialLoaded && (!initialLoaded.environment || initialLoaded.worldTimeMinutes === undefined)) {
+    store.saveWorld(ensureWorldClock(initialLoaded, settings.clock, { syncEnvironment: !initialLoaded.environment }));
   }
   const controller = new WorldController(store, settings, brain!, experience, thinking, calibration, motivation, scene, metaMind);
   const server = createWebServer(controller, sessionId);

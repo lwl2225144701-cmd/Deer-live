@@ -1,6 +1,94 @@
 import { canSprint, canStep, footing } from './passage.ts';
 import { advanceWildlife, cardinalBearing, isUrgentWildlifeThreat, lynxSenses, predatorThreatDistance, validateWildlife, wildlifeCues, withWildlife, type PredatorState, type PredatorTrail } from './predators.ts';
 export type { PredatorState, PredatorTrail } from './predators.ts';
+import {
+  DAWN_END_TICK,
+  DAY_CYCLE_TICKS,
+  describeAnnualCycle,
+  describeTimeRhythm,
+  DUSK_START_TICK,
+  explicitFoodProfile,
+  FOOD_PROFILES,
+  inferFoodKind,
+  isValidFoodKind,
+  isValidSanctuary,
+  LATE_AFTERNOON_START_TICK,
+  NIGHT_START_TICK,
+  PRE_DAWN_START_TICK,
+  SEASON_CYCLE_TICKS,
+  TICKS_PER_YEAR,
+  type AgeStage,
+  type AnnualSnapshot,
+  type FoodKind,
+  type PlaceSanctuary,
+  type PlaceSanctuaryKind,
+  type TimePhase,
+  type TimeRhythmSnapshot,
+} from './ecology.ts';
+export {
+  DAWN_END_TICK,
+  DAY_CYCLE_TICKS,
+  describeAnnualCycle,
+  describeTimeRhythm,
+  DUSK_START_TICK,
+  explicitFoodProfile,
+  FOOD_PROFILES,
+  inferFoodKind,
+  LATE_AFTERNOON_START_TICK,
+  NIGHT_START_TICK,
+  PRE_DAWN_START_TICK,
+  SEASON_CYCLE_TICKS,
+  TICKS_PER_YEAR,
+  type AgeStage,
+  type AnnualSnapshot,
+  type FoodKind,
+  type PlaceSanctuary,
+  type PlaceSanctuaryKind,
+  type TimePhase,
+  type TimeRhythmSnapshot,
+} from './ecology.ts';
+import {
+  clockDaylightAt,
+  clockSeasonAt,
+  clockWeatherAt,
+  clockWindAt,
+  computeTemperatureC,
+  DEFAULT_START_MINUTE,
+  DEFAULT_WORLD_CLOCK_SETTINGS,
+  describeSensoryEnvironment,
+  describeWorldClock,
+  ECO_STEP_MINUTES,
+  FREEZING_TEMP_C,
+  MINUTES_PER_DAY,
+  MINUTES_PER_HOUR,
+  normalizeWorldMinutes,
+  sanitizeClockSettings,
+  solarElevationAt,
+  type SensoryEnvironmentCues,
+  type WorldClockSettings,
+  type WorldClockSnapshot,
+} from './clock.ts';
+export {
+  clockDaylightAt,
+  clockSeasonAt,
+  clockWeatherAt,
+  clockWindAt,
+  computeTemperatureC,
+  DEFAULT_START_MINUTE,
+  DEFAULT_WORLD_CLOCK_SETTINGS,
+  describeSensoryEnvironment,
+  describeWorldClock,
+  ECO_STEP_MINUTES,
+  FREEZING_TEMP_C,
+  MINUTES_PER_DAY,
+  MINUTES_PER_HOUR,
+  normalizeWorldMinutes,
+  sanitizeClockSettings,
+  solarElevationAt,
+  type SensoryEnvironmentCues,
+  type WorldClockSettings,
+  type WorldClockSnapshot,
+} from './clock.ts';
 import { DEFAULT_SETTINGS, type InitialWorldSettings, type LifeSettings } from '../config/settings.ts';
 import type { LearningRecord } from '../agent/learning.ts';
 
@@ -18,18 +106,32 @@ export type Agent = { name: string; x: number; y: number; hunger: number; energy
 // 这是“经验才有用”的机制来源：不记得上次结果就会重复吃亏。
 export type PlaceHazard = { hunger?: number; energy?: number; health?: number };
 export type PlaceEcologyStage = 'barren' | 'dormant' | 'recovering' | 'normal' | 'lush';
-export type Place = { x: number; y: number; name: string; food: number; capacity: number; foodRegrowEveryTicks?: number; hazard?: PlaceHazard; foodCycle?: { period: number; open: number; phase?: number }; restUntilTick?: number };
+export type Place = {
+  x: number;
+  y: number;
+  name: string;
+  food: number;
+  capacity: number;
+  foodRegrowEveryTicks?: number;
+  hazard?: PlaceHazard;
+  foodCycle?: { period: number; open: number; phase?: number };
+  restUntilTick?: number;
+  sanctuary?: PlaceSanctuary;
+  foodKind?: FoodKind;
+};
 export type VisitorPosture = 'quiet' | 'offer-food' | 'call' | 'startle';
 export type VisitorState = { present: boolean; x: number; y: number; posture: VisitorPosture; offeredFood: number; updatedAtTick: number };
 export type VisitorFoodOffer = { x: number; y: number; food: number; placedAtTick: number };
 export type DaylightPhase = 'day' | 'dusk' | 'night';
 export type WeatherKind = 'clear' | 'rain' | 'snow';
 export type SeasonKind = 'spring' | 'summer' | 'autumn' | 'winter';
+export type WindDirection = 'west' | 'north' | 'east' | 'south';
 export type WorldEnvironment = {
   daylight: DaylightPhase;
   weather: WeatherKind;
   season: SeasonKind;
   cottageLampOn: boolean;
+  wind?: WindDirection;
   manualOverride?: boolean;
 };
 export type EnvironmentPatch = Partial<WorldEnvironment>;
@@ -51,7 +153,13 @@ export type Keepsake = {
   placedAtTick: number;
 };
 export type MeetingSpot = { x: number; y: number; name: string; count: number };
-export type AdvanceContext = { visitorUnfamiliar?: boolean; visitorFamiliar?: boolean; recentlyInjured?: boolean };
+export type AdvanceContext = {
+  visitorUnfamiliar?: boolean;
+  visitorFamiliar?: boolean;
+  recentlyInjured?: boolean;
+  clock?: Partial<WorldClockSettings>;
+  advanceClockMinutes?: number;
+};
 export const STARTLE_ENERGY_LOSS = 8;
 export const VISITOR_HEARING_RADIUS = 5;
 export const VISITOR_QUIET_RADIUS = 3;
@@ -61,18 +169,21 @@ export const VISITOR_GUIDE_ENERGY_GAIN = 4;
 export const VISITOR_LAMP_REST_BONUS = 5;
 export const HARSH_WEATHER_EXTRA_ENERGY_COST = 1;
 export const SNOW_EXTRA_ENERGY_COST = 2;
-export const SNOW_NIGHT_EXTRA_ENERGY_COST = 3;
+export const SNOW_NIGHT_EXTRA_ENERGY_COST = 2;
 export const SNOW_NIGHT_OUTDOOR_REST_PENALTY = 4;
 export const DISTURBED_REST_ENERGY_GAIN = 3;
-export const EXHAUSTION_HEALTH_LOSS = 6;
-export const EXHAUSTION_EXTRA_HUNGER = 4;
+export const SAFE_MEAL_ENERGY_GAIN = 4;
+export const EXHAUSTION_HEALTH_LOSS = 4;
+export const EXHAUSTION_EXTRA_HUNGER = 3;
 export const SATIATED_HUNGER_BELOW = 20;
 export const STARVATION_WARN_AT = 85;
 export const SEVERE_HUNGER_HEALTH_LOSS = 2;
 export const STARVATION_HEALTH_LOSS = 6;
-export const SPRINT_MIN_ENERGY = 10;
-export const SPRINT_EXTRA_ENERGY_COST = 3;
+export const SPRINT_MIN_ENERGY = 5;
+export const SPRINT_EXTRA_ENERGY_COST = 2;
 export const CRITICAL_HEALTH_AT = 25;
+export const NIGHT_SANCTUARY_REST_HUNGER_PER_TICK = 1;
+export const DEEP_HEAL_THRESHOLD_HP = 40;
 
 export function starvationHealthLoss(hunger: number): number {
   if (hunger >= 100) return STARVATION_HEALTH_LOSS;
@@ -81,11 +192,9 @@ export function starvationHealthLoss(hunger: number): number {
 }
 
 export function sprintEnergyCost(life: LifeSettings = DEFAULT_SETTINGS.life): number {
-  return Math.max(7, life.moveEnergyCost * 2 + SPRINT_EXTRA_ENERGY_COST);
+  return Math.max(4, life.moveEnergyCost * 2 + SPRINT_EXTRA_ENERGY_COST);
 }
-export const DAY_CYCLE_TICKS = 24;
 export const WEATHER_CYCLE_TICKS = 36;
-export const SEASON_CYCLE_TICKS = 96;
 export const MAX_VISITOR_OFFERED_FOOD = 2;
 export const MAX_VISITOR_OFFER_SPOTS = 6;
 export const MEETING_SPOT_MIN_COUNT = 3;
@@ -102,7 +211,9 @@ export function effectiveRegrowCadence(place: Place, life: LifeSettings = DEFAUL
   const base = place.foodRegrowEveryTicks ?? life.foodRegrowEveryTicks;
   if (base <= 0) return 0;
   if (!season) return base;
-  return Math.max(1, Math.round(base * SEASON_REGROW_MULTIPLIER[season]));
+  const profile = explicitFoodProfile(place);
+  const mult = profile ? profile.seasonMultiplier[season] : SEASON_REGROW_MULTIPLIER[season];
+  return Math.max(1, Math.round(base * mult));
 }
 
 // Only classify confirmed hazards. Never include these labels in perceive().
@@ -111,12 +222,13 @@ export function hazardKind(name: string) {
   return /湿|泥|沼|溪|滩|泽/.test(name) ? 'bog' : 'thorn';
 }
 
-// Observer-only metadata. The animal sees food counts, never hidden hazard labels.
+// Observer-only metadata. The animal sees food counts, never hidden hazard or sanctuary labels.
 export function plantView(place: Place, tick: number, season?: SeasonKind) {
   const stage = placeEcologyState(place, tick, season);
   const species = /菇|菌/.test(place.name) ? 'fungus' : /草莓|花甸/.test(place.name) ? 'strawberry' : 'berry';
   const risk = place.hazard ? hazardKind(place.name) : null;
-  return { species, risk, stage, harvestable: foodAvailable(place, tick) ? place.food : 0 };
+  const foodKind = place.capacity > 0 ? inferFoodKind(place) : null;
+  return { species, risk, stage, foodKind, harvestable: foodAvailable(place, tick) ? place.food : 0 };
 }
 
 export function placeEcologyState(place: Place, tick: number, season?: SeasonKind): PlaceEcologyStage {
@@ -154,12 +266,16 @@ export type World = {
   visitorLandmarks?: Record<string, number>;
   keepsakes?: Keepsake[];
   environment?: WorldEnvironment;
+  worldTimeMinutes?: number;
+  clockCarryMinutes?: number;
+  clockEcoTicks?: number;
+  clockMetabolismCarryMinutes?: number;
   dead?: boolean;
   predators?: PredatorState[];
   predatorTrails?: PredatorTrail[];
   startledUntilTick?: number;
 };
-export type Cognition = { source: 'rule' | 'ollama' | 'fallback'; model?: string; latencyMs?: number; offeredMemoryIds?: string[]; offeredExperienceTicks?: number[]; offeredExperienceHints?: string[]; offeredSelfBeliefs?: number; offeredDesires?: number; error?: string };
+export type Cognition = { source: 'rule' | 'ollama' | 'fallback' | 'clock'; model?: string; latencyMs?: number; offeredMemoryIds?: string[]; offeredExperienceTicks?: number[]; offeredExperienceHints?: string[]; offeredSelfBeliefs?: number; offeredDesires?: number; error?: string };
 export type EventHazardEffect = { place: string; x?: number; y?: number; extraHunger: number; energyLoss: number; healthLoss?: number };
 export type EventVisitorEffect = {
   kind: 'food' | 'care-feed' | 'care-guide' | 'startle' | 'quiet';
@@ -239,7 +355,7 @@ export function validateWorld(value: unknown): asserts value is World {
   if (w && w.dead !== undefined && typeof w.dead !== 'boolean') throw new Error('无效的死亡状态');
   const a = w?.agent;
   if (!w || w.version !== 2 || !integer(w.tick) || w.tick < 0 || !integer(w.width) || w.width < 1 || !integer(w.height) || w.height < 1 || !a || typeof a.name !== 'string' || !a.name.trim() || !integer(a.x) || a.x < 0 || a.x >= w.width || !integer(a.y) || a.y < 0 || a.y >= w.height || !integer(a.food) || a.food < 0 || (a.health !== undefined && (!integer(a.health) || a.health < 0 || a.health > 100)) || ![a.hunger, a.energy, a.curiosity].every(n => integer(n) && n >= 0 && n <= 100)) throw new Error('无效的世界状态，无法继续运行');
-  if (!Array.isArray(w.places) || w.places.some(p => !p || !integer(p.x) || !integer(p.y) || p.x < 0 || p.x >= w.width || p.y < 0 || p.y >= w.height || typeof p.name !== 'string' || !p.name.trim() || !integer(p.food) || !integer(p.capacity) || p.food < 0 || p.food > p.capacity || (p.foodRegrowEveryTicks !== undefined && (!integer(p.foodRegrowEveryTicks) || p.foodRegrowEveryTicks < 0 || p.foodRegrowEveryTicks > 1000000)) || (p.hazard !== undefined && (!p.hazard || typeof p.hazard !== 'object' || [p.hazard.hunger, p.hazard.energy, p.hazard.health].some(v => v !== undefined && (!integer(v) || v < 0 || v > 100)))) || (p.foodCycle !== undefined && (!p.foodCycle || typeof p.foodCycle !== 'object' || !integer(p.foodCycle.period) || p.foodCycle.period < 1 || !integer(p.foodCycle.open) || p.foodCycle.open < 0 || (p.foodCycle.phase !== undefined && (!integer(p.foodCycle.phase) || p.foodCycle.phase < 0)))) || (p.restUntilTick !== undefined && (!integer(p.restUntilTick) || p.restUntilTick < 0 || p.restUntilTick > 1000000000))) || new Set(w.places.map(p => key(p.x, p.y))).size !== w.places.length) throw new Error('无效的地点或资源状态');
+  if (!Array.isArray(w.places) || w.places.some(p => !p || !integer(p.x) || !integer(p.y) || p.x < 0 || p.x >= w.width || p.y < 0 || p.y >= w.height || typeof p.name !== 'string' || !p.name.trim() || !integer(p.food) || !integer(p.capacity) || p.food < 0 || p.food > p.capacity || (p.foodRegrowEveryTicks !== undefined && (!integer(p.foodRegrowEveryTicks) || p.foodRegrowEveryTicks < 0 || p.foodRegrowEveryTicks > 1000000)) || (p.hazard !== undefined && (!p.hazard || typeof p.hazard !== 'object' || [p.hazard.hunger, p.hazard.energy, p.hazard.health].some(v => v !== undefined && (!integer(v) || v < 0 || v > 100)))) || (p.foodCycle !== undefined && (!p.foodCycle || typeof p.foodCycle !== 'object' || !integer(p.foodCycle.period) || p.foodCycle.period < 1 || !integer(p.foodCycle.open) || p.foodCycle.open < 0 || (p.foodCycle.phase !== undefined && (!integer(p.foodCycle.phase) || p.foodCycle.phase < 0)))) || (p.restUntilTick !== undefined && (!integer(p.restUntilTick) || p.restUntilTick < 0 || p.restUntilTick > 1000000000)) || (p.sanctuary !== undefined && !isValidSanctuary(p.sanctuary)) || (p.foodKind !== undefined && !isValidFoodKind(p.foodKind))) || new Set(w.places.map(p => key(p.x, p.y))).size !== w.places.length) throw new Error('无效的地点或资源状态');
   validateWildlife(w);
   if (!w.visits || typeof w.visits !== 'object' || Array.isArray(w.visits) || Object.entries(w.visits).some(([position, count]) => {
     const match = /^(\d+),(\d+)$/.exec(position);
@@ -276,10 +392,11 @@ export function validateWorld(value: unknown): asserts value is World {
   if (w.environment !== undefined) {
     const env = w.environment;
     if (!env || typeof env !== 'object' || Array.isArray(env)
-      || Object.keys(env).some(k => !['daylight', 'weather', 'season', 'cottageLampOn', 'manualOverride'].includes(k))
+      || Object.keys(env).some(k => !['daylight', 'weather', 'season', 'cottageLampOn', 'wind', 'manualOverride'].includes(k))
       || !['day', 'dusk', 'night'].includes(env.daylight)
       || !['clear', 'rain', 'snow'].includes(env.weather)
       || !['spring', 'summer', 'autumn', 'winter'].includes(env.season)
+      || (env.wind !== undefined && !['west', 'north', 'east', 'south'].includes(env.wind))
       || typeof env.cottageLampOn !== 'boolean'
       || (env.manualOverride !== undefined && typeof env.manualOverride !== 'boolean')) {
       throw new Error('无效的环境状态');
@@ -322,6 +439,18 @@ export function validateWorld(value: unknown): asserts value is World {
       throw new Error('无效的休息草窝记录');
     }
   }
+  if (w.worldTimeMinutes !== undefined && (typeof w.worldTimeMinutes !== 'number' || !Number.isFinite(w.worldTimeMinutes) || w.worldTimeMinutes < 0)) {
+    throw new Error('无效的世界历法时钟分钟数');
+  }
+  if (w.clockCarryMinutes !== undefined && (typeof w.clockCarryMinutes !== 'number' || !Number.isFinite(w.clockCarryMinutes) || w.clockCarryMinutes < 0)) {
+    throw new Error('无效的生态时钟累计分钟数');
+  }
+  if (w.clockEcoTicks !== undefined && (!integer(w.clockEcoTicks) || w.clockEcoTicks < 0)) {
+    throw new Error('无效的生态时钟刻度');
+  }
+  if (w.clockMetabolismCarryMinutes !== undefined && (typeof w.clockMetabolismCarryMinutes !== 'number' || !Number.isFinite(w.clockMetabolismCarryMinutes) || w.clockMetabolismCarryMinutes < 0)) {
+    throw new Error('无效的代谢时钟累计分钟数');
+  }
 }
 // Old M0 snapshots keep all existing agent attributes and simulation time.
 export function restoreWorld(value: unknown): World {
@@ -353,6 +482,106 @@ export function isShelterPlace(place: Place | undefined): boolean {
 
 export function cottageOf(world: World): Place | null {
   return world.places.find(p => isShelterPlace(p)) ?? null;
+}
+
+// 客观天然避敌安全区（含小屋庇护与天然避风地形）：仅供世界物理与山猫禁入使用，绝不向小鹿 perceive() 提前剧透。
+export function isNaturalSanctuaryAt(world: World, x: number, y: number): boolean {
+  for (const p of world.places) {
+    if (p.sanctuary && Math.abs(p.x - x) + Math.abs(p.y - y) <= p.sanctuary.radius) return true;
+  }
+  return false;
+}
+
+export function isSanctuaryAt(world: World, x: number, y: number): boolean {
+  const home = cottageOf(world);
+  if (home && Math.abs(home.x - x) + Math.abs(home.y - y) <= (world.environment?.cottageLampOn ? 4 : 2)) return true;
+  return isNaturalSanctuaryAt(world, x, y);
+}
+
+// 仅用于当前脚下格的微气候体感温度结算，绝不向小鹿 perceive() 暴露远处安全区坐标。
+export function shelterKindAt(world: World, x: number, y: number): 'none' | 'natural' | 'cottage' | 'cottage_lamp' {
+  const home = cottageOf(world);
+  if (home) {
+    const dist = Math.abs(home.x - x) + Math.abs(home.y - y);
+    if (dist <= 2) return world.environment?.cottageLampOn ? 'cottage_lamp' : 'cottage';
+  }
+  if (isNaturalSanctuaryAt(world, x, y)) return 'natural';
+  return 'none';
+}
+
+export function ecoTickOf(world: World): number {
+  return world.clockEcoTicks ?? world.tick;
+}
+
+function legacyTickToMinuteOfDay(stepInDay: number): number {
+  if (stepInDay < DAWN_END_TICK) return Math.round(390 + (stepInDay / Math.max(1, DAWN_END_TICK)) * 120);
+  if (stepInDay < LATE_AFTERNOON_START_TICK) {
+    return Math.round(540 + ((stepInDay - DAWN_END_TICK) / Math.max(1, LATE_AFTERNOON_START_TICK - DAWN_END_TICK)) * 390);
+  }
+  if (stepInDay < DUSK_START_TICK) {
+    return Math.round(940 + ((stepInDay - LATE_AFTERNOON_START_TICK) / Math.max(1, DUSK_START_TICK - LATE_AFTERNOON_START_TICK)) * 100);
+  }
+  if (stepInDay < NIGHT_START_TICK) {
+    return Math.round(1060 + ((stepInDay - DUSK_START_TICK) / Math.max(1, NIGHT_START_TICK - DUSK_START_TICK)) * 80);
+  }
+  if (stepInDay < PRE_DAWN_START_TICK) {
+    return Math.round(1170 + ((stepInDay - NIGHT_START_TICK) / Math.max(1, PRE_DAWN_START_TICK - NIGHT_START_TICK)) * 250) % MINUTES_PER_DAY;
+  }
+  return Math.round(305 + ((stepInDay - PRE_DAWN_START_TICK) / Math.max(1, DAY_CYCLE_TICKS - PRE_DAWN_START_TICK)) * 60);
+}
+
+export function ensureWorldClock(
+  world: World,
+  clock?: Partial<WorldClockSettings>,
+  options: { syncEnvironment?: boolean } = {},
+): World {
+  const cfg = sanitizeClockSettings(clock);
+  const next = structuredClone(world);
+  if (next.worldTimeMinutes === undefined) {
+    next.worldTimeMinutes = normalizeWorldMinutes(DEFAULT_START_MINUTE + next.tick * cfg.minutesPerEvalStep);
+  }
+  if (next.clockCarryMinutes === undefined) next.clockCarryMinutes = 0;
+  if (next.clockEcoTicks === undefined) next.clockEcoTicks = next.tick;
+  if (next.clockMetabolismCarryMinutes === undefined) next.clockMetabolismCarryMinutes = 0;
+  if (options.syncEnvironment || (next.environment && !next.environment.manualOverride)) {
+    const season = clockSeasonAt(next.worldTimeMinutes, cfg);
+    next.environment = {
+      daylight: clockDaylightAt(next.worldTimeMinutes, season),
+      season,
+      weather: clockWeatherAt(next.worldTimeMinutes, season),
+      wind: clockWindAt(next.worldTimeMinutes),
+      cottageLampOn: next.environment?.cottageLampOn ?? false,
+      ...(next.environment?.manualOverride ? { manualOverride: true } : {}),
+    };
+  }
+  return next;
+}
+
+export function worldClockOf(world: World, clock?: Partial<WorldClockSettings>): WorldClockSnapshot {
+  const effEnv = environmentOf(world, clock);
+  const shelterKind = shelterKindAt(world, world.agent.x, world.agent.y);
+  if (world.worldTimeMinutes !== undefined) {
+    return describeWorldClock(world.worldTimeMinutes, {
+      clock,
+      season: effEnv.season,
+      daylight: effEnv.daylight,
+      weather: effEnv.weather,
+      manualOverride: Boolean(effEnv.manualOverride),
+      shelterKind,
+    });
+  }
+  // 兼容未挂载 worldTimeMinutes 的历史单测快照：把传统 tick 平滑映射至对应时刻与温度
+  const dayIndex = Math.floor(Math.max(0, world.tick) / DAY_CYCLE_TICKS);
+  const stepInDay = ((world.tick % DAY_CYCLE_TICKS) + DAY_CYCLE_TICKS) % DAY_CYCLE_TICKS;
+  const approxMinutes = dayIndex * MINUTES_PER_DAY + legacyTickToMinuteOfDay(stepInDay);
+  return describeWorldClock(approxMinutes, {
+    clock,
+    season: effEnv.season,
+    daylight: effEnv.daylight,
+    weather: effEnv.weather,
+    manualOverride: Boolean(effEnv.manualOverride),
+    shelterKind,
+  });
 }
 
 export function keepsakesOf(world: World): Keepsake[] {
@@ -478,7 +707,7 @@ export function canOfferKeepsake(world: World, life: LifeSettings = DEFAULT_SETT
   return keepsakeForCurrentLocation(world) !== null;
 }
 
-export function describeBodyState(world: World, life: LifeSettings = DEFAULT_SETTINGS.life): BodyStateSummary {
+export function describeBodyState(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, clock?: Partial<WorldClockSettings>): BodyStateSummary {
   const a = world.agent;
   const maxCarryFood = life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
   const carryFull = maxCarryFood > 0 && a.food >= maxCarryFood;
@@ -525,7 +754,7 @@ export function describeBodyState(world: World, life: LifeSettings = DEFAULT_SET
     parts.push(`身上有伤(健康 ${health}/100)`);
   }
   if (fatigue === 'exhausted') {
-    parts.push(`精力已耗尽(0/100)，勉强移动或采集会透支身体（体力-${EXHAUSTION_HEALTH_LOSS}、额外饥饿+${EXHAUSTION_EXTRA_HUNGER}），原地休息可恢复精力+${restGain}`);
+    parts.push(`精力已耗尽(0/100)，勉强移动或采集会透支身体（体力-${EXHAUSTION_HEALTH_LOSS}、额外饥饿+${EXHAUSTION_EXTRA_HUNGER}${health <= EXHAUSTION_HEALTH_LOSS ? '，会直接倒下' : ''}），原地休息可恢复精力+${restGain}`);
   } else if (fatigue === 'tired') {
     parts.push(`精力偏低(${a.energy}/100，疲惫线 ${life.tiredAt})，移动耗精力 ${life.moveEnergyCost}、采集耗 ${life.exploreEnergyCost}，休息可恢复 +${restGain}`);
   } else if (fatigue === 'energetic') {
@@ -548,6 +777,18 @@ export function describeBodyState(world: World, life: LifeSettings = DEFAULT_SET
   }
   if (carryFull) {
     parts.push(`随身食物已满(${a.food}/${maxCarryFood})，继续采集无法装入`);
+  }
+  if (world.environment) {
+    const effEnv = environmentOf(world, clock);
+    const clk = worldClockOf(world, clock);
+    const sensory = describeSensoryEnvironment(clk, effEnv.weather, shelterKindAt(world, a.x, a.y));
+    if (clk.approachingNight) {
+      parts.push(`${sensory.light}；${sensory.temperature}；${sensory.trend}，天黑后视野受限且山猫更活跃`);
+    } else if (clk.phase === 'night' || clk.phase === 'pre_dawn') {
+      parts.push(`${sensory.light}；${sensory.temperature}；${sensory.trend}`);
+    } else if (clk.feltTempC <= FREEZING_TEMP_C) {
+      parts.push(`${sensory.temperature}；${sensory.trend}`);
+    }
   }
   return {
     fatigue,
@@ -591,25 +832,32 @@ function shouldOfferSprint(world: World, life: LifeSettings): boolean {
   if (world.agent.energy < SPRINT_MIN_ENERGY) return false;
   const startled = (world.startledUntilTick ?? 0) > world.tick;
   const criticalHealth = (world.agent.health ?? 100) <= CRITICAL_HEALTH_AT;
-  return startled || criticalHealth || lynxSenses(world, life) !== null;
+  if (startled || criticalHealth || isUrgentWildlifeThreat(world, life)) return true;
+  const sense = lynxSenses(world, life);
+  return Boolean(sense && (sense.seen || sense.heard));
 }
 
 function mealHere(world: World) {
   const {x,y} = world.agent;
   if (visitorFoodAt(world,x,y) > 0) return 'visitor';
   const p = world.places.find(place => place.x === x && place.y === y);
-  return p && p.food > 0 && foodAvailable(p,world.tick) ? 'wild' : null;
+  return p && p.food > 0 && foodAvailable(p, ecoTickOf(world)) ? 'wild' : null;
 }
 
 export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, options: { canGift?: boolean } = {}): Choice[] {
   const { agent: a } = world;
   const maxCarryFood = life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
   const carryFull = maxCarryFood > 0 && a.food >= maxCarryFood;
-  const exhaustedTag = a.energy <= 0 ? `，精力已耗尽会透支体力-${EXHAUSTION_HEALTH_LOSS}` : '';
+  const exhaustedLethal = a.energy <= 0 && (a.health ?? 100) <= EXHAUSTION_HEALTH_LOSS;
+  const exhaustedTag = a.energy <= 0
+    ? (exhaustedLethal
+        ? `，精力已耗尽强行行动会透支致死（体力-${EXHAUSTION_HEALTH_LOSS}）`
+        : `，精力已耗尽会透支体力-${EXHAUSTION_HEALTH_LOSS}`)
+    : '';
   const catDist = predatorThreatDistance(world, life);
   const predatorRestWarning = catDist !== null && catDist <= 2 ? '（山猫就在身旁潜伏，原地休息无法安眠且极易遭扑咬）' : '';
   const urgentWildlifeRestWarning = !predatorRestWarning && isUrgentWildlifeThreat(world, life)
-    ? '（附近仍有山猫动静或受惊余悸，此时原地停留休息易被追上扑咬）'
+    ? '（附近仍有山猫动静，此时原地停留休息易被追上扑咬）'
     : '';
   const fatigueTag = a.energy <= 0 ? '（当前精力已耗尽）' : a.energy <= life.tiredAt ? '（当前感到疲惫）' : '';
   const restTag = predatorRestWarning
@@ -624,7 +872,9 @@ export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life
   ];
   const local = !maxCarryFood && mealHere(world);
   if (local) {
-    const effectiveRelief = Math.min(a.hunger, life.eatHungerRelief);
+    const placeHere = local === 'wild' ? world.places.find(p => p.x === a.x && p.y === a.y) : undefined;
+    const baseRelief = explicitFoodProfile(placeHere)?.hungerRelief ?? life.eatHungerRelief;
+    const effectiveRelief = Math.min(a.hunger, baseRelief);
     const satiatedHint = a.hunger < SATIATED_HUNGER_BELOW ? '（当前已较饱，进食收益很小）' : '';
     result.push({ id:'eat', label:`就地吃一份${local === 'visitor' ? '访客留果' : '成熟食物'}，减轻饥饿 ${effectiveRelief}${satiatedHint}`, action:{type:'eat'} });
   } else if (maxCarryFood && a.food > 0) {
@@ -707,8 +957,8 @@ export function perceivableVisitor(world: World, life: LifeSettings = DEFAULT_SE
 
 export function naturalDaylight(tick: number): DaylightPhase {
   const step = ((tick % DAY_CYCLE_TICKS) + DAY_CYCLE_TICKS) % DAY_CYCLE_TICKS;
-  if (step < 14) return 'day';
-  if (step < 18) return 'dusk';
+  if (step < DUSK_START_TICK) return 'day';
+  if (step < NIGHT_START_TICK) return 'dusk';
   return 'night';
 }
 
@@ -726,31 +976,71 @@ export function naturalWeather(tick: number, season: SeasonKind = 'spring'): Wea
   return season === 'winter' ? 'snow' : 'rain';
 }
 
-export function environmentOf(world: World): WorldEnvironment {
-  if (world.environment) return structuredClone(world.environment);
+const WIND_ORDER: readonly WindDirection[] = ['west', 'north', 'east', 'south'];
+const WIND_CYCLE_TICKS = 24;
+
+export function naturalWind(tick: number): WindDirection {
+  const step = Math.floor(Math.max(0, tick) / WIND_CYCLE_TICKS);
+  return WIND_ORDER[((step % WIND_ORDER.length) + WIND_ORDER.length) % WIND_ORDER.length];
+}
+
+export function environmentOf(world: World, clock?: Partial<WorldClockSettings>): WorldEnvironment {
+  if (world.environment) {
+    if (world.worldTimeMinutes !== undefined && !world.environment.manualOverride) {
+      const season = clockSeasonAt(world.worldTimeMinutes, clock);
+      return {
+        daylight: clockDaylightAt(world.worldTimeMinutes, season),
+        weather: clockWeatherAt(world.worldTimeMinutes, season),
+        season,
+        wind: clockWindAt(world.worldTimeMinutes),
+        cottageLampOn: world.environment.cottageLampOn,
+      };
+    }
+    return {
+      ...structuredClone(world.environment),
+      wind: world.environment.wind ?? (world.worldTimeMinutes !== undefined ? clockWindAt(world.worldTimeMinutes) : naturalWind(world.tick)),
+    };
+  }
+  if (world.worldTimeMinutes !== undefined) {
+    const season = clockSeasonAt(world.worldTimeMinutes, clock);
+    return {
+      daylight: clockDaylightAt(world.worldTimeMinutes, season),
+      weather: clockWeatherAt(world.worldTimeMinutes, season),
+      season,
+      wind: clockWindAt(world.worldTimeMinutes),
+      cottageLampOn: false,
+    };
+  }
   const season = naturalSeason(world.tick);
   return {
     daylight: naturalDaylight(world.tick),
     weather: naturalWeather(world.tick, season),
     season,
+    wind: naturalWind(world.tick),
     cottageLampOn: false,
   };
 }
 
-export function applyEnvironmentPatch(world: World, patch: EnvironmentPatch): World {
+export function applyEnvironmentPatch(world: World, patch: EnvironmentPatch, clock?: Partial<WorldClockSettings>): World {
   validateWorld(world);
   if (world.dead) throw new Error('小鹿已倒下，世界进入终局');
   const next: World = structuredClone(world);
-  const current = environmentOf(next);
-  const manualTouched = patch.daylight !== undefined || patch.weather !== undefined || patch.season !== undefined;
+  const current = environmentOf(next, clock);
+  const manualTouched = patch.daylight !== undefined || patch.weather !== undefined || patch.season !== undefined || patch.wind !== undefined;
   const manualOverride = patch.manualOverride !== undefined
     ? patch.manualOverride
     : (manualTouched ? true : current.manualOverride);
-  const season = manualOverride === false ? (patch.season ?? naturalSeason(next.tick)) : (patch.season ?? current.season);
+  const useClock = next.worldTimeMinutes !== undefined;
+  const naturalSeasonNow = useClock ? clockSeasonAt(next.worldTimeMinutes!, clock) : naturalSeason(next.tick);
+  const season = manualOverride === false ? (patch.season ?? naturalSeasonNow) : (patch.season ?? current.season);
+  const naturalDaylightNow = useClock ? clockDaylightAt(next.worldTimeMinutes!, season) : naturalDaylight(next.tick);
+  const naturalWeatherNow = useClock ? clockWeatherAt(next.worldTimeMinutes!, season) : naturalWeather(next.tick, season);
+  const naturalWindNow = useClock ? clockWindAt(next.worldTimeMinutes!) : naturalWind(next.tick);
   next.environment = {
-    daylight: manualOverride === false ? naturalDaylight(next.tick) : (patch.daylight ?? current.daylight),
-    weather: manualOverride === false ? naturalWeather(next.tick, season) : (patch.weather ?? current.weather),
+    daylight: manualOverride === false ? naturalDaylightNow : (patch.daylight ?? current.daylight),
+    weather: manualOverride === false ? naturalWeatherNow : (patch.weather ?? current.weather),
     season,
+    wind: manualOverride === false ? (patch.wind ?? naturalWindNow) : (patch.wind ?? current.wind ?? naturalWindNow),
     cottageLampOn: patch.cottageLampOn ?? current.cottageLampOn,
     ...(manualOverride ? { manualOverride: true } : {}),
   };
@@ -821,27 +1111,35 @@ export function applyVisitorAction(world: World, input: VisitorActionInput): Wor
   return next;
 }
 
-export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, options: { canGift?: boolean } = {}) {
+export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, options: { canGift?: boolean; clock?: Partial<WorldClockSettings> } = {}) {
   const a = world.agent;
+  const ecoTick = ecoTickOf(world);
   const nearby = [];
   for (let y = Math.max(0, a.y - life.visionRadius); y <= Math.min(world.height - 1, a.y + life.visionRadius); y++) {
     for (let x = Math.max(0, a.x - life.visionRadius); x <= Math.min(world.width - 1, a.x + life.visionRadius); x++) {
       const p = world.places.find(p => p.x === x && p.y === y);
       const surface = footing(world,x,y);
-      nearby.push({ x, y, ...(surface === 'land' ? {} : { surface }), name: p?.name || (surface === 'deep' ? '深水' : surface === 'ford' ? '可涉浅水' : '草地'), food: p && foodAvailable(p, world.tick) ? p.food : 0, visits: world.visits[key(x, y)] || 0 });
+      nearby.push({ x, y, ...(surface === 'land' ? {} : { surface }), name: p?.name || (surface === 'deep' ? '深水' : surface === 'ford' ? '可涉浅水' : '草地'), food: p && foodAvailable(p, ecoTick) ? p.food : 0, visits: world.visits[key(x, y)] || 0 });
     }
   }
   const visitor = perceivableVisitor(world, life);
   const offers = visibleVisitorOffers(world, life);
   const cottage = cottageOf(world);
   const envView = world.environment
-    ? {
-        daylight: world.environment.daylight,
-        weather: world.environment.weather,
-        season: world.environment.season,
-        cottageLampOn: world.environment.cottageLampOn,
-        ...(cottage ? { cottage: { name: cottage.name, x: cottage.x, y: cottage.y, distance: Math.abs(cottage.x - a.x) + Math.abs(cottage.y - a.y) } } : {}),
-      }
+    ? (() => {
+        const effEnv = environmentOf(world, options.clock);
+        const clk = worldClockOf(world, options.clock);
+        const sensory = describeSensoryEnvironment(clk, effEnv.weather, shelterKindAt(world, a.x, a.y));
+        return {
+          daylight: effEnv.daylight,
+          weather: effEnv.weather,
+          season: effEnv.season,
+          wind: effEnv.wind ?? (world.worldTimeMinutes !== undefined ? clockWindAt(world.worldTimeMinutes) : naturalWind(world.tick)),
+          cottageLampOn: effEnv.cottageLampOn,
+          sensory,
+          ...(cottage ? { cottage: { name: cottage.name, x: cottage.x, y: cottage.y, distance: Math.abs(cottage.x - a.x) + Math.abs(cottage.y - a.y) } } : {}),
+        };
+      })()
     : null;
   const meetingSpot = emergentMeetingSpot(world);
   const sounds = wildlifeCues(withWildlife(world, life), life);
@@ -895,12 +1193,13 @@ export function decide(world: World, life: LifeSettings = DEFAULT_SETTINGS.life)
   if (a.hunger >= life.hungryAt && (life.maxCarryFood === 0 ? mealHere(world) : a.food > 0)) return { action: { type: 'eat' }, reason: '饥饿，需要补充食物' };
   if (a.energy <= life.tiredAt) return { action: { type: 'rest' }, reason: '精力不足，需要休息' };
   const maxCarryFood = life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
+  const ecoTick = ecoTickOf(world);
   const here = world.places.find(p => p.x === a.x && p.y === a.y);
-  if ((a.hunger >= life.hungryAt && a.food < maxCarryFood && ((here && here.food > 0 && foodAvailable(here, world.tick)) || visitorFoodAt(world, a.x, a.y) > 0)) || a.curiosity >= life.curiousAt) return { action: { type: 'explore' }, reason: '探索当前位置并寻找食物' };
+  if ((a.hunger >= life.hungryAt && a.food < maxCarryFood && ((here && here.food > 0 && foodAvailable(here, ecoTick)) || visitorFoodAt(world, a.x, a.y) > 0)) || a.curiosity >= life.curiousAt) return { action: { type: 'explore' }, reason: '探索当前位置并寻找食物' };
   // 饥饿且脚下无可用食物：向最近的有食物且在季内的地点走一步
   if (a.hunger >= life.hungryAt) {
     const target = world.places
-      .filter(p => p.food > 0 && foodAvailable(p, world.tick))
+      .filter(p => p.food > 0 && foodAvailable(p, ecoTick))
       .map(p => ({ p, distance: Math.abs(p.x - a.x) + Math.abs(p.y - a.y) }))
       .filter(({ distance }) => distance > 0)
       .sort((x, y) => x.distance - y.distance)[0];
@@ -918,6 +1217,186 @@ export function decide(world: World, life: LifeSettings = DEFAULT_SETTINGS.life)
   });
   return moves.length ? { action: moves[0].action, reason: '前往较少到访的地方' } : { action: { type: 'rest' }, reason: '当前位置无法移动' };
 }
+function regrowPlacesAtEcoTick(next: World, life: LifeSettings, targetEcoTick: number): void {
+  for (const p of next.places) {
+    if (p.restUntilTick !== undefined && targetEcoTick >= p.restUntilTick) {
+      delete p.restUntilTick;
+    }
+    if (p.restUntilTick !== undefined && targetEcoTick < p.restUntilTick) continue;
+    const cadence = effectiveRegrowCadence(p, life, next.environment?.season);
+    if (cadence >= 1 && targetEcoTick > 0 && targetEcoTick % cadence === 0) p.food = Math.min(p.capacity, p.food + 1);
+  }
+}
+
+function regrowPlacesForNextTick(next: World, life: LifeSettings): void {
+  regrowPlacesAtEcoTick(next, life, next.tick + 1);
+}
+
+function advanceEnvironmentForCurrentTick(next: World, clock?: Partial<WorldClockSettings>): void {
+  if (!next.environment || next.environment.manualOverride) return;
+  if (next.worldTimeMinutes !== undefined) {
+    const season = clockSeasonAt(next.worldTimeMinutes, clock);
+    next.environment = {
+      ...next.environment,
+      daylight: clockDaylightAt(next.worldTimeMinutes, season),
+      season,
+      weather: clockWeatherAt(next.worldTimeMinutes, season),
+      wind: clockWindAt(next.worldTimeMinutes),
+    };
+    return;
+  }
+  const season = naturalSeason(next.tick);
+  next.environment = {
+    ...next.environment,
+    daylight: naturalDaylight(next.tick),
+    season,
+    weather: naturalWeather(next.tick, season),
+    wind: naturalWind(next.tick),
+  };
+}
+
+function applyClockMinutesToWorld(
+  next: World,
+  deltaMinutes: number,
+  life: LifeSettings,
+  clock?: Partial<WorldClockSettings>,
+): number {
+  if (!Number.isFinite(deltaMinutes) || deltaMinutes <= 0) return 0;
+  const baseMinutes = next.worldTimeMinutes ?? DEFAULT_START_MINUTE;
+  next.worldTimeMinutes = normalizeWorldMinutes(baseMinutes + deltaMinutes);
+  let carry = (next.clockCarryMinutes ?? 0) + deltaMinutes;
+  let ecoTick = next.clockEcoTicks ?? next.tick;
+  let ecoStepsAdvanced = 0;
+  while (carry >= ECO_STEP_MINUTES) {
+    carry -= ECO_STEP_MINUTES;
+    ecoTick += 1;
+    next.clockEcoTicks = ecoTick;
+    regrowPlacesAtEcoTick(next, life, ecoTick);
+    ecoStepsAdvanced += 1;
+  }
+  next.clockCarryMinutes = Math.round(carry * 100) / 100;
+  next.clockEcoTicks = ecoTick;
+  advanceEnvironmentForCurrentTick(next, clock);
+  return ecoStepsAdvanced;
+}
+
+export type AdvanceWorldTimeOptions = {
+  sleepingInSanctuary?: boolean;
+  applyIdleMetabolism?: boolean;
+};
+
+export type AdvanceWorldTimeResult = {
+  world: World;
+  clock: WorldClockSnapshot;
+  ecoStepsAdvanced: number;
+  wokeAtDawn: boolean;
+};
+
+// V4.0 连续真实世界历法时钟推进（零伪造日记事件，不递增小鹿动作步数 world.tick）：
+// - 推进 worldTimeMinutes、太阳高度、昼夜/四季/天气/风向与植物生态休养再生；
+// - 安全区夜间安眠快进时，按真实每游戏小时执行温和反刍代谢（饥饿+1、精力+12、安全养伤+2/+3），并在日出自动苏醒；
+// - 长时间清醒等待时，仅温和累加非致命待机代谢（绝不赠精力，亦不重复扣地形险地或顶格饿伤）。
+export function advanceWorldTime(
+  world: World,
+  deltaMinutes: number,
+  life: LifeSettings = DEFAULT_SETTINGS.life,
+  clock?: Partial<WorldClockSettings>,
+  options: AdvanceWorldTimeOptions = {},
+): AdvanceWorldTimeResult {
+  validateWorld(world);
+  if (world.dead || !Number.isFinite(deltaMinutes) || deltaMinutes <= 0) {
+    return {
+      world: structuredClone(world),
+      clock: worldClockOf(world, clock),
+      ecoStepsAdvanced: 0,
+      wokeAtDawn: false,
+    };
+  }
+  const next = ensureWorldClock(world, clock);
+  const prevDaylight = environmentOf(next, clock).daylight;
+  const ecoStepsAdvanced = applyClockMinutesToWorld(next, deltaMinutes, life, clock);
+  const nextClock = worldClockOf(next, clock);
+  const a = next.agent;
+
+  let metaCarry = next.clockMetabolismCarryMinutes ?? 0;
+  if (options.sleepingInSanctuary) {
+    metaCarry += deltaMinutes;
+    while (metaCarry >= MINUTES_PER_HOUR) {
+      metaCarry -= MINUTES_PER_HOUR;
+      a.hunger = clamp(a.hunger + NIGHT_SANCTUARY_REST_HUNGER_PER_TICK);
+      a.energy = clamp(a.energy + 12);
+      const hp = a.health ?? 100;
+      if (a.hunger < 60 && hp < 100) {
+        a.health = clamp(hp + (hp <= DEEP_HEAL_THRESHOLD_HP ? 3 : 2));
+      }
+    }
+    next.clockMetabolismCarryMinutes = Math.round(metaCarry * 100) / 100;
+  } else if (options.applyIdleMetabolism) {
+    metaCarry += deltaMinutes;
+    while (metaCarry >= MINUTES_PER_HOUR) {
+      metaCarry -= MINUTES_PER_HOUR;
+      if (a.hunger < STARVATION_WARN_AT - 1) {
+        a.hunger = clamp(a.hunger + 1);
+      }
+      a.curiosity = clamp(a.curiosity + 1);
+    }
+    next.clockMetabolismCarryMinutes = Math.round(metaCarry * 100) / 100;
+  }
+
+  const wokeAtDawn = Boolean(
+    options.sleepingInSanctuary
+    && !next.environment?.manualOverride
+    && prevDaylight !== 'day'
+    && nextClock.daylight === 'day',
+  );
+  validateWorld(next);
+  return { world: next, clock: nextClock, ecoStepsAdvanced, wokeAtDawn };
+}
+
+// 兼容保留：离散时钟步进辅助（V4.0 实机已改由连续 advanceWorldTime + Store.saveWorld 驱动，不再向日记写入伪 clock 事件）。
+export function advanceWorldClock(
+  world: World,
+  life: LifeSettings = DEFAULT_SETTINGS.life,
+  clock?: Partial<WorldClockSettings>,
+): { world: World; event: Event } {
+  validateWorld(world);
+  if (world.dead) throw new Error('小鹿已倒下，世界进入终局');
+  world = withWildlife(world, life);
+  if (life.maxCarryFood === 0 && world.agent.food) world = { ...world, agent: { ...world.agent, food: 0 } };
+  const next: World = structuredClone(world);
+  const a = next.agent;
+  const effects: EventEffects = {};
+  if (next.worldTimeMinutes !== undefined) {
+    const cfg = sanitizeClockSettings(clock);
+    applyClockMinutesToWorld(next, cfg.minutesPerEvalStep, life, cfg);
+  } else {
+    regrowPlacesForNextTick(next, life);
+  }
+
+  let outcome = '林间时光自然流逝，小鹿仍在原地驻足张望';
+  const ambientHungerDelta = a.hunger < STARVATION_WARN_AT - 1 ? Math.min(life.hungerPerTick, 1) : 0;
+  a.hunger = clamp(a.hunger + ambientHungerDelta);
+  a.curiosity = clamp(a.curiosity + Math.min(life.curiosityPerTick, 1));
+  next.tick++;
+  advanceEnvironmentForCurrentTick(next, clock);
+
+  outcome += advanceWildlife(world, next, effects, 'explore');
+  validateWorld(next);
+  const hasEffects = Object.keys(effects).length > 0;
+  return {
+    world: next,
+    event: {
+      tick: next.tick,
+      action: { type: 'rest' },
+      reason: '独立世界时钟自然流逝',
+      outcome,
+      experience: { before: structuredClone(world.agent), after: structuredClone(a) },
+      cognition: { source: 'clock', latencyMs: 0 },
+      ...(hasEffects ? { effects } : {}),
+    },
+  };
+}
+
 export function advance(world: World, action: Action, reason: string, life: LifeSettings = DEFAULT_SETTINGS.life, context: AdvanceContext = {}): { world: World; event: Event } {
   validateWorld(world);
   if (world.dead) throw new Error('小鹿已倒下，世界进入终局');
@@ -928,19 +1407,26 @@ export function advance(world: World, action: Action, reason: string, life: Life
   const maxCarryFood = life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
   const effects: EventEffects = {};
   const beforeHazardPlace = world.places.find(p => p.x === a.x && p.y === a.y && p.hazard);
-  // 每个地点可声明独立的再生节奏（0 = 永不再生）；开启环境系统时叠加季节再生系数与过采休养期。
-  for (const p of next.places) {
-    if (p.restUntilTick !== undefined && next.tick + 1 >= p.restUntilTick) {
-      delete p.restUntilTick;
+  // 历法时钟模式（V4.0）：实机传 advanceClockMinutes=0（时间与植物再生由连续秒表驱动），离线评测按 minutesPerEvalStep 确定性推进；
+  // 传统无 worldTimeMinutes 世界保留按 tick 推进再生以兼容全部历史单元测试。
+  if (next.worldTimeMinutes !== undefined) {
+    const deltaClock = context.advanceClockMinutes ?? sanitizeClockSettings(context.clock).minutesPerEvalStep;
+    if (deltaClock > 0) {
+      applyClockMinutesToWorld(next, deltaClock, life, context.clock);
+    } else {
+      advanceEnvironmentForCurrentTick(next, context.clock);
     }
-    if (p.restUntilTick !== undefined && next.tick + 1 < p.restUntilTick) continue;
-    const cadence = effectiveRegrowCadence(p, life, next.environment?.season);
-    if (cadence >= 1 && (next.tick + 1) % cadence === 0) p.food = Math.min(p.capacity, p.food + 1);
+  } else {
+    regrowPlacesForNextTick(next, life);
   }
+  const currentEcoTick = ecoTickOf(next);
   const exhaustedBeforeAction = world.agent.energy <= 0;
   let outcome: string;
   let observation: Event['observation'];
   let collectedFromVisitor = false;
+  let mealHungerRelief = 0;
+  let mealSafeEnergyGain = SAFE_MEAL_ENERGY_GAIN;
+  let mealSpringHealBonus = 0;
   let exhaustionNote = '';
   let envNote = '';
   let sprintMid: { x: number; y: number } | null = null;
@@ -981,8 +1467,9 @@ export function advance(world: World, action: Action, reason: string, life: Life
       const posKey = key(a.x, a.y);
       const priorRests = next.restSpots?.[posKey] ?? 0;
       const shelter = next.places.find(p => p.x === a.x && p.y === a.y && isShelterPlace(p));
+      const inNaturalSanctuary = isNaturalSanctuaryAt(next, a.x, a.y);
       const env = next.environment;
-      const outdoorWetOrSnow = Boolean(!shelter && env && (env.weather === 'rain' || env.weather === 'snow'));
+      const outdoorWetOrSnow = Boolean(!shelter && !inNaturalSanctuary && env && (env.weather === 'rain' || env.weather === 'snow'));
       if (!beforeHazardPlace?.hazard) {
         next.restSpots = { ...(next.restSpots ?? {}), [posKey]: priorRests + 1 };
         if (priorRests >= FAMILIAR_NEST_MIN_RESTS && !outdoorWetOrSnow) {
@@ -999,7 +1486,7 @@ export function advance(world: World, action: Action, reason: string, life: Life
         effects.environment = { kind: 'lamp-shelter', energyDelta: bonus, weather: env.weather, daylight: env.daylight, place: shelter.name };
         if (bonus > 0) outcome += `（在暖灯亮起的${shelter.name}旁避风休息：额外精力+${bonus}）`;
         else outcome += `（在暖灯亮起的${shelter.name}旁安心避风休息）`;
-      } else if (!shelter && env?.weather === 'snow' && env.daylight === 'night') {
+      } else if (!shelter && !inNaturalSanctuary && env?.weather === 'snow' && env.daylight === 'night') {
         const beforeCold = a.energy;
         a.energy = clamp(a.energy - SNOW_NIGHT_OUTDOOR_REST_PENALTY);
         const coldLoss = beforeCold - a.energy;
@@ -1055,6 +1542,7 @@ export function advance(world: World, action: Action, reason: string, life: Life
         const hungerBeforeEat = a.hunger;
         a.food--; a.hunger = clamp(a.hunger - life.eatHungerRelief);
         const actualRelief = hungerBeforeEat - a.hunger;
+        mealHungerRelief = actualRelief;
         if (actualRelief === 0) outcome = '吃掉一份食物（肚子已经很饱，没再减轻饥饿）';
         else if (hungerBeforeEat < SATIATED_HUNGER_BELOW) outcome = `吃掉一份食物（原本已较饱，仅减轻饥饿 ${actualRelief}）`;
         else outcome = '吃掉一份食物';
@@ -1065,9 +1553,17 @@ export function advance(world: World, action: Action, reason: string, life: Life
         // Don't eat fruit that wasn't ripe until the end of this step.
         const source = mealHere(world);
         if (!source) throw new Error('脚下没有可吃的食物');
+        const placeBeforeEat = source === 'wild' ? world.places.find(p => p.x === a.x && p.y === a.y) : undefined;
+        const foodProfile = explicitFoodProfile(placeBeforeEat);
+        const baseRelief = foodProfile?.hungerRelief ?? life.eatHungerRelief;
         const hungerBeforeEat = a.hunger;
-        const hungerRelief = Math.min(a.hunger, life.eatHungerRelief);
+        const hungerRelief = Math.min(a.hunger, baseRelief);
         a.hunger -= hungerRelief;
+        mealHungerRelief = hungerRelief;
+        if (foodProfile) {
+          mealSafeEnergyGain = foodProfile.safeEnergyGain;
+          mealSpringHealBonus = next.environment?.season === 'spring' ? foodProfile.springHealBonus : 0;
+        }
         effects.meal = {source,hungerRelief};
         if (hungerRelief === 0) satiatedGrazeNote = '（肚子已经很饱，没再减轻饥饿）';
         else if (hungerBeforeEat < SATIATED_HUNGER_BELOW) satiatedGrazeNote = '（原本已较饱，进食收益很小）';
@@ -1078,7 +1574,7 @@ export function advance(world: World, action: Action, reason: string, life: Life
       const p = next.places.find(p => p.x === a.x && p.y === a.y);
       const offers = structuredClone(visitorOffersOf(next));
       const offerIndex = offers.findIndex(o => o.x === a.x && o.y === a.y && o.food > 0);
-      const wildRemainingNow = p && foodAvailable(p, next.tick) ? p.food : 0;
+      const wildRemainingNow = p && foodAvailable(p, currentEcoTick) ? p.food : 0;
       const offerRemainingNow = offerIndex >= 0 ? offers[offerIndex].food : 0;
       if (!maxCarryFood && action.type === 'explore') {
         const foodRemaining = wildRemainingNow + offerRemainingNow;
@@ -1118,19 +1614,19 @@ export function advance(world: World, action: Action, reason: string, life: Life
         observation = { x: a.x, y: a.y, place: p?.name || '草地', foodRemaining: wildRemainingNow + remainingHere };
         break;
       }
-      const found = p && p.food > 0 && foodAvailable(p, next.tick);
+      const found = p && p.food > 0 && foodAvailable(p, currentEcoTick);
       let recoveryNote = '';
       if (found) {
         p.food--;
         if (maxCarryFood) a.food++;
         if (p.food === 0 && p.capacity >= 2 && next.environment) {
           const restTicks = next.environment.season === 'winter' ? WINTER_PLACE_RECOVERY_TICKS : PLACE_RECOVERY_TICKS;
-          p.restUntilTick = next.tick + 1 + restTicks;
+          p.restUntilTick = next.worldTimeMinutes !== undefined ? currentEcoTick + restTicks : next.tick + 1 + restTicks;
           recoveryNote = '（这处植株刚被采空，需要休养一阵再结新果）';
         }
       }
       outcome = found && effects.meal ? `在${p.name}就地吃下一份食物，减轻饥饿 ${effects.meal.hungerRelief}，还剩 ${p.food} 份${satiatedGrazeNote}${recoveryNote}` : found ? `在${p.name}找到一份食物，还剩 ${p.food} 份${recoveryNote}` : `探索${p?.name || '草地'}，没有找到食物`;
-      observation = { x: a.x, y: a.y, place: p?.name || '草地', foodRemaining: p && foodAvailable(p, next.tick) ? p.food : 0 }; break;
+      observation = { x: a.x, y: a.y, place: p?.name || '草地', foodRemaining: p && foodAvailable(p, currentEcoTick) ? p.food : 0 }; break;
     }
     default: throw new Error('未知行动');
   }
@@ -1181,15 +1677,18 @@ export function advance(world: World, action: Action, reason: string, life: Life
       exhaustionNote = `（精力耗尽仍勉强行动，透支身体：体力-${healthLoss}${extraHunger > 0 ? `，额外饥饿+${extraHunger}` : ''}）`;
     }
   }
-  // 场景 5：雨雪或夜晚在外移动/疾奔/探索会带来轻微的额外精力消耗，记录为客观环境经历（在亮灯小屋旁不受此消耗）。
+  // 场景 5 & V4.0：雨雪、夜晚或露天严寒（体感 <= 0°C）在外奔波会带来额外精力消耗，记录为客观环境经历（在安全区/亮灯小屋旁挡风避寒）。
   if (next.environment && (isLocomotionAction(action) || action.type === 'explore')) {
     const env = next.environment;
     const atLitShelter = Boolean(
       env.cottageLampOn
       && next.places.some(p => p.x === a.x && p.y === a.y && isShelterPlace(p)),
     );
+    const atShelteredPlace = atLitShelter || isNaturalSanctuaryAt(next, a.x, a.y);
+    const stepClock = worldClockOf(next, context.clock);
     const harshOutdoor = env.weather === 'rain' || env.weather === 'snow' || env.daylight === 'night';
-    if (harshOutdoor && !atLitShelter) {
+    const freezingOutdoor = !harshOutdoor && stepClock.feltTempC <= FREEZING_TEMP_C;
+    if ((harshOutdoor || freezingOutdoor) && !atShelteredPlace) {
       const weatherCost = env.weather === 'snow'
         ? (env.daylight === 'night' ? SNOW_NIGHT_EXTRA_ENERGY_COST : SNOW_EXTRA_ENERGY_COST)
         : HARSH_WEATHER_EXTRA_ENERGY_COST;
@@ -1202,7 +1701,9 @@ export function advance(world: World, action: Action, reason: string, life: Life
           ? (env.daylight === 'night' ? '寒雪夜在外奔波冻得发抖' : '雪天在外奔波有些受寒')
           : env.weather === 'rain'
             ? '雨天在外奔波有些受凉'
-            : '夜里在外奔波更耗精力';
+            : env.daylight === 'night'
+              ? '夜里在外奔波更耗精力'
+              : '天寒地冻在外奔波有些受冻';
         envNote = `（${reasonText}：额外精力-${loss}）`;
       }
     }
@@ -1255,24 +1756,44 @@ export function advance(world: World, action: Action, reason: string, life: Life
     }
   }
   next.seenPlaces = [...new Set([...(world.seenPlaces ?? []), ...visiblePlacePositions(world, life), ...visiblePlacePositions(next, life)])];
-  a.hunger = clamp(a.hunger + life.hungerPerTick); a.curiosity = clamp(a.curiosity + life.curiosityPerTick); next.tick++;
-  if (next.environment && !next.environment.manualOverride) {
-    const season = naturalSeason(next.tick);
-    next.environment = {
-      ...next.environment,
-      daylight: naturalDaylight(next.tick),
-      season,
-      weather: naturalWeather(next.tick, season),
-    };
+  const stepEnv = world.environment ? environmentOf(world, context.clock) : null;
+  const threat = predatorThreatDistance(world, life);
+  const recoveryAction = (action.type === 'rest' || action.type === 'eat') && (threat === null || threat > 2);
+  // 真实鹿类夜间静卧反刍生理：黄昏/夜晚在安全区（小屋或天然安全区）不受打扰地安稳休息时，
+  // 基础代谢放缓（每步饥饿仅增 NIGHT_SANCTUARY_REST_HUNGER_PER_TICK=1），并在重伤时获得更深的夜间修养回血。
+  const nocturnalBedding = Boolean(
+    action.type === 'rest'
+    && recoveryAction
+    && !beforeHazardPlace?.hazard
+    && !effects.exhaustion
+    && effects.visitor?.kind !== 'startle'
+    && isSanctuaryAt(next, a.x, a.y)
+    && stepEnv
+    && stepEnv.daylight !== 'day',
+  );
+  const tickHungerDelta = nocturnalBedding
+    ? Math.min(life.hungerPerTick, NIGHT_SANCTUARY_REST_HUNGER_PER_TICK)
+    : life.hungerPerTick;
+  if (nocturnalBedding && tickHungerDelta < life.hungerPerTick) {
+    outcome += `（在安全处静卧反刍过夜：代谢放缓，饥饿仅+${tickHungerDelta}）`;
   }
+  a.hunger = clamp(a.hunger + tickHungerDelta); a.curiosity = clamp(a.curiosity + life.curiosityPerTick); next.tick++;
+  advanceEnvironmentForCurrentTick(next, context.clock);
   // 健康：严重饥饿（>=85）开始缓慢损体力，顶格（100）后剧烈损体力；
   // 只有在安全进食或安稳休息（非赶路/非采摘、未透支、未受任何险地损耗、未受惊、精力>0且不饥饿）时才缓慢回血；归零即死亡，世界进入终态。
   const health = a.health ?? 100;
   const startledNow = (next.startledUntilTick ?? 0) > next.tick;
-  const threat = predatorThreatDistance(world,life);
-  const recoveryAction = (action.type === 'rest' || action.type === 'eat') && (threat === null || threat > 2);
-  const atShelteredRest = action.type === 'rest' && effects.environment?.kind === 'lamp-shelter';
-  const healAmount = atShelteredRest ? 2 : 1;
+  if (action.type === 'eat' && recoveryAction && mealHungerRelief > 0 && !effects.hazard && effects.visitor?.kind !== 'startle') {
+    const beforeMealEnergy = a.energy;
+    a.energy = clamp(a.energy + mealSafeEnergyGain);
+    const mealEnergyGain = a.energy - beforeMealEnergy;
+    if (mealEnergyGain > 0) outcome += `（饱食补充精力+${mealEnergyGain}）`;
+  }
+  const atShelteredRest = action.type === 'rest' && (
+    effects.environment?.kind === 'lamp-shelter'
+    || nocturnalBedding
+  );
+  const healAmount = (atShelteredRest ? (health <= DEEP_HEAL_THRESHOLD_HP ? 3 : 2) : 1) + (action.type === 'eat' ? mealSpringHealBonus : 0);
   const starveLoss = starvationHealthLoss(a.hunger);
   if (starveLoss > 0) a.health = clamp(health - starveLoss);
   else if (recoveryAction && !effects.exhaustion && !effects.hazard && !startledNow && a.hunger < 60 && a.energy > 0 && health < 100) {

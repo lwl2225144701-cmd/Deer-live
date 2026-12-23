@@ -4,8 +4,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DEFAULT_SETTINGS } from '../src/config/settings.ts';
-import { choices, initialWorld, type World } from '../src/world/world.ts';
-import { isUrgentWildlifeThreat } from '../src/world/predators.ts';
+import { choices, environmentOf, initialWorld, perceive, type World } from '../src/world/world.ts';
+import { isEarlyWildlifeAlert, isUrgentWildlifeThreat, lynxSenses } from '../src/world/predators.ts';
+import { buildCanonicalLifesaveDeck, evaluateLifesaveDeck, extractLifesaveCardsFromSave } from '../src/mind-rsi/lifesave.ts';
 import { Store } from '../src/storage/store.ts';
 import { ExperienceStore } from '../src/experience/store.ts';
 import { ThinkingStore } from '../src/thinking/store.ts';
@@ -393,13 +394,20 @@ test('Mind-RSI V1.2 六类高难复杂场景（含边角受逼脉冲突围）合
   assert.doesNotMatch(choices(quietWorld, DEFAULT_SETTINGS.life).find(c => c.id === 'rest')!.label, /山猫/);
   quietWorld.predators = [{ x: 7, y: 4, mode: 'stalk', waypoint: 0, cooldown: 0, stamina: 100, hunger: 70 }];
   assert.equal(isUrgentWildlifeThreat(quietWorld, DEFAULT_SETTINGS.life), true, '近距潜伏目击必须触发 wildlife 紧急威胁');
-  // 刚受惊余悸或 3 格外追击动静：rest 选项保持合法与真实恢复值，但如实附带易被追上提醒
+  // 正在退开的山猫即便叠加残留 startledUntilTick，也不再误报“原地休息易被追上”（修复 seed-2035 零精力不敢休息致死问题）
+  const retreatingStartled = structuredClone(quietWorld);
+  retreatingStartled.predators = [{ x: 8, y: 4, mode: 'retreat', waypoint: 0, cooldown: 3, stamina: 60, hunger: 60 }];
+  retreatingStartled.startledUntilTick = retreatingStartled.tick + 3;
+  assert.equal(isUrgentWildlifeThreat(retreatingStartled, DEFAULT_SETTINGS.life), false, '山猫已 retreat 且仅余受惊心跳时不得误报紧急威胁');
+  assert.doesNotMatch(choices(retreatingStartled, DEFAULT_SETTINGS.life).find(c => c.id === 'rest')!.label, /山猫/);
+
+  // 3 格外活跃潜伏追击：rest 选项保持合法与真实恢复值，但如实附带易被追上提醒
   const startledWorld = structuredClone(quietWorld);
   startledWorld.predators = [{ x: 8, y: 4, mode: 'stalk', waypoint: 0, cooldown: 0, stamina: 100, hunger: 70 }];
   startledWorld.startledUntilTick = startledWorld.tick + 2;
   const restWithWarning = choices(startledWorld, DEFAULT_SETTINGS.life).find(c => c.id === 'rest')!;
-  assert.match(restWithWarning.label, /休息恢复精力 \+15/);
-  assert.match(restWithWarning.label, /附近仍有山猫动静或受惊余悸/);
+  assert.match(restWithWarning.label, new RegExp(`休息恢复精力 \\+${DEFAULT_SETTINGS.life.restEnergyGain}`));
+  assert.match(restWithWarning.label, /附近仍有山猫动静/);
 
   // 验证无头评估器的脉冲追击机制：在边角伏击局原地不动时会在思考间隙真实触发脉冲扑咬
   const passiveBrain: Brain = {
@@ -661,4 +669,189 @@ test('Mind-RSI V1.3 去噪与防空改写：评估期强制贪心 temperature=0/
   assert.equal(calls, 2, '提交一字未改的空 rewrite 必须触发纠正重试');
   assert.equal(patch.add.length, 1);
   assert.deepEqual(seenReasoningEfforts, ['medium', 'medium']);
+});
+
+test('第一期三感生态：风向下风口嗅觉穿树穿夜 21m 提前预警、听觉 18m/9m、白天移动视觉 12m 与双级威胁门控', () => {
+  const life = { ...DEFAULT_SETTINGS.life, predators: 1, visionRadius: 3 };
+  const w = initialWorld({
+    width: 22,
+    height: 9,
+    places: [{ x: 10, y: 4, name: '大橡树', food: 0, capacity: 0 }],
+    agent: { name: '小鹿', x: 13, y: 4, hunger: 35, energy: 70, curiosity: 25, food: 0, health: 100 },
+  });
+  // 西风（自西向东吹）：捕食者在 (7,4) 距小鹿 6 格（18m）且中间隔大橡树，黑夜中视觉/听觉均不可见，但下风口嗅觉穿透触发！
+  w.environment = { season: 'autumn', daylight: 'night', weather: 'clear', wind: 'west', cottageLampOn: false, manualOverride: true };
+  w.predators = [{ x: 7, y: 4, mode: 'patrol', waypoint: 0, cooldown: 0, stamina: 90, hunger: 65 }];
+  const sDownwind = lynxSenses(w, life);
+  assert.ok(sDownwind?.smelled && sDownwind.downwind && sDownwind.scentIntensity === 'faint');
+  assert.equal(sDownwind.seen, false);
+  assert.equal(sDownwind.heard, false);
+  assert.equal(isEarlyWildlifeAlert(w, life), true, '6 格下风口气味必须触发提前警觉');
+  assert.equal(isUrgentWildlifeThreat(w, life), false, '6 格极淡气味不应误触发紧急逃生');
+  assert.match(perceive(w, life).wildlife!.join(' '), /闻到：西.*气味/);
+
+  // 切东风（小鹿变为上风口，气味被吹走）：6 格无声无视无味
+  w.environment.wind = 'east';
+  assert.equal(lynxSenses(w, life), null, '上风口 6 格处捕食者气味被风吹走，不应闻到');
+
+  // 白天晴天移动中（steppedAtTick === tick）4 格（12m）开阔地可目击；静止则缩回 3 格（9m）
+  w.places = [];
+  w.environment = { season: 'spring', daylight: 'day', weather: 'clear', wind: 'east', cottageLampOn: false, manualOverride: true };
+  w.predators = [{ x: 9, y: 4, mode: 'stalk', waypoint: 0, cooldown: 0, stamina: 90, hunger: 65, steppedAtTick: w.tick }];
+  assert.equal(lynxSenses(w, life)?.seen, true, '白天晴天运动中 4 格（12m）应可目击');
+  delete w.predators[0].steppedAtTick;
+  assert.equal(Boolean(lynxSenses(w, life)?.seen), false, '白天晴天完全静止 4 格不应超出 3 格静态视距');
+
+  // 2 格内刺鼻气味触发紧急威胁；旧世界缺 wind 字段时 environmentOf 平滑补全默认风向
+  w.environment.wind = 'west';
+  w.predators = [{ x: 11, y: 4, mode: 'stalk', waypoint: 0, cooldown: 0, stamina: 90, hunger: 65 }];
+  assert.equal(lynxSenses(w, life)?.scentIntensity, 'strong');
+  assert.equal(isUrgentWildlifeThreat(w, life), true, '2 格内刺鼻野兽气味必须升级为紧急威胁');
+  delete w.environment.wind;
+  assert.ok(['west', 'north', 'east', 'south'].includes(environmentOf(w).wind!));
+
+  // 法典细粒度情境门控：scent_warn 仅在闻到气味时召回，绝不污染无风无味回合
+  const codex = new MetaBeliefStore();
+  codex.add({
+    statement: '下风口闻到野兽气味时提前绕往安全区，确认清净再觅食',
+    triggers: ['scent_warn', 'early_alert'],
+    category: 'early_warning',
+    confidence: 0.9,
+  }, { generation: 1, canCarry: false });
+  assert.equal(codex.select(3, { canCarry: false, scentWarn: false, earlyWildlifeAlert: false }).length, 0);
+  const recalled = codex.select(3, { canCarry: false, scentWarn: true, earlyWildlifeAlert: true });
+  assert.equal(recalled.length, 1);
+  assert.equal(codex.beliefs('active')[0].category, 'early_warning');
+});
+
+test('第二期 Mind-RSI V2.0：血泪死局考卡库完整生成、只读存档抽取、单步必救门禁早停与晋升战绩落盘', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'deerlive-lifesave-v2-'));
+  try {
+    const deck = buildCanonicalLifesaveDeck(DEFAULT_SETTINGS);
+    assert.equal(deck.length, 26, '经典死局考卡库应完整生成 26 张覆盖五大篇章的考卡');
+    assert.equal(deck.filter(c => c.category === 'early_warning').length, 5);
+    assert.equal(deck.filter(c => c.category === 'predator_escape').length, 6);
+    assert.equal(deck.filter(c => c.category === 'hazard_escape').length, 5);
+    assert.equal(deck.filter(c => c.category === 'survival_balance').length, 4);
+    assert.equal(deck.filter(c => c.category === 'routine_habitat').length, 6);
+
+    // 构造一个包含“站已知险地选 rest 致死”的 SQLite 存档，验证只读抽卡
+    const dbPath = join(dir, 'save.sqlite');
+    const store = new Store(dbPath);
+    const w0 = initialWorld({
+      width: 14,
+      height: 9,
+      places: [{ x: 6, y: 4, name: '倒木边的野莓', food: 2, capacity: 2, hazard: { energy: 9, health: 6 } }],
+      agent: { name: '小鹿', x: 5, y: 4, hunger: 45, energy: 20, curiosity: 30, food: 0, health: 8 },
+    });
+    store.initialize(w0);
+    const w1 = structuredClone(w0);
+    w1.tick = 1;
+    w1.agent = { ...w1.agent, x: 6, y: 4, energy: 8, health: 2 };
+    store.save(w1, {
+      tick: 1,
+      action: { type: 'move', dx: 1, dy: 0 },
+      reason: '进入野莓',
+      outcome: '移动到 (6, 4)（倒木边的野莓的危险在消耗身体：饥饿+0，精力-9，健康-6）',
+      experience: { before: structuredClone(w0.agent), after: structuredClone(w1.agent) },
+      effects: { hazard: { place: '倒木边的野莓', x: 6, y: 4, extraHunger: 0, energyLoss: 9, healthLoss: 6 } },
+    });
+    const w2 = structuredClone(w1);
+    w2.tick = 2;
+    w2.dead = true;
+    w2.agent = { ...w2.agent, energy: 14, health: 0 };
+    store.save(w2, {
+      tick: 2,
+      action: { type: 'rest' },
+      reason: '原地休息',
+      outcome: '休息并恢复精力；体力耗尽，倒下了（倒木边的野莓的危险在消耗身体：饥饿+0，精力-9，健康-2）',
+      experience: { before: structuredClone(w1.agent), after: structuredClone(w2.agent) },
+      effects: { hazard: { place: '倒木边的野莓', x: 6, y: 4, extraHunger: 0, energyLoss: 9, healthLoss: 2 } },
+    });
+    store.close();
+
+    const extracted = extractLifesaveCardsFromSave(dbPath);
+    assert.equal(extracted.length, 1);
+    assert.equal(extracted[0].ruleKind, 'escape_underfoot_hazard');
+
+    // 验证单步评估器：未带险地脱困法宝时原地 rest 判失败，带上 underfoot_hazard 法宝后挪往邻格判救命成功
+    const brainForCard = (epSettings: typeof DEFAULT_SETTINGS): Brain => ({
+      model: 'mock-codex',
+      decide: async (world, _m, _s, _e, _l, _h, beliefs = []) => {
+        const list = choices(world, epSettings.life);
+        if (beliefs.some(b => b.includes('绝不原地休息'))) {
+          const mv = list.find(c => c.action.type === 'move')!;
+          return { action: mv.action, choice: mv.id, reason: '遵循法典脱离险地', model: 'mock-codex', latencyMs: 1 };
+        }
+        return { action: { type: 'rest' }, choice: 'rest', reason: '无视险地原地休息', model: 'mock-codex', latencyMs: 1 };
+      },
+    });
+    const bareMetrics = await evaluateLifesaveDeck(extracted, {
+      baseSettings: DEFAULT_SETTINGS,
+      metaMind: new MetaBeliefStore(),
+      brainFactory: brainForCard,
+    });
+    assert.equal(bareMetrics.saved, 0);
+
+    const savedCodex = new MetaBeliefStore();
+    savedCodex.add({
+      statement: '站在已知扣血险地时绝不原地休息，立即普通移动到安全邻格脱离',
+      triggers: ['underfoot_hazard'],
+      category: 'hazard_escape',
+      confidence: 0.92,
+    }, { generation: 1, canCarry: false });
+    const savedMetrics = await evaluateLifesaveDeck(extracted, {
+      baseSettings: DEFAULT_SETTINGS,
+      metaMind: savedCodex,
+      brainFactory: brainForCard,
+    });
+    assert.equal(savedMetrics.saved, 1);
+    assert.equal(savedMetrics.passRate, 1);
+
+    // 验证死局门禁退化拦截：decidePromotion 严格拒绝救命数下降的补丁，并放行救命数 >= +2 且盲考不退化的补丁
+    const dummyM: MindSuiteMetrics = { episodes: 4, totalScore: 200, meanScore: 50, survivalRate: 1, deaths: 0, predatorHits: 0, predatorDodges: 1, hazardHits: 1, exhaustionTicks: 0, starvationTicks: 0, mealsEaten: 4, sprints: 1, meanVisitedCells: 10 };
+    const lsRegress = decidePromotion(dummyM, dummyM, dummyM, dummyM, undefined, {
+      baseline: { total: 20, saved: 15, passRate: 0.75, byCategory: bareMetrics.byCategory, results: [] },
+      candidate: { total: 20, saved: 14, passRate: 0.70, byCategory: bareMetrics.byCategory, results: [] },
+    });
+    assert.equal(lsRegress.promoted, false);
+    assert.match(lsRegress.reason, /死局考卡救命数退化/);
+
+    const lsPass = decidePromotion(dummyM, dummyM, dummyM, dummyM, undefined, {
+      baseline: { total: 20, saved: 14, passRate: 0.70, byCategory: bareMetrics.byCategory, results: [] },
+      candidate: { total: 20, saved: 17, passRate: 0.85, byCategory: bareMetrics.byCategory, results: [] },
+    });
+    assert.equal(lsPass.promoted, true);
+    assert.equal(lsPass.lifesaveDelta, 3);
+
+    // 验证零精力安全地强行透支致死的真实存档会被抽成 recover_at_zero_energy 死局考卡
+    const exhaustDbPath = join(dir, 'exhaust-save.sqlite');
+    const exhaustStore = new Store(exhaustDbPath);
+    const ew0 = initialWorld({
+      width: 22,
+      height: 9,
+      places: [{ x: 2, y: 4, name: '林间小屋', food: 0, capacity: 0 }],
+      agent: { name: '小鹿', x: 7, y: 4, hunger: 55, energy: 0, curiosity: 20, food: 0, health: 4 },
+    });
+    ew0.predators = [{ x: 14, y: 4, mode: 'retreat', waypoint: 0, cooldown: 3, stamina: 70, hunger: 55 }];
+    ew0.startledUntilTick = 3;
+    exhaustStore.initialize(ew0);
+    const ew1 = structuredClone(ew0);
+    ew1.tick = 1;
+    ew1.dead = true;
+    ew1.agent = { ...ew1.agent, x: 8, health: 0, hunger: 61 };
+    exhaustStore.save(ew1, {
+      tick: 1,
+      action: { type: 'move', dx: 1, dy: 0 },
+      reason: '零精力强走',
+      outcome: '移动到 (8, 4)；体力耗尽，倒下了（精力耗尽仍勉强行动，透支身体：体力-4，额外饥饿+3）',
+      experience: { before: structuredClone(ew0.agent), after: structuredClone(ew1.agent) },
+      effects: { exhaustion: { healthLoss: 4, extraHunger: 3 } },
+    });
+    exhaustStore.close();
+    const exhaustCards = extractLifesaveCardsFromSave(exhaustDbPath);
+    assert.ok(exhaustCards.some(c => c.ruleKind === 'recover_at_zero_energy'), '零精力安全地透支事件必须抽为 recover_at_zero_energy 死局考卡');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

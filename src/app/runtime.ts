@@ -1,5 +1,7 @@
-import { advance, choices, decide, environmentOf, keepsakesOf, perceive, reachableKnownPlaceNames, visibleVisitorOffers, visitorFoodAt, visitorLandmarksOf, visitorOffersOf, type Action, type Cognition, type World } from '../world/world.ts';
-import { isUrgentWildlifeThreat } from '../world/predators.ts';
+import { advance, canOfferKeepsake, choices, decide, environmentOf, FREEZING_TEMP_C, keepsakesOf, perceive, reachableKnownPlaceNames, visibleVisitorOffers, visitorFoodAt, visitorLandmarksOf, visitorOffersOf, worldClockOf, type Action, type Cognition, type World, type WorldClockSettings } from '../world/world.ts';
+import { isEarlyWildlifeAlert, isUrgentWildlifeThreat, lynxSenses } from '../world/predators.ts';
+import type { PlaceDamage } from '../experience/forage.ts';
+import type { TerritorySummary } from '../experience/territory.ts';
 import { isVisitorUnfamiliar } from '../experience/visitor.ts';
 import { Store } from '../storage/store.ts';
 import type { Brain } from '../agent/brain.ts';
@@ -18,7 +20,11 @@ import { reviewMotivation } from '../motivation/generate.ts';
 import type { MotivationStore } from '../motivation/store.ts';
 import { resolve } from 'node:path';
 
+export const BACKGROUND_REFLECTION_TIMEOUT_MS = 25_000;
+
 function driftedDuringInference(before: World, after: World): boolean {
+  if (before.tick !== after.tick) return true;
+  if ((before.clockEcoTicks ?? before.tick) !== (after.clockEcoTicks ?? after.tick)) return true;
   if (before.agent.energy !== after.agent.energy || (before.agent.health ?? 100) !== (after.agent.health ?? 100)) {
     return true;
   }
@@ -28,21 +34,27 @@ function driftedDuringInference(before: World, after: World): boolean {
   return Boolean(p0 && p1 && (p0.x !== p1.x || p0.y !== p1.y));
 }
 
-// 思考间隙若独立山猫脉冲耗尽精力或突进堵住原定疾奔/移动路线，优雅降级为同向快步或侧身避让，避免把实时并发当成非法动作中断世界。
-function reconcileActionAfterMidThinkPulse(
+// 思考间隙若独立世界时钟或山猫实时脉冲推进了世界（步数变化、精力耗损、山猫突进、季节食源关闭等），
+// 校验并优雅对齐原定动作到最新世界快照，绝不把实时并发漂移当成非法动作中断世界。
+function reconcileActionAfterDrift(
   before: World,
   after: World,
   action: Action,
   reason: string,
   life: LifeSettings,
+  canGift = false,
 ): { action: Action; reason: string } {
-  if ((action.type !== 'sprint' && action.type !== 'move') || !driftedDuringInference(before, after)) {
+  if (!driftedDuringInference(before, after)) {
     return { action, reason };
   }
-  const legal = choices(after, life);
-  const stillLegal = legal.some(
-    c => c.action.type === action.type && 'dx' in c.action && c.action.dx === action.dx && c.action.dy === action.dy,
-  );
+  const legal = choices(after, life, { canGift });
+  const stillLegal = legal.some(c => {
+    if (c.action.type !== action.type) return false;
+    if ('dx' in action && 'dx' in c.action) {
+      return c.action.dx === action.dx && c.action.dy === action.dy;
+    }
+    return true;
+  });
   if (stillLegal) return { action, reason };
 
   const legalMoves = legal.filter((c): c is { id: string; label: string; action: Extract<Action, { type: 'move' }> } => c.action.type === 'move');
@@ -55,46 +67,81 @@ function reconcileActionAfterMidThinkPulse(
       };
     }
   }
-  const cat = after.predators?.[0];
-  if (legalMoves.length) {
-    const ranked = [...legalMoves].sort((a, b) => {
-      if (!cat) return 0;
-      const da = Math.abs(after.agent.x + a.action.dx - cat.x) + Math.abs(after.agent.y + a.action.dy - cat.y);
-      const db = Math.abs(after.agent.x + b.action.dx - cat.x) + Math.abs(after.agent.y + b.action.dy - cat.y);
-      return db - da;
-    });
+  if (action.type === 'sprint' || action.type === 'move') {
+    const cat = after.predators?.[0];
+    if (legalMoves.length) {
+      const ranked = [...legalMoves].sort((a, b) => {
+        if (!cat) return 0;
+        const da = Math.abs(after.agent.x + a.action.dx - cat.x) + Math.abs(after.agent.y + a.action.dy - cat.y);
+        const db = Math.abs(after.agent.x + b.action.dx - cat.x) + Math.abs(after.agent.y + b.action.dy - cat.y);
+        return db - da;
+      });
+      return {
+        action: ranked[0].action,
+        reason: `${reason}（思考间隙山猫突进堵住原去路，改为侧身避让）`,
+      };
+    }
     return {
-      action: ranked[0].action,
-      reason: `${reason}（思考间隙山猫突进堵住原去路，改为侧身避让）`,
+      action: { type: 'rest' },
+      reason: `${reason}（思考间隙去路被山猫封死，被迫原地稳住）`,
     };
   }
   return {
     action: { type: 'rest' },
-    reason: `${reason}（思考间隙去路被山猫封死，被迫原地稳住）`,
+    reason: `${reason}（思考期间林间时光流逝，原定行动已不可执行，改为原地稳住）`,
   };
 }
 
-// 组装按当下情境排序的信念检索上下文：让山猫预警、当前/周边地点与危急伤情相关信念优先进入决策。
-function beliefQueryContext(world: World, life: LifeSettings): BeliefQueryContext {
-  const perceived = perceive(world, life);
-  const env = environmentOf(world);
+// 组装按当下情境排序的信念检索上下文（单一真相源，主循环与 Mind-RSI 死局考卡共用）：
+// 严格区分“提前嗅觉/听觉警觉”与“近距紧急追击 / 刚扑空余悸 / 脚下已知险地”，精准翻开对应篇章法宝。
+export function beliefQueryContext(
+  world: World,
+  life: LifeSettings,
+  damage?: ReadonlyMap<string, PlaceDamage>,
+  territory?: TerritorySummary,
+  clock?: Partial<WorldClockSettings>,
+): BeliefQueryContext {
+  const perceived = perceive(world, life, { clock });
+  const env = environmentOf(world, clock);
+  const clk = worldClockOf(world, clock);
+  const sense = lynxSenses(world, life);
   const nearbyPlaces = new Set(
     perceived.nearby
       .map(cell => cell.name)
       .filter(name => Boolean(name) && name !== '草地' && name !== '深水' && name !== '可涉浅水'),
   );
   const currentPlace = world.places.find(p => p.x === world.agent.x && p.y === world.agent.y)?.name;
+  const p = world.predators?.[0];
+  let nearKnownHazard = false;
+  if (damage?.size) {
+    for (const posKey of damage.keys()) {
+      const [hx, hy] = posKey.split(',').map(Number);
+      if (Math.abs(hx - world.agent.x) + Math.abs(hy - world.agent.y) <= Math.max(3, life.visionRadius)) {
+        nearKnownHazard = true;
+        break;
+      }
+    }
+  }
   return {
     canCarry: (life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood) > 0,
     wildlifeActive: isUrgentWildlifeThreat(world, life),
+    earlyWildlifeAlert: isEarlyWildlifeAlert(world, life),
+    scentWarn: Boolean(sense?.smelled),
+    postChase: Boolean((world.startledUntilTick ?? 0) > world.tick || p?.mode === 'miss'),
+    underfootHazard: Boolean(damage?.has(`${world.agent.x},${world.agent.y}`)),
+    nearKnownHazard,
     ...(currentPlace ? { currentPlace } : {}),
     nearbyPlaces,
-    daylight: env.daylight,
+    daylight: clk.daylight,
+    approachingNight: clk.approachingNight,
+    freezingCold: clk.feltTempC <= FREEZING_TEMP_C,
     weather: env.weather,
-    season: env.season,
+    season: clk.season,
     lowHealth: (world.agent.health ?? 100) <= 40,
     lowEnergy: world.agent.energy <= life.tiredAt,
     hungry: world.agent.hunger >= life.hungryAt,
+    inVerifiedSafe: Boolean(territory?.inVerifiedSafe),
+    nearPredatorHotspot: Boolean(territory?.nearPredatorHotspot),
   };
 }
 
@@ -134,7 +181,7 @@ function placeVisits(world: World): Record<string, number> {
   return Object.fromEntries(visits);
 }
 
-export async function tick(store: Store, options: { brain?: Brain; strict?: boolean; signal?: AbortSignal; settings?: Settings; experience?: ExperienceStore; thinking?: ThinkingStore; metaMind?: MetaBeliefStore; calibration?: CalibrationStore; motivation?: MotivationStore; fetcher?: typeof fetch; backgroundReflection?: boolean; skipReflection?: boolean; reflectionSignal?: AbortSignal; onBackgroundTask?: (task: Promise<void>) => void; deferReflection?: (runner: () => Promise<void>) => void } = {}) {
+export async function tick(store: Store, options: { brain?: Brain; strict?: boolean; signal?: AbortSignal; settings?: Settings; experience?: ExperienceStore; thinking?: ThinkingStore; metaMind?: MetaBeliefStore; calibration?: CalibrationStore; motivation?: MotivationStore; fetcher?: typeof fetch; realTimeClock?: boolean; backgroundReflection?: boolean; skipReflection?: boolean; reflectionSignal?: AbortSignal; onBackgroundTask?: (task: Promise<void>) => void; deferReflection?: (runner: () => Promise<void>) => void } = {}) {
   const world = store.load();
   if (!world) throw new Error('请先初始化世界');
   const settings = options.settings || DEFAULT_SETTINGS;
@@ -166,13 +213,21 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   const desires = motivationEnabled && options.brain
     ? options.motivation!.selfDesires(settings.motivation.maxInPrompt, reachableKnownPlaceNames(world, settings.life), canCarry)
     : [];
+  // 使用本存档全部亲历过的危害观察（只含小鹿自己踩过的格子，绝不泄露未知险地），
+  // 让信念检索、自由探索、目标候选、记忆、巡航与觅食导航全部共享同一份危害记忆。
+  const damage: ReadonlyMap<string, PlaceDamage> = experienceEnabled && options.brain
+    ? store.knownHazardObservations({ maxTick: world.tick, maskThroughTick: settings.forage.maskHazardTicksThrough })
+    : new Map();
+  const territory = experienceEnabled && options.brain
+    ? store.territory(world, damage)
+    : undefined;
   const beliefsActive = Boolean((thinkingEnabled || options.metaMind) && options.brain);
   const beliefs = beliefsActive
     ? selectDecisionBeliefs(
       thinkingEnabled ? options.thinking : undefined,
       options.metaMind,
       settings.thinking.maxBeliefsInPrompt,
-      beliefQueryContext(world, settings.life),
+      beliefQueryContext(world, settings.life, damage, territory, settings.clock),
     )
     : [];
   const hints = experienceEnabled && options.brain
@@ -190,18 +245,13 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   if (options.brain) {
     const started = performance.now();
     try {
-      // 使用本存档全部亲历过的危害观察（只含小鹿自己踩过的格子，绝不泄露未知险地），
-      // 让自由探索、目标候选、记忆、巡航与觅食导航全部共享同一份危害记忆。
-      const damage = experienceEnabled
-        ? store.knownHazardObservations({ maxTick: world.tick, maskThroughTick: settings.forage.maskHazardTicksThrough })
-        : new Map();
       const forage = experienceEnabled && settings.forage.enabled
         ? forageOptions(world, settings.life, () => damage, settings.forage.maxTargets, visitorSummary?.evidenceText)
         : [];
-      const decision = await options.brain.decide(world, memories, options.signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary);
+      const decision = await options.brain.decide(world, memories, options.signal, experiences, learning, hints, beliefs, desires, forage, damage, visitorSummary, territory ? { territorySummary: territory } : undefined);
       if (decision.goal && (!goal || decision.goalPurpose === 'forage')) {
         const { x, y } = decision.goal;
-        const perceived = perceive(world, settings.life);
+        const perceived = perceive(world, settings.life, { clock: settings.clock });
         const visibleVisitorFood = visibleVisitorOffers(world, settings.life).some(offer => offer.x === x && offer.y === y && offer.food > 0);
         const visibleFood = perceived.nearby.some(cell => cell.x === x && cell.y === y && cell.food > 0) || visibleVisitorFood;
         const eligible = decision.goalPurpose === 'forage'
@@ -234,17 +284,27 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   }
   // A failed or aborted inference must never commit a partially selected action.
   options.signal?.throwIfAborted();
-  // 合并思考期间独立山猫脉冲写回的实时位置与伤情，防止旧快照覆盖实时追击结果。
+  // 合并思考期间独立世界时钟或山猫实时脉冲写回的最新状态，防止旧快照覆盖实时演进结果。
   const latest = store.load();
-  const baseWorld = latest && latest.tick === world.tick ? latest : world;
+  const baseWorld = latest ?? world;
   if (baseWorld.dead) {
-    throw new Error('小鹿在思考间隙已被山猫击倒');
+    throw new Error('小鹿在思考间隙已倒下');
   }
-  const committed = reconcileActionAfterMidThinkPulse(world, baseWorld, selected.action, selected.reason, settings.life);
+  const visitorFamiliar = hasVisitorContext ? visitorSummary?.stage === 'familiar' : false;
+  const committed = reconcileActionAfterDrift(
+    world,
+    baseWorld,
+    selected.action,
+    selected.reason,
+    settings.life,
+    canOfferKeepsake(baseWorld, settings.life, visitorFamiliar),
+  );
   const result = advance(baseWorld, committed.action, committed.reason, settings.life, {
     visitorUnfamiliar: hasVisitorContext ? isVisitorUnfamiliar(visitorSummary) : false,
-    visitorFamiliar: hasVisitorContext ? visitorSummary?.stage === 'familiar' : false,
+    visitorFamiliar,
     recentlyInjured: store.recentlyInjured(baseWorld.tick),
+    clock: settings.clock,
+    advanceClockMinutes: options.realTimeClock ? 0 : settings.clock.minutesPerEvalStep,
   });
   if ('visitorIntent' in selected && selected.visitorIntent) {
     result.event.effects = { ...(result.event.effects ?? {}), visitorIntent: selected.visitorIntent };
@@ -308,6 +368,9 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
   const needMotivationReview = Boolean(!options.skipReflection && options.brain && motivationEnabled && result.event.tick % settings.motivation.everyTicks === 0);
   if (needThinkingReview || needMotivationReview) {
     const reflectSignal = options.backgroundReflection ? options.reflectionSignal : options.signal;
+    const reflectTimeoutMs = options.backgroundReflection
+      ? Math.min(settings.model.timeoutMs, BACKGROUND_REFLECTION_TIMEOUT_MS)
+      : settings.model.timeoutMs;
     const runReflections = async () => {
       if (needThinkingReview) {
         try {
@@ -316,6 +379,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
             thinking: options.thinking!,
             canCarry,
             maxActive: settings.thinking.maxActive,
+            timeoutMs: reflectTimeoutMs,
             signal: reflectSignal,
             ...(options.calibration && settings.calibration.enabled ? { calibration: options.calibration } : {}),
             ...(options.fetcher ? { fetcher: options.fetcher } : {}),
@@ -345,6 +409,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
             tick: result.event.tick,
             maxActive: settings.motivation.maxActive,
             ...(desireCalibrationEnabled ? { audits: options.calibration!.desireAudits() } : {}),
+            timeoutMs: reflectTimeoutMs,
             signal: reflectSignal,
             ...(options.fetcher ? { fetcher: options.fetcher } : {}),
           });

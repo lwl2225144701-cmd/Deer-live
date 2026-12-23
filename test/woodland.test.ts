@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, initialWorld, perceive, plantView } from '../src/world/world.ts';
+import { POUNCE_ENERGY_LOSS } from '../src/world/predators.ts';
 
 test('采摘与闭窗投影一致，观察者可辨类别，鹿看不到隐藏危害', () => {
   const world = initialWorld();
@@ -82,7 +83,7 @@ test('方向预警、试探、停留后扑击、冷却及经验记录，不替�
   assert.equal(free.event.effects?.predator,undefined);
   warned.world.agent.health=2;
   const hit=wait(warned.world);
-  assert.equal(hit.event.effects?.predator?.energyLoss,14);
+  assert.equal(hit.event.effects?.predator?.energyLoss, POUNCE_ENERGY_LOSS);
   assert.equal(hit.world.agent.health,1);
   assert.match(eventFactInput(warned.world,hit.event).effect.outcome,/扑近/);
   assert.equal(wait(hit.world).event.effects?.predator,undefined);

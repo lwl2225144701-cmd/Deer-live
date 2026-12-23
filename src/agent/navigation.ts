@@ -1,5 +1,5 @@
 import { canStep, footing } from '../world/passage.ts';
-import { choices, describeBodyState, foodAvailable, perceivableVisitor, perceive, visitorFoodAt, type VisitorPerception, type World } from '../world/world.ts';
+import { choices, describeBodyState, ecoTickOf, foodAvailable, perceivableVisitor, perceive, visitorFoodAt, type VisitorPerception, type World } from '../world/world.ts';
 import { DEFAULT_SETTINGS, type LifeSettings } from '../config/settings.ts';
 import { collectVisibleFoodSpots, type PlaceDamage } from '../experience/forage.ts';
 import { NO_VISITOR_EVIDENCE, type VisitorEncounterSummary } from '../experience/visitor.ts';
@@ -196,7 +196,7 @@ export const AT_FOOD_TASK = '你已经站在有食物的目标格上。现在决
 export function stagePrompt(world: World, life: LifeSettings, phaseName: 'at-food' | 'carrying-food', beliefs: readonly string[] = [], underfootDamage?: PlaceDamage): DecisionPrompt {
   const underfoot = world.places.find(place => place.x === world.agent.x && place.y === world.agent.y);
   const visitorFood = visitorFoodAt(world, world.agent.x, world.agent.y);
-  const wildFood = underfoot && foodAvailable(underfoot, world.tick) ? underfoot.food : 0;
+  const wildFood = underfoot && foodAvailable(underfoot, ecoTickOf(world)) ? underfoot.food : 0;
   const foodUnderfoot = wildFood + visitorFood;
   const tired = world.agent.energy <= life.tiredAt;
   let instruction = life.maxCarryFood === 0

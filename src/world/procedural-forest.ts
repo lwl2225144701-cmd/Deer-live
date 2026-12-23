@@ -100,7 +100,7 @@ const PRESET_PROFILES: Record<ProceduralPreset, PresetProfile> = {
     extraFoodSpots: 0,
     capacityBonus: 0,
     regrowMultiplier: 1.75,
-    hazardEnergyRange: [6, 9],
+    hazardEnergyRange: [4, 5],
     hazardHungerRange: [3, 5],
     extraCycleSpot: false,
   },
@@ -120,7 +120,7 @@ const PRESET_PROFILES: Record<ProceduralPreset, PresetProfile> = {
     extraFoodSpots: -2,
     capacityBonus: -1,
     regrowMultiplier: 2.15,
-    hazardEnergyRange: [7, 10],
+    hazardEnergyRange: [4, 6],
     hazardHungerRange: [3, 5],
     extraCycleSpot: true,
   },
@@ -128,13 +128,16 @@ const PRESET_PROFILES: Record<ProceduralPreset, PresetProfile> = {
 
 const NAME_POOLS = {
   cottage: ['林间小屋', '橡树小屋', '苔檐木屋', '风铃小屋'],
-  cottageFood: ['屋旁浆果丛', '篱边野果丛', '门前甜莓丛', '草坪醋栗丛'],
+  cottageFood: ['屋旁醋栗丛', '篱边嫩芽丛', '门前甜莓丛', '草坪醋栗丛'],
   streamUpper: ['上游溪流', '清泉溪流', '林间溪流'],
   streamCrossing: ['渡溪浅滩', '砾石浅滩', '鹅卵浅滩'],
   streamPond: ['回水池塘', '静水池塘', '芦苇浅池'],
-  streamSafeFood: ['浅滩果丛', '溪岸野莓丛', '柳荫浆果丛'],
+  streamSafeFood: ['溪岸嫩芽丛', '浅滩早果丛', '柳荫嫩芽丛'],
   streamHazardFood: ['湿地莓丛', '泥沼黑莓丛', '湿滑藓莓丛'],
   berryFood: ['西缘红莓丛', '林间红莓丛', '林深野莓丛', '林荫浆果丛', '暖坡浆果丛'],
+  autumnNut: ['林间橡果坡', '林间野栗丛', '松林松籽坡', '山坡橡果丛'],
+  winterForage: ['林下冬芽丛', '松根苔藓地', '雪下根茎坡', '枯芦嫩芯滩', '高地雪芽丛'],
+  sanctuarySpot: ['避风石凹', '溪湾浅洲', '密林幽谷', '暖阳松坳', '背风林坞'],
   berryCycle: ['林深蘑菇圈', '落叶菌菇圈', '橡根蘑菇圈'],
   berryLandmark: ['苔藓岩石', '青苔石块', '林中苔岩'],
   pineEntry: ['松林入口', '北松林入口', '青松林入口'],
@@ -423,10 +426,11 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
     const starter = addPlace({
       x: starterPos.x,
       y: starterPos.y,
-      name: uniqueName(NAME_POOLS.cottageFood, '屋旁浆果丛'),
+      name: uniqueName(NAME_POOLS.cottageFood, '屋旁醋栗丛'),
       food: cap,
       capacity: cap,
-      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 48, 66)),
+      foodKind: 'spring_sprout',
+      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 36, 48)),
     });
     protectedStarterKey = posKey(starter.x, starter.y);
   }
@@ -470,21 +474,23 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
     addPlace({
       x: bankSafePos.x,
       y: bankSafePos.y,
-      name: uniqueName(NAME_POOLS.streamSafeFood, '浅滩果丛'),
+      name: uniqueName(NAME_POOLS.streamSafeFood, '溪岸嫩芽丛'),
       food: cap,
       capacity: cap,
-      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 36, 48)),
+      foodKind: 'spring_sprout',
+      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 30, 40)),
     });
   }
 
-  // 湿地果丛（险地候选 #1）
+  // 湿地果丛（险地候选 #1）：绝不紧贴木桥/浅滩桥头正前方（streamX±1, midY±1），保证西岸跨桥出村通道通畅安全
   const hazardCandidates: PlaceSettings[] = [];
+  const nearBridgeEntry = (x: number, y: number) => Math.abs(x - streamX) === 1 && Math.abs(y - midY) <= 1;
   const wetlandPos = pickCell(streamBand.xStart, streamBand.xEnd, 1, height - 2, {
     minDist: 2,
-    avoid: (x, y) => x === streamX || manhattan(x, y, shelterPlace.x, shelterPlace.y) <= 2,
+    avoid: (x, y) => x === streamX || nearBridgeEntry(x, y) || manhattan(x, y, shelterPlace.x, shelterPlace.y) <= 2,
   }) ?? pickCell(streamBand.xStart, streamBand.xEnd, 0, height - 1, {
     minDist: 1,
-    avoid: (x, y) => x === streamX || manhattan(x, y, shelterPlace.x, shelterPlace.y) <= 1,
+    avoid: (x, y) => x === streamX || nearBridgeEntry(x, y) || manhattan(x, y, shelterPlace.x, shelterPlace.y) <= 1,
   });
   if (wetlandPos) {
     const cap = clampCap(randInt(rng, 2, 3), 2, 3);
@@ -512,12 +518,45 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
       name: uniqueName(NAME_POOLS.berryFood, '林间红莓丛'),
       food: cap,
       capacity: cap,
-      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 26, 38)),
+      foodKind: 'summer_berry',
+      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 24, 34)),
     });
     // 中林第二处浆果丛作为荆棘险地候选，让 balanced/harsh 在核心活动带就能遇到泥沼+荆棘+毒菌三类危险
     if (i === 1 && manhattan(created.x, created.y, shelterPlace.x, shelterPlace.y) > 2) {
       hazardCandidates.push(created);
     }
+  }
+
+  // 秋实落果点（秋季高营养 -26 饥饿 / +6 精力，助力入冬前养满体力）
+  const berryNutPos = pickCell(berryBand.xStart, berryBand.xEnd, 1, height - 2, { minDist: 2 });
+  if (berryNutPos) {
+    const cap = clampCap(2, 2, 3);
+    addPlace({
+      x: berryNutPos.x,
+      y: berryNutPos.y,
+      name: uniqueName(NAME_POOLS.autumnNut, '林间橡果坡'),
+      food: cap,
+      capacity: cap,
+      foodKind: 'autumn_nut',
+      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 24, 32)),
+    });
+  }
+
+  // 红莓林耐寒冬芽（寒冬不断产的保底安全食源，避免冬季客观断粮）
+  const protectedWinterKeys = new Set<string>();
+  const berryWinterPos = pickCell(berryBand.xStart, berryBand.xEnd, 1, height - 2, { minDist: 2 });
+  if (berryWinterPos) {
+    const cap = clampCap(2, 2, 3);
+    addPlace({
+      x: berryWinterPos.x,
+      y: berryWinterPos.y,
+      name: uniqueName(NAME_POOLS.winterForage, '林下冬芽丛'),
+      food: cap,
+      capacity: cap,
+      foodKind: 'winter_forage',
+      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 15, 20)),
+    });
+    protectedWinterKeys.add(posKey(berryWinterPos.x, berryWinterPos.y));
   }
 
   const berryCyclePos = pickCell(berryBand.xStart, berryBand.xEnd, 1, height - 2, { minDist: 2 });
@@ -560,23 +599,34 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
       name: uniqueName(NAME_POOLS.pineEntry, '松林入口'),
       food: cap,
       capacity: cap,
-      ...(cap > 0 ? { foodRegrowEveryTicks: scaledRegrow(randInt(rng, 34, 46)) } : {}),
+      ...(cap > 0 ? { foodKind: 'winter_forage' as const, foodRegrowEveryTicks: scaledRegrow(randInt(rng, 16, 21)) } : {}),
     });
+    if (cap > 0) protectedWinterKeys.add(posKey(pineEntryPos.x, pineEntryPos.y));
   }
 
   const pineFoodSpots = Math.max(2, 3 + (profile.extraFoodSpots < 0 ? -1 : profile.extraFoodSpots > 0 ? 1 : 0));
   for (let i = 0; i < pineFoodSpots; i++) {
     const pos = pickCell(pineBand.xStart, pineBand.xEnd, 1, height - 2, { minDist: 2 });
     if (!pos) break;
-    const isOneShotLog = i === pineFoodSpots - 1;
-    const cap = isOneShotLog ? clampCap(1, 1, 2) : clampCap(randInt(rng, 2, 3), 1, 4);
+    const isWinterSpot = i === 1;
+    const isAutumnNut = i === pineFoodSpots - 1;
+    const cap = clampCap(randInt(rng, 2, 3), 1, 4);
     const created = addPlace({
       x: pos.x,
       y: pos.y,
-      name: uniqueName(NAME_POOLS.pineFood, '松林蜜果丛'),
+      name: isWinterSpot
+        ? uniqueName(NAME_POOLS.winterForage, '松根苔藓地')
+        : isAutumnNut
+          ? uniqueName(NAME_POOLS.autumnNut, '松林松籽坡')
+          : uniqueName(NAME_POOLS.pineFood, '松林蜜果丛'),
       food: cap,
       capacity: cap,
-      foodRegrowEveryTicks: isOneShotLog ? 0 : scaledRegrow(randInt(rng, 28, 44)),
+      foodKind: isWinterSpot ? 'winter_forage' : isAutumnNut ? 'autumn_nut' : 'summer_berry',
+      foodRegrowEveryTicks: isWinterSpot
+        ? scaledRegrow(randInt(rng, 15, 20))
+        : isAutumnNut
+          ? scaledRegrow(randInt(rng, 24, 32))
+          : scaledRegrow(randInt(rng, 26, 38)),
       ...(profile.extraCycleSpot && i === 0 ? {
         foodCycle: {
           period: randInt(rng, 26, 34),
@@ -585,6 +635,7 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
         },
       } : {}),
     });
+    if (isWinterSpot) protectedWinterKeys.add(posKey(created.x, created.y));
     if (i === 0 && manhattan(created.x, created.y, shelterPlace.x, shelterPlace.y) > 2) {
       hazardCandidates.push(created);
     }
@@ -633,11 +684,12 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
       name: uniqueName(NAME_POOLS.caveSafeFood, '岩壁红莓丛'),
       food: cap,
       capacity: cap,
-      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 32, 42)),
+      foodKind: 'summer_berry',
+      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 28, 38)),
     });
   }
 
-  // 6) 高地花甸：季节周期草莓丛 + 向阳安全莓丛 + 尽头苔岩
+  // 6) 高地花甸：季节周期草莓丛 + 向阳安全莓丛 + 耐寒雪芽 + 尽头苔岩
   const meadowBand = bandOf('highland-meadow');
   const meadowCyclePos = pickCell(meadowBand.xStart, meadowBand.xEnd, 1, height - 2, { minDist: 2 });
   if (meadowCyclePos) {
@@ -651,7 +703,8 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
       name: uniqueName(NAME_POOLS.meadowCycle, '高地花甸草莓丛'),
       food: cap,
       capacity: cap,
-      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 28, 36)),
+      foodKind: 'summer_berry',
+      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 24, 34)),
       foodCycle: { period, open, phase },
     });
   }
@@ -660,15 +713,88 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
   for (let i = 0; i < meadowSafeCount; i++) {
     const pos = pickCell(meadowBand.xStart, meadowBand.xEnd, 1, height - 2, { minDist: 2 });
     if (!pos) break;
+    const isWinterMeadow = i === 1;
     const cap = clampCap(randInt(rng, 2, 3), 1, 4);
     addPlace({
       x: pos.x,
       y: pos.y,
-      name: uniqueName(NAME_POOLS.meadowFood, '向阳花甸莓丛'),
+      name: isWinterMeadow
+        ? uniqueName(NAME_POOLS.winterForage, '高地雪芽丛')
+        : uniqueName(NAME_POOLS.meadowFood, '向阳花甸莓丛'),
       food: cap,
       capacity: cap,
-      foodRegrowEveryTicks: scaledRegrow(randInt(rng, 22, 32)),
+      foodKind: isWinterMeadow ? 'winter_forage' : 'summer_berry',
+      foodRegrowEveryTicks: isWinterMeadow
+        ? scaledRegrow(randInt(rng, 15, 20))
+        : scaledRegrow(randInt(rng, 22, 32)),
     });
+    if (isWinterMeadow) protectedWinterKeys.add(posKey(pos.x, pos.y));
+  }
+
+  // 6.5) 天然避敌安全地形（不设富集食物，绝不提前剧透给小鹿，由小鹿凭安稳休息履历自行发现）：
+  // 西/中侧 1 处 + 中东林区 1 处（大地图 width >= 16），与林间小屋构成东西三点栖息网络，确保小鹿在东半区活动时日落前也可就近归巢。
+  const sanctuaryPos = pickCell(
+    Math.min(streamBand.xStart, berryBand.xStart),
+    Math.max(streamBand.xEnd, berryBand.xEnd),
+    1,
+    height - 2,
+    {
+      minDist: 2,
+      avoid: (x, y) => x === streamX
+        || manhattan(x, y, shelterPlace.x, shelterPlace.y) <= 3
+        || (cavePos !== null && manhattan(x, y, cavePos.x, cavePos.y) < 7),
+    },
+  );
+  if (sanctuaryPos) {
+    const sName = uniqueName(NAME_POOLS.sanctuarySpot, '避风石凹');
+    const sKind = sName.includes('洲') ? 'cove' : sName.includes('谷') || sName.includes('坞') ? 'glade' : 'hollow';
+    addPlace({
+      x: sanctuaryPos.x,
+      y: sanctuaryPos.y,
+      name: sName,
+      food: 0,
+      capacity: 0,
+      sanctuary: { radius: 1, kind: sKind },
+    });
+  }
+  if (width >= 16) {
+    // 无论 valley-anchored 还是 free-topology 乱序拓扑，都在与小屋相对的另一半林区补设第 2 处天然安全中继点，
+    // 并优先远离山猫洞口与西侧安全区，确保大地图东西两端都有可被小鹿住出来的安全栖息点。
+    const shelterOnWest = shelterPlace.x < width / 2;
+    const farXStart = shelterOnWest ? Math.floor(width * 0.5) : 1;
+    const farXEnd = shelterOnWest ? width - 2 : Math.floor(width * 0.5);
+    const farMinY = Math.min(height - 2, Math.max(1, Math.floor(height * 0.55)));
+    const pickFarSanctuary = (minCaveDist: number, yMin: number, yMax: number, minDist: number) => pickCell(
+      farXStart,
+      farXEnd,
+      yMin,
+      yMax,
+      {
+        minDist,
+        avoid: (x, y) => x === streamX
+          || manhattan(x, y, shelterPlace.x, shelterPlace.y) < 8
+          || (sanctuaryPos !== null && manhattan(x, y, sanctuaryPos.x, sanctuaryPos.y) < 5)
+          || (cavePos !== null && manhattan(x, y, cavePos.x, cavePos.y) < minCaveDist),
+      },
+    );
+    const eastSanctuaryPos = pickFarSanctuary(6, farMinY, height - 2, 2)
+      ?? pickFarSanctuary(6, 1, height - 2, 2)
+      ?? pickFarSanctuary(5, farMinY, height - 2, 2)
+      ?? pickFarSanctuary(5, 1, height - 2, 2)
+      ?? pickFarSanctuary(5, farMinY, height - 1, 1)
+      ?? pickFarSanctuary(5, 0, height - 1, 1);
+    if (eastSanctuaryPos) {
+      const sName = uniqueName(NAME_POOLS.sanctuarySpot, '背风林坞');
+      const sKind = sName.includes('洲') ? 'cove' : sName.includes('谷') || sName.includes('坞') ? 'glade' : 'hollow';
+      addPlace({
+        x: eastSanctuaryPos.x,
+        y: eastSanctuaryPos.y,
+        name: sName,
+        food: 0,
+        capacity: 0,
+        sanctuary: { radius: 1, kind: sKind },
+      });
+    }
   }
 
   const meadowRockPos = pickCell(meadowBand.xStart, meadowBand.xEnd, 1, height - 2, { minDist: 2 });
@@ -689,7 +815,9 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
     places.filter(p =>
       p.capacity > 0
       && !isShelterName(p.name)
+      && !p.sanctuary
       && posKey(p.x, p.y) !== protectedStarterKey
+      && !protectedWinterKeys.has(posKey(p.x, p.y))
       && manhattan(p.x, p.y, shelterPlace.x, shelterPlace.y) > 2
       && !hazardCandidates.includes(p),
     ),
@@ -722,12 +850,14 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
       ...(includeHunger ? { hunger: randInt(rng, profile.hazardHungerRange[0], profile.hazardHungerRange[1]) } : {}),
       ...(healthDmg > 0 ? { health: healthDmg } : {}),
     };
+    cand.foodKind = 'hazard_forage';
     activeHazardKeys.add(ck);
 
     const reachableAfter = findReachableSafeFood(width, height, places, { x: shelterPlace.x, y: shelterPlace.y });
     const escapes = safeEscapeNeighbors(places, width, height, activeHazardKeys, cand.x, cand.y);
     if (reachableAfter < minSafeReachable || escapes < 2) {
       delete cand.hazard;
+      cand.foodKind = 'summer_berry';
       activeHazardKeys.delete(ck);
     }
   }

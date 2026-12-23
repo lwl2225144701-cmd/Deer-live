@@ -210,9 +210,11 @@ func sync(forest: Node, w: Dictionary, env: Dictionary, effects: Dictionary = {}
 		iris.emission_energy_multiplier = 0.14 if night and not den_rest else 0.0
 	var seen: bool = senses.get("seen",false)
 	var heard: bool = senses.get("heard",false)
+	var smelled: bool = senses.get("smelled",false)
+	var strong_scent: bool = str(senses.get("scentIntensity", "")) == "strong"
 	var direction: Vector3 = Vector3(senses.get("dx",0),0,senses.get("dy",0)).normalized()
 	var focus: Vector3 = target if seen else forest._fawn.get_world_pos() + direction * 10.0
-	forest._fawn.sense_cat(focus + Vector3.UP * 0.56, heard or seen, seen, senses.get("close",false), senses.get("poised",false))
+	forest._fawn.sense_cat(focus + Vector3.UP * 0.56, heard or seen or strong_scent, seen, senses.get("close",false) or strong_scent, senses.get("poised",false), smelled)
 	if tick != last_tick or pulse_fresh:
 		audible_step = fresh and heard
 		miss_time = 0.0

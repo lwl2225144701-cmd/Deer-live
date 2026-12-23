@@ -50,7 +50,7 @@ export function placeAt(world: World, x: number, y: number): string {
 function encounter(world: World, life: LifeSettings): Pick<Situation,'lynxWarning'> {
   const cue = lynxSenses(world,life);
   if (!cue) return {};
-  return {lynxWarning: cue.poised ? 'windup' : cue.close ? 'nearby' : cue.seen ? 'sighting' : 'rustle'};
+  return {lynxWarning: cue.poised ? 'windup' : (cue.close || cue.scentIntensity === 'strong') ? 'nearby' : cue.seen ? 'sighting' : 'rustle'};
 }
 
 function envSituationOf(world: World): Pick<Situation, 'daylight' | 'weather' | 'season' | 'cottageLampOn'> {

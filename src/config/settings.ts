@@ -6,9 +6,22 @@ import {
   parseProceduralPreset,
   type ProceduralForestResult,
 } from '../world/procedural-forest.ts';
+import { isValidFoodKind, isValidSanctuary, type FoodKind, type PlaceSanctuary } from '../world/ecology.ts';
+import { DEFAULT_WORLD_CLOCK_SETTINGS, type WorldClockSettings } from '../world/clock.ts';
 
 export type AgentSettings = { name: string; x: number; y: number; hunger: number; energy: number; curiosity: number; food: number; health?: number };
-export type PlaceSettings = { x: number; y: number; name: string; food: number; capacity: number; foodRegrowEveryTicks?: number; hazard?: { hunger?: number; energy?: number; health?: number }; foodCycle?: { period: number; open: number; phase?: number } };
+export type PlaceSettings = {
+  x: number;
+  y: number;
+  name: string;
+  food: number;
+  capacity: number;
+  foodRegrowEveryTicks?: number;
+  hazard?: { hunger?: number; energy?: number; health?: number };
+  foodCycle?: { period: number; open: number; phase?: number };
+  sanctuary?: PlaceSanctuary;
+  foodKind?: FoodKind;
+};
 export type InitialWorldSettings = { width: number; height: number; agent: AgentSettings; places: PlaceSettings[] };
 export type WorldSettings = { width: number; height: number; foodRegrowEveryTicks: number; places: PlaceSettings[] };
 export type CharacterSettings = {
@@ -52,6 +65,7 @@ export type ForageSettings = {
 export type RuntimeSettings = {
   worldFile: string; characterFile: string;
   life: Omit<LifeSettings, 'foodRegrowEveryTicks'>;
+  clock: WorldClockSettings;
   memory: { maxRecall: number; maxExperiences: number; experience: ExperienceSettings };
   thinking: ThinkingSettings;
   calibration: CalibrationSettings;
@@ -80,12 +94,13 @@ export const DEFAULT_CHARACTER: CharacterSettings = {
 };
 export const DEFAULT_RUNTIME: RuntimeSettings = {
   worldFile: '', characterFile: '',
-  life: { predators: 1, hungryAt: 60, tiredAt: 30, curiousAt: 60, hungerPerTick: 3, curiosityPerTick: 3, moveEnergyCost: 3, exploreEnergyCost: 5, restEnergyGain: 15, eatHungerRelief: 20, exploreCuriosityRelief: 35, visionRadius: 1, maxCarryFood: 3 },
+  life: { predators: 1, hungryAt: 60, tiredAt: 30, curiousAt: 60, hungerPerTick: 3, curiosityPerTick: 3, moveEnergyCost: 1, exploreEnergyCost: 2, restEnergyGain: 20, eatHungerRelief: 20, exploreCuriosityRelief: 35, visionRadius: 1, maxCarryFood: 3 },
+  clock: { ...DEFAULT_WORLD_CLOCK_SETTINGS },
   memory: {
     maxRecall: 4, maxExperiences: 3,
     experience: { enabled: true, path: 'data/experience.json', maxPatterns: 8, maxPerAction: 1, minObservations: 1 },
   },
-  thinking: { enabled: true, path: 'data/thinking.json', metaPath: 'data/mind-rsi/best-mind.json', everyTicks: 20, maxActive: 20, maxBeliefsInPrompt: 3 },
+  thinking: { enabled: true, path: 'data/thinking.json', metaPath: 'data/mind-rsi/best-mind.json', everyTicks: 20, maxActive: 20, maxBeliefsInPrompt: 4 },
   calibration: { enabled: true, path: 'data/calibration.json' },
   motivation: { enabled: true, path: 'data/motivation.json', everyTicks: 30, maxActive: 3, maxInPrompt: 3 },
   forage: { enabled: true, separateGoal: true, maxTargets: 8, maskHazardTicksThrough: 0, maskVisitorTicksThrough: 0 },
@@ -99,6 +114,7 @@ function assemble(runtime: RuntimeSettings, world: WorldSettings, character: Cha
   return structuredClone({
     world, character, initialWorld: { width: world.width, height: world.height, places: world.places, agent: { name: character.name, ...character.initial } },
     life: { ...runtime.life, foodRegrowEveryTicks: world.foodRegrowEveryTicks },
+    clock: runtime.clock,
     memory: runtime.memory, thinking: runtime.thinking, calibration: runtime.calibration, motivation: runtime.motivation,
     forage: runtime.forage, model: runtime.model, run: runtime.run, storage: runtime.storage,
   });
@@ -139,7 +155,9 @@ export function validateSettings(s: Settings): void {
   for (const key of ['species', 'lifeStage', 'description', 'motivation'] as const) text(s.character[key], `character.${key}`, 2000);
   const occupied = new Set<string>();
   for (const p of w.places) {
-    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => !['x', 'y', 'name', 'food', 'capacity', 'foodRegrowEveryTicks', 'hazard', 'foodCycle'].includes(k))) throw new Error('world.places 地点字段无效');
+    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => !['x', 'y', 'name', 'food', 'capacity', 'foodRegrowEveryTicks', 'hazard', 'foodCycle', 'sanctuary', 'foodKind'].includes(k))) throw new Error('world.places 地点字段无效');
+    if (p.sanctuary !== undefined && !isValidSanctuary(p.sanctuary)) throw new Error('world.places.sanctuary 字段无效');
+    if (p.foodKind !== undefined && !isValidFoodKind(p.foodKind)) throw new Error('world.places.foodKind 字段无效');
     text(p.name, 'world.places.name'); point(p, 'world.places');
     number(p.capacity, 'world.places.capacity', 0, 1000000); number(p.food, 'world.places.food', 0, p.capacity);
     if (p.foodRegrowEveryTicks !== undefined) number(p.foodRegrowEveryTicks, 'world.places.foodRegrowEveryTicks', 0, 1000000);
@@ -161,6 +179,10 @@ export function validateSettings(s: Settings): void {
   }
   for (const [k, v] of Object.entries(s.life)) number(v, `life.${k}`, k === 'foodRegrowEveryTicks' ? 1 : 0, k === 'foodRegrowEveryTicks' ? 1000000 : k === 'visionRadius' ? 5 : 100);
   if (s.life.predators !== undefined && ![0,1].includes(s.life.predators)) throw new Error('life.predators 必须为 0 或 1');
+  number(s.clock.realSecondsPerGameDay, 'clock.realSecondsPerGameDay', 10, 86400);
+  number(s.clock.daysPerSeason, 'clock.daysPerSeason', 1, 365);
+  number(s.clock.sleepTimeMultiplier, 'clock.sleepTimeMultiplier', 1, 24, false);
+  number(s.clock.minutesPerEvalStep, 'clock.minutesPerEvalStep', 1, 720);
   number(s.memory.maxRecall, 'memory.maxRecall', 0, 25); number(s.memory.maxExperiences, 'memory.maxExperiences', 0, 20);
   if (typeof s.memory.experience.enabled !== 'boolean') throw new Error('memory.experience.enabled 必须为 true 或 false');
   text(s.memory.experience.path, 'memory.experience.path', 500);
@@ -301,6 +323,14 @@ export function loadSettings(env: NodeJS.ProcessEnv = process.env, cwd = process
   if (env.DEER_LIVE_STRICT !== undefined) {
     if (!['0', '1'].includes(env.DEER_LIVE_STRICT)) throw new Error('DEER_LIVE_STRICT 必须为 0 或 1');
     settings.run.strict = env.DEER_LIVE_STRICT === '1';
+  }
+  if (env.DEER_LIVE_REAL_SECONDS_PER_DAY !== undefined) {
+    if (!/^\d+$/.test(env.DEER_LIVE_REAL_SECONDS_PER_DAY)) throw new Error('DEER_LIVE_REAL_SECONDS_PER_DAY 必须为正整数');
+    settings.clock.realSecondsPerGameDay = Number(env.DEER_LIVE_REAL_SECONDS_PER_DAY);
+  }
+  if (env.DEER_LIVE_DAYS_PER_SEASON !== undefined) {
+    if (!/^\d+$/.test(env.DEER_LIVE_DAYS_PER_SEASON)) throw new Error('DEER_LIVE_DAYS_PER_SEASON 必须为正整数');
+    settings.clock.daysPerSeason = Number(env.DEER_LIVE_DAYS_PER_SEASON);
   }
   validateSettings(settings);
   // Production worlds graze in place. Positive capacity remains available to historical simulations.

@@ -1,0 +1,238 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DEFAULT_SETTINGS, validateSettings } from '../src/config/settings.ts';
+import {
+  advance,
+  advanceWorldTime,
+  applyEnvironmentPatch,
+  DEFAULT_START_MINUTE,
+  describeBodyState,
+  describeWorldClock,
+  ECO_STEP_MINUTES,
+  ensureWorldClock,
+  FREEZING_TEMP_C,
+  initialWorld,
+  MINUTES_PER_DAY,
+  perceive,
+  worldClockOf,
+} from '../src/world/world.ts';
+import { Store } from '../src/storage/store.ts';
+import { WorldController } from '../src/web/controller.ts';
+import { beliefQueryContext } from '../src/app/runtime.ts';
+import { MetaBeliefStore } from '../src/thinking/meta-store.ts';
+import type { Brain } from '../src/agent/brain.ts';
+
+test('V4.0 独立历法时钟：32天压缩年与365天真实年、24节气、四季昼长与太阳高度角连续变化', () => {
+  // 1) 默认压缩历法（daysPerSeason=8 -> 32天/年，映射 365 日与 24 节气）
+  const springStart = describeWorldClock(DEFAULT_START_MINUTE); // 第1年 春季第1天 06:30
+  assert.equal(springStart.year, 1);
+  assert.equal(springStart.season, 'spring');
+  assert.equal(springStart.solarTerm, '立春');
+  assert.equal(springStart.calendarDay365, 1);
+  assert.equal(springStart.timeText, '06:30');
+  assert.equal(springStart.daylight, 'day');
+  assert.ok(springStart.ambientTempC > FREEZING_TEMP_C, `立春清晨不应误判严寒（实际 ${springStart.ambientTempC}°C）`);
+
+  // 夏至正午：昼长更长、太阳高度角最高、气温最暖
+  const summerNoon = describeWorldClock((8 + 4) * MINUTES_PER_DAY + 13 * 60);
+  assert.equal(summerNoon.season, 'summer');
+  assert.equal(summerNoon.sunriseHour, 5.0);
+  assert.equal(summerNoon.sunsetHour, 19.5);
+  assert.ok(summerNoon.solarElevation > 0.9, `盛夏正午太阳高度应接近顶点（实际 ${summerNoon.solarElevation}）`);
+  assert.ok(summerNoon.ambientTempC >= 24, `盛夏午后应温暖（实际 ${summerNoon.ambientTempC}°C）`);
+
+  // 冬至寒夜：昼短夜长、太阳沉到地平线下、气温零下
+  const winterMidnight = describeWorldClock((24 + 4) * MINUTES_PER_DAY + 23 * 60, { weather: 'snow' });
+  assert.equal(winterMidnight.season, 'winter');
+  assert.equal(winterMidnight.sunriseHour, 7.5);
+  assert.equal(winterMidnight.sunsetHour, 17.0);
+  assert.ok(winterMidnight.solarElevation < -0.5, `寒冬深夜太阳应在地平线下（实际 ${winterMidnight.solarElevation}）`);
+  assert.ok(winterMidnight.ambientTempC <= -6, `寒冬雪夜应刺骨零下（实际 ${winterMidnight.ambientTempC}°C）`);
+
+  // 跨年：32 天后进入第 2 年春季
+  const year2 = describeWorldClock(32 * MINUTES_PER_DAY + 10 * 60);
+  assert.equal(year2.year, 2);
+  assert.equal(year2.season, 'spring');
+  assert.equal(year2.dayOfYear, 1);
+
+  // 2) 真实 365 天配置（daysPerSeason=91）同样精准映射 24 节气与年历
+  const realAutumn = describeWorldClock(182 * MINUTES_PER_DAY + 15 * 60 + 30, { clock: { daysPerSeason: 91 } });
+  assert.equal(realAutumn.year, 1);
+  assert.equal(realAutumn.season, 'autumn');
+  assert.equal(realAutumn.solarTerm, '立秋');
+  assert.equal(realAutumn.phase, 'late_afternoon');
+  assert.equal(realAutumn.approachingNight, true);
+
+  // 3) settings.clock 校验生效
+  const bad = structuredClone(DEFAULT_SETTINGS);
+  bad.clock.realSecondsPerGameDay = 5;
+  assert.throws(() => validateSettings(bad), /clock\.realSecondsPerGameDay/);
+});
+
+test('V4.0 体感温度微气候、纯感官感知（零数字倒计时泄漏）与 freezing_cold 信念触发', () => {
+  const life = { ...DEFAULT_SETTINGS.life, maxCarryFood: 0, predators: 0, visionRadius: 3 };
+  let w = initialWorld({
+    width: 14,
+    height: 7,
+    places: [
+      { x: 2, y: 3, name: '林间小屋', food: 0, capacity: 0 },
+      { x: 9, y: 3, name: '背风林坞', food: 0, capacity: 0, sanctuary: { radius: 1, kind: 'glade' } },
+    ],
+    agent: { name: '小鹿', x: 6, y: 3, hunger: 30, energy: 70, curiosity: 20, food: 0, health: 80 },
+  });
+  // 设定为寒冬第 5 天 22:00 暴雪夜
+  w.worldTimeMinutes = 28 * MINUTES_PER_DAY + 22 * 60;
+  w.clockEcoTicks = 0;
+  w.clockCarryMinutes = 0;
+  w = applyEnvironmentPatch(w, { season: 'winter', daylight: 'night', weather: 'snow', cottageLampOn: true, manualOverride: true });
+
+  // 露天极寒 vs 天然安全区(+5°C) vs 暖灯小屋(+9°C)
+  const outdoorClk = worldClockOf(w);
+  assert.ok(outdoorClk.feltTempC <= -6, `寒冬雪夜露天体感应显著低于 0°C（实际 ${outdoorClk.feltTempC}°C）`);
+  const naturalW = structuredClone(w);
+  naturalW.agent.x = 9;
+  const naturalClk = worldClockOf(naturalW);
+  assert.equal(naturalClk.feltTempC - outdoorClk.feltTempC, 5, '天然避风安全区应比露天暖和 +5°C');
+
+  const cottageW = structuredClone(w);
+  cottageW.agent.x = 2;
+  const cottageClk = worldClockOf(cottageW);
+  assert.equal(cottageClk.feltTempC - outdoorClk.feltTempC, 9, '亮起暖灯的小屋旁应比露天暖和 +9°C');
+
+  // 严寒露天触发 freezing_cold 法典检索
+  const outdoorCtx = beliefQueryContext(w, life);
+  assert.equal(outdoorCtx.freezingCold, true);
+  const codex = new MetaBeliefStore();
+  codex.add({ statement: '空气刺骨严寒时应减少露天长途奔波，优先靠近避风安全处或暖灯小屋', triggers: ['freezing_cold'], confidence: 0.9 }, { generation: 4, canCarry: false });
+  assert.equal(codex.select(2, outdoorCtx).length, 1);
+
+  // 绝不向小鹿泄露数字钟表时间、天数或步数倒计时
+  const autumnLate = structuredClone(w);
+  autumnLate.worldTimeMinutes = 16 * MINUTES_PER_DAY + 15 * 60 + 40;
+  autumnLate.environment = { season: 'autumn', daylight: 'day', weather: 'clear', wind: 'west', cottageLampOn: false, manualOverride: false };
+  const perceived = perceive(autumnLate, life);
+  const envJson = JSON.stringify(perceived.environment ?? {});
+  assert.ok(!envJson.includes('ticksUntil'), 'perceive().environment 严禁泄露 ticksUntil 倒计时');
+  assert.ok(!envJson.includes('stepInDay'), 'perceive().environment 严禁泄露 stepInDay');
+  assert.ok(!envJson.includes('dayNumber'), 'perceive().environment 严禁泄露 dayNumber');
+  assert.ok(!envJson.includes('15:40'), 'perceive().environment 严禁泄露人类数字时钟 15:40');
+  assert.ok(perceived.environment?.sensory?.light.includes('太阳已西斜'));
+  assert.equal(typeof perceived.environment?.sensory?.temperatureC, 'number');
+
+  const body = describeBodyState(autumnLate, life);
+  assert.ok(!/距黄昏 \d+ 步|距天黑 \d+ 步|第 \d+ 天/.test(body.summary), `bodyState.summary 不得包含数字倒计时或天数（实际：${body.summary}）`);
+  assert.match(body.summary, /太阳已西斜|空气/);
+});
+
+test('V4.0 advanceWorldTime：时间独立于步数推进植物再生与昼夜，且支持安全区 4x 安眠快进日出自动苏醒', async () => {
+  const life = { ...DEFAULT_SETTINGS.life, maxCarryFood: 0, predators: 0, visionRadius: 3 };
+
+  // 1) 零 tick 递增下的生态再生与昼夜过渡
+  let w = initialWorld({
+    width: 10,
+    height: 6,
+    places: [
+      { x: 2, y: 2, name: '林间小屋', food: 0, capacity: 0 },
+      { x: 5, y: 2, name: '浆果丛', food: 0, capacity: 2, foodRegrowEveryTicks: 1 },
+    ],
+    agent: { name: '小鹿', x: 2, y: 2, hunger: 20, energy: 40, curiosity: 10, food: 0, health: 35 },
+  });
+  w = ensureWorldClock(w, DEFAULT_SETTINGS.clock, { syncEnvironment: true });
+  // 设到春季夜晚 22:00
+  w.worldTimeMinutes = 22 * 60;
+  w.environment = { season: 'spring', daylight: 'night', weather: 'clear', wind: 'west', cottageLampOn: false, manualOverride: false };
+
+  // 模拟安全区安眠度过 9 个游戏小时（22:00 -> 次日 07:00 日出后），步数 tick 始终保持 0！
+  let cur = w;
+  let woke = false;
+  for (let i = 0; i < 18; i++) {
+    const res = advanceWorldTime(cur, ECO_STEP_MINUTES, life, DEFAULT_SETTINGS.clock, { sleepingInSanctuary: true });
+    cur = res.world;
+    if (res.wokeAtDawn) {
+      woke = true;
+      break;
+    }
+  }
+  assert.equal(woke, true, '安全区安眠跨越清晨日出时应触发 wokeAtDawn');
+  assert.equal(cur.tick, 0, '独立世界时钟推进绝不篡改小鹿动作步数 tick');
+  assert.equal(cur.environment?.daylight, 'day');
+  assert.ok((cur.clockEcoTicks ?? 0) >= 15, '生态刻度应随世界时间正常递增');
+  assert.equal(cur.places[1]!.food, 2, '小鹿安眠期间林间果丛应随世界时间自然长满');
+  assert.equal(cur.agent.energy, 100, '一整夜安全区安眠应将精力恢复满格');
+  assert.ok(cur.agent.hunger < 35, `安全区安眠一整夜代谢应极缓（实际饥饿 ${cur.agent.hunger}）`);
+  assert.ok((cur.agent.health ?? 0) > 45, `重伤安全区安眠应持续回血（实际健康 ${cur.agent.health}）`);
+
+  // 2) 实机动作传 advanceClockMinutes=0 不跳变太阳；离线评估传默认 minutesPerEvalStep=30 正常推进时钟
+  const liveStep = advance(cur, { type: 'rest' }, '实机一步', life, { clock: DEFAULT_SETTINGS.clock, advanceClockMinutes: 0 });
+  assert.equal(liveStep.world.worldTimeMinutes, cur.worldTimeMinutes, '实机模式下小鹿行动不得跳变世界时钟');
+  assert.equal(liveStep.world.tick, 1);
+  const evalStep = advance(cur, { type: 'rest' }, '离线一步', life, { clock: DEFAULT_SETTINGS.clock });
+  assert.equal(evalStep.world.worldTimeMinutes, cur.worldTimeMinutes! + DEFAULT_SETTINGS.clock.minutesPerEvalStep, '离线评估应按 minutesPerEvalStep 确定性推进时钟');
+
+  // 3) WorldController 端到端验证：安全区入夜选 rest -> 自动 4x 安眠快进暂停模型调用 -> 日出自动苏醒重启模型
+  const store = new Store(':memory:');
+  try {
+    let sleepWorld = initialWorld({
+      width: 10,
+      height: 6,
+      places: [{ x: 2, y: 2, name: '林间小屋', food: 0, capacity: 0 }],
+      agent: { name: '小鹿', x: 2, y: 2, hunger: 20, energy: 50, curiosity: 10, food: 0, health: 80 },
+    });
+    // 设在春季凌晨 04:45（离日出 06:30 仅 105 游戏分钟），方便短时间实测日出自动苏醒！
+    sleepWorld.worldTimeMinutes = 4 * 60 + 45;
+    sleepWorld.clockCarryMinutes = 0;
+    sleepWorld.clockEcoTicks = 0;
+    sleepWorld.environment = { season: 'spring', daylight: 'night', weather: 'clear', wind: 'west', cottageLampOn: false, manualOverride: false };
+    store.initialize(sleepWorld);
+
+    const cfg = structuredClone(DEFAULT_SETTINGS);
+    cfg.life = life;
+    cfg.clock.realSecondsPerGameDay = 10; // 10s = 1440min -> 1s = 144min -> 4x = 576min/s -> 105min 仅需 ~0.2s！
+    cfg.clock.sleepTimeMultiplier = 4;
+    cfg.run.intervalMs = 40;
+
+    let nightRestCalls = 0;
+    let morningWakeCalls = 0;
+    let sawSleepingFlag = false;
+    const sleepTestBrain: Brain = {
+      model: 'mock-sleep',
+      async decide(wNow) {
+        const clk = worldClockOf(wNow, cfg.clock);
+        if (clk.daylight !== 'day') {
+          nightRestCalls += 1;
+          return { action: { type: 'rest' }, choice: 'rest', reason: '天黑在小屋安眠', model: 'mock-sleep', latencyMs: 1 };
+        }
+        morningWakeCalls += 1;
+        return { action: { type: 'move', dx: 1, dy: 0 }, choice: 'east', reason: '天亮出门觅食', model: 'mock-sleep', latencyMs: 1 };
+      },
+    };
+    const controller = new WorldController(
+      store,
+      cfg,
+      sleepTestBrain,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'expedition',
+      undefined,
+      { worldClockIntervalMs: 40 },
+    );
+    controller.subscribe(ev => {
+      if (ev.snapshot.clockView.sleeping) sawSleepingFlag = true;
+    });
+    controller.start();
+    await new Promise(r => setTimeout(r, 420));
+    await controller.close();
+    const finalSnap = controller.snapshot();
+    assert.equal(finalSnap.simulation.error, null);
+    assert.equal(nightRestCalls, 1, '入夜在安全区自主选择 rest 后应立即进入安眠快进，黑夜期间不应反复刷模型调用');
+    assert.equal(sawSleepingFlag, true, '安眠快进期间 clockView.sleeping 应广播为 true');
+    assert.ok(morningWakeCalls >= 1, '天亮后必须自动结束安眠快进并唤醒模型出门觅食');
+    assert.equal(finalSnap.clockView.daylight, 'day');
+    assert.equal(finalSnap.clockView.sleeping, false);
+    assert.equal(finalSnap.events.some(e => e.cognition?.source === 'clock'), false, '全程零伪造 clock 日记事件');
+  } finally {
+    store.close();
+  }
+});

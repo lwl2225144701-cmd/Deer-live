@@ -254,3 +254,87 @@ test('阶段一：云端与本地决策使用同一份 system+user 消息结构�
   assert.equal(calls, 1, '近距山猫目击必须立刻打断巡航并唤醒模型');
   assert.ok(!dNear.cruise);
 });
+
+test('疾奔与单步同轴折返同时标注 move 与 sprint 选项；已知险地目标禁止巡航并透出 observedDamage', async () => {
+  const { ModelBrain } = await import('../src/agent/brain.ts');
+  const { isImmediateAxisReversal } = await import('../src/agent/learning.ts');
+  const { DEFAULT_SETTINGS } = await import('../src/config/settings.ts');
+
+  // 1) 单一真相源 isImmediateAxisReversal 覆盖 sprint<->sprint 与 sprint<->move 同轴往返
+  assert.equal(
+    isImmediateAxisReversal(
+      { tick: 10, from: { x: 9, y: 5 }, to: { x: 11, y: 5 } },
+      { tick: 11, from: { x: 11, y: 5 }, to: { x: 9, y: 5 } },
+    ),
+    true,
+  );
+  assert.equal(
+    isImmediateAxisReversal(
+      { tick: 10, from: { x: 9, y: 5 }, to: { x: 11, y: 5 } },
+      { tick: 11, from: { x: 11, y: 5 }, to: { x: 10, y: 5 } },
+    ),
+    true,
+  );
+  assert.equal(
+    isImmediateAxisReversal(
+      { tick: 10, from: { x: 9, y: 5 }, to: { x: 11, y: 5 } },
+      { tick: 12, from: { x: 11, y: 5 }, to: { x: 9, y: 5 } },
+    ),
+    false,
+  );
+
+  // 2) 连续疾奔折返后，east 与 sprint_east 均标注连续折返提醒；相邻已知险地标注再入/途经受损，未踩过险地绝不泄漏
+  const world = initialWorld({
+    width: 14,
+    height: 7,
+    places: [
+      { x: 9, y: 3, name: '已知扣血莓丛', food: 2, capacity: 2, hazard: { energy: 4, health: 6 } },
+      { x: 7, y: 3, name: '未知暗坑莓丛', food: 2, capacity: 2, hazard: { energy: 4, health: 6 } },
+    ],
+    agent: { name: '小鹿', x: 8, y: 3, hunger: 50, energy: 60, curiosity: 20, food: 0, health: 40 },
+  });
+  world.startledUntilTick = world.tick + 2; // 激活 sprint_* 候选
+  const damage = new Map([['9,3', { tick: 5, extraHunger: 0, energyLoss: 4, healthLoss: 6 }]]);
+  const goal = { x: 9, y: 3, selectedAt: 8, source: 'ollama' as const, stalledMoves: 0, bestDistance: 1 };
+  const learning = {
+    facts: [],
+    immediateReversals: 2,
+    goal,
+    recentMoves: [
+      { tick: 9, from: { x: 8, y: 3 }, to: { x: 10, y: 3 }, source: 'ollama' },
+      { tick: 10, from: { x: 10, y: 3 }, to: { x: 8, y: 3 }, source: 'ollama' },
+    ],
+  };
+  const payload = JSON.parse(decisionRequest(world, [], {
+    life: { ...DEFAULT_SETTINGS.life, maxCarryFood: 0, visionRadius: 3 },
+    learning,
+    damage,
+  }).messages[1].content);
+
+  const east = payload.observation.choices.find((c: { id: string; label: string }) => c.id === 'east');
+  const sprintEast = payload.observation.choices.find((c: { id: string; label: string }) => c.id === 'sprint_east');
+  const west = payload.observation.choices.find((c: { id: string; label: string }) => c.id === 'west');
+  assert.match(east.label, /已连续折返 2 次.*刚从该格折返/);
+  assert.match(sprintEast.label, /已连续折返 2 次.*刚从该格折返/);
+  assert.match(east.label, /曾在此受危害：健康-6、精力-4，再入将再次受损/);
+  assert.match(sprintEast.label, /曾在此受危害：健康-6、精力-4，途经或落脚将再次受损/);
+  assert.doesNotMatch(west.label, /受危害|险地/, '从未踩过的未知险地绝不能泄密');
+  assert.equal(payload.learning.goal.observedDamage, '健康-6、精力-4');
+
+  // 3) 若 goal 本身是已知险地，tryCruise 即使距目标还有多格也绝不盲目巡航逼近，立即交回模型自主思考
+  const farFromHazard = structuredClone(world);
+  farFromHazard.agent.x = 5;
+  farFromHazard.startledUntilTick = 0;
+  let calls = 0;
+  const brain = new ModelBrain({
+    life: { ...DEFAULT_SETTINGS.life, maxCarryFood: 0, visionRadius: 4, predators: 0 },
+    cruiseSteps: 4,
+    fetcher: (async () => {
+      calls++;
+      return new Response(JSON.stringify({ done: true, done_reason: 'stop', message: { content: '{"choice":"north"}' } }));
+    }) as typeof fetch,
+  });
+  const dec = await brain.decide(farFromHazard, [], undefined, [], { ...learning, immediateReversals: 0 }, [], [], [], [], damage);
+  assert.equal(calls, 1, 'goal 为已知险地时绝不自动巡航靠近，必须交回模型思考');
+  assert.ok(!dec.cruise);
+});

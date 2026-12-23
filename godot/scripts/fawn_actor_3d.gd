@@ -519,7 +519,7 @@ func notify_visitor_stimulus(world_pos: Vector3, kind: String) -> void:
 			_start_micro_pose("sniff", 1.9)
 
 
-func sense_cat(point: Vector3, aware: bool, seen: bool = false, close_now: bool = false, poised: bool = false) -> void:
+func sense_cat(point: Vector3, aware: bool, seen: bool = false, close_now: bool = false, poised: bool = false, smelled: bool = false) -> void:
 	if aware and (not _cat_near or (seen and not _cat_seen)):
 		_arousal = maxf(_arousal, 0.85)
 		_stimulus_timer = 1.8
@@ -528,6 +528,13 @@ func sense_cat(point: Vector3, aware: bool, seen: bool = false, close_now: bool 
 			_set_backend_pose("alert", 1.8)
 	elif close_now and _is_resting_state:
 		_set_backend_pose("alert", 1.8)
+	elif smelled and not aware:
+		# 下风口远距闻到捕食者气味：抬头轻嗅并把耳廓转向来风方向，保持提前警觉但不惊慌狂奔。
+		_arousal = maxf(_arousal, 0.42)
+		_stimulus_timer = maxf(_stimulus_timer, 1.5)
+		_stimulus_world = point
+		if _lie_progress < 0.25 and _micro_pose.is_empty():
+			_start_micro_pose("sniff", 1.6)
 	_cat_near = aware
 	_cat_seen = seen
 	_cat_poised = poised
@@ -600,11 +607,12 @@ func _extract_snapshot_threat(snapshot: Dictionary, world_data: Dictionary, tick
 	var lynx: Dictionary = lynx_raw if lynx_raw is Dictionary else {}
 	var seen: bool = bool(lynx.get("seen", false))
 	var heard: bool = bool(lynx.get("heard", false))
-	var close_now: bool = bool(lynx.get("close", false))
+	var strong_scent: bool = str(lynx.get("scentIntensity", "")) == "strong"
+	var close_now: bool = bool(lynx.get("close", false)) or strong_scent
 	var poised: bool = bool(lynx.get("poised", false))
 	var startled_until: int = int(world_data.get("startledUntilTick", 0))
 	return {
-		"aware": seen or heard,
+		"aware": seen or heard or strong_scent,
 		"seen": seen,
 		"close": close_now,
 		"poised": poised,
