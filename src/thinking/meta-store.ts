@@ -429,6 +429,20 @@ export class MetaBeliefStore {
     this.meta = { generation: 0, promotedAt: null, summary: null };
   }
 
+  // 实时热重载磁盘上最新晋升的《林间生存法典》，供运行中大脑立即在下一步生效。
+  reloadFromFile(path: string): boolean {
+    if (typeof path !== 'string' || !path.trim() || !existsSync(path)) return false;
+    const loaded = MetaBeliefStore.load(path);
+    this.beliefList = clone(loaded.beliefList);
+    this.meta = clone(loaded.meta);
+    return true;
+  }
+
+  replaceFrom(other: MetaBeliefStore): void {
+    this.beliefList = clone(other.beliefList);
+    this.meta = clone(other.meta);
+  }
+
   toJSON() {
     return {
       version: VERSION,

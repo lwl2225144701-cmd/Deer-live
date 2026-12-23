@@ -1,6 +1,44 @@
 import { canSprint, canStep, clearLine, footing } from './passage.ts';
 import { advanceWildlife, cardinalBearing, isUrgentWildlifeThreat, lynxSenses, predatorThreatDistance, validateWildlife, wildlifeCues, withWildlife, type PredatorState, type PredatorTrail } from './predators.ts';
+import {
+  advanceFrontierFauna,
+  advanceSquirrels,
+  frontierWildlifeCues,
+  inWorldBounds,
+  isFrontierFaunaThreat,
+  isPitOnCooldown,
+  markFrontierPitTriggered,
+  markOuterForageHarvested,
+  outerPlaceAt,
+  outerSanctuaryAt,
+  resolvePlaceAt,
+  validateFrontier,
+  worldBoundsOf,
+  type FrontierFaunaStrike,
+  type FrontierHazardKind,
+  type FrontierState,
+  type SquirrelState,
+} from './frontier.ts';
 export type { PredatorState, PredatorTrail } from './predators.ts';
+export type { FrontierFaunaKind, FrontierFaunaStrike, FrontierHazardKind, FrontierHunterKind, FrontierRefugeKind, FrontierRefugeView, FrontierState, SquirrelState } from './frontier.ts';
+export {
+  BEAR_STRIKE_ENERGY,
+  BEAR_STRIKE_HEALTH,
+  buildFrontierRefugeViews,
+  frontierFaunaLabel,
+  isConcealedInRefugeAt,
+  isFrontierFaunaKind,
+  isFrontierHunterKind,
+  LEOPARD_STRIKE_ENERGY,
+  LEOPARD_STRIKE_HEALTH,
+  outerRefugeAt,
+  outerRefugeForSector,
+  outerTigerSite,
+  TIGER_STRIKE_ENERGY,
+  TIGER_STRIKE_HEALTH,
+  WOLF_STRIKE_ENERGY,
+  WOLF_STRIKE_HEALTH,
+} from './frontier.ts';
 import {
   DAWN_END_TICK,
   DAY_CYCLE_TICKS,
@@ -48,6 +86,7 @@ export {
   type TimeRhythmSnapshot,
 } from './ecology.ts';
 import {
+  AWAKE_HUNGER_INTERVAL_MINUTES,
   clockDaylightAt,
   clockSeasonAt,
   clockWeatherAt,
@@ -55,21 +94,30 @@ import {
   computeTemperatureC,
   DEFAULT_START_MINUTE,
   DEFAULT_WORLD_CLOCK_SETTINGS,
+  describeGrowthProgress,
   describeSensoryEnvironment,
   describeWorldClock,
   ECO_STEP_MINUTES,
+  EXERTION_EXTRA_HUNGER,
   FREEZING_TEMP_C,
+  growthMilestones,
+  growthRateForBody,
+  growthStageFromDays,
+  LIGHT_SLEEP_HUNGER_INTERVAL_MINUTES,
   LIGHT_SLEEP_TIME_MULTIPLIER,
   MINUTES_PER_DAY,
   MINUTES_PER_HOUR,
   normalizeWorldMinutes,
+  SANCTUARY_SLEEP_HUNGER_INTERVAL_MINUTES,
   sanitizeClockSettings,
   solarElevationAt,
+  type GrowthProgressSnapshot,
   type SensoryEnvironmentCues,
   type WorldClockSettings,
   type WorldClockSnapshot,
 } from './clock.ts';
 export {
+  AWAKE_HUNGER_INTERVAL_MINUTES,
   clockDaylightAt,
   clockSeasonAt,
   clockWeatherAt,
@@ -77,16 +125,24 @@ export {
   computeTemperatureC,
   DEFAULT_START_MINUTE,
   DEFAULT_WORLD_CLOCK_SETTINGS,
+  describeGrowthProgress,
   describeSensoryEnvironment,
   describeWorldClock,
   ECO_STEP_MINUTES,
+  EXERTION_EXTRA_HUNGER,
   FREEZING_TEMP_C,
+  growthMilestones,
+  growthRateForBody,
+  growthStageFromDays,
+  LIGHT_SLEEP_HUNGER_INTERVAL_MINUTES,
   LIGHT_SLEEP_TIME_MULTIPLIER,
   MINUTES_PER_DAY,
   MINUTES_PER_HOUR,
   normalizeWorldMinutes,
+  SANCTUARY_SLEEP_HUNGER_INTERVAL_MINUTES,
   sanitizeClockSettings,
   solarElevationAt,
+  type GrowthProgressSnapshot,
   type SensoryEnvironmentCues,
   type WorldClockSettings,
   type WorldClockSnapshot,
@@ -116,6 +172,7 @@ export type Place = {
   capacity: number;
   foodRegrowEveryTicks?: number;
   hazard?: PlaceHazard;
+  hazardKind?: FrontierHazardKind;
   foodCycle?: { period: number; open: number; phase?: number };
   restUntilTick?: number;
   sanctuary?: PlaceSanctuary;
@@ -219,7 +276,9 @@ export function effectiveRegrowCadence(place: Place, life: LifeSettings = DEFAUL
 }
 
 // Only classify confirmed hazards. Never include these labels in perceive().
-export function hazardKind(name: string) {
+export function hazardKind(name: string, explicit?: FrontierHazardKind): FrontierHazardKind {
+  if (explicit) return explicit;
+  if (/陷坑|覆叶坑|暗坑/.test(name)) return 'pit';
   if (/菇|菌/.test(name)) return 'spores';
   return /湿|泥|沼|溪|滩|泽/.test(name) ? 'bog' : 'thorn';
 }
@@ -228,7 +287,7 @@ export function hazardKind(name: string) {
 export function plantView(place: Place, tick: number, season?: SeasonKind) {
   const stage = placeEcologyState(place, tick, season);
   const species = /菇|菌/.test(place.name) ? 'fungus' : /草莓|花甸/.test(place.name) ? 'strawberry' : 'berry';
-  const risk = place.hazard ? hazardKind(place.name) : null;
+  const risk = place.hazard ? hazardKind(place.name, place.hazardKind) : null;
   const foodKind = place.capacity > 0 ? inferFoodKind(place) : null;
   return { species, risk, stage, foodKind, harvestable: foodAvailable(place, tick) ? place.food : 0 };
 }
@@ -272,10 +331,13 @@ export type World = {
   clockCarryMinutes?: number;
   clockEcoTicks?: number;
   clockMetabolismCarryMinutes?: number;
+  growthDays?: number;
   dead?: boolean;
   predators?: PredatorState[];
   predatorTrails?: PredatorTrail[];
   startledUntilTick?: number;
+  frontier?: FrontierState;
+  squirrels?: SquirrelState[];
 };
 export type Cognition = { source: 'rule' | 'ollama' | 'fallback' | 'clock'; model?: string; latencyMs?: number; offeredMemoryIds?: string[]; offeredExperienceTicks?: number[]; offeredExperienceHints?: string[]; offeredSelfBeliefs?: number; offeredDesires?: number; error?: string };
 export type EventHazardEffect = { place: string; x?: number; y?: number; extraHunger: number; energyLoss: number; healthLoss?: number };
@@ -309,6 +371,7 @@ export type EventEffects = {
   meal?: { source: 'wild' | 'visitor'; hungerRelief: number };
   predatorMiss?: { x: number; y: number };
   predator?: { kind: 'pounce'; healthLoss: number; energyLoss: number };
+  frontierFauna?: FrontierFaunaStrike;
   hazard?: EventHazardEffect;
   exhaustion?: EventExhaustionEffect;
   visitor?: EventVisitorEffect;
@@ -357,12 +420,14 @@ export function validateWorld(value: unknown): asserts value is World {
   const w = value as World;
   if (w && w.dead !== undefined && typeof w.dead !== 'boolean') throw new Error('无效的死亡状态');
   const a = w?.agent;
-  if (!w || w.version !== 2 || !integer(w.tick) || w.tick < 0 || !integer(w.width) || w.width < 1 || !integer(w.height) || w.height < 1 || !a || typeof a.name !== 'string' || !a.name.trim() || !integer(a.x) || a.x < 0 || a.x >= w.width || !integer(a.y) || a.y < 0 || a.y >= w.height || !integer(a.food) || a.food < 0 || (a.health !== undefined && (!integer(a.health) || a.health < 0 || a.health > 100)) || ![a.hunger, a.energy, a.curiosity].every(n => integer(n) && n >= 0 && n <= 100)) throw new Error('无效的世界状态，无法继续运行');
-  if (!Array.isArray(w.places) || w.places.some(p => !p || !integer(p.x) || !integer(p.y) || p.x < 0 || p.x >= w.width || p.y < 0 || p.y >= w.height || typeof p.name !== 'string' || !p.name.trim() || !integer(p.food) || !integer(p.capacity) || p.food < 0 || p.food > p.capacity || (p.foodRegrowEveryTicks !== undefined && (!integer(p.foodRegrowEveryTicks) || p.foodRegrowEveryTicks < 0 || p.foodRegrowEveryTicks > 1000000)) || (p.hazard !== undefined && (!p.hazard || typeof p.hazard !== 'object' || [p.hazard.hunger, p.hazard.energy, p.hazard.health].some(v => v !== undefined && (!integer(v) || v < 0 || v > 100)))) || (p.foodCycle !== undefined && (!p.foodCycle || typeof p.foodCycle !== 'object' || !integer(p.foodCycle.period) || p.foodCycle.period < 1 || !integer(p.foodCycle.open) || p.foodCycle.open < 0 || (p.foodCycle.phase !== undefined && (!integer(p.foodCycle.phase) || p.foodCycle.phase < 0)))) || (p.restUntilTick !== undefined && (!integer(p.restUntilTick) || p.restUntilTick < 0 || p.restUntilTick > 1000000000)) || (p.sanctuary !== undefined && !isValidSanctuary(p.sanctuary)) || (p.foodKind !== undefined && !isValidFoodKind(p.foodKind))) || new Set(w.places.map(p => key(p.x, p.y))).size !== w.places.length) throw new Error('无效的地点或资源状态');
+  if (!w || w.version !== 2 || !integer(w.tick) || w.tick < 0 || !integer(w.width) || w.width < 1 || !integer(w.height) || w.height < 1) throw new Error('无效的世界状态，无法继续运行');
+  validateFrontier(w);
+  if (!a || typeof a.name !== 'string' || !a.name.trim() || !inWorldBounds(w, a.x, a.y) || !integer(a.food) || a.food < 0 || (a.health !== undefined && (!integer(a.health) || a.health < 0 || a.health > 100)) || ![a.hunger, a.energy, a.curiosity].every(n => integer(n) && n >= 0 && n <= 100)) throw new Error('无效的世界状态，无法继续运行');
+  if (!Array.isArray(w.places) || w.places.some(p => !p || !integer(p.x) || !integer(p.y) || p.x < 0 || p.x >= w.width || p.y < 0 || p.y >= w.height || typeof p.name !== 'string' || !p.name.trim() || !integer(p.food) || !integer(p.capacity) || p.food < 0 || p.food > p.capacity || (p.foodRegrowEveryTicks !== undefined && (!integer(p.foodRegrowEveryTicks) || p.foodRegrowEveryTicks < 0 || p.foodRegrowEveryTicks > 1000000)) || (p.hazard !== undefined && (!p.hazard || typeof p.hazard !== 'object' || [p.hazard.hunger, p.hazard.energy, p.hazard.health].some(v => v !== undefined && (!integer(v) || v < 0 || v > 100)))) || (p.hazardKind !== undefined && !['pit', 'thorn', 'spores', 'bog'].includes(p.hazardKind)) || (p.foodCycle !== undefined && (!p.foodCycle || typeof p.foodCycle !== 'object' || !integer(p.foodCycle.period) || p.foodCycle.period < 1 || !integer(p.foodCycle.open) || p.foodCycle.open < 0 || (p.foodCycle.phase !== undefined && (!integer(p.foodCycle.phase) || p.foodCycle.phase < 0)))) || (p.restUntilTick !== undefined && (!integer(p.restUntilTick) || p.restUntilTick < 0 || p.restUntilTick > 1000000000)) || (p.sanctuary !== undefined && !isValidSanctuary(p.sanctuary)) || (p.foodKind !== undefined && !isValidFoodKind(p.foodKind))) || new Set(w.places.map(p => key(p.x, p.y))).size !== w.places.length) throw new Error('无效的地点或资源状态');
   validateWildlife(w);
   if (!w.visits || typeof w.visits !== 'object' || Array.isArray(w.visits) || Object.entries(w.visits).some(([position, count]) => {
-    const match = /^(\d+),(\d+)$/.exec(position);
-    return !match || Number(match[1]) >= w.width || Number(match[2]) >= w.height || !integer(count) || count < 1;
+    const match = /^(-?\d+),(-?\d+)$/.exec(position);
+    return !match || !inWorldBounds(w, Number(match[1]), Number(match[2])) || !integer(count) || count < 1;
   })) throw new Error('无效的探索记录');
   if (w.seenPlaces !== undefined) {
     const positions = new Set(w.places.map(p => key(p.x, p.y)));
@@ -371,7 +436,7 @@ export function validateWorld(value: unknown): asserts value is World {
   if (w.visitor !== undefined) {
     const v = w.visitor;
     if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).some(k => !['present', 'x', 'y', 'posture', 'offeredFood', 'updatedAtTick'].includes(k))
-      || typeof v.present !== 'boolean' || !integer(v.x) || v.x < 0 || v.x >= w.width || !integer(v.y) || v.y < 0 || v.y >= w.height
+      || typeof v.present !== 'boolean' || !inWorldBounds(w, v.x, v.y)
       || !['quiet', 'offer-food', 'call', 'startle'].includes(v.posture) || !integer(v.offeredFood) || v.offeredFood < 0 || v.offeredFood > MAX_VISITOR_OFFERED_FOOD
       || !integer(v.updatedAtTick) || v.updatedAtTick < 0) throw new Error('无效的访客状态');
   }
@@ -381,8 +446,7 @@ export function validateWorld(value: unknown): asserts value is World {
     for (const offer of w.visitorOffers) {
       if (!offer || typeof offer !== 'object' || Array.isArray(offer)
         || Object.keys(offer).some(k => !['x', 'y', 'food', 'placedAtTick'].includes(k))
-        || !integer(offer.x) || offer.x < 0 || offer.x >= w.width
-        || !integer(offer.y) || offer.y < 0 || offer.y >= w.height
+        || !inWorldBounds(w, offer.x, offer.y)
         || !integer(offer.food) || offer.food < 1 || offer.food > MAX_VISITOR_OFFERED_FOOD
         || !integer(offer.placedAtTick) || offer.placedAtTick < 0) {
         throw new Error('无效的访客留果状态');
@@ -408,8 +472,8 @@ export function validateWorld(value: unknown): asserts value is World {
   if (w.visitorLandmarks !== undefined) {
     if (!w.visitorLandmarks || typeof w.visitorLandmarks !== 'object' || Array.isArray(w.visitorLandmarks)
       || Object.entries(w.visitorLandmarks).some(([position, count]) => {
-        const match = /^(\d+),(\d+)$/.exec(position);
-        return !match || Number(match[1]) >= w.width || Number(match[2]) >= w.height || !integer(count) || count < 1;
+        const match = /^(-?\d+),(-?\d+)$/.exec(position);
+        return !match || !inWorldBounds(w, Number(match[1]), Number(match[2])) || !integer(count) || count < 1;
       })) {
       throw new Error('无效的常遇地标记录');
     }
@@ -425,8 +489,7 @@ export function validateWorld(value: unknown): asserts value is World {
         || typeof ks.name !== 'string' || !ks.name.trim()
         || typeof ks.fromPlace !== 'string' || !ks.fromPlace.trim()
         || typeof ks.dropPlace !== 'string' || !ks.dropPlace.trim()
-        || !integer(ks.x) || ks.x < 0 || ks.x >= w.width
-        || !integer(ks.y) || ks.y < 0 || ks.y >= w.height
+        || !inWorldBounds(w, ks.x, ks.y)
         || !integer(ks.placedAtTick) || ks.placedAtTick < 0) {
         throw new Error('无效的回赠小物状态');
       }
@@ -436,8 +499,8 @@ export function validateWorld(value: unknown): asserts value is World {
   if (w.restSpots !== undefined) {
     if (!w.restSpots || typeof w.restSpots !== 'object' || Array.isArray(w.restSpots)
       || Object.entries(w.restSpots).some(([position, count]) => {
-        const match = /^(\d+),(\d+)$/.exec(position);
-        return !match || Number(match[1]) >= w.width || Number(match[2]) >= w.height || !integer(count) || count < 1;
+        const match = /^(-?\d+),(-?\d+)$/.exec(position);
+        return !match || !inWorldBounds(w, Number(match[1]), Number(match[2])) || !integer(count) || count < 1;
       })) {
       throw new Error('无效的休息草窝记录');
     }
@@ -453,6 +516,9 @@ export function validateWorld(value: unknown): asserts value is World {
   }
   if (w.clockMetabolismCarryMinutes !== undefined && (typeof w.clockMetabolismCarryMinutes !== 'number' || !Number.isFinite(w.clockMetabolismCarryMinutes) || w.clockMetabolismCarryMinutes < 0)) {
     throw new Error('无效的代谢时钟累计分钟数');
+  }
+  if (w.growthDays !== undefined && (typeof w.growthDays !== 'number' || !Number.isFinite(w.growthDays) || w.growthDays < 0)) {
+    throw new Error('无效的成长发育天数');
   }
 }
 // Old M0 snapshots keep all existing agent attributes and simulation time.
@@ -492,7 +558,7 @@ export function isNaturalSanctuaryAt(world: World, x: number, y: number): boolea
   for (const p of world.places) {
     if (p.sanctuary && Math.abs(p.x - x) + Math.abs(p.y - y) <= p.sanctuary.radius) return true;
   }
-  return false;
+  return outerSanctuaryAt(world, x, y);
 }
 
 export function isSanctuaryAt(world: World, x: number, y: number): boolean {
@@ -546,6 +612,10 @@ export function ensureWorldClock(
   if (next.clockCarryMinutes === undefined) next.clockCarryMinutes = 0;
   if (next.clockEcoTicks === undefined) next.clockEcoTicks = next.tick;
   if (next.clockMetabolismCarryMinutes === undefined) next.clockMetabolismCarryMinutes = 0;
+  if (next.growthDays === undefined) {
+    const elapsedDays = Math.max(0, (next.worldTimeMinutes - DEFAULT_START_MINUTE) / MINUTES_PER_DAY);
+    next.growthDays = Math.round(elapsedDays * 1_000_000) / 1_000_000;
+  }
   if (options.syncEnvironment || (next.environment && !next.environment.manualOverride)) {
     const season = clockSeasonAt(next.worldTimeMinutes, cfg);
     next.environment = {
@@ -601,11 +671,11 @@ export function familiarNestsOf(world: World): { x: number; y: number; count: nu
   const result: { x: number; y: number; count: number; name: string }[] = [];
   for (const [posKey, count] of Object.entries(spots)) {
     if (count < FAMILIAR_NEST_MIN_RESTS) continue;
-    const match = /^(\d+),(\d+)$/.exec(posKey);
+    const match = /^(-?\d+),(-?\d+)$/.exec(posKey);
     if (!match) continue;
     const x = Number(match[1]);
     const y = Number(match[2]);
-    const place = world.places.find(p => p.x === x && p.y === y);
+    const place = resolvePlaceAt(world, x, y);
     if (place?.hazard) continue;
     result.push({ x, y, count, name: place?.name ?? '林间草窝' });
   }
@@ -615,14 +685,14 @@ export function familiarNestsOf(world: World): { x: number; y: number; count: nu
 export function isFamiliarNestAt(world: World, x: number, y: number): boolean {
   const count = world.restSpots?.[key(x, y)] ?? 0;
   if (count < FAMILIAR_NEST_MIN_RESTS) return false;
-  return !world.places.some(p => p.x === x && p.y === y && p.hazard);
+  return !resolvePlaceAt(world, x, y)?.hazard;
 }
 
 export function familiarTrailsOf(world: World): { x: number; y: number; visits: number }[] {
   const result: { x: number; y: number; visits: number }[] = [];
   for (const [posKey, visits] of Object.entries(world.visits)) {
     if (visits < FAMILIAR_TRAIL_MIN_VISITS) continue;
-    const match = /^(\d+),(\d+)$/.exec(posKey);
+    const match = /^(-?\d+),(-?\d+)$/.exec(posKey);
     if (!match) continue;
     result.push({ x: Number(match[1]), y: Number(match[2]), visits });
   }
@@ -667,7 +737,7 @@ export function emergentMeetingSpot(world: World): MeetingSpot | null {
   let best: MeetingSpot | null = null;
   for (const [posKey, count] of Object.entries(counts)) {
     if (count < MEETING_SPOT_MIN_COUNT) continue;
-    const match = /^(\d+),(\d+)$/.exec(posKey);
+    const match = /^(-?\d+),(-?\d+)$/.exec(posKey);
     if (!match) continue;
     const x = Number(match[1]);
     const y = Number(match[2]);
@@ -836,6 +906,7 @@ function shouldOfferSprint(world: World, life: LifeSettings): boolean {
   const startled = (world.startledUntilTick ?? 0) > world.tick;
   const criticalHealth = (world.agent.health ?? 100) <= CRITICAL_HEALTH_AT;
   if (startled || criticalHealth || isUrgentWildlifeThreat(world, life)) return true;
+  if (isFrontierFaunaThreat(world, life).urgent) return true;
   const sense = lynxSenses(world, life);
   return Boolean(sense && (sense.seen || sense.heard));
 }
@@ -846,14 +917,34 @@ export function growthStage(tick: number): 'fawn' | 'yearling' | 'stag' {
   return tick < year ? 'fawn' : tick < 2 * year ? 'yearling' : 'stag';
 }
 
-// V4.0 统一成长阶段真相源：历法时钟世界按真实年历（第 1 年幼鹿 → 第 2 年成长鹿 → 第 3 年成熟公鹿）自然成长，
+export function growthDaysOf(world: World): number {
+  if (world.growthDays !== undefined && Number.isFinite(world.growthDays) && world.growthDays >= 0) {
+    return world.growthDays;
+  }
+  if (world.worldTimeMinutes !== undefined) {
+    return Math.max(0, (world.worldTimeMinutes - DEFAULT_START_MINUTE) / MINUTES_PER_DAY);
+  }
+  return 0;
+}
+
+// V5.1 统一成长阶段真相源：历法时钟世界按营养健康门控的真实发育月龄（growthDays）自然成长
+//（0~10月幼鹿 → 10~18月一岁成长鹿初生角 → 18月+成熟公鹿分叉大角），
 // 无 worldTimeMinutes 的旧单测与历史快照平滑退回步数周期 growthStage(world.tick)。
 export function growthStageOf(world: World, clock?: Partial<WorldClockSettings>): 'fawn' | 'yearling' | 'stag' {
-  if (world.worldTimeMinutes !== undefined) {
-    const year = worldClockOf(world, clock).year;
-    return year <= 1 ? 'fawn' : year === 2 ? 'yearling' : 'stag';
+  if (world.growthDays !== undefined || world.worldTimeMinutes !== undefined) {
+    return growthStageFromDays(growthDaysOf(world), clock);
   }
   return growthStage(world.tick);
+}
+
+export function growthProgressOf(world: World, clock?: Partial<WorldClockSettings>): GrowthProgressSnapshot {
+  const days = world.growthDays !== undefined || world.worldTimeMinutes !== undefined
+    ? growthDaysOf(world)
+    : (() => {
+        const { daysPerYear } = growthMilestones(clock);
+        return (Math.max(0, world.tick) / Math.max(1, TICKS_PER_YEAR)) * daysPerYear;
+      })();
+  return describeGrowthProgress(days, world.agent.hunger, world.agent.health ?? 100, clock);
 }
 
 function antlerDefense(world: World, life: LifeSettings, clock?: Partial<WorldClockSettings>): EventEffects['defense'] {
@@ -869,8 +960,9 @@ function antlerDefense(world: World, life: LifeSettings, clock?: Partial<WorldCl
 function mealHere(world: World) {
   const {x,y} = world.agent;
   if (visitorFoodAt(world,x,y) > 0) return 'visitor';
-  const p = world.places.find(place => place.x === x && place.y === y);
-  return p && p.food > 0 && foodAvailable(p, ecoTickOf(world)) ? 'wild' : null;
+  const ecoTick = ecoTickOf(world);
+  const p = resolvePlaceAt(world, x, y, ecoTick);
+  return p && p.food > 0 && foodAvailable(p, ecoTick) ? 'wild' : null;
 }
 
 export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, options: { canGift?: boolean; clock?: Partial<WorldClockSettings> } = {}): Choice[] {
@@ -884,9 +976,12 @@ export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life
         : `，精力已耗尽会透支体力-${EXHAUSTION_HEALTH_LOSS}`)
     : '';
   const catDist = predatorThreatDistance(world, life);
+  const frontierThreat = isFrontierFaunaThreat(world, life);
   const predatorRestWarning = catDist !== null && catDist <= 2 ? '（山猫就在身旁潜伏，原地休息无法安眠且极易遭扑咬）' : '';
-  const urgentWildlifeRestWarning = !predatorRestWarning && isUrgentWildlifeThreat(world, life)
-    ? '（附近仍有山猫动静，此时原地停留休息易被追上扑咬）'
+  const urgentWildlifeRestWarning = !predatorRestWarning && (isUrgentWildlifeThreat(world, life) || frontierThreat.urgent)
+    ? (frontierThreat.urgent && !isUrgentWildlifeThreat(world, life)
+      ? '（近旁有鳄鱼或护幼野猪正在戒备，原地停留易遭短扑或冲撞）'
+      : '（附近仍有山猫动静，此时原地停留休息易被追上扑咬）')
     : '';
   const fatigueTag = a.energy <= 0 ? '（当前精力已耗尽）' : a.energy <= life.tiredAt ? '（当前感到疲惫）' : '';
   const restTag = predatorRestWarning
@@ -906,7 +1001,7 @@ export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life
   }
   const local = !maxCarryFood && mealHere(world);
   if (local) {
-    const placeHere = local === 'wild' ? world.places.find(p => p.x === a.x && p.y === a.y) : undefined;
+    const placeHere = local === 'wild' ? resolvePlaceAt(world, a.x, a.y, ecoTickOf(world)) : undefined;
     const baseRelief = explicitFoodProfile(placeHere)?.hungerRelief ?? life.eatHungerRelief;
     const effectiveRelief = Math.min(a.hunger, baseRelief);
     const satiatedHint = a.hunger < SATIATED_HUNGER_BELOW ? '（当前已较饱，进食收益很小）' : '';
@@ -925,7 +1020,7 @@ export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life
     }
   }
   for (const [id, dx, dy] of [['east', 1, 0], ['south', 0, 1], ['west', -1, 0], ['north', 0, -1]] as const) {
-    if (a.x + dx >= 0 && a.x + dx < world.width && a.y + dy >= 0 && a.y + dy < world.height && openStep(world,life,dx,dy)) {
+    if (inWorldBounds(world, a.x + dx, a.y + dy) && openStep(world,life,dx,dy)) {
       const ford = footing(world,a.x+dx,a.y+dy) === 'ford';
       result.push({
         id,
@@ -1103,7 +1198,7 @@ export function applyVisitorAction(world: World, input: VisitorActionInput): Wor
     validateWorld(next);
     return next;
   }
-  if (!integer(input.x) || !integer(input.y) || input.x < 0 || input.x >= next.width || input.y < 0 || input.y >= next.height) {
+  if (!inWorldBounds(next, input.x, input.y)) {
     throw new Error('访客位置超出地图范围');
   }
   if (input.type === 'offer-food') {
@@ -1148,10 +1243,11 @@ export function applyVisitorAction(world: World, input: VisitorActionInput): Wor
 export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, options: { canGift?: boolean; clock?: Partial<WorldClockSettings> } = {}) {
   const a = world.agent;
   const ecoTick = ecoTickOf(world);
+  const bounds = worldBoundsOf(world);
   const nearby = [];
-  for (let y = Math.max(0, a.y - life.visionRadius); y <= Math.min(world.height - 1, a.y + life.visionRadius); y++) {
-    for (let x = Math.max(0, a.x - life.visionRadius); x <= Math.min(world.width - 1, a.x + life.visionRadius); x++) {
-      const p = world.places.find(p => p.x === x && p.y === y);
+  for (let y = Math.max(bounds.minY, a.y - life.visionRadius); y <= Math.min(bounds.maxY, a.y + life.visionRadius); y++) {
+    for (let x = Math.max(bounds.minX, a.x - life.visionRadius); x <= Math.min(bounds.maxX, a.x + life.visionRadius); x++) {
+      const p = resolvePlaceAt(world, x, y, ecoTick);
       const surface = footing(world,x,y);
       nearby.push({ x, y, ...(surface === 'land' ? {} : { surface }), name: p?.name || (surface === 'deep' ? '深水' : surface === 'ford' ? '可涉浅水' : '草地'), food: p && foodAvailable(p, ecoTick) ? p.food : 0, visits: world.visits[key(x, y)] || 0 });
     }
@@ -1176,7 +1272,10 @@ export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.lif
       })()
     : null;
   const meetingSpot = emergentMeetingSpot(world);
-  const sounds = wildlifeCues(withWildlife(world, life), life);
+  const sounds = [
+    ...wildlifeCues(withWildlife(world, life), life),
+    ...frontierWildlifeCues(world, life),
+  ];
   const meetingView = meetingSpot
     ? { ...meetingSpot, distance: Math.abs(meetingSpot.x - a.x) + Math.abs(meetingSpot.y - a.y) }
     : null;
@@ -1289,6 +1388,33 @@ function advanceEnvironmentForCurrentTick(next: World, clock?: Partial<WorldCloc
   };
 }
 
+function accumulateGrowthDays(next: World, deltaMinutes: number): void {
+  if (!Number.isFinite(deltaMinutes) || deltaMinutes <= 0) return;
+  const baseDays = next.growthDays !== undefined
+    ? next.growthDays
+    : Math.max(0, ((next.worldTimeMinutes ?? DEFAULT_START_MINUTE) - DEFAULT_START_MINUTE) / MINUTES_PER_DAY);
+  const rate = growthRateForBody(next.agent.hunger, next.agent.health ?? 100);
+  if (rate <= 0) {
+    if (next.growthDays === undefined) next.growthDays = Math.round(baseDays * 1_000_000) / 1_000_000;
+    return;
+  }
+  // 保留 6 位小数避免 1 秒心跳（+0.001667 天）向上舍入至 0.002 造成 +10~20% 的成长日漂移。
+  next.growthDays = Math.round((baseDays + (deltaMinutes / MINUTES_PER_DAY) * rate) * 1_000_000) / 1_000_000;
+}
+
+function applyAwakeClockHunger(next: World, deltaMinutes: number, capAt99: boolean): void {
+  if (!Number.isFinite(deltaMinutes) || deltaMinutes <= 0) return;
+  let metaCarry = (next.clockMetabolismCarryMinutes ?? 0) + deltaMinutes;
+  const maxHunger = capAt99 ? 99 : 100;
+  while (metaCarry >= AWAKE_HUNGER_INTERVAL_MINUTES) {
+    metaCarry -= AWAKE_HUNGER_INTERVAL_MINUTES;
+    if (next.agent.hunger < maxHunger) {
+      next.agent.hunger = Math.min(maxHunger, clamp(next.agent.hunger + 1));
+    }
+  }
+  next.clockMetabolismCarryMinutes = Math.round(metaCarry * 100) / 100;
+}
+
 function applyClockMinutesToWorld(
   next: World,
   deltaMinutes: number,
@@ -1306,6 +1432,8 @@ function applyClockMinutesToWorld(
     ecoTick += 1;
     next.clockEcoTicks = ecoTick;
     regrowPlacesAtEcoTick(next, life, ecoTick);
+    const effEnv = environmentOf(next, clock);
+    advanceSquirrels(next, ecoTick, effEnv.season, effEnv.weather);
     ecoStepsAdvanced += 1;
   }
   next.clockCarryMinutes = Math.round(carry * 100) / 100;
@@ -1329,11 +1457,12 @@ export type AdvanceWorldTimeResult = {
   wokeAtDawn: boolean;
 };
 
-// V4.0 连续真实世界历法时钟推进（零伪造日记事件，不递增小鹿动作步数 world.tick）：
-// - 推进 worldTimeMinutes、太阳高度、昼夜/四季/天气/风向与植物生态休养再生；
-// - 安全区夜间安眠（sleepMode='sanctuary'）：按真实每游戏小时执行深度反刍代谢（饥饿+1、精力+12、安全养伤+2/+3），日出自动苏醒；
-// - 林间无危浅眠（sleepMode='light'）：按真实每游戏小时温和歇息（饥饿+2、精力+10、养伤+1），日出或山猫三感异动即刻惊醒；
-// - 长时间清醒等待时，仅温和累加非致命待机代谢（绝不赠精力，亦不重复扣地形险地或顶格饿伤）。
+// V5.1 连续真实世界历法时钟推进（零伪造日记事件，不递增小鹿动作步数 world.tick）：
+// - 推进 worldTimeMinutes、太阳高度、昼夜/四季/天气/风向、植物再生与松鼠生态；
+// - 统一由真实世界时间驱动饥饿基础代谢（与模型思考快慢彻底解耦）与营养门控月龄成长（growthDays）：
+//   · 清醒基础代谢：每 20 游戏分钟 +1 饥饿（3 点/小时，待机上限 99 不静默致死）；
+//   · 安全区夜间安眠（sleepMode='sanctuary'）：每 90 游戏分钟饥饿+1、精力+15、安全养伤+2/+3，日出自动苏醒；
+//   · 林间无危浅眠（sleepMode='light'）：每 45 游戏分钟饥饿+1、精力+8、养伤+1，日出或山猫三感异动即刻惊醒。
 export function advanceWorldTime(
   world: World,
   deltaMinutes: number,
@@ -1357,41 +1486,38 @@ export function advanceWorldTime(
   const a = next.agent;
   const sleepMode: SleepMode = options.sleepMode ?? (options.sleepingInSanctuary ? 'sanctuary' : 'none');
 
-  let metaCarry = next.clockMetabolismCarryMinutes ?? 0;
+  accumulateGrowthDays(next, deltaMinutes);
+
   if (sleepMode === 'sanctuary') {
-    metaCarry += deltaMinutes;
-    while (metaCarry >= MINUTES_PER_HOUR) {
-      metaCarry -= MINUTES_PER_HOUR;
+    let metaCarry = (next.clockMetabolismCarryMinutes ?? 0) + deltaMinutes;
+    while (metaCarry >= SANCTUARY_SLEEP_HUNGER_INTERVAL_MINUTES) {
+      metaCarry -= SANCTUARY_SLEEP_HUNGER_INTERVAL_MINUTES;
       a.hunger = clamp(a.hunger + NIGHT_SANCTUARY_REST_HUNGER_PER_TICK);
-      a.energy = clamp(a.energy + 12);
+      a.energy = clamp(a.energy + 15);
       const hp = a.health ?? 100;
-      if (a.hunger < 60 && hp < 100) {
+      if (a.hunger < 70 && hp < 100) {
         a.health = clamp(hp + (hp <= DEEP_HEAL_THRESHOLD_HP ? 3 : 2));
       }
     }
     next.clockMetabolismCarryMinutes = Math.round(metaCarry * 100) / 100;
   } else if (sleepMode === 'light') {
-    metaCarry += deltaMinutes;
-    while (metaCarry >= MINUTES_PER_HOUR) {
-      metaCarry -= MINUTES_PER_HOUR;
-      a.hunger = clamp(a.hunger + 2);
-      a.energy = clamp(a.energy + 10);
+    let metaCarry = (next.clockMetabolismCarryMinutes ?? 0) + deltaMinutes;
+    while (metaCarry >= LIGHT_SLEEP_HUNGER_INTERVAL_MINUTES) {
+      metaCarry -= LIGHT_SLEEP_HUNGER_INTERVAL_MINUTES;
+      a.hunger = clamp(a.hunger + 1);
+      a.energy = clamp(a.energy + 8);
       const hp = a.health ?? 100;
-      if (a.hunger < 60 && hp < 100) {
+      if (a.hunger < 70 && hp < 100) {
         a.health = clamp(hp + 1);
       }
     }
     next.clockMetabolismCarryMinutes = Math.round(metaCarry * 100) / 100;
-  } else if (options.applyIdleMetabolism) {
-    metaCarry += deltaMinutes;
-    while (metaCarry >= MINUTES_PER_HOUR) {
-      metaCarry -= MINUTES_PER_HOUR;
-      if (a.hunger < STARVATION_WARN_AT - 1) {
-        a.hunger = clamp(a.hunger + 1);
-      }
+  } else {
+    const prevCarry = next.clockMetabolismCarryMinutes ?? 0;
+    applyAwakeClockHunger(next, deltaMinutes, true);
+    if (options.applyIdleMetabolism && Math.floor((prevCarry + deltaMinutes) / MINUTES_PER_HOUR) > Math.floor(prevCarry / MINUTES_PER_HOUR)) {
       a.curiosity = clamp(a.curiosity + 1);
     }
-    next.clockMetabolismCarryMinutes = Math.round(metaCarry * 100) / 100;
   }
 
   const wokeAtDawn = Boolean(
@@ -1457,11 +1583,15 @@ export function advance(world: World, action: Action, reason: string, life: Life
   const a = next.agent;
   const maxCarryFood = life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
   const effects: EventEffects = {};
-  const beforeHazardPlace = world.places.find(p => p.x === a.x && p.y === a.y && p.hazard);
-  // 历法时钟模式（V4.0）：实机传 advanceClockMinutes=0（时间与植物再生由连续秒表驱动），离线评测按 minutesPerEvalStep 确定性推进；
-  // 传统无 worldTimeMinutes 世界保留按 tick 推进再生以兼容全部历史单元测试。
+  const beforeHazardPlace = resolvePlaceAt(world, a.x, a.y, ecoTickOf(world));
+  const beforeHazardActive = Boolean(beforeHazardPlace?.hazard);
+  // 历法时钟模式（V4.0/V5.1）：实机传 advanceClockMinutes=0（时间、饥饿基础代谢、植物再生与发育由连续秒表驱动），
+  // 离线评测按 minutesPerEvalStep 确定性推进时钟代谢与发育；
+  // 传统无 worldTimeMinutes 世界保留按 tick 推进再生与每步 hungerPerTick，以兼容全部历史单元测试。
+  let evalClockDelta = 0;
   if (next.worldTimeMinutes !== undefined) {
     const deltaClock = context.advanceClockMinutes ?? sanitizeClockSettings(context.clock).minutesPerEvalStep;
+    evalClockDelta = deltaClock;
     if (deltaClock > 0) {
       applyClockMinutesToWorld(next, deltaClock, life, context.clock);
     } else {
@@ -1483,7 +1613,7 @@ export function advance(world: World, action: Action, reason: string, life: Life
   let sprintMid: { x: number; y: number } | null = null;
   switch (action?.type) {
     case 'move': {
-      if (!Number.isInteger(action.dx) || !Number.isInteger(action.dy) || Math.abs(action.dx) + Math.abs(action.dy) !== 1 || a.x + action.dx < 0 || a.x + action.dx >= next.width || a.y + action.dy < 0 || a.y + action.dy >= next.height) throw new Error('非法移动');
+      if (!Number.isInteger(action.dx) || !Number.isInteger(action.dy) || Math.abs(action.dx) + Math.abs(action.dy) !== 1 || !inWorldBounds(next, a.x + action.dx, a.y + action.dy)) throw new Error('非法移动');
       if (!openStep(world,life,action.dx,action.dy)) throw new Error('非法移动：无法从这里通行');
       a.x += action.dx; a.y += action.dy;
       const ford = footing(world,a.x,a.y) === 'ford';
@@ -1530,7 +1660,7 @@ export function advance(world: World, action: Action, reason: string, life: Life
       const inNaturalSanctuary = isNaturalSanctuaryAt(next, a.x, a.y);
       const env = next.environment;
       const outdoorWetOrSnow = Boolean(!shelter && !inNaturalSanctuary && env && (env.weather === 'rain' || env.weather === 'snow'));
-      if (!beforeHazardPlace?.hazard) {
+      if (!beforeHazardActive) {
         next.restSpots = { ...(next.restSpots ?? {}), [posKey]: priorRests + 1 };
         if (priorRests >= FAMILIAR_NEST_MIN_RESTS && !outdoorWetOrSnow) {
           const beforeNest = a.energy;
@@ -1613,7 +1743,7 @@ export function advance(world: World, action: Action, reason: string, life: Life
         // Don't eat fruit that wasn't ripe until the end of this step.
         const source = mealHere(world);
         if (!source) throw new Error('脚下没有可吃的食物');
-        const placeBeforeEat = source === 'wild' ? world.places.find(p => p.x === a.x && p.y === a.y) : undefined;
+        const placeBeforeEat = source === 'wild' ? resolvePlaceAt(world, a.x, a.y, ecoTickOf(world)) : undefined;
         const foodProfile = explicitFoodProfile(placeBeforeEat);
         const baseRelief = foodProfile?.hungerRelief ?? life.eatHungerRelief;
         const hungerBeforeEat = a.hunger;
@@ -1631,7 +1761,9 @@ export function advance(world: World, action: Action, reason: string, life: Life
         a.curiosity = clamp(a.curiosity - life.exploreCuriosityRelief);
         a.energy = clamp(a.energy - life.exploreEnergyCost);
       }
-      const p = next.places.find(p => p.x === a.x && p.y === a.y);
+      const corePlace = next.places.find(p => p.x === a.x && p.y === a.y);
+      const outerPlace = corePlace ? null : outerPlaceAt(next, a.x, a.y, currentEcoTick);
+      const p = corePlace ?? outerPlace ?? undefined;
       const offers = structuredClone(visitorOffersOf(next));
       const offerIndex = offers.findIndex(o => o.x === a.x && o.y === a.y && o.food > 0);
       const wildRemainingNow = p && foodAvailable(p, currentEcoTick) ? p.food : 0;
@@ -1658,7 +1790,7 @@ export function advance(world: World, action: Action, reason: string, life: Life
         }
         if (maxCarryFood) a.food++;
         collectedFromVisitor = true;
-        const needsCare = !beforeHazardPlace?.hazard && Boolean(context.recentlyInjured || world.agent.energy <= life.tiredAt || (world.agent.health ?? 100) < 90);
+        const needsCare = !beforeHazardActive && Boolean(context.recentlyInjured || world.agent.energy <= life.tiredAt || (world.agent.health ?? 100) < 90);
         let careNote = '';
         if (needsCare) {
           const beforeCareEnergy = a.energy;
@@ -1677,12 +1809,19 @@ export function advance(world: World, action: Action, reason: string, life: Life
       const found = p && p.food > 0 && foodAvailable(p, currentEcoTick);
       let recoveryNote = '';
       if (found) {
-        p.food--;
-        if (maxCarryFood) a.food++;
-        if (p.food === 0 && p.capacity >= 2 && next.environment) {
-          const restTicks = next.environment.season === 'winter' ? WINTER_PLACE_RECOVERY_TICKS : PLACE_RECOVERY_TICKS;
-          p.restUntilTick = next.worldTimeMinutes !== undefined ? currentEcoTick + restTicks : next.tick + 1 + restTicks;
-          recoveryNote = '（这处植株刚被采空，需要休养一阵再结新果）';
+        if (corePlace) {
+          corePlace.food--;
+          if (maxCarryFood) a.food++;
+          if (corePlace.food === 0 && corePlace.capacity >= 2 && next.environment) {
+            const restTicks = next.environment.season === 'winter' ? WINTER_PLACE_RECOVERY_TICKS : PLACE_RECOVERY_TICKS;
+            corePlace.restUntilTick = next.worldTimeMinutes !== undefined ? currentEcoTick + restTicks : next.tick + 1 + restTicks;
+            recoveryNote = '（这处植株刚被采空，需要休养一阵再结新果）';
+          }
+        } else {
+          p.food = 0;
+          if (maxCarryFood) a.food++;
+          markOuterForageHarvested(next, a.x, a.y, currentEcoTick);
+          recoveryNote = '（这处外林果丛刚被采完，需要休养一阵再结新果）';
         }
       }
       outcome = found && effects.meal ? `在${p.name}就地吃下一份食物，减轻饥饿 ${effects.meal.hungerRelief}，还剩 ${p.food} 份${satiatedGrazeNote}${recoveryNote}` : found ? `在${p.name}找到一份食物，还剩 ${p.food} 份${recoveryNote}` : `探索${p?.name || '草地'}，没有找到食物`;
@@ -1692,11 +1831,16 @@ export function advance(world: World, action: Action, reason: string, life: Life
   }
   // 隐形危害按落脚格（或疾奔途经格）即时结算：踏入险地或原地逗留承受损耗，安全迈出险地即脱困免罚。
   // 放在行动主体之后结算，确保 eat 减饥饿按进食前饥饿精确计算，不会白嫖吞掉险地的额外饥饿惩罚。
-  const destHazardPlace = next.places.find(p => p.x === a.x && p.y === a.y && p.hazard);
-  const midHazardPlace = !destHazardPlace && sprintMid
-    ? next.places.find(p => p.x === sprintMid!.x && p.y === sprintMid!.y && p.hazard)
+  const destCandidate = resolvePlaceAt(next, a.x, a.y, currentEcoTick);
+  const destHazardPlace = destCandidate?.hazard ? destCandidate : undefined;
+  const midCandidate = !destHazardPlace && sprintMid
+    ? resolvePlaceAt(next, sprintMid.x, sprintMid.y, currentEcoTick)
     : undefined;
-  const hazardPlace = destHazardPlace ?? midHazardPlace;
+  const midHazardPlace = midCandidate?.hazard ? midCandidate : undefined;
+  const rawHazardPlace = destHazardPlace ?? midHazardPlace;
+  const hazardPlace = rawHazardPlace && !(hazardKind(rawHazardPlace.name, rawHazardPlace.hazardKind) === 'pit' && isPitOnCooldown(next, rawHazardPlace.x, rawHazardPlace.y))
+    ? rawHazardPlace
+    : undefined;
   let hazardNote = '';
   if (hazardPlace?.hazard) {
     const hungerBeforeHazard = a.hunger;
@@ -1705,12 +1849,15 @@ export function advance(world: World, action: Action, reason: string, life: Life
     a.energy = clamp(a.energy - (hazardPlace.hazard.energy || 0));
     const extraHunger = a.hunger - hungerBeforeHazard;
     const energyLoss = energyBeforeHazard - a.energy;
-    // 泥沼消耗精力，刺伤和孢子另有轻伤（可由地点 hazard.health 显式指定更强伤势，未指定时默认 2）。零强度的旧地点保留原语义。
-    const contact = hazardKind(hazardPlace.name);
+    // 泥沼消耗精力，刺伤、孢子与覆叶陷坑另有轻伤（可由地点 hazard.health 显式指定更强伤势，未指定时默认 2）。零强度的旧地点保留原语义。
+    const contact = hazardKind(hazardPlace.name, hazardPlace.hazardKind);
     const active = hazardPlace.hazard.energy || hazardPlace.hazard.hunger || hazardPlace.hazard.health;
     const baseInjury = hazardPlace.hazard.health !== undefined ? hazardPlace.hazard.health : (contact !== 'bog' ? 2 : 0);
     const healthLoss = active && baseInjury > 0 ? Math.min(baseInjury, a.health ?? 100) : 0;
     if (healthLoss) a.health = (a.health ?? 100) - healthLoss;
+    if (contact === 'pit') {
+      markFrontierPitTriggered(next, hazardPlace.x, hazardPlace.y, currentEcoTick);
+    }
     if (extraHunger > 0 || energyLoss > 0 || healthLoss > 0) {
       effects.hazard = {
         place: hazardPlace.name,
@@ -1773,10 +1920,10 @@ export function advance(world: World, action: Action, reason: string, life: Life
     const distBefore = Math.abs(world.agent.x - next.visitor.x) + Math.abs(world.agent.y - next.visitor.y);
     const distAfter = Math.abs(a.x - next.visitor.x) + Math.abs(a.y - next.visitor.y);
     const explicitStartle = next.visitor.posture === 'startle' && (distBefore <= 1 || distAfter <= 1);
-    const nextHazardPlace = next.places.find(p => p.x === a.x && p.y === a.y && p.hazard);
+    const nextHazardPlace = resolvePlaceAt(next, a.x, a.y, currentEcoTick);
     const guidedOffHazard = Boolean(
       isLocomotionAction(action)
-      && beforeHazardPlace?.hazard
+      && beforeHazardActive
       && !nextHazardPlace?.hazard
       && next.visitor.posture === 'call'
       && distAfter < distBefore,
@@ -1824,20 +1971,41 @@ export function advance(world: World, action: Action, reason: string, life: Life
   const nocturnalBedding = Boolean(
     action.type === 'rest'
     && recoveryAction
-    && !beforeHazardPlace?.hazard
+    && !beforeHazardActive
     && !effects.exhaustion
     && effects.visitor?.kind !== 'startle'
     && isSanctuaryAt(next, a.x, a.y)
     && stepEnv
     && stepEnv.daylight !== 'day',
   );
-  const tickHungerDelta = nocturnalBedding
-    ? Math.min(life.hungerPerTick, NIGHT_SANCTUARY_REST_HUNGER_PER_TICK)
-    : life.hungerPerTick;
-  if (nocturnalBedding && tickHungerDelta < life.hungerPerTick) {
-    outcome += `（在安全处静卧反刍过夜：代谢放缓，饥饿仅+${tickHungerDelta}）`;
+  const usesClockMetabolism = next.worldTimeMinutes !== undefined;
+  const exertionHunger = action.type === 'sprint' || action.type === 'defend' ? EXERTION_EXTRA_HUNGER : 0;
+  const tickHungerDelta = usesClockMetabolism
+    ? exertionHunger
+    : nocturnalBedding
+      ? Math.min(life.hungerPerTick, NIGHT_SANCTUARY_REST_HUNGER_PER_TICK)
+      : life.hungerPerTick;
+  if (nocturnalBedding && (!usesClockMetabolism ? tickHungerDelta < life.hungerPerTick : true)) {
+    outcome += usesClockMetabolism
+      ? '（在安全处静卧反刍过夜：代谢放缓）'
+      : `（在安全处静卧反刍过夜：代谢放缓，饥饿仅+${tickHungerDelta}）`;
   }
-  a.hunger = clamp(a.hunger + tickHungerDelta); a.curiosity = clamp(a.curiosity + life.curiosityPerTick); next.tick++;
+  a.hunger = clamp(a.hunger + tickHungerDelta);
+  if (usesClockMetabolism && evalClockDelta > 0) {
+    accumulateGrowthDays(next, evalClockDelta);
+    if (!nocturnalBedding) {
+      applyAwakeClockHunger(next, evalClockDelta, false);
+    } else {
+      // 夜间安全区反刍休息（离线评估步）：按 90 分钟/+1 缓速代谢
+      let carry = (next.clockMetabolismCarryMinutes ?? 0) + evalClockDelta;
+      while (carry >= SANCTUARY_SLEEP_HUNGER_INTERVAL_MINUTES) {
+        carry -= SANCTUARY_SLEEP_HUNGER_INTERVAL_MINUTES;
+        a.hunger = clamp(a.hunger + NIGHT_SANCTUARY_REST_HUNGER_PER_TICK);
+      }
+      next.clockMetabolismCarryMinutes = Math.round(carry * 100) / 100;
+    }
+  }
+  a.curiosity = clamp(a.curiosity + life.curiosityPerTick); next.tick++;
   advanceEnvironmentForCurrentTick(next, context.clock);
   // 健康：严重饥饿（>=85）开始缓慢损体力，顶格（100）后剧烈损体力；
   // 只有在安全进食或安稳休息（非赶路/非采摘、未透支、未受任何险地损耗、未受惊、精力>0且不饥饿）时才缓慢回血；归零即死亡，世界进入终态。
@@ -1863,7 +2031,12 @@ export function advance(world: World, action: Action, reason: string, life: Life
     next.dead = true;
     outcome += '；体力耗尽，倒下了';
   }
+  if (next.worldTimeMinutes === undefined) {
+    const curEnv = environmentOf(next, context.clock);
+    advanceSquirrels(next, next.tick, curEnv.season, curEnv.weather);
+  }
   outcome += advanceWildlife(world, next, effects, action.type);
+  outcome += advanceFrontierFauna(world, next, effects, life);
   validateWorld(next);
   const hasEffects = Object.keys(effects).length > 0;
   return { world: next, event: { tick: next.tick, action: structuredClone(action), reason, outcome: outcome + exhaustionNote + envNote + visitorNote + hazardNote, experience: { before: structuredClone(world.agent), after: structuredClone(a) }, ...(observation ? { observation } : {}), ...(hasEffects ? { effects } : {}) } };

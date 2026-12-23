@@ -17,6 +17,8 @@ const serverScript = resolve(repoRoot, 'src/web/server.ts');
 const rawArgs = process.argv.slice(2);
 let port = Number(process.env.PORT || 4317);
 let riverside = false;
+let valleyOnly = false;
+let forceFrontier = false;
 let worldSeed = '';
 let worldLayout = '';
 let worldPreset = '';
@@ -30,6 +32,10 @@ for (const arg of rawArgs) {
     riverside = true;
   } else if (arg === '--expedition') {
     riverside = false;
+  } else if (arg === '--valley') {
+    valleyOnly = true;
+  } else if (arg === '--frontier') {
+    forceFrontier = true;
   } else if (arg.startsWith('--seed=')) {
     worldSeed = arg.slice(7).trim();
   } else if (arg.startsWith('--layout=')) {
@@ -147,10 +153,12 @@ async function main(): Promise<void> {
   // Keep the legacy riverside entry on its original config and storage.
   const coreArgs = [
     ...(worldSeed ? [`--seed=${worldSeed}`] : (riverside ? [] : ['--expedition'])),
+    ...(valleyOnly ? ['--valley'] : []),
+    ...(forceFrontier ? ['--frontier'] : []),
     ...(worldLayout ? [`--layout=${worldLayout}`] : []),
     ...(worldPreset ? [`--preset=${worldPreset}`] : []),
   ];
-  const { sessionId, resolvedSeed } = webLaunch(coreArgs, process.env, repoRoot);
+  const { sessionId, resolvedSeed, settings } = webLaunch(coreArgs, process.env, repoRoot);
   // Forward the same random seed rather than rolling again in the child.
   if (resolvedSeed) {
     if (worldSeed) coreArgs.shift();
@@ -161,8 +169,9 @@ async function main(): Promise<void> {
   if (alreadyRunning) {
     console.log(`[play] 已核对 127.0.0.1:${port} 的存档与模型配置，复用该内核（关闭窗口时不会结束外部内核）。`);
   } else {
+    const frontierMode = Boolean(settings.initialWorld.frontier);
     const sceneLabel = worldSeed
-      ? `动态随机地区 seed=${worldSeed}${worldLayout ? ` / ${worldLayout}` : ''}${worldPreset ? ` / ${worldPreset}` : ''}`
+      ? `${frontierMode ? '旧林之外 151km² 流式大世界' : '动态随机地区'} seed=${worldSeed}${worldLayout ? ` / ${worldLayout}` : ''}${worldPreset ? ` / ${worldPreset}` : ''}`
       : (riverside ? '溪畔初始林' : '22×9 六区森林');
     console.log(`[play] 正在启动本地森林内核（127.0.0.1:${port}，${sceneLabel}）…`);
     managedCore = spawn(process.execPath, [serverScript, ...coreArgs], {

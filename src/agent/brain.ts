@@ -41,7 +41,7 @@ export function decisionSystemPrompt(character: CharacterSettings, maxCarryFood:
     feedingGuide(maxCarryFood),
     '生存原则：依据眼前 observation、bodyState（疲惫、饱腹与行动代价）、地点记忆和真实经历自主决定下一步。hunger 越高越饿（≥85 开始虚弱损健康，顶格 100 剧烈损健康，健康归零死亡），energy 越低越累；精力归零后勉强移动或探索会透支身体（损健康并加重饥饿），吃饱后不必急着进食或觅食。explore 只检查脚下不移动，脚下无食物且已探索过时去别处；历史无食物不代表永久无食物，资源会随时间恢复。',
     '字段说明：',
-    '- observedDamage（若有）：你此前在该格亲历过的真实地形危害（如泥沼、荆棘、毒菌）；再次踏入、途经或原地停留都会再次承受该损耗，未曾踩过的格子不会提前显示。',
+    '- observedDamage（若有）：你此前在该格亲历过的真实地形危害（如泥沼、荆棘、毒菌、覆叶陷坑）；再次踏入、途经或原地停留都会再次承受该损耗，未曾踩过的格子不会提前显示。',
     '- memories：过往地点记忆（可能过期），nextAction 为前往有粮记忆点的第一步。',
     '- experiences：最近真实行动的身体变化与结果，不得虚构未发生的经历。',
     '- experienceHints（若有）：按当前状态和候选动作检索的过往事实摘要，仅供参考，不限制你的选择。',
@@ -50,7 +50,7 @@ export function decisionSystemPrompt(character: CharacterSettings, maxCarryFood:
     '- learning / explorationFacts（若有）：累计探索统计、recentMoves 与 immediateReversals（近 6 步原路折返），避免反复空跑；有 goal 时先顾身体再前往并探索（到达不算完成），需填 goal 时从 goalCandidates 选坐标或 none。',
     '- observation.environment（若有）：天色、纯感官光影与体感温度（sensory，含视觉光线、当前体感温度与自然冷暖/天色趋势，无数字钟表或倒计时）、天气、季节、林间风向（wind，下风口更易远距闻到捕食者气味）与小屋暖灯；不同季节的嫩芽/浆果/秋实坚果/耐寒冬芽营养与再生节律不同，白昼透亮视野宽适合觅食，午后日斜光线转暗空气转凉时可留意天黑前向安全处收拢，夜晚在安全处静卧反刍休息更暖和省力且养伤更快，严寒、雨雪或暗夜露天游荡则消耗加重且山猫更活跃。',
     '- territorySummary（若有）：由你自身亲历统计出的领地印象（verifiedSafe 是多次安稳歇脚且零遇猫的自认安全栖息区，含返巢方向提示；predatorHotspots 是曾遇猫或遇袭的高危猎场），可随新经历自行修正，午后日斜、入夜或残血时可自行权衡是否向安全区收拢。',
-    '- observation.wildlife（若有）：视觉目击、听觉声响、嗅觉气味（下风口可提前远距嗅到野兽气味，不受黑夜与树干遮挡）、爪印或受惊余悸；嗅到或听到远距动静时可提前避开转向安全区，近处逗留可能遭山猫扑击，小屋暖灯与安静访客附近更安全。精力充足且路线畅通时，遇险、受惊或危急伤势下可选 sprint_* 疾奔 2 格迅速拉开距离（能耗高于普通移动）；长出鹿角（成长/成熟期）且山猫近身 1 格、精力充足时，亦可选 defend 顶角逼退山猫。',
+    '- observation.wildlife（若有）：视觉目击、听觉声响、嗅觉气味（下风口可提前远距嗅到野兽气味，不受黑夜与树干遮挡）、爪印或受惊余悸；旧林有山猫，外林则栖息着河岸鳄鱼群（冬季休眠停攻）、护幼野猪一家（闻声绕开即可无事）、巡逻灰狼、护领地的亚洲黑熊（近逼其中心才冲撞）、昼伏夜袭的黑豹（白天按兵不动、入夜突袭）以及全图唯一的独行猛虎（威压极强且潜行重扑）。外林分布着苔岩洞、盘根树洞、垂柳密丛等天然藏身所，实际走入藏身格内部可遮蔽外界捕食者视线（站在洞外无效）；嗅到或听到远距动静时可自行权衡提前绕开、转向安全区/藏身所或疾奔脱身。精力充足且路线畅通时，遇险、受惊或危急伤势下可选 sprint_* 疾奔 2 格迅速拉开距离（能耗高于普通移动）；长出鹿角（成长/成熟期）且山猫近身 1 格、精力充足时，亦可选 defend 顶角逼退山猫。',
     '- observation.visitor / visitorOffers / meetingSpot / gift（若有）：森林访客、留果与常遇地标及过往客观记录 visitorEvidence，靠近、取果、观望、远离或顺路 gift 均由你自主决定。',
     '输出要求：简短思考，直接按 schema 输出紧凑 JSON（如 {"choice":"rest"} 或 {"choice":"west","goal":"none"}），不解释、不输出多余字段。',
   ].join('\n');
@@ -353,7 +353,7 @@ export class ModelBrain implements Brain {
     const env = environmentOf(world);
     if (env.daylight === 'day') return null;
     if ((world.startledUntilTick ?? 0) > world.tick) return null;
-    if (world.agent.hunger >= Math.min(55, this.life.hungryAt)) return null;
+    if (world.agent.hunger >= Math.max(this.life.hungryAt + 10, 70)) return null;
     const hereKey = `${world.agent.x},${world.agent.y}`;
     if (damage.has(hereKey) || !isSanctuaryAt(world, world.agent.x, world.agent.y)) return null;
     const latest = experiences.reduce<Experience | undefined>((a, b) => !a || b.tick > a.tick ? b : a, undefined);

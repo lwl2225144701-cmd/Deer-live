@@ -11,7 +11,24 @@ export const MINUTES_PER_DAY = 24 * 60; // 1440
 export const DEFAULT_START_MINUTE = 6 * 60 + 30; // 06:30 清晨开局
 export const ECO_STEP_MINUTES = 30; // 生态再生/植物休养的基础时间粒度（30 游戏分钟 = 1 生态刻度）
 export const FREEZING_TEMP_C = 0;
-export const LIGHT_SLEEP_TIME_MULTIPLIER = 2.5; // 夜间非安全区但无危静卧的轻眠流速倍率（遇山猫三感异动立即惊醒）
+export const LIGHT_SLEEP_TIME_MULTIPLIER = 3; // 夜间非安全区但无危静卧的轻眠流速倍率（遇山猫三感异动立即惊醒）
+
+// V5.1 时钟驱动生理代谢与月龄成长常数（与模型响应速度彻底解耦）：
+// - 清醒基础代谢：每 20 游戏分钟 +1 饥饿（3 点/游戏小时，白天 13 小时约 +39）；
+// - 安全区夜间安眠反刍：每 90 游戏分钟 +1 饥饿（11 小时约 +7）；
+// - 林间草窝浅眠：每 45 游戏分钟 +1 饥饿（11 小时约 +14）；
+// - 普通移动/探索/休息 +0 饥饿，仅疾奔/顶角等剧烈发力额外 +1 饥饿；
+//   全天 24 小时总消耗约 50~65 饥饿，对应野生鹿早中晚 3 顿（寒冬/高耗日 4 顿）真实节律。
+export const AWAKE_HUNGER_INTERVAL_MINUTES = 20;
+export const SANCTUARY_SLEEP_HUNGER_INTERVAL_MINUTES = 90;
+export const LIGHT_SLEEP_HUNGER_INTERVAL_MINUTES = 45;
+export const EXERTION_EXTRA_HUNGER = 1;
+export const YEARLING_MONTH_FRACTION = 10 / 12; // 10 月龄：度过首个寒冬于次春长出初生短角
+export const STAG_MONTH_FRACTION = 18 / 12;     // 18 月龄：第 2 年秋末鹿角骨化分叉成熟
+export const GROWTH_FULL_HUNGER_MAX = 65;
+export const GROWTH_STUNTED_HUNGER_AT = 85;
+export const GROWTH_FULL_HEALTH_MIN = 60;
+export const GROWTH_STUNTED_HEALTH_BELOW = 40;
 
 export type ClockWeather = 'clear' | 'rain' | 'snow';
 export type ClockWind = 'west' | 'north' | 'east' | 'south';
@@ -25,11 +42,94 @@ export type WorldClockSettings = {
 };
 
 export const DEFAULT_WORLD_CLOCK_SETTINGS: WorldClockSettings = {
-  realSecondsPerGameDay: 240,
-  daysPerSeason: 8,
-  sleepTimeMultiplier: 4,
+  realSecondsPerGameDay: 600,
+  daysPerSeason: 6,
+  sleepTimeMultiplier: 6,
   minutesPerEvalStep: 30,
 };
+
+export type GrowthProgressSnapshot = {
+  stage: 'fawn' | 'yearling' | 'stag';
+  stageLabel: string;
+  growthDays: number;
+  ageMonths: number;
+  nextStage: 'yearling' | 'stag' | null;
+  nextStageDays: number | null;
+  progressPct: number;
+  growthRate: number;
+  nutritionStatus: 'thriving' | 'slowed' | 'stunted';
+  nutritionLabel: string;
+};
+
+export function growthRateForBody(hunger: number, health: number): number {
+  if (hunger >= GROWTH_STUNTED_HUNGER_AT || health < GROWTH_STUNTED_HEALTH_BELOW) return 0;
+  if (hunger >= GROWTH_FULL_HUNGER_MAX || health < GROWTH_FULL_HEALTH_MIN) return 0.5;
+  return 1;
+}
+
+export function growthMilestones(clock?: Partial<WorldClockSettings>): {
+  daysPerYear: number;
+  yearlingDays: number;
+  stagDays: number;
+} {
+  const cfg = sanitizeClockSettings(clock);
+  const daysPerYear = cfg.daysPerSeason * 4;
+  return {
+    daysPerYear,
+    yearlingDays: Math.round(daysPerYear * YEARLING_MONTH_FRACTION * 100) / 100,
+    stagDays: Math.round(daysPerYear * STAG_MONTH_FRACTION * 100) / 100,
+  };
+}
+
+export function growthStageFromDays(
+  growthDays: number,
+  clock?: Partial<WorldClockSettings>,
+): 'fawn' | 'yearling' | 'stag' {
+  const safeDays = Number.isFinite(growthDays) && growthDays > 0 ? growthDays : 0;
+  const { yearlingDays, stagDays } = growthMilestones(clock);
+  if (safeDays >= stagDays) return 'stag';
+  if (safeDays >= yearlingDays) return 'yearling';
+  return 'fawn';
+}
+
+export function describeGrowthProgress(
+  growthDays: number,
+  hunger: number,
+  health: number,
+  clock?: Partial<WorldClockSettings>,
+): GrowthProgressSnapshot {
+  const safeDays = Math.round(Math.max(0, Number.isFinite(growthDays) ? growthDays : 0) * 100) / 100;
+  const { daysPerYear, yearlingDays, stagDays } = growthMilestones(clock);
+  const stage = growthStageFromDays(safeDays, clock);
+  const stageLabel = stage === 'fawn' ? '林间幼鹿' : stage === 'yearling' ? '一岁成长鹿' : '成熟公鹿';
+  const ageMonths = Math.round((safeDays / Math.max(1, daysPerYear)) * 12 * 10) / 10;
+  const nextStage = stage === 'fawn' ? 'yearling' : stage === 'yearling' ? 'stag' : null;
+  const nextStageDays = stage === 'fawn' ? yearlingDays : stage === 'yearling' ? stagDays : null;
+  const progressPct = stage === 'fawn'
+    ? Math.min(100, Math.round((safeDays / Math.max(0.01, yearlingDays)) * 100))
+    : stage === 'yearling'
+      ? Math.min(100, Math.round(((safeDays - yearlingDays) / Math.max(0.01, stagDays - yearlingDays)) * 100))
+      : 100;
+  const growthRate = growthRateForBody(hunger, health);
+  const nutritionStatus = growthRate >= 1 ? 'thriving' : growthRate > 0 ? 'slowed' : 'stunted';
+  const nutritionLabel = nutritionStatus === 'thriving'
+    ? '营养充沛·正常发育'
+    : nutritionStatus === 'slowed'
+      ? '略饿或有伤·发育放缓'
+      : '极饿或重伤·发育停滞';
+  return {
+    stage,
+    stageLabel,
+    growthDays: safeDays,
+    ageMonths,
+    nextStage,
+    nextStageDays,
+    progressPct,
+    growthRate,
+    nutritionStatus,
+    nutritionLabel,
+  };
+}
 
 export type WorldClockSnapshot = {
   worldTimeMinutes: number;

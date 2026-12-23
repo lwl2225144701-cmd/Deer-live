@@ -33,6 +33,7 @@ var built: int = 0
 var retired: int = 0
 var max_work_us: int = 0
 var home: Solids
+var draw_refuge_solids: Callable
 var _local_key: Vector2i = UNSET
 # A harvested bush is the sole state retained for an unloaded glade. The
 # preview clock is measured in habitat steps, independent of frame counts.
@@ -323,21 +324,30 @@ func _cover(key: Vector2i) -> Node3D:
 			group.visible = _target_season != "winter"
 	# Independently seed the fruit so quality and render order cannot change it.
 	var fruit_rng: RandomNumberGenerator = _rng(key,3)
-	for i in 4:
-		var p: Vector2 = origin + Vector2(fruit_rng.randf_range(2,14),fruit_rng.randf_range(2,14))
-		if _edge(p.x,p.y) < 2.0:
-			continue
+	var p: Vector2 = berry_position(key,fruit_rng)
+	if p.is_finite():
 		var y: float = sample_height(p.x,p.y)
-		if y < 0.12 or y > 10.5:
-			continue
 		var xf: Transform3D = Transform3D(Basis(Vector3.UP,fruit_rng.randf_range(0,TAU)),Vector3(p.x,y-0.04,p.y))
 		_batch(patch,_templates.briar,[xf])
 		_batch(patch,_templates.fruit,[xf])
 		var berries: MultiMeshInstance3D = patch.get_child(-1)
 		berries.name = "Fruit"
 		berries.visible = not _fruit_due.has(key) and _target_season != "winter"
-		break
 	return patch
+
+
+func berry_position(key: Vector2i, fruit_rng: RandomNumberGenerator = null) -> Vector2:
+	if fruit_rng==null:
+		fruit_rng = _rng(key,3)
+	var origin: Vector2 = Vector2(key)*COVER_SIDE
+	for i in 4:
+		var p: Vector2 = origin + Vector2(fruit_rng.randf_range(2,14),fruit_rng.randf_range(2,14))
+		if _edge(p.x,p.y) < 2.0:
+			continue
+		var y: float = sample_height(p.x,p.y)
+		if y>=0.12 and y<=10.5:
+			return p
+	return Vector2.INF
 
 
 func season_at(tick: int) -> void:
@@ -474,6 +484,8 @@ func clearance_at(cell: Vector2i) -> void:
 	var trunk: Node3D = Node3D.new()
 	for z in range(first.y,last.y+1):
 		for x in range(first.x,last.x+1):
+			if draw_refuge_solids.is_valid():
+				draw_refuge_solids.call(local,Vector2i(x,z),trunk)
 			var groves: Array = _trees(Vector2i(x,z))
 			for species in groves.size():
 				for pose: Transform3D in groves[species]:
@@ -481,3 +493,22 @@ func clearance_at(cell: Vector2i) -> void:
 					local._box(trunk,Vector2.ZERO,Vector2.ONE*BARK[species],true)
 	trunk.free()
 	solids = local
+
+
+# Soft moonlight keeps dark coats readable at the edge of the trees. Use
+# the existing directional light, with no extra shadow maps or local lights.
+func _update_atmosphere(delta: float) -> void:
+	var last_sky: Array[float] = _last_atmo_sig
+	super._update_atmosphere(delta)
+	if last_sky == _last_atmo_sig:
+		return
+	# Work from the same daylight targets as the parent on every blend.
+	# Avoid repeatedly scaling a field when the parent skips a clean frame.
+	if _night_blend>0.001:
+		var night: float = _night_blend
+		var moon: float = 0.58*(1.0-_rain_blend*0.38)*(1.0-_snow_blend*0.14)
+		_sun_light.light_energy = lerpf(_sun_light.light_energy,moon,night)
+		_env_res.ambient_light_energy = lerpf(_env_res.ambient_light_energy,0.37,night)
+	_env_res.ambient_light_sky_contribution = lerpf(0.75,0.30,_night_blend)
+	_env_res.ambient_light_color = Color(0.79,0.83,0.87).lerp(Color(0.48,0.64,0.88),_night_blend)
+	_env_res.tonemap_exposure = lerpf(0.98,1.51,_night_blend)

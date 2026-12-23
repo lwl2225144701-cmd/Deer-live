@@ -1,9 +1,15 @@
 // Units in this table are grid coordinates, except for fallen timber and saplings
 // (metres). Godot consumes the same table. One logical step spans three metres.
 import woodland from './woodland.json' with {type:'json'};
+import { inWorldBounds, outerFooting, type FrontierState } from './frontier.ts';
 
 export type Cell = { x: number; y: number };
-type MapData = { places: readonly (Cell & {name:string; capacity:number})[] };
+type MapData = {
+  width?: number;
+  height?: number;
+  frontier?: FrontierState;
+  places: readonly (Cell & {name:string; capacity:number})[];
+};
 export function channel(w: MapData) {
   const stream = w.places.find(p => /溪流$/.test(p.name));
   const bridge = w.places.find(p => /浅滩$/.test(p.name));
@@ -12,11 +18,14 @@ export function channel(w: MapData) {
 }
 
 export function footing(w: MapData, x: number, y: number) {
+  if (w.frontier && w.width !== undefined && w.height !== undefined && (x < 0 || x >= w.width || y < 0 || y >= w.height)) {
+    return outerFooting(w.frontier, x, y);
+  }
   const river = channel(w);
   const p = w.places.find(q => q.x === x && q.y === y);
   if (river && x === river.x) {
     if (y === river.bridge) return 'bridge';
-    if (y === river.ford || (p?.capacity ?? 0) > 0) return 'ford';
+    if (y === river.ford || (p?.capacity ?? 0) > 0 || (p && /涉水滩$|浅滩$/.test(p.name))) return 'ford';
     return 'deep';
   }
   if (p && /溪流$|池塘$|浅池$|深水$|悬崖$/.test(p.name)) return 'deep';
@@ -27,7 +36,8 @@ export function canStep(w: MapData, a:Cell, b:Cell) {
   // Existing saves on a newly blocked tile may still step ashore.
   if (footing(w,b.x,b.y) === 'deep') return false;
   const river = channel(w);
-  return !river || a.x !== river.x || b.x !== river.x;
+  const insideCoreY = a.y >= 0 && b.y >= 0 && (w.height === undefined || (a.y < w.height && b.y < w.height));
+  return !river || !insideCoreY || a.x !== river.x || b.x !== river.x;
 }
 
 // Two-tile burst sprint along a cardinal axis: requires firm, unobstructed ground across both cells.
@@ -35,8 +45,7 @@ export function canSprint(w: MapData & { width: number; height: number }, from: 
   if (!Number.isInteger(dx) || !Number.isInteger(dy) || Math.abs(dx) + Math.abs(dy) !== 1) return null;
   const mid: Cell = { x: from.x + dx, y: from.y + dy };
   const dest: Cell = { x: from.x + dx * 2, y: from.y + dy * 2 };
-  if (mid.x < 0 || mid.x >= w.width || mid.y < 0 || mid.y >= w.height) return null;
-  if (dest.x < 0 || dest.x >= w.width || dest.y < 0 || dest.y >= w.height) return null;
+  if (!inWorldBounds(w, mid.x, mid.y) || !inWorldBounds(w, dest.x, dest.y)) return null;
   if (!canStep(w, from, mid) || !canStep(w, mid, dest)) return null;
   if (footing(w, mid.x, mid.y) === 'ford' || footing(w, dest.x, dest.y) === 'ford') return null;
   if (!clearLine(w, from, dest, false)) return null;
@@ -76,7 +85,8 @@ export function clearLine(w:MapData,a:Cell,b:Cell, leap=false) {
   }
   const river=channel(w);
   if (!river) return true;
-  if (leap && Math.min(a.x,b.x) <= river.x+1 && Math.max(a.x,b.x) >= river.x-1) return false;
+  const inValleyY = Math.max(a.y, b.y) >= 0 && Math.min(a.y, b.y) < (w.height ?? 20);
+  if (leap && inValleyY && Math.min(a.x,b.x) <= river.x+1 && Math.max(a.x,b.x) >= river.x-1) return false;
   // Willows move laterally with the banks. Allow for the bend, trunk lean
   // and clearance from the nearest forage point.
   for (const [x,y] of woodland.willow) {

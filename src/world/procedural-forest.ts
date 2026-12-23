@@ -731,9 +731,11 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
     if (isWinterMeadow) protectedWinterKeys.add(posKey(pos.x, pos.y));
   }
 
-  // 6.5) 天然避敌安全地形（不设富集食物，绝不提前剧透给小鹿，由小鹿凭安稳休息履历自行发现）：
-  // 西/中侧 1 处 + 中东林区 1 处（大地图 width >= 16），与林间小屋构成东西三点栖息网络，确保小鹿在东半区活动时日落前也可就近归巢。
-  const sanctuaryPos = pickCell(
+  // 6.5) 天然避敌安全地形（不设食物、且半径内严格不包住任何食源点，绝不变成"床头自助餐"，绝不提前剧透给小鹿）：
+  // 全部统一使用 radius=1 紧凑避风洼地，既不堵死山猫巡游通道，又让西/中/东高地均有可住出来的安全过夜点。
+  const coversFood = (x: number, y: number, r: number) =>
+    places.some(p => p.capacity > 0 && manhattan(x, y, p.x, p.y) <= r);
+  const pickWestSanctuary = (strictNoFood: boolean) => pickCell(
     Math.min(streamBand.xStart, berryBand.xStart),
     Math.max(streamBand.xEnd, berryBand.xEnd),
     1,
@@ -742,9 +744,11 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
       minDist: 2,
       avoid: (x, y) => x === streamX
         || manhattan(x, y, shelterPlace.x, shelterPlace.y) <= 3
-        || (cavePos !== null && manhattan(x, y, cavePos.x, cavePos.y) < 7),
+        || (cavePos !== null && manhattan(x, y, cavePos.x, cavePos.y) < 7)
+        || (strictNoFood && coversFood(x, y, 1)),
     },
   );
+  const sanctuaryPos = pickWestSanctuary(true) ?? pickWestSanctuary(false);
   if (sanctuaryPos) {
     const sName = uniqueName(NAME_POOLS.sanctuarySpot, '避风石凹');
     const sKind = sName.includes('洲') ? 'cove' : sName.includes('谷') || sName.includes('坞') ? 'glade' : 'hollow';
@@ -759,12 +763,12 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
   }
   if (width >= 16) {
     // 无论 valley-anchored 还是 free-topology 乱序拓扑，都在与小屋相对的另一半林区补设第 2 处天然安全中继点，
-    // 并优先远离山猫洞口与西侧安全区，确保大地图东西两端都有可被小鹿住出来的安全栖息点。
+    // 优先远离山猫洞口、西侧安全区以及周边食源点。
     const shelterOnWest = shelterPlace.x < width / 2;
     const farXStart = shelterOnWest ? Math.floor(width * 0.5) : 1;
     const farXEnd = shelterOnWest ? width - 2 : Math.floor(width * 0.5);
     const farMinY = Math.min(height - 2, Math.max(1, Math.floor(height * 0.55)));
-    const pickFarSanctuary = (minCaveDist: number, yMin: number, yMax: number, minDist: number) => pickCell(
+    const pickFarSanctuary = (minCaveDist: number, yMin: number, yMax: number, minDist: number, strictNoFood: boolean) => pickCell(
       farXStart,
       farXEnd,
       yMin,
@@ -774,15 +778,16 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
         avoid: (x, y) => x === streamX
           || manhattan(x, y, shelterPlace.x, shelterPlace.y) < 8
           || (sanctuaryPos !== null && manhattan(x, y, sanctuaryPos.x, sanctuaryPos.y) < 5)
-          || (cavePos !== null && manhattan(x, y, cavePos.x, cavePos.y) < minCaveDist),
+          || (cavePos !== null && manhattan(x, y, cavePos.x, cavePos.y) < minCaveDist)
+          || (strictNoFood && coversFood(x, y, 1)),
       },
     );
-    const eastSanctuaryPos = pickFarSanctuary(6, farMinY, height - 2, 2)
-      ?? pickFarSanctuary(6, 1, height - 2, 2)
-      ?? pickFarSanctuary(5, farMinY, height - 2, 2)
-      ?? pickFarSanctuary(5, 1, height - 2, 2)
-      ?? pickFarSanctuary(5, farMinY, height - 1, 1)
-      ?? pickFarSanctuary(5, 0, height - 1, 1);
+    const eastSanctuaryPos = pickFarSanctuary(6, farMinY, height - 2, 2, true)
+      ?? pickFarSanctuary(6, 1, height - 2, 2, true)
+      ?? pickFarSanctuary(5, farMinY, height - 2, 2, true)
+      ?? pickFarSanctuary(5, 1, height - 2, 2, true)
+      ?? pickFarSanctuary(5, 0, height - 1, 1, true)
+      ?? pickFarSanctuary(5, 0, height - 1, 1, false);
     if (eastSanctuaryPos) {
       const sName = uniqueName(NAME_POOLS.sanctuarySpot, '背风林坞');
       const sKind = sName.includes('洲') ? 'cove' : sName.includes('谷') || sName.includes('坞') ? 'glade' : 'hollow';
@@ -795,25 +800,29 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
         sanctuary: { radius: 1, kind: sKind },
       });
     }
-    // 大型林谷（width >= 18）在最远端高地花甸边缘再补 1 处背风安全窝（radius=2），确保小鹿深入高地觅食时日落前也有可住出来的过夜避风处。
+    // 大型林谷（width >= 18）在最远端高地花甸边缘补 1 处紧凑安全窝（radius=1，且不覆盖任何食物点），
+    // 让小鹿深入高地时有处避风过夜，但白天必须踏出安全窝才能觅食。
     if (width >= 18) {
       const highlandXStart = shelterOnWest ? Math.floor(width * 0.78) : 1;
       const highlandXEnd = shelterOnWest ? width - 2 : Math.floor(width * 0.22);
-      const pickHighlandSanctuary = (minCaveDist: number, minDist: number) => pickCell(
+      const pickHighlandSanctuary = (minCaveDist: number, minDist: number, strictNoFood: boolean) => pickCell(
         highlandXStart,
         highlandXEnd,
-        1,
-        height - 2,
+        0,
+        height - 1,
         {
           minDist,
           avoid: (x, y) => x === streamX
             || manhattan(x, y, shelterPlace.x, shelterPlace.y) < 10
             || (sanctuaryPos !== null && manhattan(x, y, sanctuaryPos.x, sanctuaryPos.y) < 6)
             || (eastSanctuaryPos !== null && manhattan(x, y, eastSanctuaryPos.x, eastSanctuaryPos.y) < 5)
-            || (cavePos !== null && manhattan(x, y, cavePos.x, cavePos.y) < minCaveDist),
+            || (cavePos !== null && manhattan(x, y, cavePos.x, cavePos.y) < minCaveDist)
+            || (strictNoFood && coversFood(x, y, 1)),
         },
       );
-      const highlandPos = pickHighlandSanctuary(6, 2) ?? pickHighlandSanctuary(5, 1) ?? pickHighlandSanctuary(4, 1);
+      const highlandPos = pickHighlandSanctuary(6, 2, true)
+        ?? pickHighlandSanctuary(5, 1, true)
+        ?? pickHighlandSanctuary(4, 1, true);
       if (highlandPos) {
         const sName = uniqueName(NAME_POOLS.sanctuarySpot, '密林幽谷');
         const sKind = sName.includes('洲') ? 'cove' : sName.includes('谷') || sName.includes('坞') ? 'glade' : 'hollow';
@@ -823,7 +832,7 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
           name: sName,
           food: 0,
           capacity: 0,
-          sanctuary: { radius: 2, kind: sKind },
+          sanctuary: { radius: 1, kind: sKind },
         });
       }
     }

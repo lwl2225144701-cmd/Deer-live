@@ -1,4 +1,5 @@
 import { canStep, clearLine, footing } from './passage.ts';
+import { inWorldBounds, outerSanctuaryAt } from './frontier.ts';
 import type { LifeSettings } from '../config/settings.ts';
 import { cottageOf, environmentOf, type Action, type World, type EventEffects } from './world.ts';
 
@@ -39,8 +40,7 @@ function predatorRhythm(daylight: 'day' | 'dusk' | 'night'): { wakeThreshold: nu
 const clampHunger = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 export type PredatorTrail = Cell & { tick: number; dx: number; dy: number; ground: 'snow' | 'mud' };
 const distance = (a: Cell, b: Cell) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-const inside = (w: World, p: Cell) => p && Number.isSafeInteger(p.x) && Number.isSafeInteger(p.y)
-  && p.x >= 0 && p.x < w.width && p.y >= 0 && p.y < w.height;
+const inside = (w: World, p: Cell) => Boolean(p && inWorldBounds(w, p.x, p.y));
 const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
 
 function appendPredatorTrail(trails: PredatorTrail[], trail: PredatorTrail): PredatorTrail[] {
@@ -76,6 +76,7 @@ function shelterMargin(w: World, pos: Cell) {
       if (m < natural) natural = m;
     }
   }
+  if (outerSanctuaryAt(w, pos.x, pos.y)) natural = Math.min(natural, 0);
   return Math.min(house, guest, natural);
 }
 
@@ -392,36 +393,35 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
       return '';
     }
     cat.mode = 'watch';
-    // 真实欧亚猞猁昼伏夜出节律：正午非极饿时更偏伏卧省力，黄昏与夜间则积极出猎巡游。
-    if (day && hunger < DESPERATE_HUNGER && old.tick % 3 !== 0) return '';
-    const route = day ? [{ x: Math.floor(old.width*0.55), y: Math.min(old.height-2,nest.y+2) },nest]
-      : [...old.places.filter(s => s.capacity>0 && shelterMargin(old,s)>0).sort((a,b)=>a.x-b.x),
-        {x:old.width-2,y:old.height-2},nest];
-    if (distance(p,route[p.waypoint%route.length]) <= 1) cat.waypoint++;
-    goal = route[cat.waypoint%route.length];
+    // 真实欧亚猞猁昼伏夜出节律：白天半速巡视领地，黄昏与夜间全速出猎巡游。
+    if (day && hunger < DESPERATE_HUNGER && old.tick % 2 !== 0) return '';
+    const route = patrolRoute(old, day, nest);
+    let wp = p.waypoint;
+    let chosenGoal = route[((wp % route.length) + route.length) % route.length];
+    let skipped = 0;
+    while (skipped < route.length && distance(p, chosenGoal) <= 1) {
+      wp++;
+      skipped++;
+      chosenGoal = route[((wp % route.length) + route.length) % route.length];
+    }
+    cat.waypoint = wp;
+    goal = chosenGoal;
     cat.mode = 'patrol';
   }
   // Breadth-first walk permits a detour to the bridge without tunnelling
   // through water. Inside a newly lit refuge only outward steps are legal.
-  const queue: {pos:Cell;first?:Cell}[] = [{pos:p}];
-  const visited = new Set([p.y*old.width+p.x]);
-  let dest: Cell | undefined;
-  for (let i=0;i<queue.length;i++) {
-    const {pos,first} = queue[i];
-    if (distance(pos,goal) === 0) { dest = first; break; }
-    for (const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]) {
-      const q = {x:pos.x+dx,y:pos.y+dy};
-      const id = q.y*old.width+q.x;
-      if (!inside(old,q) || visited.has(id) || !canStep(old,pos,q)) continue;
-      if (distance(q,next.agent) === 0 && distance(q,goal) !== 0) continue;
-      const boundary = shelterMargin(next,q);
-      if (margin <= 0) {
-        if (boundary > margin && (!dest || distance(q,goal)<distance(dest,goal))) dest = q;
-        continue;
+  let dest = bfsFirstStep(next, p, goal, margin);
+  if (!dest && cat.mode === 'patrol') {
+    const route = patrolRoute(old, day, nest);
+    for (let tries = 1; tries < route.length && !dest; tries++) {
+      const altWp = cat.waypoint + tries;
+      const altGoal = route[((altWp % route.length) + route.length) % route.length];
+      if (distance(p, altGoal) <= 1) continue;
+      const altDest = bfsFirstStep(next, p, altGoal, margin);
+      if (altDest && distance(altDest, next.agent) > 0) {
+        cat.waypoint = altWp;
+        dest = altDest;
       }
-      if (boundary <= 0) continue;
-      visited.add(id);
-      queue.push({pos:q,first:first ?? q});
     }
   }
   if (!dest || distance(dest,next.agent) === 0) {
@@ -444,6 +444,172 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
     });
   }
   return '';
+}
+
+function patrolRoute(world: World, day: boolean, nest: Cell): Cell[] {
+  const coreTerritorial = world.width >= 36;
+  const validSpots = world.places
+    .filter(s => s.capacity > 0
+      && (!coreTerritorial || (s.x <= 26 && s.y <= 11))
+      && shelterMargin(world, s) > 0
+      && footing(world, s.x, s.y) !== 'deep')
+    .sort((a, b) => a.x - b.x || a.y - b.y);
+  const candidates: Cell[] = [];
+  if (day) {
+    // 白天在安全区外的 3–4 处领地要点与巢穴之间巡游（绝不把安全区或深水当航点，避免原地卡死）
+    if (validSpots.length > 0) {
+      const picks = [
+        validSpots[Math.floor(validSpots.length * 0.35)],
+        validSpots[Math.floor(validSpots.length * 0.65)],
+        validSpots[validSpots.length - 1],
+      ];
+      for (const s of picks) {
+        if (s && !candidates.some(c => c.x === s.x && c.y === s.y)) candidates.push({ x: s.x, y: s.y });
+      }
+    }
+    const patrolSpanX = coreTerritorial ? 22 : world.width;
+    const patrolSpanY = coreTerritorial ? 9 : world.height;
+    const midCandidate = { x: Math.floor(patrolSpanX * 0.55), y: Math.min(patrolSpanY - 2, nest.y + 2) };
+    if (inside(world, midCandidate) && shelterMargin(world, midCandidate) > 0 && footing(world, midCandidate.x, midCandidate.y) !== 'deep'
+      && !candidates.some(c => c.x === midCandidate.x && c.y === midCandidate.y)) {
+      candidates.unshift(midCandidate);
+    }
+  } else {
+    for (const s of validSpots) candidates.push({ x: s.x, y: s.y });
+    const flank = coreTerritorial
+      ? { x: 20, y: 7 }
+      : { x: world.width - 2, y: world.height - 2 };
+    if (inside(world, flank) && shelterMargin(world, flank) > 0 && footing(world, flank.x, flank.y) !== 'deep') {
+      candidates.push(flank);
+    }
+  }
+  if (inside(world, nest) && shelterMargin(world, nest) > 0 && footing(world, nest.x, nest.y) !== 'deep') {
+    candidates.push(nest);
+  }
+  return candidates.length ? candidates : [nest];
+}
+
+function bfsFirstStep(world: World, start: Cell, goal: Cell, margin: number): Cell | undefined {
+  const queue: { pos: Cell; first?: Cell }[] = [{ pos: start }];
+  const visited = new Set<string>([`${start.x},${start.y}`]);
+  const maxNodes = 1200;
+  let fallbackOutward: Cell | undefined;
+  for (let i = 0; i < queue.length && visited.size <= maxNodes; i++) {
+    const { pos, first } = queue[i];
+    if (distance(pos, goal) === 0) return first;
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const q = { x: pos.x + dx, y: pos.y + dy };
+      const id = `${q.x},${q.y}`;
+      if (!inside(world, q) || visited.has(id) || !canStep(world, pos, q)) continue;
+      if (world.frontier && (q.x < -4 || q.x >= world.width + 4 || q.y < -4 || q.y >= world.height + 4)) continue;
+      if (distance(q, world.agent) === 0 && distance(q, goal) !== 0) continue;
+      const boundary = shelterMargin(world, q);
+      if (margin <= 0) {
+        if (boundary > margin && (!fallbackOutward || distance(q, goal) < distance(fallbackOutward, goal))) {
+          fallbackOutward = q;
+        }
+        continue;
+      }
+      if (boundary <= 0) continue;
+      visited.add(id);
+      queue.push({ pos: q, first: first ?? q });
+    }
+  }
+  return fallbackOutward;
+}
+
+// 独立实时领地巡游心跳：当小鹿在思考间隙或安全区安眠期间，山猫照常在领地内真实巡视（不冻结成雕像）；
+// 严格不越入安全区、不绕过 MAX_PULSES_PER_TICK 发动偷袭扑咬，若巡游途中目击安全区外的小鹿则切为 stalk 交由战斗脉冲接管。
+export function advancePredatorAmbientPatrol(world: World, life: LifeSettings): { world: World; changed: boolean } {
+  if (life.predators === 0 || world.dead) return { world, changed: false };
+  const p = world.predators?.[0];
+  if (!p || p.mode === 'retreat' || p.mode === 'pounce' || p.mode === 'miss' || p.cooldown > 0) {
+    return { world, changed: false };
+  }
+  const env = environmentOf(world);
+  const day = env.daylight === 'day';
+  const nest = den(world);
+  const hunger = p.hunger ?? DEFAULT_PREDATOR_HUNGER;
+  const stamina = p.stamina ?? 100;
+  const atDen = distance(p, nest) <= 1;
+  const { wakeThreshold } = predatorRhythm(env.daylight);
+  const sated = hunger <= SATED_HUNGER || (atDen && p.mode === 'watch' && hunger < wakeThreshold);
+  const deerInShelter = shelterMargin(world, world.agent) <= 0;
+  const range = (day ? 5 : 7) + (hunger >= DESPERATE_HUNGER ? 1 : 0);
+  const dist = distance(p, world.agent);
+  const seenOutside = !deerInShelter && dist <= range && clearLine(world, p, world.agent);
+  // 已看见安全区外的小鹿或正在追击锁定时，交由 1.4s 战斗脉冲处理，不叠加双步
+  if (seenOutside || ((p.lockTicks ?? 0) > 0 && !deerInShelter)) {
+    return { world, changed: false };
+  }
+
+  const next = structuredClone(world);
+  const cat = next.predators![0];
+  const trails = (next.predatorTrails ?? []).filter(t => next.tick - t.tick < 8);
+  next.predatorTrails = trails;
+  cat.stamina = Math.min(100, stamina + 3);
+  cat.hunger = clampHunger(hunger + (day ? 0 : 1));
+
+  if (sated) {
+    if (atDen) {
+      if (cat.mode !== 'watch') {
+        cat.mode = 'watch';
+        return { world: next, changed: true };
+      }
+      return { world, changed: false };
+    }
+    const stepHome = bfsFirstStep(next, p, nest, shelterMargin(next, p));
+    if (!stepHome || distance(stepHome, next.agent) === 0) return { world, changed: false };
+    cat.x = stepHome.x;
+    cat.y = stepHome.y;
+    cat.mode = 'watch';
+    cat.steppedAtTick = next.tick;
+    return { world: next, changed: true };
+  }
+
+  const route = patrolRoute(next, day, nest);
+  let wp = p.waypoint;
+  let dest: Cell | undefined;
+  const margin = shelterMargin(next, p);
+  for (let tries = 0; tries < route.length; tries++) {
+    const idx = ((wp % route.length) + route.length) % route.length;
+    const target = route[idx];
+    if (distance(p, target) <= 1) {
+      wp++;
+      continue;
+    }
+    const candidate = bfsFirstStep(next, p, target, margin);
+    if (candidate && distance(candidate, next.agent) > 0) {
+      dest = candidate;
+      break;
+    }
+    wp++;
+  }
+  if (!dest) return { world, changed: false };
+
+  cat.waypoint = wp;
+  cat.x = dest.x;
+  cat.y = dest.y;
+  cat.steppedAtTick = next.tick;
+  const newDist = distance(cat, next.agent);
+  if (!deerInShelter && newDist <= range && clearLine(next, cat, next.agent)) {
+    cat.mode = 'stalk';
+    cat.lastSeen = { x: next.agent.x, y: next.agent.y, tick: next.tick };
+  } else {
+    cat.mode = 'patrol';
+  }
+  const muddy = env.weather === 'rain' || world.places.some(s => distance(s, p) <= 1 && /湿地|泥沼|浅滩|溪流/.test(s.name));
+  if (muddy || env.weather === 'snow' || env.season === 'winter') {
+    next.predatorTrails = appendPredatorTrail(trails, {
+      x: p.x,
+      y: p.y,
+      dx: cat.x - p.x,
+      dy: cat.y - p.y,
+      tick: next.tick,
+      ground: env.weather === 'snow' || env.season === 'winter' ? 'snow' : 'mud',
+    });
+  }
+  return { world: next, changed: true };
 }
 
 export const MAX_PULSES_PER_TICK = 2;
@@ -538,15 +704,16 @@ export function advancePredatorPulse(world: World, life: LifeSettings): Predator
   if (distance(p, goal) === 0) return { world, changed: false };
 
   const queue: { pos: Cell; first?: Cell }[] = [{ pos: p }];
-  const visited = new Set([p.y * world.width + p.x]);
+  const visited = new Set<string>([`${p.x},${p.y}`]);
   let dest: Cell | undefined;
-  for (let i = 0; i < queue.length; i++) {
+  for (let i = 0; i < queue.length && visited.size <= 1200; i++) {
     const { pos, first } = queue[i];
     if (distance(pos, goal) === 0) { dest = first; break; }
     for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
       const q = { x: pos.x + dx, y: pos.y + dy };
-      const id = q.y * world.width + q.x;
+      const id = `${q.x},${q.y}`;
       if (!inside(world, q) || visited.has(id) || !canStep(world, pos, q)) continue;
+      if (world.frontier && (q.x < -4 || q.x >= world.width + 4 || q.y < -4 || q.y >= world.height + 4)) continue;
       if (distance(q, next.agent) === 0 && distance(q, goal) !== 0) continue;
       if (shelterMargin(next, q) <= 0) continue;
       visited.add(id);

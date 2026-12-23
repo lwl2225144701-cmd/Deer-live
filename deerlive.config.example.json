@@ -15,9 +15,9 @@
     "visionRadius": 1
   },
   "clock": {
-    "realSecondsPerGameDay": 240,
-    "daysPerSeason": 8,
-    "sleepTimeMultiplier": 4,
+    "realSecondsPerGameDay": 600,
+    "daysPerSeason": 6,
+    "sleepTimeMultiplier": 6,
     "minutesPerEvalStep": 30
   },
   "memory": {

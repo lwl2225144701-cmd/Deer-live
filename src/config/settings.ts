@@ -6,6 +6,12 @@ import {
   parseProceduralPreset,
   type ProceduralForestResult,
 } from '../world/procedural-forest.ts';
+import {
+  expandToFrontierWorld,
+  type FrontierHazardKind,
+  type FrontierState,
+  type SquirrelState,
+} from '../world/frontier.ts';
 import { isValidFoodKind, isValidSanctuary, type FoodKind, type PlaceSanctuary } from '../world/ecology.ts';
 import { DEFAULT_WORLD_CLOCK_SETTINGS, type WorldClockSettings } from '../world/clock.ts';
 
@@ -18,11 +24,19 @@ export type PlaceSettings = {
   capacity: number;
   foodRegrowEveryTicks?: number;
   hazard?: { hunger?: number; energy?: number; health?: number };
+  hazardKind?: FrontierHazardKind;
   foodCycle?: { period: number; open: number; phase?: number };
   sanctuary?: PlaceSanctuary;
   foodKind?: FoodKind;
 };
-export type InitialWorldSettings = { width: number; height: number; agent: AgentSettings; places: PlaceSettings[] };
+export type InitialWorldSettings = {
+  width: number;
+  height: number;
+  agent: AgentSettings;
+  places: PlaceSettings[];
+  frontier?: FrontierState;
+  squirrels?: SquirrelState[];
+};
 export type WorldSettings = { width: number; height: number; foodRegrowEveryTicks: number; places: PlaceSettings[] };
 export type CharacterSettings = {
   name: string; species: string; lifeStage: string; description: string; motivation: string;
@@ -155,7 +169,8 @@ export function validateSettings(s: Settings): void {
   for (const key of ['species', 'lifeStage', 'description', 'motivation'] as const) text(s.character[key], `character.${key}`, 2000);
   const occupied = new Set<string>();
   for (const p of w.places) {
-    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => !['x', 'y', 'name', 'food', 'capacity', 'foodRegrowEveryTicks', 'hazard', 'foodCycle', 'sanctuary', 'foodKind'].includes(k))) throw new Error('world.places 地点字段无效');
+    if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => !['x', 'y', 'name', 'food', 'capacity', 'foodRegrowEveryTicks', 'hazard', 'hazardKind', 'foodCycle', 'sanctuary', 'foodKind'].includes(k))) throw new Error('world.places 地点字段无效');
+    if (p.hazardKind !== undefined && !['pit', 'thorn', 'spores', 'bog'].includes(p.hazardKind)) throw new Error('world.places.hazardKind 字段无效');
     if (p.sanctuary !== undefined && !isValidSanctuary(p.sanctuary)) throw new Error('world.places.sanctuary 字段无效');
     if (p.foodKind !== undefined && !isValidFoodKind(p.foodKind)) throw new Error('world.places.foodKind 字段无效');
     text(p.name, 'world.places.name'); point(p, 'world.places');
@@ -261,15 +276,26 @@ export function loadSettings(env: NodeJS.ProcessEnv = process.env, cwd = process
   let worldPath: string | null;
   let world: WorldSettings;
   let procedural: ProceduralForestResult | null = null;
+  let initialFrontier: FrontierState | undefined;
+  let initialSquirrels: SquirrelState[] | undefined;
   if (proceduralSeed !== null) {
     const layout = parseProceduralLayout(env.DEER_LIVE_WORLD_LAYOUT, 'valley-anchored');
     const preset = parseProceduralPreset(env.DEER_LIVE_WORLD_PRESET, 'balanced');
     const width = parseOptionalWorldDim(env.DEER_LIVE_WORLD_WIDTH, 'DEER_LIVE_WORLD_WIDTH', 12, 40);
     const height = parseOptionalWorldDim(env.DEER_LIVE_WORLD_HEIGHT, 'DEER_LIVE_WORLD_HEIGHT', 6, 20);
-    procedural = generateProceduralForest({ seed: proceduralSeed, layout, preset, width, height });
+    const wantFrontier = env.DEER_LIVE_WORLD_FRONTIER === '1' && width === undefined && height === undefined && layout === 'valley-anchored';
+    const baseProcedural = generateProceduralForest({ seed: proceduralSeed, layout, preset, width, height });
+    if (wantFrontier) {
+      const expanded = expandToFrontierWorld(baseProcedural);
+      procedural = expanded;
+      initialFrontier = expanded.frontier;
+      initialSquirrels = expanded.squirrels;
+    } else {
+      procedural = baseProcedural;
+    }
     world = procedural.world;
     character.initial = { ...character.initial, x: procedural.spawn.x, y: procedural.spawn.y };
-    worldPath = `procedural:seed=${procedural.seed},layout=${procedural.layout},preset=${procedural.preset}`;
+    worldPath = `procedural:seed=${procedural.seed},layout=${procedural.layout},preset=${procedural.preset}${wantFrontier ? ',frontier=1' : ''}`;
   } else {
     worldPath = env.DEER_LIVE_WORLD_FILE
       ? resolve(cwd, env.DEER_LIVE_WORLD_FILE)
@@ -277,6 +303,8 @@ export function loadSettings(env: NodeJS.ProcessEnv = process.env, cwd = process
     world = worldPath ? readConfig(worldPath, DEFAULT_WORLD) : structuredClone(DEFAULT_WORLD);
   }
   const settings = assemble(runtime, world, character);
+  if (initialFrontier) settings.initialWorld.frontier = structuredClone(initialFrontier);
+  if (initialSquirrels) settings.initialWorld.squirrels = structuredClone(initialSquirrels);
   if (env.DEER_LIVE_PREDATORS !== undefined) {
     if (!['0','1'].includes(env.DEER_LIVE_PREDATORS)) throw new Error('DEER_LIVE_PREDATORS 必须为 0 或 1');
     settings.life.predators = env.DEER_LIVE_PREDATORS === '1' ? 1 : 0;

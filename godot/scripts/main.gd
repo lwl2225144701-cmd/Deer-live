@@ -4,7 +4,7 @@ extends Node
 # Root scene coordinator wiring CoreClient <-> ForestWorld3D <-> StorybookHUD.
 # Keeps all simulation, memory, SQLite persistence, and LLM logic inside Node/TS Core (src/).
 
-const ForestWorld3DScript = preload("res://scripts/forest_world_3d.gd")
+const ForestWorld3DScript = preload("res://scripts/frontier_world_3d.gd")
 
 var core: CoreClient
 var world3d: Node3D

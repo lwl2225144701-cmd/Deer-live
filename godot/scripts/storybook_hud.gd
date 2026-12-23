@@ -59,6 +59,9 @@ var _drawer_body: VBoxContainer
 var _active_drawer: String = ""
 var _nav_buttons: Dictionary = {}
 var _zone_bar: PanelContainer
+var _zone_bar_box: HBoxContainer
+var _frontier_zone_mode: bool = false
+var _last_online_rsi_gen: int = -1
 var _map_btn: Button
 var _audio_btn: Button
 var _audio_muted: bool = false
@@ -171,6 +174,43 @@ func close_drawers() -> void:
 		_map_btn.button_pressed = false
 
 
+func _rebuild_zone_bar(frontier_on: bool) -> void:
+	_frontier_zone_mode = frontier_on
+	if _map_btn != null:
+		_map_btn.text = "林域地图" if frontier_on else "六区地图"
+	if _zone_bar_box == null:
+		return
+	for child in _zone_bar_box.get_children():
+		child.queue_free()
+	_zone_buttons.clear()
+	var zone_targets: Array = [
+		["小屋草地", 2.2, 3.2],
+		["溪边湿地", 5.2, 3.4],
+		["风口山脊", 30.5, 4.5],
+		["下游河湾", 10.0, 14.0],
+		["背阴松林", 30.5, 14.5],
+		["外林湖湾", 120.0, -35.0],
+		["远山松岭", -180.0, 140.0],
+	] if frontier_on else [
+		["小屋草地", 2.2, 3.2],
+		["溪边湿地", 5.2, 3.4],
+		["浆果林", 9.6, 3.5],
+		["针叶松林", 13.6, 3.6],
+		["岩洞谷口", 16.8, 3.6],
+		["高地花甸", 20.0, 3.6],
+	]
+	for zt in zone_targets:
+		var z_name: String = str(zt[0])
+		var zx: float = float(zt[1])
+		var zy: float = float(zt[2])
+		var zb := Button.new()
+		zb.text = z_name
+		_style_button(zb, true, WorldCoords.COL_DEER_BROWN)
+		zb.pressed.connect(func() -> void: zone_jump_requested.emit(zx, zy))
+		_zone_bar_box.add_child(zb)
+		_zone_buttons[z_name] = zb
+
+
 func apply_snapshot(snapshot: Dictionary) -> void:
 	_snapshot = snapshot
 	var world: Dictionary = snapshot.get("world", {})
@@ -240,6 +280,21 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	var offers: Array = vis.get("offers", [])
 	var max_spots := int(vis.get("maxSpots", 6))
 	_offer_btn.text = "放果子 (%d/%d)" % [offers.size(), max_spots]
+
+	var fv_raw: Variant = snapshot.get("frontierView", null)
+	var frontier_on: bool = (fv_raw is Dictionary) and bool((fv_raw as Dictionary).get("enabled", false))
+	if frontier_on != _frontier_zone_mode:
+		_rebuild_zone_bar(frontier_on)
+
+	var orsi_raw: Variant = snapshot.get("onlineRsiView", null)
+	if orsi_raw is Dictionary:
+		var orsi: Dictionary = orsi_raw
+		var orsi_gen: int = int(orsi.get("generation", 0))
+		if _last_online_rsi_gen < 0:
+			_last_online_rsi_gen = orsi_gen
+		elif str(orsi.get("status", "")) == "promoted" and orsi_gen > _last_online_rsi_gen:
+			_last_online_rsi_gen = orsi_gen
+			show_toast("夜间梦境巩固：法典晋升至第 %d 代并已热重载生效" % orsi_gen, 4.5)
 
 	var lamp_on := bool(env.get("cottageLampOn", false))
 	_lamp_btn.text = "暖灯 · 亮" if lamp_on else "暖灯 · 灭"
@@ -558,27 +613,10 @@ func _build_ui() -> void:
 	_zone_bar = PanelContainer.new()
 	_zone_bar.visible = false
 	_zone_bar.add_theme_stylebox_override("panel", _make_pill_style(Color(0.96, 0.94, 0.86, 0.93), Color(0.55, 0.47, 0.39, 0.48), 16, 8, 6))
-	var zone_h := HBoxContainer.new()
-	zone_h.add_theme_constant_override("separation", 5)
-	var zone_targets: Array[Array] = [
-		["小屋草地", 2.2, 3.2],
-		["溪边湿地", 5.2, 3.4],
-		["浆果林", 9.6, 3.5],
-		["针叶松林", 13.6, 3.6],
-		["岩洞谷口", 16.8, 3.6],
-		["高地花甸", 20.0, 3.6],
-	]
-	for zt in zone_targets:
-		var z_name: String = String(zt[0])
-		var zx: float = float(zt[1])
-		var zy: float = float(zt[2])
-		var zb := Button.new()
-		zb.text = z_name
-		_style_button(zb, true, WorldCoords.COL_DEER_BROWN)
-		zb.pressed.connect(func() -> void: zone_jump_requested.emit(zx, zy))
-		zone_h.add_child(zb)
-		_zone_buttons[z_name] = zb
-	_zone_bar.add_child(zone_h)
+	_zone_bar_box = HBoxContainer.new()
+	_zone_bar_box.add_theme_constant_override("separation", 5)
+	_zone_bar.add_child(_zone_bar_box)
+	_rebuild_zone_bar(false)
 	tc_anchor.add_child(_zone_bar)
 
 	# --- RIGHT COLLAPSIBLE PAPER DRAWER ---
@@ -930,11 +968,29 @@ func _build_deer_drawer() -> void:
 	var stage: String = str(_snapshot.get("growthStage", "fawn"))
 	var stage_name: String = {"fawn": "幼年", "yearling": "成长", "stag": "成熟"}.get(stage, "幼年")
 	_add_note("%s · %s期 · 第 %d 步 · 位置 (%d, %d)" % [
-		String(agent.get("name", "小鹿")), stage_name,
+		str(agent.get("name", "小鹿")), stage_name,
 		int(world.get("tick", 0)),
 		int(agent.get("x", 0)),
 		int(agent.get("y", 0)),
 	], 14)
+	var gv_raw: Variant = _snapshot.get("growthView", null)
+	if gv_raw is Dictionary and not (gv_raw as Dictionary).is_empty():
+		var gv: Dictionary = gv_raw
+		var next_s: Variant = gv.get("nextStage", null)
+		var next_lbl := "一岁成长鹿" if str(next_s) == "yearling" else ("成熟公鹿" if str(next_s) == "stag" else "")
+		var next_part := (" → %s(%d%%)" % [next_lbl, int(gv.get("progressPct", 0))]) if not next_lbl.is_empty() else "（已完全成熟）"
+		_add_note("月龄发育：%.1f 月龄（%.1f 有效天）%s · %s" % [
+			float(gv.get("ageMonths", 0.0)),
+			float(gv.get("growthDays", 0.0)),
+			next_part,
+			str(gv.get("nutritionLabel", "营养充沛")),
+		], 12, Color("#4c6444"))
+	var fv_raw: Variant = _snapshot.get("frontierView", null)
+	if fv_raw is Dictionary:
+		var cr_raw: Variant = (fv_raw as Dictionary).get("concealedRefuge", null)
+		if cr_raw is Dictionary and bool((cr_raw as Dictionary).get("concealed", false)):
+			var rname: String = str((cr_raw as Dictionary).get("name", "天然藏身所"))
+			_add_note("藏身遮蔽：已伏入 %s，外界捕食者难以察觉" % rname, 12, Color("#3f6b4b"))
 	var clk_v: Variant = _snapshot.get("clockView", null)
 	if typeof(clk_v) == TYPE_DICTIONARY and not (clk_v as Dictionary).is_empty():
 		var cd: Dictionary = clk_v
@@ -1088,6 +1144,10 @@ func _build_archive_drawer() -> void:
 					if int(st.get("total", 0)) > 0:
 						stat_suffix = "（死局救命 %d/%d）" % [int(st.get("saved", 0)), int(st.get("total", 0))]
 				_add_note("· [%s] %s%s" % [cat_tag, str(rule.get("statement", "")), stat_suffix])
+	var orsi_drawer_raw: Variant = _snapshot.get("onlineRsiView", null)
+	if orsi_drawer_raw is Dictionary and bool((orsi_drawer_raw as Dictionary).get("enabled", false)):
+		var od: Dictionary = orsi_drawer_raw
+		_add_note("夜间梦境巩固：%s" % str(od.get("summary", "待命")), 12, Color("#4c6444"))
 
 	_drawer_body.add_child(HSeparator.new())
 	var annual_v: Variant = _snapshot.get("annualView", null)
@@ -1155,7 +1215,27 @@ func _build_archive_drawer() -> void:
 	else:
 		for hz in hazards:
 			if typeof(hz) == TYPE_DICTIONARY:
-				_add_note("· (%s) %s" % [String(hz.get("position", "")), _old_injury(hz)])
+				_add_note("· (%s) %s" % [str(hz.get("position", "")), _old_injury(hz)])
+
+	var fv_raw: Variant = _snapshot.get("frontierView", null)
+	if fv_raw is Dictionary and bool((fv_raw as Dictionary).get("enabled", false)):
+		var fv: Dictionary = fv_raw
+		var sq_list: Variant = fv.get("squirrels", [])
+		if sq_list is Array and not (sq_list as Array).is_empty():
+			_drawer_body.add_child(HSeparator.new())
+			_add_section_heading("林间生态 · 四区松鼠")
+			var region_names: Array[String] = ["旧林谷地", "风口山脊", "下游河湾", "背阴松林"]
+			for sq_raw in (sq_list as Array):
+				if sq_raw is Dictionary:
+					var sq: Dictionary = sq_raw
+					var ridx: int = int(sq.get("regionIndex", 0))
+					var rname: String = region_names[ridx] if ridx >= 0 and ridx < region_names.size() else "林间"
+					_add_note("· %s：%s（藏果 %d，发芽 %d）" % [
+						rname,
+						str(sq.get("action", "听风")),
+						int(sq.get("reserve", 0)),
+						int(sq.get("seedlings", 0)),
+					], 12)
 
 
 func _old_injury(hz: Dictionary) -> String:

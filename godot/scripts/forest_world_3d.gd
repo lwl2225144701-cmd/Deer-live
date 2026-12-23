@@ -1664,7 +1664,8 @@ func _add_risk(info: Dictionary, ground: Vector3) -> void:
 	info.node.add_child(parent)
 	parent.top_level = true
 	parent.global_position = ground
-	var briar: MeshInstance3D = _botany.put(parent, _botany.study(info.risk), Vector3.ZERO)
+	var risk_mesh_key: String = "litter" if info.risk == "pit" else str(info.risk)
+	var briar: MeshInstance3D = _botany.put(parent, _botany.study(risk_mesh_key), Vector3.ZERO)
 	briar.basis = Basis(Quaternion(Vector3.UP, _sample_normal(ground.x,ground.z)))
 	info.briar = briar
 	if info.risk == "bog":
@@ -1735,10 +1736,11 @@ func _react_to_injury(at: Dictionary) -> void:
 			info = entry
 			break
 	var kind: String = info.get("risk", "thorn")
-	_fawn.react_to_injury(kind)
-	var point: Vector3 = grid_to_walk_3d(at.x, at.y) + Vector3.UP * (0.25 if kind == "spores" else 0.1)
-	_botany.burst(_fx_root, point, kind)
-	_audio.play_action_sfx("sink" if kind == "bog" else ("spores" if kind == "spores" else "bramble"), point)
+	var effect_kind: String = "bog" if kind == "pit" else kind
+	_fawn.react_to_injury(effect_kind)
+	var point: Vector3 = grid_to_walk_3d(at.x, at.y) + Vector3.UP * (0.25 if effect_kind == "spores" else 0.1)
+	_botany.burst(_fx_root, point, effect_kind)
+	_audio.play_action_sfx("sink" if effect_kind == "bog" else ("spores" if effect_kind == "spores" else "bramble"), point)
 	if kind == "thorn" and info.has("briar"):
 		var vine: MeshInstance3D = info.briar
 		var snap: Tween = vine.create_tween()

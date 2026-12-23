@@ -11,6 +11,17 @@ export function webLaunch(args: string[], environment: NodeJS.ProcessEnv, cwd: s
     : undefined;
   const rawLayout = readCliValue('--layout=') ?? environment.DEER_LIVE_WORLD_LAYOUT;
   const rawPreset = readCliValue('--preset=') ?? environment.DEER_LIVE_WORLD_PRESET;
+  const forceValley = args.includes('--valley');
+  const forceFrontier = args.includes('--frontier');
+  const defaultFrontier = Boolean(
+    resolvedSeed
+    && !forceValley
+    && environment.DEER_LIVE_WORLD_FRONTIER !== '0'
+    && !environment.DEER_LIVE_WORLD_WIDTH
+    && !environment.DEER_LIVE_WORLD_HEIGHT
+    && (!rawLayout || rawLayout === 'valley-anchored'),
+  );
+  const frontierFlag = forceValley ? '0' : (forceFrontier || defaultFrontier ? '1' : environment.DEER_LIVE_WORLD_FRONTIER);
 
   const scene: 'expedition' | 'riverside' | undefined = resolvedSeed ? 'expedition'
     : args.includes('--expedition') ? 'expedition'
@@ -23,6 +34,7 @@ export function webLaunch(args: string[], environment: NodeJS.ProcessEnv, cwd: s
     ...(resolvedSeed
       ? {
         DEER_LIVE_WORLD_SEED: resolvedSeed,
+        ...(frontierFlag ? { DEER_LIVE_WORLD_FRONTIER: frontierFlag } : {}),
         ...(rawLayout ? { DEER_LIVE_WORLD_LAYOUT: rawLayout } : {}),
         ...(rawPreset ? { DEER_LIVE_WORLD_PRESET: rawPreset } : {}),
       }
@@ -49,7 +61,7 @@ export function webLaunch(args: string[], environment: NodeJS.ProcessEnv, cwd: s
   // Compare the session without exposing local paths or model endpoints over HTTP.
   const layers = [settings.memory.experience, settings.thinking, settings.calibration, settings.motivation];
   const sessionId = createHash('sha256').update(JSON.stringify({
-    scene, seed: resolvedSeed, db: resolve(cwd, settings.storage.path),
+    scene, seed: resolvedSeed, frontier: frontierFlag ?? null, db: resolve(cwd, settings.storage.path),
     layers: layers.map(layer => layer.enabled ? resolve(cwd, layer.path) : null),
     model: [settings.model.provider, settings.model.name, settings.model.baseUrl],
     predators: settings.life.predators, maxCarryFood: settings.life.maxCarryFood,

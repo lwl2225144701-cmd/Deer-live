@@ -125,7 +125,7 @@ function indexEvent(index: EventIndex, event: Event): void {
   if (before && after && after.food > before.food) index.stats.collectedFood += after.food - before.food;
   if (event.action?.type === 'eat' && before && after && after.food < before.food) index.stats.mealsEaten += 1;
   if (!isClockEvent && event.action?.type === 'rest') index.stats.rests += 1;
-  if (event.effects?.predator) index.stats.predatorPounces += 1;
+  if (event.effects?.predator || event.effects?.frontierFauna) index.stats.predatorPounces += 1;
   if (event.effects?.exhaustion) index.stats.exhaustionTicks += 1;
 }
 

@@ -1,4 +1,5 @@
 import { canStep, footing } from '../world/passage.ts';
+import { resolvePlaceAt, worldBoundsOf } from '../world/frontier.ts';
 import { choices, describeBodyState, ecoTickOf, foodAvailable, perceivableVisitor, perceive, visitorFoodAt, type VisitorPerception, type World } from '../world/world.ts';
 import { DEFAULT_SETTINGS, type LifeSettings } from '../config/settings.ts';
 import { collectVisibleFoodSpots, type PlaceDamage } from '../experience/forage.ts';
@@ -88,14 +89,15 @@ function buildKnownTerrainCells(world: World, life: LifeSettings, nearby: Return
     nearby.map(cell => [key(cell), { x: cell.x, y: cell.y, surface: cell.surface }]),
   );
   const radius = Math.max(1, life.visionRadius);
+  const bounds = worldBoundsOf(world);
   for (const pos of Object.keys(world.visits)) {
     const comma = pos.indexOf(',');
     if (comma < 0) continue;
     const vx = Number(pos.slice(0, comma));
     const vy = Number(pos.slice(comma + 1));
     if (!Number.isInteger(vx) || !Number.isInteger(vy)) continue;
-    for (let y = Math.max(0, vy - radius); y <= Math.min(world.height - 1, vy + radius); y++) {
-      for (let x = Math.max(0, vx - radius); x <= Math.min(world.width - 1, vx + radius); x++) {
+    for (let y = Math.max(bounds.minY, vy - radius); y <= Math.min(bounds.maxY, vy + radius); y++) {
+      for (let x = Math.max(bounds.minX, vx - radius); x <= Math.min(bounds.maxX, vx + radius); x++) {
         const k = `${x},${y}`;
         if (cells.has(k)) continue;
         const surface = footing(world, x, y);
@@ -194,7 +196,7 @@ export function progressOption(world: World, life: LifeSettings, damage: Readonl
 export const AT_FOOD_TASK = '你已经站在有食物的目标格上。现在决定是否采集。explore 会在原地采集一份；移动会离开脚下的食物。如果饥饿、没有随身食物、所在格没有已观察的危害，优先采集。身体需要休息或当前位置有危害时，也可选其他合法动作。';
 
 export function stagePrompt(world: World, life: LifeSettings, phaseName: 'at-food' | 'carrying-food', beliefs: readonly string[] = [], underfootDamage?: PlaceDamage): DecisionPrompt {
-  const underfoot = world.places.find(place => place.x === world.agent.x && place.y === world.agent.y);
+  const underfoot = resolvePlaceAt(world, world.agent.x, world.agent.y, ecoTickOf(world));
   const visitorFood = visitorFoodAt(world, world.agent.x, world.agent.y);
   const wildFood = underfoot && foodAvailable(underfoot, ecoTickOf(world)) ? underfoot.food : 0;
   const foodUnderfoot = wildFood + visitorFood;

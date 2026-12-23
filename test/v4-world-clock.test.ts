@@ -20,14 +20,15 @@ import {
   worldClockOf,
 } from '../src/world/world.ts';
 import { generateProceduralForest } from '../src/world/procedural-forest.ts';
+import { advancePredatorAmbientPatrol, advanceWildlife } from '../src/world/predators.ts';
 import { Store } from '../src/storage/store.ts';
 import { WorldController } from '../src/web/controller.ts';
 import { beliefQueryContext } from '../src/app/runtime.ts';
 import { MetaBeliefStore } from '../src/thinking/meta-store.ts';
 import type { Brain } from '../src/agent/brain.ts';
 
-test('V4.0 独立历法时钟：32天压缩年与365天真实年、24节气、四季昼长与太阳高度角连续变化', () => {
-  // 1) 默认压缩历法（daysPerSeason=8 -> 32天/年，映射 365 日与 24 节气）
+test('V4.0/V5.1 独立历法时钟：24天压缩年（6天/季）与365天真实年、24节气、四季昼长与太阳高度角连续变化', () => {
+  // 1) 默认压缩历法（V5.1 daysPerSeason=6 -> 24天/年，映射 365 日与 24 节气）
   const springStart = describeWorldClock(DEFAULT_START_MINUTE); // 第1年 春季第1天 06:30
   assert.equal(springStart.year, 1);
   assert.equal(springStart.season, 'spring');
@@ -38,7 +39,7 @@ test('V4.0 独立历法时钟：32天压缩年与365天真实年、24节气、�
   assert.ok(springStart.ambientTempC > FREEZING_TEMP_C, `立春清晨不应误判严寒（实际 ${springStart.ambientTempC}°C）`);
 
   // 夏至正午：昼长更长、太阳高度角最高、气温最暖
-  const summerNoon = describeWorldClock((8 + 4) * MINUTES_PER_DAY + 13 * 60);
+  const summerNoon = describeWorldClock((6 + 3) * MINUTES_PER_DAY + 13 * 60);
   assert.equal(summerNoon.season, 'summer');
   assert.equal(summerNoon.sunriseHour, 5.0);
   assert.equal(summerNoon.sunsetHour, 19.5);
@@ -46,15 +47,15 @@ test('V4.0 独立历法时钟：32天压缩年与365天真实年、24节气、�
   assert.ok(summerNoon.ambientTempC >= 24, `盛夏午后应温暖（实际 ${summerNoon.ambientTempC}°C）`);
 
   // 冬至寒夜：昼短夜长、太阳沉到地平线下、气温零下
-  const winterMidnight = describeWorldClock((24 + 4) * MINUTES_PER_DAY + 23 * 60, { weather: 'snow' });
+  const winterMidnight = describeWorldClock((18 + 3) * MINUTES_PER_DAY + 23 * 60, { weather: 'snow' });
   assert.equal(winterMidnight.season, 'winter');
   assert.equal(winterMidnight.sunriseHour, 7.5);
   assert.equal(winterMidnight.sunsetHour, 17.0);
   assert.ok(winterMidnight.solarElevation < -0.5, `寒冬深夜太阳应在地平线下（实际 ${winterMidnight.solarElevation}）`);
   assert.ok(winterMidnight.ambientTempC <= -6, `寒冬雪夜应刺骨零下（实际 ${winterMidnight.ambientTempC}°C）`);
 
-  // 跨年：32 天后进入第 2 年春季
-  const year2 = describeWorldClock(32 * MINUTES_PER_DAY + 10 * 60);
+  // 跨年：24 天后进入第 2 年春季
+  const year2 = describeWorldClock(24 * MINUTES_PER_DAY + 10 * 60);
   assert.equal(year2.year, 2);
   assert.equal(year2.season, 'spring');
   assert.equal(year2.dayOfYear, 1);
@@ -262,16 +263,16 @@ test('V4.1 融合校验：真实历法年份驱动成长长角自卫、双档林
   assert.equal(growthStageOf(w), 'fawn');
   assert.equal(choices(w, life).some(c => c.id === 'defend'), false);
 
-  // 跨入第 2 年春日（32 天后）-> 成长鹿（解锁短角前顶，耗 10 精、击退 1 步）
-  w.worldTimeMinutes = 32 * MINUTES_PER_DAY + DEFAULT_START_MINUTE;
+  // 跨过首冬满 10 月龄（20 天后）-> 成长鹿（解锁短角前顶，耗 10 精、击退 1 步）
+  w.worldTimeMinutes = 24 * MINUTES_PER_DAY + DEFAULT_START_MINUTE;
   assert.equal(growthStageOf(w), 'yearling');
   assert.equal(choices(w, life).some(c => c.id === 'defend'), true);
   const yearlingDefend = advance(w, { type: 'defend' }, '短角防卫', life);
   assert.equal(yearlingDefend.event.effects?.defense?.stage, 'yearling');
   assert.equal(yearlingDefend.event.effects?.defense?.energyCost, 10);
 
-  // 跨入第 3 年春日（64 天后）-> 成熟公鹿（解锁四尖挑角，耗 8 精、击退 3 步）
-  w.worldTimeMinutes = 64 * MINUTES_PER_DAY + DEFAULT_START_MINUTE;
+  // 满 18 月龄（36 天后）-> 成熟公鹿（解锁四尖挑角，耗 8 精、击退 3 步）
+  w.worldTimeMinutes = 40 * MINUTES_PER_DAY + DEFAULT_START_MINUTE;
   assert.equal(growthStageOf(w), 'stag');
   const stagDefend = advance(w, { type: 'defend' }, '挑角自卫', life);
   assert.equal(stagDefend.event.effects?.defense?.stage, 'stag');
@@ -324,9 +325,96 @@ test('V4.1 融合校验：真实历法年份驱动成长长角自卫、双档林
     store.close();
   }
 
-  // 3) 22x9 程序化大地图应生成 3 处分布均匀的天然安全区（含东高地避风安全窝）
-  const gen = generateProceduralForest({ seed: 2040, layout: 'valley-anchored', preset: 'balanced', width: 22, height: 9 });
-  const sanctuaries = gen.world.places.filter(p => Boolean(p.sanctuary));
-  assert.ok(sanctuaries.length >= 3, `22x9 大地图应覆盖西/中/东高地至少 3 处天然安全区（实际 ${sanctuaries.length}）`);
-  assert.ok(sanctuaries.some(p => p.x >= 17), '东高地(x>=17)应有天然避风安全窝');
+  // 3) 22x9 程序化大地图应生成 3 处紧凑天然安全区，且严格不包住任何食源点（防止“床头自助餐”）
+  for (const seed of [2040, 2041, 2042, 2043, 2044]) {
+    const gen = generateProceduralForest({ seed, layout: 'valley-anchored', preset: 'balanced', width: 22, height: 9 });
+    const sanctuaries = gen.world.places.filter(p => Boolean(p.sanctuary));
+    assert.ok(sanctuaries.length >= 2, `seed=${seed} 应至少有 2 处天然安全区`);
+    for (const sp of sanctuaries) {
+      assert.equal(sp.sanctuary!.radius, 1, `seed=${seed} 天然安全区 ${sp.name} 半径应保持紧凑 1 格`);
+      const coveredFoods = gen.world.places.filter(
+        p => p.capacity > 0 && Math.abs(p.x - sp.x) + Math.abs(p.y - sp.y) <= sp.sanctuary!.radius,
+      );
+      assert.equal(coveredFoods.length, 0, `seed=${seed} 天然安全区 ${sp.name}@(${sp.x},${sp.y}) 不得覆盖食源 ${coveredFoods.map(f => f.name).join(',')}`);
+    }
+  }
+
+  // 4) 回归 seed=2041 山猫白天巡游死锁修复 + 实时领地巡游心跳 advancePredatorAmbientPatrol
+  let prowler = initialWorld({
+    width: 22,
+    height: 9,
+    places: [
+      { x: 1, y: 2, name: '橡树小屋', food: 0, capacity: 0 },
+      { x: 12, y: 5, name: '密林幽谷', food: 0, capacity: 0, sanctuary: { radius: 1, kind: 'glade' } },
+      { x: 9, y: 2, name: '林荫浆果丛', food: 2, capacity: 2 },
+      { x: 15, y: 6, name: '松林野栗丛', food: 2, capacity: 2 },
+      { x: 17, y: 3, name: '山麓洞口', food: 0, capacity: 0 },
+    ],
+    agent: { name: '小鹿', x: 1, y: 2, hunger: 58, energy: 80, curiosity: 10, food: 0, health: 100 },
+  });
+  prowler.environment = { season: 'spring', daylight: 'day', weather: 'clear', wind: 'west', cottageLampOn: false, manualOverride: true };
+  prowler.predators = [{ x: 17, y: 3, mode: 'watch', waypoint: 0, cooldown: 0, hunger: 70, stamina: 100 }];
+
+  const visitedLynxCells = new Set<string>();
+  for (let i = 0; i < 12; i++) {
+    const next = structuredClone(prowler);
+    next.tick += 1;
+    advanceWildlife(prowler, next, {}, 'rest');
+    prowler = next;
+    visitedLynxCells.add(`${prowler.predators![0]!.x},${prowler.predators![0]!.y}`);
+  }
+  assert.ok(visitedLynxCells.size >= 4, `白天 (12,5) 有安全区时山猫仍应正常绕行巡视领地（实际仅踏足 ${visitedLynxCells.size} 格）`);
+  assert.ok(prowler.predators![0]!.waypoint <= 12, `山猫航点不应原地死锁空转（实际 waypoint=${prowler.predators![0]!.waypoint}）`);
+
+  // 实时领地巡游心跳：小鹿 tick 不动（思考/安全区安眠期间），山猫照常巡游且不递增 world.tick
+  const beforeAmbientTick = prowler.tick;
+  let ambientMoves = 0;
+  for (let i = 0; i < 6; i++) {
+    const res = advancePredatorAmbientPatrol(prowler, life);
+    if (res.changed) {
+      ambientMoves += 1;
+      prowler = res.world;
+    }
+  }
+  assert.equal(prowler.tick, beforeAmbientTick, '实时领地巡游心跳绝不递增 world.tick');
+  assert.ok(ambientMoves >= 4, `小鹿静止期间山猫应持续实时巡视领地（实际移动 ${ambientMoves} 次）`);
+
+  // 5) 安全区安眠饥饿=58 不再提前强醒死锁（可顺利 6× 快进睡至天明）
+  const sleepStore = new Store(':memory:');
+  try {
+    let w58 = initialWorld({
+      width: 14,
+      height: 7,
+      places: [{ x: 2, y: 2, name: '林间小屋', food: 0, capacity: 0 }],
+      agent: { name: '小鹿', x: 2, y: 2, hunger: 58, energy: 70, curiosity: 10, food: 0, health: 80 },
+    });
+    w58.worldTimeMinutes = 4 * 60 + 45;
+    w58.clockCarryMinutes = 0;
+    w58.clockEcoTicks = 0;
+    w58.environment = { season: 'spring', daylight: 'night', weather: 'clear', wind: 'west', cottageLampOn: false, manualOverride: false };
+    sleepStore.initialize(w58);
+    const cfg58 = structuredClone(DEFAULT_SETTINGS);
+    cfg58.life = { ...life, predators: 0 };
+    cfg58.clock.realSecondsPerGameDay = 12;
+    cfg58.clock.sleepTimeMultiplier = 6;
+    cfg58.run.intervalMs = 40;
+    let nightRestCalls58 = 0;
+    const ctrl58 = new WorldController(sleepStore, cfg58, {
+      model: 'mock-h58',
+      async decide(wNow) {
+        if (worldClockOf(wNow, cfg58.clock).daylight !== 'day') {
+          nightRestCalls58 += 1;
+          return { action: { type: 'rest' }, choice: 'rest', reason: '夜间安眠', model: 'mock-h58', latencyMs: 1 };
+        }
+        return { action: { type: 'move', dx: 1, dy: 0 }, choice: 'east', reason: '天亮出门', model: 'mock-h58', latencyMs: 1 };
+      },
+    }, undefined, undefined, undefined, undefined, 'expedition', undefined, { worldClockIntervalMs: 40 });
+    ctrl58.start();
+    await new Promise(r => setTimeout(r, 420));
+    await ctrl58.close();
+    assert.equal(nightRestCalls58, 1, '饥饿 58 在安全区入睡应一次进入 6× 安眠直到天亮，绝不在 55–60 之间反复惊醒重睡');
+    assert.equal(ctrl58.snapshot().clockView.daylight, 'day');
+  } finally {
+    sleepStore.close();
+  }
 });

@@ -113,14 +113,18 @@ export function summarizeTerritory(
     if (!pos) continue;
     const outcome = typeof ev.outcome === 'string' ? ev.outcome : '';
     const disturbedRest = outcome.includes('山猫惊得');
-    const hadPredatorHit = Boolean(ev.effects?.predator);
+    const hadPredatorHit = Boolean(ev.effects?.predator || ev.effects?.frontierFauna);
     const hadPredatorMiss = Boolean(ev.effects?.predatorMiss);
     const hadHazard = Boolean(ev.effects?.hazard);
 
     if (hadPredatorHit || hadPredatorMiss || disturbedRest) {
-      // 扑空事件优先记录受扑原点（predatorMiss 坐标），避免疾奔落脚的安全格被误标为遇袭点
-      const spotX = hadPredatorMiss && ev.effects?.predatorMiss ? ev.effects.predatorMiss.x : pos.x;
-      const spotY = hadPredatorMiss && ev.effects?.predatorMiss ? ev.effects.predatorMiss.y : pos.y;
+      // 扑空事件优先记录受扑原点（predatorMiss 坐标），外林鳄鱼/野猪遇袭记录野兽所在格，避免误标安全落脚格
+      const spotX = hadPredatorMiss && ev.effects?.predatorMiss
+        ? ev.effects.predatorMiss.x
+        : ev.effects?.frontierFauna ? ev.effects.frontierFauna.x : pos.x;
+      const spotY = hadPredatorMiss && ev.effects?.predatorMiss
+        ? ev.effects.predatorMiss.y
+        : ev.effects?.frontierFauna ? ev.effects.frontierFauna.y : pos.y;
       predatorSpots.push({ x: spotX, y: spotY, tick: ev.tick, bite: hadPredatorHit, disturbed: disturbedRest });
     }
     if (ev.cognition?.source !== 'clock' && ev.action?.type === 'rest' && !disturbedRest && !hadPredatorHit && !hadHazard) {

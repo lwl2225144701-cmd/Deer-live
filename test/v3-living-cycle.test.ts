@@ -130,7 +130,7 @@ test('V3.0 四季多样化食源与跨冬生态数学可持续性：20 张随机
   };
 
   const nutW = makeFoodWorld('autumn_nut', 'autumn');
-  assert.match(choices(nutW, life).find(c => c.id === 'eat')!.label, /减轻饥饿 26/);
+  assert.match(choices(nutW, life).find(c => c.id === 'eat')!.label, new RegExp(`减轻饥饿 ${FOOD_PROFILES.autumn_nut.hungerRelief}`));
   const ateNut = advance(nutW, { type: 'eat' }, '吃秋实', life);
   assert.equal(ateNut.event.effects?.meal?.hungerRelief, FOOD_PROFILES.autumn_nut.hungerRelief);
   assert.equal(ateNut.world.agent.energy, 40 + FOOD_PROFILES.autumn_nut.safeEnergyGain);

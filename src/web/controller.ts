@@ -1,8 +1,20 @@
 import { channel } from '../world/passage.ts';
 import { resolve } from 'node:path';
 import { terrainFromPlaces } from "../world/procedural-forest.ts";
-import { advancePredatorPulse, isUrgentWildlifeThreat, lynxSenses, MAX_PULSES_PER_TICK, withWildlife } from '../world/predators.ts';
-import { advanceWorldTime, applyEnvironmentPatch, applyVisitorAction, describeAnnualCycle, describeSensoryEnvironment, describeTimeRhythm, ecoTickOf, effectiveRegrowCadence, emergentMeetingSpot, ensureWorldClock, environmentOf, familiarNestsOf, familiarTrailsOf, growthStageOf, hazardKind, initialWorld, isSanctuaryAt, keepsakesOf, LIGHT_SLEEP_TIME_MULTIPLIER, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, MINUTES_PER_DAY, perceive, plantView, SEASON_REGROW_MULTIPLIER, shelterKindAt, STARVATION_WARN_AT, visitorFoodAt, visitorOffersOf, worldClockOf, type EnvironmentPatch, type Event, type SleepMode, type VisitorActionInput, type World, type WorldClockSettings } from '../world/world.ts';
+import { advancePredatorAmbientPatrol, advancePredatorPulse, isUrgentWildlifeThreat, lynxSenses, MAX_PULSES_PER_TICK, withWildlife } from '../world/predators.ts';
+import {
+  buildFrontierEncounterViews,
+  buildFrontierRefugeViews,
+  FRONTIER_REGIONS,
+  frontierFaunaLabel,
+  frontierRegionAt,
+  isConcealedInRefugeAt,
+  isFrontierFaunaThreat,
+  resolvePlaceAt,
+  worldBoundsOf,
+} from '../world/frontier.ts';
+import { advanceWorldTime, applyEnvironmentPatch, applyVisitorAction, describeAnnualCycle, describeSensoryEnvironment, describeTimeRhythm, ecoTickOf, effectiveRegrowCadence, emergentMeetingSpot, ensureWorldClock, environmentOf, familiarNestsOf, familiarTrailsOf, growthProgressOf, growthStageOf, hazardKind, initialWorld, isSanctuaryAt, keepsakesOf, LIGHT_SLEEP_TIME_MULTIPLIER, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, MINUTES_PER_DAY, perceive, plantView, SEASON_REGROW_MULTIPLIER, shelterKindAt, STARVATION_WARN_AT, visitorFoodAt, visitorOffersOf, worldClockOf, type EnvironmentPatch, type Event, type SleepMode, type VisitorActionInput, type World, type WorldClockSettings } from '../world/world.ts';
+import { createIdleOnlineRsiView, runNocturnalOnlineRsi, type OnlineRsiTrigger, type OnlineRsiView } from '../mind-rsi/online-rsi.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
@@ -35,7 +47,11 @@ function eventView(event: Event, model: string) {
   const damage = eventHazardDamage(event);
   const place = event.effects?.hazard?.place ?? outcome.match(/（([^（）]+)的危险在消耗身体/)?.[1];
   const risk = damage && place ? hazardKind(place) : null;
-  const cause = risk === 'bog' ? '陷入泥沼' : risk === 'spores' ? '吸入毒菌孢子' : risk === 'thorn' ? '被荆棘划伤' : '受到环境伤害';
+  const cause = risk === 'pit' ? '踩塌覆叶陷坑'
+    : risk === 'bog' ? '陷入泥沼'
+      : risk === 'spores' ? '吸入毒菌孢子'
+        : risk === 'thorn' ? '被荆棘划伤'
+          : '受到环境伤害';
   const losses = damage ? [
     damage.healthLoss && `健康-${damage.healthLoss}`,
     damage.energyLoss && `精力-${damage.energyLoss}`,
@@ -98,19 +114,26 @@ function eventView(event: Event, model: string) {
   else if (visitorStartle) summary = `${outcome.replace(VISITOR_STARTLE_NOTE, '')} · 受访客惊动（精力-${visitorStartle.energyLoss}）`;
   else if (visitorQuiet) summary = `${outcome.replace(VISITOR_QUIET_NOTE, '')} · 访客在旁安静停留`;
   const predator = event.effects?.predator ?? null;
+  const frontierFauna = event.effects?.frontierFauna ?? null;
   const predatorInjury = predator
     ? `遭山猫扑咬（${[predator.healthLoss && `健康-${predator.healthLoss}`, predator.energyLoss && `精力-${predator.energyLoss}`].filter(Boolean).join('，')}）`
-    : null;
+    : frontierFauna
+      ? `遭${frontierFaunaLabel(frontierFauna.kind)}袭击（${[frontierFauna.healthLoss && `健康-${frontierFauna.healthLoss}`, frontierFauna.energyLoss && `精力-${frontierFauna.energyLoss}`].filter(Boolean).join('，')}）`
+      : null;
   if (event.effects?.predatorMiss && !summary.includes('扑空')) summary += ' · 山猫扑空';
   if (injury) summary += ' · ' + injury;
-  if (predatorInjury && !summary.includes('山猫扑')) {
+  if (predatorInjury && !summary.includes('山猫扑') && !summary.includes('鳄鱼') && !summary.includes('野猪') && !summary.includes('灰狼') && !summary.includes('黑熊') && !summary.includes('黑豹') && !summary.includes('猛虎')) {
     summary += ' · ' + predatorInjury;
   }
   if (exhaustion && !summary.includes('透支')) {
     summary += ` · 精力透支（体力-${exhaustion.healthLoss}）`;
   }
   const finalInjury = predatorInjury ?? injury;
-  const finalCause = predator ? '遭山猫扑咬' : cause;
+  const finalCause = predator
+    ? '遭山猫扑咬'
+    : frontierFauna
+      ? `遭${frontierFaunaLabel(frontierFauna.kind)}袭击`
+      : cause;
   const sourceLabel = source === 'ollama' ? (event.cognition?.model || model)
     : source === 'clock' ? '自然时钟'
       : source === 'fallback' ? '规则接管'
@@ -129,6 +152,7 @@ function eventView(event: Event, model: string) {
     ...(finalInjury ? { injury: finalInjury, cause: finalCause, ...(risk ? { risk } : {}) } : {}),
     ...(exhaustion ? { exhaustion } : {}),
     ...(predator ? { predator } : {}),
+    ...(frontierFauna ? { frontierFauna } : {}),
     visitorFood,
     visitorCare: visitorCare ?? null,
     visitorStartle: visitorStartle ?? null,
@@ -228,7 +252,7 @@ function buildGameOverView(world: World, events: Event[], store: Store, lastHit?
   const outcome = fatalPulse ? lastHit.outcome : typeof fatalEvent?.outcome === 'string' && fatalEvent.outcome.trim()
     ? fatalEvent.outcome.trim()
     : '这一生在林间画上了句号。';
-  const placeHere = world.places.find(p => p.x === world.agent.x && p.y === world.agent.y)?.name ?? null;
+  const placeHere = resolvePlaceAt(world, world.agent.x, world.agent.y)?.name ?? null;
   let causeKey: GameOverCauseKey = 'unknown';
   let cause = '健康耗尽，倒在林间草地上';
   const hazardDamage = fatalEvent ? eventHazardDamage(fatalEvent) : null;
@@ -238,6 +262,9 @@ function buildGameOverView(world: World, events: Event[], store: Store, lastHit?
   } else if (fatalEvent?.effects?.predator) {
     causeKey = 'predator';
     cause = '遭山猫扑咬，伤重倒在林间';
+  } else if (fatalEvent?.effects?.frontierFauna) {
+    causeKey = 'predator';
+    cause = `遭${frontierFaunaLabel(fatalEvent.effects.frontierFauna.kind)}袭击，伤重倒下`;
   } else if (world.predators?.[0]?.mode === 'pounce') {
     causeKey = 'predator';
     cause = '遭山猫连招扑咬，伤重倒在林间';
@@ -292,6 +319,7 @@ export class WorldController {
   private consecutiveErrors = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private predatorTimer?: ReturnType<typeof setTimeout>;
+  private ambientPatrolTimer?: ReturnType<typeof setTimeout>;
   private worldClockTimer?: ReturnType<typeof setTimeout>;
   private readonly worldClockIntervalMs: number;
   private predatorPulseSeq = 0;
@@ -303,6 +331,13 @@ export class WorldController {
   private reflection?: Promise<void>;
   private pendingReflection: (() => Promise<void>) | null = null;
   private reflectionAbort?: AbortController;
+  private onlineRsi?: Promise<void>;
+  private onlineRsiAbort?: AbortController;
+  private readonly onlineRsiEnabled: boolean;
+  private readonly onlineRsiRunner: typeof runNocturnalOnlineRsi;
+  private lastOnlineRsiDay = -1;
+  private lastOnlineRsiTick = -1;
+  private onlineRsiView: OnlineRsiView;
   private restarting?: Promise<ReturnType<WorldController['snapshot']>>;
   private queuedVisitorActions: QueuedWorldInput[] = [];
   private listeners = new Set<(event: ControllerStreamEvent) => void>();
@@ -328,7 +363,11 @@ export class WorldController {
     motivation?: MotivationStore,
     scene?: 'riverside' | 'expedition',
     metaMind?: MetaBeliefStore,
-    options?: { worldClockIntervalMs?: number },
+    options?: {
+      worldClockIntervalMs?: number;
+      onlineRsi?: boolean;
+      onlineRsiRunner?: typeof runNocturnalOnlineRsi;
+    },
   ) {
     this.store = store; this.settings = settings; this.brain = brain; this.experience = experience; this.thinking = thinking; this.calibration = calibration; this.motivation = motivation; this.metaMind = metaMind;
     let world = store.initialize(initialWorld(settings.initialWorld));
@@ -336,6 +375,16 @@ export class WorldController {
     this.worldClockIntervalMs = options?.worldClockIntervalMs !== undefined
       ? Math.max(0, Math.floor(options.worldClockIntervalMs))
       : (clockActive ? DEFAULT_WORLD_CLOCK_INTERVAL_MS : 0);
+    const envOnlineRsi = process.env.DEER_LIVE_ONLINE_RSI;
+    this.onlineRsiEnabled = options?.onlineRsi !== undefined
+      ? Boolean(options.onlineRsi && metaMind)
+      : envOnlineRsi === '0'
+        ? false
+        : envOnlineRsi === '1'
+          ? Boolean(metaMind)
+          : Boolean(metaMind && settings.thinking.enabled && settings.thinking.metaPath.trim() && this.worldClockIntervalMs > 0);
+    this.onlineRsiRunner = options?.onlineRsiRunner ?? runNocturnalOnlineRsi;
+    this.onlineRsiView = createIdleOnlineRsiView(this.onlineRsiEnabled, metaMind?.generation() ?? 0);
     if (scene || world.worldTimeMinutes !== undefined) {
       const initialized = ensureWorldClock(world, settings.clock, { syncEnvironment: Boolean(scene && !world.environment) });
       if (initialized.worldTimeMinutes !== world.worldTimeMinutes || initialized.environment !== world.environment) {
@@ -441,11 +490,12 @@ export class WorldController {
       realSecondsPerGameDay: this.settings.clock.realSecondsPerGameDay,
     };
     const territory = this.store.territory(world, hazards);
+    const growthView = growthProgressOf(effectiveWorld, this.settings.clock);
     const annualView = effectiveWorld.worldTimeMinutes !== undefined
       ? (() => {
           const year = clockSnap.year;
-          const ageStage = year <= 1 ? 'fawn' as const : year === 2 ? 'yearling' as const : 'adult' as const;
-          const ageLabel = ageStage === 'fawn' ? '初生幼鹿' : ageStage === 'yearling' ? '一岁少鹿' : '成年林鹿';
+          const ageStage = growthView.stage === 'stag' ? 'adult' as const : growthView.stage;
+          const ageLabel = growthView.stageLabel;
           const yearProgress = Math.round(((clockSnap.dayOfYear - 1) / Math.max(1, clockSnap.daysPerYear)) * 1000) / 1000;
           return {
             year,
@@ -479,7 +529,12 @@ export class WorldController {
       eventViews,
       journalViews,
       ...(this.scene ? { scene: this.scene } : {}),
-      growthStage: growthStageOf(effectiveWorld, this.settings.clock),
+      growthStage: growthView.stage,
+      growthView,
+      onlineRsiView: structuredClone({
+        ...this.onlineRsiView,
+        generation: this.metaMind?.generation() ?? this.onlineRsiView.generation,
+      }),
       goalView: goalView(world, events, learning),
       perception: { lynx: lynxSenses(world,this.settings.life) ?? {}, visionRadius: this.settings.life.visionRadius, cells: perception.nearby, ...(perception.wildlife ? { wildlife: perception.wildlife } : {}) },
       hazards: [...hazards].map(([position, damage]) => ({ position, ...damage })),
@@ -495,6 +550,20 @@ export class WorldController {
       },
       terrainView: this.terrainCacheValue,
       passageView: channel(effectiveWorld),
+      ...(effectiveWorld.frontier || effectiveWorld.width >= 36 ? {
+        frontierView: {
+          enabled: true,
+          seed: effectiveWorld.frontier?.seed ?? 2038,
+          bounds: worldBoundsOf(effectiveWorld),
+          regions: FRONTIER_REGIONS,
+          currentRegion: frontierRegionAt(effectiveWorld, effectiveWorld.agent.x, effectiveWorld.agent.y),
+          harvested: effectiveWorld.frontier?.harvested ?? {},
+          nearbyEncounters: buildFrontierEncounterViews(effectiveWorld, effectiveWorld.agent.x, effectiveWorld.agent.y, 2),
+          nearbyRefuges: buildFrontierRefugeViews(effectiveWorld, effectiveWorld.agent.x, effectiveWorld.agent.y, 2),
+          concealedRefuge: isConcealedInRefugeAt(effectiveWorld, effectiveWorld.agent.x, effectiveWorld.agent.y),
+          squirrels: effectiveWorld.squirrels ?? [],
+        },
+      } : {}),
       ecologyView: {
         season: env.season,
         regrowMultiplier: SEASON_REGROW_MULTIPLIER[env.season],
@@ -605,6 +674,7 @@ export class WorldController {
     this.error = null;
     this.emit('control');
     this.schedulePredatorPulse();
+    this.scheduleAmbientPatrol();
     this.scheduleWorldClock();
     void this.cycle();
   }
@@ -614,26 +684,136 @@ export class WorldController {
     this.consecutiveErrors = 0;
     if (this.timer) clearTimeout(this.timer);
     if (this.predatorTimer) clearTimeout(this.predatorTimer);
+    if (this.ambientPatrolTimer) clearTimeout(this.ambientPatrolTimer);
     if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
     this.inference?.abort();
+    this.onlineRsiAbort?.abort();
     this.emit('control');
   }
-  // 判定夜间自主休息后的双档安眠模式：
-  // - sanctuary（4×）：身处小屋或天然安全区，深度反刍减饿养伤且隔绝山猫；
-  // - light（2.5×）：身处无险地且四周零山猫三感异动的林间草窝，避免整夜重复刷 LLM，一旦闻到/听到/看到山猫立即惊醒。
+  private triggerOnlineRsi(trigger: OnlineRsiTrigger, world: World) {
+    if (!this.onlineRsiEnabled || !this.metaMind || this.onlineRsi) return;
+    const clk = worldClockOf(world, this.settings.clock);
+    const dayKey = clk.year * 1000 + clk.dayOfYear;
+    if (trigger === 'sleep') {
+      if (dayKey === this.lastOnlineRsiDay || world.tick <= this.lastOnlineRsiTick + 4) return;
+      this.lastOnlineRsiDay = dayKey;
+    } else if (trigger === 'death') {
+      if (world.tick <= this.lastOnlineRsiTick) return;
+    }
+    this.lastOnlineRsiTick = world.tick;
+    const abort = new AbortController();
+    this.onlineRsiAbort = abort;
+    const currentGen = this.metaMind.generation();
+    this.onlineRsiView = {
+      ...this.onlineRsiView,
+      enabled: true,
+      running: true,
+      status: 'running',
+      trigger,
+      generation: currentGen,
+      summary: trigger === 'sleep'
+        ? '夜间梦境巩固中（复盘今日痛点与考卡门禁检验）…'
+        : '终局复盘巩固中（提炼本生教训并检验法典门禁）…',
+    };
+    this.emit('snapshot');
+    const events = this.store.recentEvents(200);
+    const pulses = this.store.recentPulseInjuries(20);
+    const metaMind = this.metaMind;
+    const tracked = (async () => {
+      try {
+        const result = await this.onlineRsiRunner({
+          trigger,
+          world: structuredClone(world),
+          events,
+          pulses,
+          settings: this.settings,
+          metaMind,
+          metaPath: this.settings.thinking.metaPath,
+          signal: abort.signal,
+        });
+        this.onlineRsiView = result;
+        if (result.status === 'promoted' || result.status === 'rejected') {
+          console.log(`[夜间RSI] ${result.summary}`);
+        }
+      } catch (err) {
+        if (!abort.signal.aborted) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.log(`[夜间RSI] 巩固跳过：${msg}`);
+          this.onlineRsiView = {
+            ...this.onlineRsiView,
+            running: false,
+            status: 'error',
+            generation: metaMind.generation(),
+            summary: `夜间巩固暂未完成（${msg.slice(0, 60)}），保留原法典`,
+            updatedAt: new Date().toISOString(),
+          };
+        } else {
+          this.onlineRsiView = {
+            ...this.onlineRsiView,
+            running: false,
+            generation: metaMind.generation(),
+          };
+        }
+      }
+    })().finally(() => {
+      if (this.onlineRsi === tracked) this.onlineRsi = undefined;
+      if (this.onlineRsiAbort === abort) this.onlineRsiAbort = undefined;
+      this.emit('snapshot');
+    });
+    this.onlineRsi = tracked;
+  }
+  private sleepWakeHunger(): number {
+    return Math.max(this.settings.life.hungryAt + 12, 72);
+  }
+  // 判定黄昏/夜间（或午后日斜 16:00+ 且精力已充沛 ≥80）自主休息后的双档安眠模式：
+  // - sanctuary（6×）：身处小屋或天然藏身所/安全区，深度反刍减饿养伤且隔绝捕食者；
+  // - light（3×）：身处无险地且四周零捕食者异动的林间草窝，避免午后提前归巢后满精力原地反复空刷 LLM。
   private resolveSleepMode(world: World): SleepMode {
     if (!this.running || world.dead || this.worldClockIntervalMs <= 0) return 'none';
     if (!world.environment || world.environment.manualOverride) return 'none';
     const env = environmentOf(world, this.settings.clock);
-    if (env.daylight === 'day') return 'none';
+    const clk = worldClockOf(world, this.settings.clock);
+    if (env.daylight === 'day') {
+      if (!clk.approachingNight || world.agent.energy < 80) return 'none';
+    }
     if (world.places.some(p => p.x === world.agent.x && p.y === world.agent.y && p.hazard)) return 'none';
-    if (world.agent.hunger >= 55) return 'none';
+    if (world.agent.hunger >= this.sleepWakeHunger()) return 'none';
     if (world.visitor?.present) return 'none';
     const withWild = withWildlife(world, this.settings.life);
-    if (isUrgentWildlifeThreat(withWild, this.settings.life)) return 'none';
+    if (isUrgentWildlifeThreat(withWild, this.settings.life) || isFrontierFaunaThreat(withWild, this.settings.life).urgent) return 'none';
     if (isSanctuaryAt(world, world.agent.x, world.agent.y)) return 'sanctuary';
     if (lynxSenses(withWild, this.settings.life) !== null) return 'none';
     return 'light';
+  }
+  private scheduleAmbientPatrol() {
+    if (this.ambientPatrolTimer) clearTimeout(this.ambientPatrolTimer);
+    if (!this.running || this.worldClockIntervalMs <= 0 || this.settings.life.predators === 0) return;
+    this.ambientPatrolTimer = setTimeout(() => {
+      try { this.runAmbientPatrol(); }
+      catch (err) {
+        this.error = err instanceof Error ? err.message : String(err);
+        this.pause();
+      }
+    }, 2_600);
+  }
+  private runAmbientPatrol() {
+    if (!this.running || this.worldClockIntervalMs <= 0 || this.settings.life.predators === 0) return;
+    const raw = this.store.load();
+    if (!raw || raw.dead) return;
+    const world = withWildlife(raw, this.settings.life);
+    const res = advancePredatorAmbientPatrol(world, this.settings.life);
+    if (res.changed) {
+      this.store.saveWorld(res.world);
+      if (
+        (this.sleepMode === 'light' && lynxSenses(res.world, this.settings.life) !== null)
+        || (this.sleepMode !== 'none' && isUrgentWildlifeThreat(res.world, this.settings.life))
+      ) {
+        this.sleepMode = 'none';
+        this.wakeCycleFromSleep();
+      }
+      this.emit('environment');
+    }
+    if (this.running) this.scheduleAmbientPatrol();
   }
   private wakeCycleFromSleep() {
     if (!this.running || this.busy) return;
@@ -659,6 +839,7 @@ export class WorldController {
       this.sleepMode = 'none';
       if (this.timer) clearTimeout(this.timer);
       if (this.predatorTimer) clearTimeout(this.predatorTimer);
+      if (this.ambientPatrolTimer) clearTimeout(this.ambientPatrolTimer);
       if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
       return;
     }
@@ -691,7 +872,7 @@ export class WorldController {
     });
     this.store.saveWorld(res.world);
 
-    if (this.sleepMode !== 'none' && (res.wokeAtDawn || res.world.agent.hunger >= 55 || this.resolveSleepMode(res.world) === 'none')) {
+    if (this.sleepMode !== 'none' && (res.wokeAtDawn || res.world.agent.hunger >= this.sleepWakeHunger() || this.resolveSleepMode(res.world) === 'none')) {
       this.sleepMode = 'none';
       this.wakeCycleFromSleep();
     }
@@ -756,8 +937,10 @@ export class WorldController {
           this.sleepMode = 'none';
           if (this.timer) clearTimeout(this.timer);
           if (this.predatorTimer) clearTimeout(this.predatorTimer);
+          if (this.ambientPatrolTimer) clearTimeout(this.ambientPatrolTimer);
           if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
           this.inference?.abort();
+          this.triggerOnlineRsi('death', res.world);
         } else if (
           (this.sleepMode !== 'none' && isUrgentWildlifeThreat(res.world, this.settings.life))
           || (this.sleepMode === 'light' && lynxSenses(res.world, this.settings.life) !== null)
@@ -785,6 +968,7 @@ export class WorldController {
       this.consecutiveErrors = 0;
       if (this.timer) clearTimeout(this.timer);
       if (this.predatorTimer) clearTimeout(this.predatorTimer);
+      if (this.ambientPatrolTimer) clearTimeout(this.ambientPatrolTimer);
       if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
       this.predatorPulseSeq = 0;
       this.predatorPulseEffect = null;
@@ -793,9 +977,15 @@ export class WorldController {
       this.inference?.abort();
       this.pendingReflection = null;
       this.reflectionAbort?.abort();
+      this.onlineRsiAbort?.abort();
       try { await this.pending; } catch { /* 忽略被取消的当前推演 */ }
       try { await this.reflection; } catch { /* 忽略被取消的后台反思 */ }
+      try { await this.onlineRsi; } catch { /* 忽略被取消的夜间巩固 */ }
       this.reflectionAbort = undefined;
+      this.onlineRsiAbort = undefined;
+      this.lastOnlineRsiDay = -1;
+      this.lastOnlineRsiTick = -1;
+      this.onlineRsiView = createIdleOnlineRsiView(this.onlineRsiEnabled, this.metaMind?.generation() ?? 0);
       this.queuedVisitorActions = [];
       this.error = null;
       const previous = this.store.load();
@@ -881,10 +1071,15 @@ export class WorldController {
           this.sleepMode = 'none';
           if (this.timer) clearTimeout(this.timer);
           if (this.predatorTimer) clearTimeout(this.predatorTimer);
+          if (this.ambientPatrolTimer) clearTimeout(this.ambientPatrolTimer);
           if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
+          this.triggerOnlineRsi('death', latestAfter);
         } else if (latestAfter && result.event.action.type === 'rest') {
-          // 小鹿自主决定在黄昏/夜晚歇息：安全区切入 4× 深度安眠，林间无危草窝切入 2.5× 轻眠（闻猫/天亮/饥饿即刻苏醒）。
+          // 小鹿自主决定在黄昏/夜晚歇息：安全区切入 6× 深度安眠（并自动触发夜间梦境在线 RSI 巩固），林间无危草窝切入 3× 轻眠。
           this.sleepMode = this.resolveSleepMode(latestAfter);
+          if (this.sleepMode === 'sanctuary') {
+            this.triggerOnlineRsi('sleep', latestAfter);
+          }
         }
       } catch (error) {
         if (!inference.signal.aborted) {
@@ -927,7 +1122,9 @@ export class WorldController {
   async close() {
     this.pause();
     this.reflectionAbort?.abort();
+    this.onlineRsiAbort?.abort();
     await this.pending;
     await this.reflection;
+    await this.onlineRsi;
   }
 }

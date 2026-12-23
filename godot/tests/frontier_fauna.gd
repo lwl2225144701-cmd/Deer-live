@@ -25,6 +25,12 @@ func _init(forest: ForestWorld3D, parent: Node3D, species: String, scale_m: floa
 				else:
 					mat.vertex_color_use_as_albedo = true
 					mat.vertex_color_is_srgb = false
+					# Keep one shared pelt material per model, including
+					# the moonlit edge on the leopard's dark coat.
+					if species=="leopard" and mat.resource_name=="Fur":
+						mat.rim_enabled = true
+						mat.rim = 0.48
+						mat.rim_tint = 0.18
 
 
 func swim(forest: ForestWorld3D, p: Vector2, heading: Vector2, phase: float, alarm: float, surge: float) -> void:
@@ -46,7 +52,7 @@ func swim(forest: ForestWorld3D, p: Vector2, heading: Vector2, phase: float, ala
 		last_wake = pulse
 
 
-func forage(forest: ForestWorld3D, p: Vector2, heading: Vector2, phase: float, stride: float, alarm: float, surge: float) -> void:
+static func ground(forest: ForestWorld3D, p: Vector2) -> float:
 	# Feet follow the two actual mesh triangles, including sloping clearings.
 	var step_m: float = preload("res://tests/frontier_range.gd").STEP_M
 	var uv: Vector2 = (p/step_m).floor()*step_m
@@ -58,6 +64,11 @@ func forage(forest: ForestWorld3D, p: Vector2, heading: Vector2, phase: float, s
 		h = forest.sample_height(uv.x,uv.y)*(1.0-f.x-f.y)+east*f.x+south*f.y
 	else:
 		h = forest.sample_height(uv.x+step_m,uv.y+step_m)*(f.x+f.y-1.0)+east*(1.0-f.y)+south*(1.0-f.x)
+	return h
+
+
+func forage(forest: ForestWorld3D, p: Vector2, heading: Vector2, phase: float, stride: float, alarm: float, surge: float) -> void:
+	var h: float = ground(forest,p)
 	var up: Vector3 = forest._sample_normal(p.x,p.y)
 	var facing: Basis = Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,atan2(heading.x,heading.y))
 	body.transform = Transform3D(facing.scaled_local(Vector3.ONE*size),Vector3(p.x,h+size*(0.013*absf(sin(phase))*stride-0.011),p.y))

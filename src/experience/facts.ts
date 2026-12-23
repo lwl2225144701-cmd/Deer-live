@@ -1,4 +1,5 @@
 import { lynxSenses } from '../world/predators.ts';
+import { isFrontierFaunaThreat, resolvePlaceAt } from '../world/frontier.ts';
 import { choices, type Action, type Event, type World } from '../world/world.ts';
 import { DEFAULT_SETTINGS, type LifeSettings } from '../config/settings.ts';
 import type { ExperienceHint } from './types.ts';
@@ -44,13 +45,18 @@ export function candidateActionIds(world: World, life: LifeSettings): string[] {
 }
 
 export function placeAt(world: World, x: number, y: number): string {
-  return world.places.find(p => p.x === x && p.y === y)?.name || '草地';
+  return resolvePlaceAt(world, x, y)?.name || '草地';
 }
 
 function encounter(world: World, life: LifeSettings): Pick<Situation,'lynxWarning'> {
   const cue = lynxSenses(world,life);
-  if (!cue) return {};
-  return {lynxWarning: cue.poised ? 'windup' : (cue.close || cue.scentIntensity === 'strong') ? 'nearby' : cue.seen ? 'sighting' : 'rustle'};
+  if (cue) {
+    return {lynxWarning: cue.poised ? 'windup' : (cue.close || cue.scentIntensity === 'strong') ? 'nearby' : cue.seen ? 'sighting' : 'rustle'};
+  }
+  const frontier = isFrontierFaunaThreat(world, life);
+  if (frontier.urgent) return { lynxWarning: 'nearby' };
+  if (frontier.early) return { lynxWarning: 'rustle' };
+  return {};
 }
 
 function envSituationOf(world: World): Pick<Situation, 'daylight' | 'weather' | 'season' | 'cottageLampOn'> {
@@ -94,7 +100,7 @@ export function eventFactInput(world: World, event: Event, life = DEFAULT_SETTIN
       healthDelta: (after.health ?? 100) - (before.health ?? 100),
       conditionAfter: after.health === 0 ? 'cannot_move' : 'can_move',
       outcome: event.outcome,
-      ...(event.effects?.predator ? {strike:'hit' as const}
+      ...(event.effects?.predator || event.effects?.frontierFauna ? {strike:'hit' as const}
         : event.effects?.predatorMiss ? {strike:'miss' as const} : {}),
       ...(keepsakeItem ? { item: keepsakeItem } : {}),
     },

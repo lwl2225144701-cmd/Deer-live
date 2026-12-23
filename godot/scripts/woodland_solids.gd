@@ -186,7 +186,11 @@ func path(start: Vector2, goal: Vector2) -> Array[Vector2]:
 	if _clear(a,b):
 		route.append(goal)
 		return route
-	var points: PackedVector2Array = grid.get_point_path(_id(a),_id(b))
+	var start_id: Vector2i = _id(a)
+	var end_id: Vector2i = _id(b)
+	if not grid.is_in_boundsv(start_id) or not grid.is_in_boundsv(end_id):
+		return route
+	var points: PackedVector2Array = grid.get_point_path(start_id, end_id)
 	if points.is_empty():
 		return route
 	points.append(b)

@@ -177,7 +177,8 @@ func sync(forest: Node, w: Dictionary, env: Dictionary, effects: Dictionary = {}
 	var goal: Vector2 = forest.solids.landing(Vector2(cat.x, cat.y))
 	var new_pos: Vector3 = forest.grid_to_walk_3d(goal.x, goal.y)
 	var pulse_fresh: bool = pulse_seq > last_pulse_seq and last_tick >= 0 and tick == last_tick
-	var fresh: bool = (tick == last_tick + 1 and last_tick >= 0) or pulse_fresh
+	var patrol_moved_same_tick: bool = last_tick >= 0 and tick == last_tick and new_pos.distance_to(target) > 0.25
+	var fresh: bool = (tick == last_tick + 1 and last_tick >= 0) or pulse_fresh or patrol_moved_same_tick
 	if tick != last_tick:
 		parried = fresh and effects.has("defense")
 	if tick != last_tick and not fresh:

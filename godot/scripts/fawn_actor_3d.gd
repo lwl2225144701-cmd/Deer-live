@@ -823,10 +823,20 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 			_transition = ""
 			_is_resting_state = false
 		else:
-			if landing != _target_grid or _solids_revision != _world.solids.revision:
+			if landing != _target_grid or _solids_revision != _world.solids.revision or (_footpath.is_empty() and _grid_pos.distance_to(landing) > 0.12):
 				_solids_revision = _world.solids.revision
 				_target_grid = landing
 				_footpath = _world.solids.path(_grid_pos, landing)
+				if _footpath.is_empty() and _grid_pos.distance_to(landing) > 0.05:
+					var safe_start: Vector2 = _world.solids.landing(_grid_pos)
+					if safe_start.distance_to(_grid_pos) > 0.01:
+						_footpath = _world.solids.path(safe_start, landing)
+				if _footpath.is_empty() and _grid_pos.distance_to(landing) > 0.05:
+					if _grid_pos.distance_to(landing) > 6.5:
+						_snap_to_grid(landing)
+					else:
+						# Authoritative fallback: never freeze the 3D deer when a decorative trunk or local grid shift blocks A*.
+						_footpath = [landing]
 				_sprint_action = is_sprint_action
 				# Combine pre-move threat (escaping away) and current-snapshot threat (0-tick lag).
 				var threat_near: bool = prev_cat_near or bool(snap_threat["aware"]) or prev_startled or _startled

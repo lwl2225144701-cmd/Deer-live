@@ -37,7 +37,7 @@ export const FOOD_PROFILES: Record<FoodKind, FoodProfile> = {
   spring_sprout: {
     kind: 'spring_sprout',
     label: '春芽早果',
-    hungerRelief: 20,
+    hungerRelief: 25,
     safeEnergyGain: 4,
     springHealBonus: 1,
     seasonMultiplier: { spring: 0.72, summer: 1.0, autumn: 1.15, winter: 2.2 },
@@ -45,7 +45,7 @@ export const FOOD_PROFILES: Record<FoodKind, FoodProfile> = {
   summer_berry: {
     kind: 'summer_berry',
     label: '林间浆果',
-    hungerRelief: 20,
+    hungerRelief: 28,
     safeEnergyGain: 4,
     springHealBonus: 0,
     seasonMultiplier: { spring: 1.0, summer: 0.65, autumn: 0.85, winter: 2.0 },
@@ -53,7 +53,7 @@ export const FOOD_PROFILES: Record<FoodKind, FoodProfile> = {
   autumn_nut: {
     kind: 'autumn_nut',
     label: '秋实坚果',
-    hungerRelief: 26,
+    hungerRelief: 34,
     safeEnergyGain: 6,
     springHealBonus: 0,
     seasonMultiplier: { spring: 1.15, summer: 0.9, autumn: 0.58, winter: 1.45 },
@@ -61,7 +61,7 @@ export const FOOD_PROFILES: Record<FoodKind, FoodProfile> = {
   winter_forage: {
     kind: 'winter_forage',
     label: '耐寒冬食',
-    hungerRelief: 15,
+    hungerRelief: 22,
     safeEnergyGain: 3,
     springHealBonus: 0,
     seasonMultiplier: { spring: 1.0, summer: 1.2, autumn: 1.0, winter: 0.78 },
@@ -69,7 +69,7 @@ export const FOOD_PROFILES: Record<FoodKind, FoodProfile> = {
   hazard_forage: {
     kind: 'hazard_forage',
     label: '险地食源',
-    hungerRelief: 20,
+    hungerRelief: 22,
     safeEnergyGain: 0,
     springHealBonus: 0,
     seasonMultiplier: { spring: 1.0, summer: 0.75, autumn: 0.65, winter: 1.8 },
