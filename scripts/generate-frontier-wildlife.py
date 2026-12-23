@@ -98,7 +98,7 @@ class Model:
                     faces.extend([p,q,q+n,p,q+n,p+n])
         self.surface(verts, faces, color, material)
 
-    def write(self, out):
+    def write(self, out, texture=None):
         doc = dict(asset=dict(version="2.0", generator="DeerLive woodland fauna"), nodes=[], meshes=[],
                    scene=0, scenes=[dict(nodes=[])], materials=[], accessors=[], bufferViews=[])
         data = bytearray()
@@ -116,6 +116,13 @@ class Model:
                                          componentType=5123 if index else 5126))
             data.extend(a.tobytes())
             return len(doc["accessors"])-1
+
+        if texture is not None:
+            # A single embedded JPEG is shared by the moving joints.
+            data.extend(texture)
+            doc["bufferViews"].append(dict(buffer=0, byteOffset=0, byteLength=len(data)))
+            doc["images"] = [dict(bufferView=0, mimeType="image/jpeg")]
+            doc["textures"] = [dict(source=0)]
 
         for name, parts in self.parts.items():
             origin, parent = self.origins[name]
@@ -148,6 +155,11 @@ class Model:
                 normals[np.linalg.norm(normals, axis=1)<.5] = [0, 1, 0]
                 attrs = dict(POSITION=pack(p, "VEC3"), NORMAL=pack(normals, "VEC3"),
                              COLOR_0=pack(np.clip(colors, 0, 1), "VEC3"))
+                if mat == "Fur" and texture is not None:
+                    uv = np.array(self.uv[name])
+                    assert uv.shape == (len(p), 2) and np.all((0 <= uv) & (uv <= 1))
+                    attrs["TEXCOORD_0"] = pack(uv, "VEC2")
+                    doc["materials"][materials[mat]]["pbrMetallicRoughness"]["baseColorTexture"] = dict(index=0)
                 mesh["primitives"].append(dict(attributes=attrs, indices=pack(f.flatten(), "SCALAR"), material=materials[mat]))
                 tris += len(f)
         data.extend(bytes(-len(data) % 4))

@@ -2,11 +2,13 @@ extends RefCounted
 
 # A 3x3 neighbourhood follows each of the deer and camera. Scouting the forest
 # cannot remove a danger beside the deer, nor activate a remote encounter.
+const Hunter = preload("res://tests/frontier_hunter.gd")
 const Animal = preload("res://tests/frontier_fauna.gd")
 const RangeForest = preload("res://tests/frontier_range.gd")
-const KINDS: Array[String] = ["crocodile","boar","pit","thorn","spores","bog"]
+const KINDS: Array[String] = ["crocodile","boar","pit","thorn","spores","bog","wolf","bear","leopard","tiger"]
 const FRESH: Vector2i = Vector2i(-99999,99999)
 const SIDE: float = RangeForest.SIDE
+var tiger: Dictionary = {}
 var forest: RangeForest
 var sectors: Dictionary[Vector2i,Node3D] = {}
 var active: Array[Dictionary] = []
@@ -29,6 +31,7 @@ var _soil: SphereMesh
 
 func _init(world: RangeForest) -> void:
 	forest = world
+	tiger = _territory()
 	_coat.shader = preload("res://tests/frontier_hide.gdshader")
 	_scales.shader = _coat.shader
 	_scales.set_shader_parameter("aquatic",true)
@@ -72,12 +75,44 @@ func _shore(p: Vector2, axis: Vector2) -> bool:
 	return _height(p-axis*1.5) > 0.14
 
 
+# Keep all patrols, the full lunge and the footprint of the animal on dry,
+# walkable terrain. Candidate centres are inset >=8 m, so trees in other
+# sectors cannot intrude. Never scan the whole world to find one individual.
+func _clearing(p: Vector2, trunks: Array) -> bool:
+	if forest._edge(p.x,p.y)<8.0 or _height(p)<1.1 or not _clear(p,trunks,6.1):
+		return false
+	for i in 16:
+		var d: Vector2 = Vector2.from_angle(TAU*i/16.0)
+		for r: float in [2.8,5.4]:
+			var q: Vector2 = p+d*r
+			if _height(q)<0.12 or forest._sample_normal(q.x,q.y).y<0.94:
+				return false
+	return true
+
+
+func _territory() -> Dictionary:
+	var rng: RandomNumberGenerator = forest._rng(Vector2i.ZERO,71)
+	for i in 64:
+		var key: Vector2i = Vector2i((Vector2.from_angle(rng.randf_range(0,TAU))*rng.randf_range(7,25)).round())
+		var trunks: Array = forest._trees(key)
+		for j in 10:
+			var p: Vector2 = Vector2(key)*SIDE + Vector2(rng.randf_range(10,38),rng.randf_range(10,38))
+			if _clearing(p,trunks):
+				return {"key":key,"kind":"tiger","p":p,"axis":Vector2.from_angle(rng.randf_range(0,TAU))}
+	push_error("No tiger clearing found for this frontier seed")
+	return {}
+
+
 func site(key: Vector2i) -> Dictionary:
+	if not tiger.is_empty() and key==tiger.key:
+		return tiger.duplicate()
 	var rng: RandomNumberGenerator = forest._rng(key,41)
 	var base: Vector2 = Vector2(key)*SIDE
 	var trunks: Array = forest._trees(key)
 	var resident: int = rng.randi_range(0,6)
 	var choice: Dictionary = {}
+	var clearing: Dictionary = {}
+	var roll: int = forest._rng(key,72).randi_range(0,4)
 	for i in 56:
 		var p: Vector2 = base + Vector2(rng.randf_range(8,40),rng.randf_range(8,40))
 		if forest._edge(p.x,p.y)<7:
@@ -106,9 +141,12 @@ func site(key: Vector2i) -> Dictionary:
 			kind = "spores"
 		elif resident in [3,4]:
 			kind = "pit" if resident==3 else "thorn"
+		elif resident>=5 and roll<3 and clearing.is_empty() and _clearing(p,trunks):
+			var species: String = ["wolf","bear","leopard"][roll]
+			clearing = {"key":key,"kind":species,"p":p,"axis":Vector2.from_angle(TAU*roll/3.0+p.x)}
 		if not kind.is_empty() and _clear(p,trunks,2.1):
 			choice = {"key":key,"kind":kind,"p":p,"axis":Vector2.from_angle(rng.randf_range(0,TAU))}
-	return choice
+	return clearing if choice.is_empty() else choice
 
 
 func _materialize(key: Vector2i) -> void:
@@ -127,7 +165,11 @@ func _materialize(key: Vector2i) -> void:
 	spot.contact = false
 	spot.offset = Vector2.ZERO
 	var kind: String = spot.kind
-	if kind in ["boar","crocodile"]:
+	if Hunter.PROFILE.has(kind):
+		var hunter: Hunter = Hunter.new(forest,zone,spot,_coat,clock)
+		spot.actors.append(hunter)
+		spot.hunter = hunter
+	elif kind in ["boar","crocodile"]:
 		if kind=="crocodile":
 			_shore_plants(zone,spot)
 		for j in 3:
@@ -247,6 +289,7 @@ func _notice(spot: Dictionary, center: Vector2) -> void:
 func _impact(spot: Dictionary, point: Vector2) -> void:
 	var kind: String = spot.kind
 	var cost: Vector2i = {"thorn":Vector2i(5,3),"spores":Vector2i(9,2),"bog":Vector2i(12,0),
+		"wolf":Vector2i(14,6),"bear":Vector2i(18,9),"leopard":Vector2i(16,8),"tiger":Vector2i(22,12),
 		"pit":Vector2i(11,3),"crocodile":Vector2i(16,8),"boar":Vector2i(12,5)}[kind]
 	var animal: bool = not spot.actors.is_empty()
 	# Preview-only observations. Never send a move, save, or a synthetic choice.
@@ -354,12 +397,30 @@ func _herd(spot: Dictionary, deer: Vector2, simulate: bool) -> void:
 			actor.forage(forest,point,heading,clock*(5.3 if i else 3.6)+i,0.12+0.26*absf(cos(phase+i))+0.44*surge,alert,surge if not i else 0.0)
 
 
+func _hunt(spot: Dictionary, deer: Vector2, dt: float) -> void:
+	var hunter: Hunter = spot.hunter
+	var event: int = hunter.advance(clock,dt,deer,forest._target_daylight=="night",due.has(spot.key))
+	if event==Hunter.WARN:
+		_notice(spot,hunter.point)
+	elif event==Hunter.CONTACT:
+		_impact(spot,hunter.point)
+	elif event==Hunter.MISS:
+		due[spot.key] = clock+8.0
+	var eye: Vector2 = Vector2(forest._cam_target.x,forest._cam_target.z)
+	spot.node.visible = hunter.point.distance_squared_to(eye)<6400.0
+	if spot.node.visible:
+		hunter.pose(forest,clock)
+
+
 func advance(t: float, dt: float, flush: bool = false) -> void:
 	var simulate: bool = t > clock and dt > 0.0
+	var delta: float = t-clock if simulate and t-clock<=2.0 else 0.0
 	if t < clock:
 		due.clear()
 	if t < clock or t-clock > 2.0:
 		for spot: Dictionary in active:
+			if spot.has("hunter"):
+				spot.hunter.reset(t)
 			spot.warning = -1.0
 			spot.rush = -1.0
 			spot.contact = false
@@ -372,6 +433,9 @@ func advance(t: float, dt: float, flush: bool = false) -> void:
 		if due[key]<=clock:
 			due.erase(key)
 	for spot: Dictionary in active:
+		if spot.has("hunter"):
+			_hunt(spot,deer,delta)
+			continue
 		if not spot.actors.is_empty():
 			_herd(spot,deer,simulate)
 			continue

@@ -481,3 +481,22 @@ func clearance_at(cell: Vector2i) -> void:
 					local._box(trunk,Vector2.ZERO,Vector2.ONE*BARK[species],true)
 	trunk.free()
 	solids = local
+
+
+# Soft moonlight keeps dark coats readable at the edge of the trees. Use
+# the existing directional light, with no extra shadow maps or local lights.
+func _update_atmosphere(delta: float) -> void:
+	var last_sky: Array[float] = _last_atmo_sig
+	super._update_atmosphere(delta)
+	if last_sky == _last_atmo_sig:
+		return
+	# Work from the same daylight targets as the parent on every blend.
+	# Avoid repeatedly scaling a field when the parent skips a clean frame.
+	if _night_blend>0.001:
+		var night: float = _night_blend
+		var moon: float = 0.58*(1.0-_rain_blend*0.38)*(1.0-_snow_blend*0.14)
+		_sun_light.light_energy = lerpf(_sun_light.light_energy,moon,night)
+		_env_res.ambient_light_energy = lerpf(_env_res.ambient_light_energy,0.37,night)
+	_env_res.ambient_light_sky_contribution = lerpf(0.75,0.30,_night_blend)
+	_env_res.ambient_light_color = Color(0.79,0.83,0.87).lerp(Color(0.48,0.64,0.88),_night_blend)
+	_env_res.tonemap_exposure = lerpf(0.98,1.51,_night_blend)

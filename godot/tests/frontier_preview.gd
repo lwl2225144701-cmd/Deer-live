@@ -23,6 +23,8 @@ var sprouts: Array[Node3D] = []
 var paths: Array[Curve3D] = []
 var stock: Array[Dictionary] = []
 var moment: int = 0
+var sun_offset: int = 0
+var track_hunter: bool = false
 var playing: bool = true
 var elapsed: float = 0
 var recording: bool = false
@@ -86,7 +88,7 @@ func _run() -> void:
 		await process_frame
 		quit(1 if failed else 0)
 	else:
-		root.title = "DeerLive · 林地推演    F1–F6 兽群与险地    E 接近    Q 退回    1–9 森林    X 出谷    T 换季    M 静音    Esc 退出"
+		root.title = "DeerLive · 林地推演    F1–F6 兽群与险地    F7–F10 狼 熊 豹 虎    N 昼夜    E 接近    Q 退回    1–9 森林    X 出谷    T 换季    M 静音    Esc 退出"
 		root.window_input.connect(_controls)
 
 
@@ -105,6 +107,7 @@ func _snapshot(step: int, pos: Vector2 = Vector2.INF) -> void:
 
 
 func _view(i: int) -> void:
+	track_hunter = false
 	watching = {}
 	retreat_to = Vector2.INF
 	var pose: Vector4 = CAMERAS[i]
@@ -121,8 +124,16 @@ func _view(i: int) -> void:
 	forest._update_camera(0.1)
 
 
+# Keep the visible light and the leopard's activity on the same clock.
+# N changes the local light phase without seeking, respawning or moving deer.
+func _daylight() -> void:
+	var hour: int = posmod(moment+sun_offset,48)
+	forest._target_daylight = "night" if hour>=32 else ("dusk" if hour>=25 else "day")
+
+
 func _set_time(t: int) -> void:
 	moment = t
+	_daylight()
 	elapsed = 0
 	var state: Array = data.frames[t]
 	forest._target_season = state[0]
@@ -166,8 +177,13 @@ func _pose_residents(progress: float) -> void:
 func _controls(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
-	if e.keycode >= KEY_F1 and e.keycode <= KEY_F6:
+	if e.keycode >= KEY_F1 and e.keycode <= KEY_F10:
 		_watch(e.keycode-KEY_F1)
+	elif e.keycode in [KEY_W,KEY_A,KEY_S,KEY_D]:
+		track_hunter = false
+	elif e.keycode==KEY_N:
+		sun_offset = (0 if forest._target_daylight=="night" else 32)-moment
+		_daylight()
 	elif e.keycode==KEY_E and not watching.is_empty():
 		_approach()
 	elif e.keycode==KEY_Q:
@@ -221,6 +237,8 @@ func _advance(dt: float) -> void:
 			_set_time(moment+1)
 		_pose_residents(elapsed/1.15)
 	wildlife.advance(moment*1.15+elapsed,dt)
+	if track_hunter:
+		_follow_hunter()
 	forest._fawn._bubble.hide()
 
 
@@ -287,11 +305,15 @@ func _verify() -> void:
 	print("Camera, season and pause controls ", "FAILED" if failed else "OK")
 	_verify_stream()
 	_verify_wildlife()
+	_verify_hunters()
 
 
 func _capture(out: String, movie: bool) -> void:
 	for i in 12:
 		_step(0.1)
+	if OS.get_cmdline_user_args().has("--hunters"):
+		await _capture_hunters(out,movie)
+		return
 	if OS.get_cmdline_user_args().has("--wildlife"):
 		await _capture_wildlife(out,movie)
 		return
@@ -474,6 +496,8 @@ func _benchmark() -> void:
 func _search() -> void:
 	if not sites.is_empty():
 		return
+	if not wildlife.tiger.is_empty():
+		sites.tiger = wildlife.tiger
 	for radius in range(1,12):
 		for y in range(-radius,radius+1):
 			for x in range(-radius,radius+1):
@@ -496,6 +520,7 @@ func _watch(i: int) -> void:
 		failed = true
 		return
 	watching = sites[kind]
+	track_hunter = Wildlife.Hunter.PROFILE.has(kind)
 	retreat_to = Vector2.INF
 	var p: Vector2 = watching.p
 	var axis: Vector2 = watching.axis
@@ -507,17 +532,31 @@ func _watch(i: int) -> void:
 	forest._auto_follow = false
 	forest._cam_target = Vector3(p.x,maxf(forest.sample_height(p.x,p.y),forest.stream_level())+(0.37 if i==1 else 0.16),p.y)
 	forest._cam_yaw = atan2(look.x,look.y)
-	forest._cam_pitch = [-0.56,-0.29,-0.60,-0.50,-0.37,-0.58][i]
-	forest._cam_target_dist = [9.0,6.4,5.9,5.8,5.3,5.8][i]
+	forest._cam_pitch = [-0.56,-0.29,-0.60,-0.50,-0.37,-0.58,-0.21,-0.22,-0.20,-0.21][i]
+	forest._cam_target_dist = [9.0,6.4,5.9,5.8,5.3,5.8,4.15,4.56,4.02,5.09][i]
 	forest._cam_dist = forest._cam_target_dist
 	forest._update_camera(0.1)
 	wildlife.advance(moment*1.15+elapsed,0.0,true)
+
+
+func _follow_hunter() -> void:
+	if watching.is_empty():
+		return
+	for spot: Dictionary in wildlife.active:
+		if spot.key!=watching.key:
+			continue
+		var actor: Wildlife.Hunter = spot.hunter
+		var aim: Vector2 = actor.point
+		var shoulder: float = actor.spine_height*0.84
+		forest._cam_target = Vector3(aim.x,Wildlife.Hunter.ground(forest,aim)+shoulder,aim.y)
+		return
 
 
 func _approach() -> bool:
 	# Explicit diagnostic walk, isolated from the autonomous application.
 	if watching.is_empty():
 		return false
+	track_hunter = false
 	walking = false
 	playing = true
 	if moment==LAST_STEP:
@@ -528,6 +567,15 @@ func _approach() -> bool:
 	if watching.kind=="crocodile":
 		axis = -axis
 		target = p+axis*0.31
+	elif Wildlife.Hunter.PROFILE.has(watching.kind):
+		# Approach from the empty side of the patrol ellipse. The strike
+		# remains locked to the real animal, never to this camera position.
+		for spot: Dictionary in wildlife.active:
+			if spot.key==watching.key:
+				var hunter: Wildlife.Hunter = spot.hunter
+				axis = hunter.point.direction_to(p)
+				break
+		target = p+axis*1.52
 	elif watching.kind=="boar":
 		target = p+axis*1.62
 	var goal: Vector2 = target/Forest.TILE_SIZE - Vector2.ONE*0.5
@@ -544,6 +592,9 @@ func _approach() -> bool:
 		walk_tick += 1
 		_snapshot(walk_tick,goal)
 		_encounter_camera(p,axis)
+		if Wildlife.Hunter.PROFILE.has(watching.kind):
+			forest._cam_target_dist = 7.35 if watching.kind!="wolf" else 8.4
+			forest._cam_dist = forest._cam_target_dist
 		return true
 	return false
 
@@ -560,7 +611,7 @@ func _verify_wildlife() -> void:
 	_set_time(15)
 	playing = true
 	var start_count: int = wildlife.impacts
-	for i in Wildlife.KINDS.size():
+	for i in 6:
 		_watch(i)
 		if watching.is_empty():
 			return
@@ -633,7 +684,7 @@ func _verify_wildlife() -> void:
 
 func _capture_wildlife(out: String, movie: bool) -> void:
 	var frame: int = 0
-	for i in Wildlife.KINDS.size():
+	for i in 6:
 		_watch(i)
 		for j in 8:
 			_step(1.0/30)
@@ -737,3 +788,172 @@ func _verify_miss(index: int) -> void:
 	_start_walk()
 	_set_time(0)
 	wildlife.advance(0.0,0.0,true)
+
+
+func _watch_hunter(i: int, night: bool) -> void:
+	# Fresh test body for each shot. Never reset the interactive deer on a camera cut.
+	wildlife.health = 100
+	wildlife.energy = 90
+	_start_walk()
+	walking = false
+	sun_offset = 0
+	_set_time(0)
+	wildlife.advance(0.0,0.0,true)
+	_set_time(32 if night else 5)
+	_watch(i)
+	forest._update_atmosphere(4.0)
+	_follow_hunter()
+	for spot: Dictionary in wildlife.active:
+		if spot.key==watching.key:
+			var hunter: Wildlife.Hunter = spot.hunter
+			var look: Vector2 = hunter.facing.rotated(-1.03 if i==9 else 1.05)
+			forest._cam_yaw = atan2(look.x,look.y)
+	forest._update_camera(0.1)
+
+
+func _verify_hunters() -> void:
+	var unique: int = 0
+	for i in range(6,10):
+		_watch_hunter(i,i==8)
+		var actor: Wildlife.Hunter = null
+		for spot: Dictionary in wildlife.active:
+			if spot.key==watching.key:
+				actor = spot.hunter
+		if actor==null:
+			failed = true
+			return
+		var p: Vector2 = actor.point
+		var previous: Vector2 = p
+		var moved: float = 0.0
+		var first: int = wildlife.impacts
+		var notice: int = wildlife.warnings
+		var largest: float = 0.0
+		for j in 90:
+			_step(1.0/30)
+			moved += previous.distance_to(actor.point)
+			previous = actor.point
+		if wildlife.warnings!=notice or wildlife.impacts!=first or (i==6 and moved<1.6):
+			failed = true
+		if not _approach():
+			failed = true
+		for j in 285:
+			_step(1.0/30)
+			largest = maxf(largest,previous.distance_to(actor.point))
+			previous = actor.point
+		var hits: int = wildlife.impacts-first
+		print("Hunter ",actor.kind," patrol m=",snappedf(moved,0.01)," warn=",wildlife.warnings-notice," hit=",hits," peak step=",largest)
+		if hits!=1 or wildlife.warnings-notice!=1 or largest>0.41 or wildlife.sectors.size()>18:
+			failed = true
+		if wildlife.health>=100 or wildlife.energy>=90 or wildlife.history.back().kind!=actor.kind:
+			failed = true
+		if i==9:
+			for spot: Dictionary in wildlife.active:
+				if spot.kind=="tiger":
+					unique += 1
+			var original: WeakRef = weakref(actor.body)
+			var pos: Vector2 = watching.p
+			_start_walk()
+			walking = false
+			_view(8)
+			wildlife.advance(wildlife.clock,0.0,true)
+			if original.get_ref()!=null:
+				failed = true
+			_watch(i)
+			if wildlife.site(watching.key).p!=pos or not wildlife.due.has(watching.key) or unique!=1:
+				failed = true
+			print("Tiger unload + return ",unique," at ",pos)
+		_watch_hunter(i,i==8)
+		first = wildlife.impacts
+		notice = wildlife.warnings
+		if not _approach():
+			failed = true
+		for j in 48:
+			_step(1.0/30)
+			if wildlife.warnings>notice:
+				break
+		_withdraw()
+		for j in 135:
+			_step(1.0/30)
+		if wildlife.impacts!=first or wildlife.warnings<=notice:
+			failed = true
+		print("Withdraw ",watching.kind," warn=",wildlife.warnings-notice," hit=",wildlife.impacts-first)
+		_verify_hunter_miss(i)
+	_watch_hunter(8,false)
+	var before: int = wildlife.impacts
+	var warnings: int = wildlife.warnings
+	if not _approach():
+		failed = true
+	for j in 155:
+		_step(1.0/30)
+	print("Leopard by day warn=",wildlife.warnings-warnings," hit=",wildlife.impacts-before)
+	if wildlife.impacts!=before or wildlife.warnings!=warnings:
+		failed = true
+	var key: InputEventKey = InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_N
+	_controls(key)
+	for j in 120:
+		_step(1.0/30)
+	if wildlife.impacts!=before+1:
+		failed = true
+	print("Leopard after dark hit=",wildlife.impacts-before)
+	print("Hunter checks ", "FAILED" if failed else "OK")
+
+
+func _verify_hunter_miss(index: int) -> void:
+	_watch_hunter(index,index==8)
+	var actor: Wildlife.Hunter
+	for spot: Dictionary in wildlife.active:
+		if spot.key==watching.key:
+			actor = spot.hunter
+	if actor==null:
+		failed = true
+		return
+	# The probe is a stationary synthetic position in the clearing, followed
+	# by a sidestep. No action is supplied to the simulation or model.
+	var probe: Vector2 = actor.center+actor.point.direction_to(actor.center)*1.5
+	var now: float = wildlife.clock
+	var dt: float = 1.0/30
+	for j in 95:
+		now += dt
+		actor.advance(now,dt,probe,true,false)
+		if actor.state==Wildlife.Hunter.STRIKE:
+			break
+	if actor.state!=Wildlife.Hunter.STRIKE:
+		failed = true
+		return
+	var fixed: Vector2 = actor.target
+	var before: Vector2 = actor.point
+	actor.advance(now,0.0,probe,true,false)
+	if actor.point!=before:
+		failed = true
+	var misses: int = 0
+	for j in 50:
+		now += dt
+		var event: int = actor.advance(now,dt,fixed+actor.aim.orthogonal()*2.0,true,false)
+		if event==Wildlife.Hunter.CONTACT or actor.target!=fixed:
+			failed = true
+		if event==Wildlife.Hunter.MISS:
+			misses += 1
+	if misses!=1:
+		failed = true
+	print("Committed ",actor.kind," sidestep misses=",misses)
+
+
+func _capture_hunters(out: String, movie: bool) -> void:
+	var frame: int = 0
+	for i in range(6,10):
+		_watch_hunter(i,i==8)
+		for j in 21:
+			_step(1.0/30)
+			await process_frame
+		for j in 186:
+			if j==55 and not _approach():
+				failed = true
+			_step(1.0/30)
+			if movie or j in [0,29,85,100,110,120,130,140,155]:
+				await process_frame
+				await RenderingServer.frame_post_draw
+				var filename: String = "frame%03d.jpg"%frame if movie else "%s%03d.jpg"%[watching.kind,j]
+				root.get_texture().get_image().save_jpg(out.path_join(filename),0.95)
+				frame += 1

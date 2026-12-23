@@ -15,6 +15,8 @@ node scripts/preview-frontier.mjs
 | 5 | 从高处看连续山谷 |
 | 6～9 | 跳到远处湖畔、林地、柳湾和山坡。9 号机位距地图原点约 8.2 公里 |
 | F1～F6 | 观察鳄鱼群、野猪一家、覆叶陷坑、荆棘、孢子菌圈和泥沼 |
+| F7～F10 | 依次跟拍灰狼、亚洲黑熊、黑豹和老虎。按 WASD 可离开跟拍 |
+| N | 在本次预览中切到夜晚或白天，生态时钟继续前进。已在夜里时按 N 会回到白天 |
 | E、Q、M | 走近选中的地点、退回测试起点、切换声音 |
 | X | 预览鹿从 (36,6) 走到 (67,6)，横向走出原谷并穿过两条地形接缝 |
 | B | 试采镜头焦点所在的 16 米林地块中的野莓。需要有成熟果丛，原谷食源不受影响 |
@@ -44,6 +46,26 @@ F1 到 F6 从当前种子生成的真实地点中选取观察机位。Mac 如果
 - 受到冲击会影响测试鹿的精力和体力，体力保底 1 点。调试输出记录实际损失。此处只做 3D 遭遇演示，尚未接入正式模型感知、记忆、死亡和存档。E 和 Q 是回放工具。正式小鹿没有新增固定逃跑行为。
 - [模型生成脚本](../scripts/generate-frontier-wildlife.py)使用 Python 3 和 NumPy，生成成年野猪、条纹幼猪、鳄鱼三个带可动部件的 glTF 模型。[部件动作](../godot/tests/frontier_fauna.gd)控制关节和水纹，[毛皮与鳞片](../godot/tests/frontier_hide.gdshader)复用顶点色。生成脚本只在调整造型时需要。
 
+## 巡逻、警戒与夜袭
+
+![Godot 3D 实机中的巡逻、警戒与扑击](art/frontier-predators/encounters.jpg)
+
+四种动物出现在外林的干燥缓坡，选址检查树干净空与周围坡度。每个分区只保留一处兽群或险地。镜头靠近会加载模型，只有测试鹿进入警戒范围才触发遭遇。原谷没有新增捕食者。
+
+| 机位与建模参考 | 动作 | 预警至少持续 | 命中消耗精力 / 体力 |
+| --- | --- | ---: | ---: |
+| F7 [灰狼](art/frontier-predators/wolf.png) | 沿长轴约 5.7 米的椭圆巡逻，转头压低前身，短距离冲刺 | 1.48 秒 | 14 / 6 |
+| F8 [亚洲黑熊](art/frontier-predators/bear.png) | 缓步活动，起身示警。测试鹿继续接近到领地中心约 2.55 米内时冲撞 | 1.76 秒 | 18 / 9 |
+| F9 [黑豹](art/frontier-predators/leopard.png) | 白天伏低，入夜后近距离突袭。可在白天靠近并停留，按 N 对照夜间反应 | 1.34 秒 | 16 / 8 |
+| F10 [老虎](art/frontier-predators/tiger.png) | 全图只有一处虎域。潜行逼近、屈身蓄力，跃起后沿既定方向扑落 | 1.92 秒 | 22 / 12 |
+
+预览的每 48 步分为 25 步白昼、7 步黄昏和 16 步夜间。N 只调整天色偏移，不移动鹿，也不跳过冷却。按 E 测试靠近，听到树枝响或看到小鹿竖耳后可按 Q 退回。攻击在起步时锁定落点，只有真实距离和方向都满足接触条件才结算，命中整个动作只扣一次，随后休整 30 秒。扑空休整 8 秒。卸载分区会释放动物节点，按种子恢复领地，并从回放时钟计算巡逻位置。已发生遭遇的精确姿态不会在卸载后保存。
+
+- [模型生成器](../scripts/generate-frontier-hunters.py)读取四张建模参考，每件 GLB 内嵌一张共享毛色贴图。重建需要 Python 3、NumPy 和 ffmpeg。项目中已附 GLB，预览可直接使用。
+- [3D 动作](../godot/tests/frontier_hunter.gd)驱动躯干、颈部、下颌、耳朵、四肢关节与长尾。动画由 Godot 实时计算，单独导入 GLB 会显示静态姿态。
+- 精致与轻盈两档在 2038 样本中均验证了四种动物的接近、预警后撤离与出击后侧移。每种停留测试命中 1 次，预警后按原路径返回均未命中。侧移为合成位置探针。黑豹在同一地点白天未警告或命中，切夜后命中 1 次。虎域卸载重返保留冷却。
+- 按键和受击都只影响独立 3D 预览。没有修改正式生活、感知、存档、模型服务或小鹿决策。
+
 ## 空间与生态
 
 - 地图用 2038 号新世界的初始地标和四季恢复周期做固定样本，保存在 [valley-2038.json](../scripts/valley-2038.json)。这里没有玩家的存档、记忆或死亡回放。
@@ -72,6 +94,8 @@ F1 到 F6 从当前种子生成的真实地点中选取观察机位。Mac 如果
 ```sh
 node scripts/preview-frontier.mjs --check
 node scripts/preview-frontier.mjs --check --light
+node scripts/preview-frontier.mjs --out=/tmp/deer-hunters --hunters
+node scripts/preview-frontier.mjs --out=/tmp/deer-patrol --hunters --movie
 node scripts/preview-frontier.mjs --out=/tmp/deer-wildlife --wildlife
 node scripts/preview-frontier.mjs --out=/tmp/deer-contacts --wildlife --contacts
 node scripts/preview-frontier.mjs --out=/tmp/deer-encounters --wildlife --movie
@@ -81,7 +105,7 @@ node scripts/preview-frontier.mjs --bench
 node scripts/preview-frontier.mjs --bench --light
 ```
 
-带 --movie 的命令会输出逐帧 JPG，不录音。--wildlife --contacts 会输出六处遭遇各三个瞬间。
+带 --movie 的命令会输出逐帧 JPG，不录音。--hunters --movie 按每秒 30 帧回放四处遭遇，每种 186 帧，共 24.8 秒。--wildlife --contacts 会输出六处遭遇各三个瞬间。
 
 [三维检查](../godot/tests/frontier_preview.gd)在 2038 号图上验证 1,485 对相邻格的碰撞路径，其中包括 59 处跨区衔接。单独检查成长鹿跨过旧边界时的位置连续性、四季切换、次春幼苗和地形复用。无头检查只验证逻辑与路径，在实际设备上观察画质和帧率仍需单独运行预览。
 
