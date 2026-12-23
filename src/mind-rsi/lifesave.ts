@@ -53,6 +53,7 @@ function findAdjacentLand(world: World, center: { x: number; y: number }, prefer
     const q = { x: center.x + dx, y: center.y + dy };
     if (q.x < 0 || q.x >= world.width || q.y < 0 || q.y >= world.height) continue;
     if (footing(world, q.x, q.y) !== 'land') continue;
+    if (inNaturalSanctuary(world, q)) continue;
     if (!canStep(world, q, center) || !clearLine(world, q, center, true)) continue;
     const score = preferInland ? edgeDist(world, q) : 0;
     candidates.push({ ...q, score });

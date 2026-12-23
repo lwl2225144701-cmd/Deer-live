@@ -795,6 +795,38 @@ export function generateProceduralForest(options: ProceduralForestOptions): Proc
         sanctuary: { radius: 1, kind: sKind },
       });
     }
+    // 大型林谷（width >= 18）在最远端高地花甸边缘再补 1 处背风安全窝（radius=2），确保小鹿深入高地觅食时日落前也有可住出来的过夜避风处。
+    if (width >= 18) {
+      const highlandXStart = shelterOnWest ? Math.floor(width * 0.78) : 1;
+      const highlandXEnd = shelterOnWest ? width - 2 : Math.floor(width * 0.22);
+      const pickHighlandSanctuary = (minCaveDist: number, minDist: number) => pickCell(
+        highlandXStart,
+        highlandXEnd,
+        1,
+        height - 2,
+        {
+          minDist,
+          avoid: (x, y) => x === streamX
+            || manhattan(x, y, shelterPlace.x, shelterPlace.y) < 10
+            || (sanctuaryPos !== null && manhattan(x, y, sanctuaryPos.x, sanctuaryPos.y) < 6)
+            || (eastSanctuaryPos !== null && manhattan(x, y, eastSanctuaryPos.x, eastSanctuaryPos.y) < 5)
+            || (cavePos !== null && manhattan(x, y, cavePos.x, cavePos.y) < minCaveDist),
+        },
+      );
+      const highlandPos = pickHighlandSanctuary(6, 2) ?? pickHighlandSanctuary(5, 1) ?? pickHighlandSanctuary(4, 1);
+      if (highlandPos) {
+        const sName = uniqueName(NAME_POOLS.sanctuarySpot, '密林幽谷');
+        const sKind = sName.includes('洲') ? 'cove' : sName.includes('谷') || sName.includes('坞') ? 'glade' : 'hollow';
+        addPlace({
+          x: highlandPos.x,
+          y: highlandPos.y,
+          name: sName,
+          food: 0,
+          capacity: 0,
+          sanctuary: { radius: 2, kind: sKind },
+        });
+      }
+    }
   }
 
   const meadowRockPos = pickCell(meadowBand.xStart, meadowBand.xEnd, 1, height - 2, { minDist: 2 });

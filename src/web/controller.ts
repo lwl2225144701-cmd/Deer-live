@@ -2,7 +2,7 @@ import { channel } from '../world/passage.ts';
 import { resolve } from 'node:path';
 import { terrainFromPlaces } from "../world/procedural-forest.ts";
 import { advancePredatorPulse, isUrgentWildlifeThreat, lynxSenses, MAX_PULSES_PER_TICK, withWildlife } from '../world/predators.ts';
-import { advanceWorldTime, applyEnvironmentPatch, applyVisitorAction, describeAnnualCycle, describeSensoryEnvironment, describeTimeRhythm, ecoTickOf, effectiveRegrowCadence, emergentMeetingSpot, ensureWorldClock, environmentOf, familiarNestsOf, familiarTrailsOf, hazardKind, initialWorld, isSanctuaryAt, keepsakesOf, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, MINUTES_PER_DAY, perceive, plantView, SEASON_REGROW_MULTIPLIER, shelterKindAt, STARVATION_WARN_AT, visitorFoodAt, visitorOffersOf, worldClockOf, type EnvironmentPatch, type Event, type VisitorActionInput, type World, type WorldClockSettings } from '../world/world.ts';
+import { advanceWorldTime, applyEnvironmentPatch, applyVisitorAction, describeAnnualCycle, describeSensoryEnvironment, describeTimeRhythm, ecoTickOf, effectiveRegrowCadence, emergentMeetingSpot, ensureWorldClock, environmentOf, familiarNestsOf, familiarTrailsOf, growthStageOf, hazardKind, initialWorld, isSanctuaryAt, keepsakesOf, LIGHT_SLEEP_TIME_MULTIPLIER, MAX_KEEPSAKES, MAX_VISITOR_OFFER_SPOTS, MAX_VISITOR_OFFERED_FOOD, MINUTES_PER_DAY, perceive, plantView, SEASON_REGROW_MULTIPLIER, shelterKindAt, STARVATION_WARN_AT, visitorFoodAt, visitorOffersOf, worldClockOf, type EnvironmentPatch, type Event, type SleepMode, type VisitorActionInput, type World, type WorldClockSettings } from '../world/world.ts';
 import { eventHazardDamage } from '../calibration/hazard.ts';
 import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quietNearVisitor } from '../experience/visitor.ts';
 import { tick } from '../app/runtime.ts';
@@ -17,7 +17,7 @@ import { CalibrationStore } from '../calibration/store.ts';
 import type { MotivationStore } from '../motivation/store.ts';
 
 // 页面只读投影：世界规则、危害解析、感知范围都在服务端算好，前端不重复实现。
-const ACTION_LABELS: Record<string, string> = { move: '移动', sprint: '疾奔', explore: '探索', rest: '休息', eat: '进食', gift: '回赠' };
+const ACTION_LABELS: Record<string, string> = { move: '移动', sprint: '疾奔', explore: '探索', rest: '休息', eat: '进食', gift: '回赠', defend: '顶角自卫' };
 const HAZARD_NOTE = /（[^（）]*危险在消耗身体[^（）]*）\s*$/;
 const VISITOR_STARTLE_NOTE = /（(?:[^（）]*，)?受访客惊动消耗身体：精力-\d+）/;
 const VISITOR_QUIET_NOTE = /（访客在近旁安静停留，未受伤害）/;
@@ -285,7 +285,7 @@ export const DEFAULT_WORLD_CLOCK_INTERVAL_MS = 1_000;
 export class WorldController {
   private running = false;
   private busy = false;
-  private sleepingInSanctuary = false;
+  private sleepMode: SleepMode = 'none';
   private lastClockWallMs = 0;
   private lastActionWallMs = 0;
   private error: string | null = null;
@@ -428,10 +428,16 @@ export class WorldController {
     const byStatus = records.reduce<Record<string, number>>((acc, record) => { acc[record.status] = (acc[record.status] ?? 0) + 1; return acc; }, {});
     const env = environmentOf(effectiveWorld, this.settings.clock);
     const clockSnap = worldClockOf(effectiveWorld, this.settings.clock);
+    const activeTimeScale = this.sleepMode === 'sanctuary'
+      ? this.settings.clock.sleepTimeMultiplier
+      : this.sleepMode === 'light'
+        ? Math.min(this.settings.clock.sleepTimeMultiplier, LIGHT_SLEEP_TIME_MULTIPLIER)
+        : 1;
     const clockView = {
       ...clockSnap,
-      sleeping: this.sleepingInSanctuary,
-      timeScale: this.sleepingInSanctuary ? this.settings.clock.sleepTimeMultiplier : 1,
+      sleeping: this.sleepMode !== 'none',
+      sleepMode: this.sleepMode,
+      timeScale: activeTimeScale,
       realSecondsPerGameDay: this.settings.clock.realSecondsPerGameDay,
     };
     const territory = this.store.territory(world, hazards);
@@ -473,6 +479,7 @@ export class WorldController {
       eventViews,
       journalViews,
       ...(this.scene ? { scene: this.scene } : {}),
+      growthStage: growthStageOf(effectiveWorld, this.settings.clock),
       goalView: goalView(world, events, learning),
       perception: { lynx: lynxSenses(world,this.settings.life) ?? {}, visionRadius: this.settings.life.visionRadius, cells: perception.nearby, ...(perception.wildlife ? { wildlife: perception.wildlife } : {}) },
       hazards: [...hazards].map(([position, damage]) => ({ position, ...damage })),
@@ -563,8 +570,8 @@ export class WorldController {
     } else {
       this.store.saveWorld(applyQueued(world, input, this.settings.clock));
     }
-    if (this.sleepingInSanctuary) {
-      this.sleepingInSanctuary = false;
+    if (this.sleepMode !== 'none') {
+      this.sleepMode = 'none';
       this.wakeCycleFromSleep();
     }
     const snap = this.snapshot();
@@ -591,7 +598,7 @@ export class WorldController {
     if (this.running) return;
     if (this.busy) throw new Error('请等待当前行动结束');
     this.running = true;
-    this.sleepingInSanctuary = false;
+    this.sleepMode = 'none';
     this.lastClockWallMs = Date.now();
     this.lastActionWallMs = Date.now();
     this.consecutiveErrors = 0;
@@ -603,7 +610,7 @@ export class WorldController {
   }
   pause() {
     this.running = false;
-    this.sleepingInSanctuary = false;
+    this.sleepMode = 'none';
     this.consecutiveErrors = 0;
     if (this.timer) clearTimeout(this.timer);
     if (this.predatorTimer) clearTimeout(this.predatorTimer);
@@ -611,17 +618,22 @@ export class WorldController {
     this.inference?.abort();
     this.emit('control');
   }
-  private canStaySleepingInSanctuary(world: World): boolean {
-    if (!this.running || world.dead || this.worldClockIntervalMs <= 0) return false;
-    if (!world.environment || world.environment.manualOverride) return false;
+  // 判定夜间自主休息后的双档安眠模式：
+  // - sanctuary（4×）：身处小屋或天然安全区，深度反刍减饿养伤且隔绝山猫；
+  // - light（2.5×）：身处无险地且四周零山猫三感异动的林间草窝，避免整夜重复刷 LLM，一旦闻到/听到/看到山猫立即惊醒。
+  private resolveSleepMode(world: World): SleepMode {
+    if (!this.running || world.dead || this.worldClockIntervalMs <= 0) return 'none';
+    if (!world.environment || world.environment.manualOverride) return 'none';
     const env = environmentOf(world, this.settings.clock);
-    if (env.daylight === 'day') return false;
-    if (!isSanctuaryAt(world, world.agent.x, world.agent.y)) return false;
-    if (world.places.some(p => p.x === world.agent.x && p.y === world.agent.y && p.hazard)) return false;
-    if (world.agent.hunger >= 55) return false;
-    if (world.visitor?.present) return false;
-    if (isUrgentWildlifeThreat(withWildlife(world, this.settings.life), this.settings.life)) return false;
-    return true;
+    if (env.daylight === 'day') return 'none';
+    if (world.places.some(p => p.x === world.agent.x && p.y === world.agent.y && p.hazard)) return 'none';
+    if (world.agent.hunger >= 55) return 'none';
+    if (world.visitor?.present) return 'none';
+    const withWild = withWildlife(world, this.settings.life);
+    if (isUrgentWildlifeThreat(withWild, this.settings.life)) return 'none';
+    if (isSanctuaryAt(world, world.agent.x, world.agent.y)) return 'sanctuary';
+    if (lynxSenses(withWild, this.settings.life) !== null) return 'none';
+    return 'light';
   }
   private wakeCycleFromSleep() {
     if (!this.running || this.busy) return;
@@ -644,7 +656,7 @@ export class WorldController {
     const raw = this.store.load();
     if (!raw || raw.dead) {
       this.running = false;
-      this.sleepingInSanctuary = false;
+      this.sleepMode = 'none';
       if (this.timer) clearTimeout(this.timer);
       if (this.predatorTimer) clearTimeout(this.predatorTimer);
       if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
@@ -656,22 +668,31 @@ export class WorldController {
       : this.worldClockIntervalMs / 1000;
     this.lastClockWallMs = now;
 
-    if (this.sleepingInSanctuary && !this.canStaySleepingInSanctuary(raw)) {
-      this.sleepingInSanctuary = false;
-      this.wakeCycleFromSleep();
+    if (this.sleepMode !== 'none') {
+      const nextMode = this.resolveSleepMode(raw);
+      if (nextMode === 'none') {
+        this.sleepMode = 'none';
+        this.wakeCycleFromSleep();
+      } else {
+        this.sleepMode = nextMode;
+      }
     }
 
-    const timeScale = this.sleepingInSanctuary ? this.settings.clock.sleepTimeMultiplier : 1;
+    const timeScale = this.sleepMode === 'sanctuary'
+      ? this.settings.clock.sleepTimeMultiplier
+      : this.sleepMode === 'light'
+        ? Math.min(this.settings.clock.sleepTimeMultiplier, LIGHT_SLEEP_TIME_MULTIPLIER)
+        : 1;
     const deltaGameMinutes = (elapsedSec / this.settings.clock.realSecondsPerGameDay) * MINUTES_PER_DAY * timeScale;
     const idleMs = this.lastActionWallMs > 0 ? now - this.lastActionWallMs : 0;
     const res = advanceWorldTime(raw, deltaGameMinutes, this.settings.life, this.settings.clock, {
-      sleepingInSanctuary: this.sleepingInSanctuary,
-      applyIdleMetabolism: !this.sleepingInSanctuary && idleMs >= 12_000,
+      sleepMode: this.sleepMode,
+      applyIdleMetabolism: this.sleepMode === 'none' && idleMs >= 12_000,
     });
     this.store.saveWorld(res.world);
 
-    if (this.sleepingInSanctuary && (res.wokeAtDawn || res.world.agent.hunger >= 55 || !this.canStaySleepingInSanctuary(res.world))) {
-      this.sleepingInSanctuary = false;
+    if (this.sleepMode !== 'none' && (res.wokeAtDawn || res.world.agent.hunger >= 55 || this.resolveSleepMode(res.world) === 'none')) {
+      this.sleepMode = 'none';
       this.wakeCycleFromSleep();
     }
 
@@ -732,13 +753,16 @@ export class WorldController {
         };
         if (res.world.dead) {
           this.running = false;
-          this.sleepingInSanctuary = false;
+          this.sleepMode = 'none';
           if (this.timer) clearTimeout(this.timer);
           if (this.predatorTimer) clearTimeout(this.predatorTimer);
           if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
           this.inference?.abort();
-        } else if (this.sleepingInSanctuary && isUrgentWildlifeThreat(res.world, this.settings.life)) {
-          this.sleepingInSanctuary = false;
+        } else if (
+          (this.sleepMode !== 'none' && isUrgentWildlifeThreat(res.world, this.settings.life))
+          || (this.sleepMode === 'light' && lynxSenses(res.world, this.settings.life) !== null)
+        ) {
+          this.sleepMode = 'none';
           this.wakeCycleFromSleep();
         }
         if (experience) {
@@ -757,7 +781,7 @@ export class WorldController {
     if (this.restarting) return this.restarting;
     const task = (async () => {
       this.running = false;
-      this.sleepingInSanctuary = false;
+      this.sleepMode = 'none';
       this.consecutiveErrors = 0;
       if (this.timer) clearTimeout(this.timer);
       if (this.predatorTimer) clearTimeout(this.predatorTimer);
@@ -817,13 +841,13 @@ export class WorldController {
     return tracked;
   }
   private async cycle() {
-    if (!this.running || this.sleepingInSanctuary) return;
+    if (!this.running || this.sleepMode !== 'none') return;
     await this.perform();
     // 反思/动机复核彻底后台非阻塞执行（自带 25s 独立超时与单飞防重），绝不再 await 冻住世界主循环！
     if (this.running && this.pendingReflection) {
       void this.drainReflection();
     }
-    if (this.running && !this.sleepingInSanctuary) {
+    if (this.running && this.sleepMode === 'none') {
       const delayMs = this.consecutiveErrors > 0 ? Math.max(2000, this.settings.run.intervalMs) : this.settings.run.intervalMs;
       this.timer = setTimeout(() => void this.cycle(), delayMs);
     }
@@ -854,17 +878,13 @@ export class WorldController {
         const latestAfter = this.store.load();
         if (latestAfter?.dead) {
           this.running = false;
-          this.sleepingInSanctuary = false;
+          this.sleepMode = 'none';
           if (this.timer) clearTimeout(this.timer);
           if (this.predatorTimer) clearTimeout(this.predatorTimer);
           if (this.worldClockTimer) clearTimeout(this.worldClockTimer);
-        } else if (
-          latestAfter
-          && result.event.action.type === 'rest'
-          && this.canStaySleepingInSanctuary(latestAfter)
-        ) {
-          // 小鹿自主决定在黄昏/夜晚于安全区歇息：切入平滑 4x 安眠快进，天明或饥饿/惊动时瞬间自然苏醒。
-          this.sleepingInSanctuary = true;
+        } else if (latestAfter && result.event.action.type === 'rest') {
+          // 小鹿自主决定在黄昏/夜晚歇息：安全区切入 4× 深度安眠，林间无危草窝切入 2.5× 轻眠（闻猫/天亮/饥饿即刻苏醒）。
+          this.sleepMode = this.resolveSleepMode(latestAfter);
         }
       } catch (error) {
         if (!inference.signal.aborted) {
@@ -891,7 +911,7 @@ export class WorldController {
             if (latest && !latest.dead) {
               for (const action of actions) latest = applyQueued(latest, action, this.settings.clock);
               this.store.saveWorld(latest);
-              this.sleepingInSanctuary = false;
+              this.sleepMode = 'none';
             }
           } catch (flushError) {
             if (!this.error) this.error = flushError instanceof Error ? flushError.message : String(flushError);

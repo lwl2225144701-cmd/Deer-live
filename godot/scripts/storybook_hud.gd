@@ -189,8 +189,10 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	if typeof(clk_raw) == TYPE_DICTIONARY and not (clk_raw as Dictionary).is_empty():
 		var clk: Dictionary = clk_raw
 		if not dead and bool(clk.get("sleeping", false)):
-			var scale_n := int(round(float(clk.get("timeScale", 4.0))))
-			state_text = "安全区安眠中（×%d）" % maxi(1, scale_n)
+			var sleep_mode := str(clk.get("sleepMode", "sanctuary"))
+			var scale_f := float(clk.get("timeScale", 4.0))
+			var scale_txt := ("%d" % int(round(scale_f))) if is_equal_approx(scale_f, round(scale_f)) else ("%.1f" % scale_f)
+			state_text = ("林间浅眠中（×%s）" % scale_txt) if sleep_mode == "light" else ("安全区安眠中（×%s）" % scale_txt)
 		var yr_n := int(clk.get("year", 1))
 		var season_lbl := str(clk.get("seasonLabel", _season_zh(str(env.get("season", "spring")))))
 		var solar_term := str(clk.get("solarTerm", ""))
@@ -925,8 +927,10 @@ func _build_deer_drawer() -> void:
 	var rel: Dictionary = _snapshot.get("relationshipView", {})
 	var sim: Dictionary = _snapshot.get("simulation", {})
 
-	_add_note("%s · 第 %d 步 · 位置 (%d, %d)" % [
-		String(agent.get("name", "小鹿")),
+	var stage: String = str(_snapshot.get("growthStage", "fawn"))
+	var stage_name: String = {"fawn": "幼年", "yearling": "成长", "stag": "成熟"}.get(stage, "幼年")
+	_add_note("%s · %s期 · 第 %d 步 · 位置 (%d, %d)" % [
+		String(agent.get("name", "小鹿")), stage_name,
 		int(world.get("tick", 0)),
 		int(agent.get("x", 0)),
 		int(agent.get("y", 0)),
@@ -934,7 +938,12 @@ func _build_deer_drawer() -> void:
 	var clk_v: Variant = _snapshot.get("clockView", null)
 	if typeof(clk_v) == TYPE_DICTIONARY and not (clk_v as Dictionary).is_empty():
 		var cd: Dictionary = clk_v
-		var sleep_note := " · 安眠快进 ×%d" % maxi(1, int(round(float(cd.get("timeScale", 4.0))))) if bool(cd.get("sleeping", false)) else ""
+		var sleep_note := ""
+		if bool(cd.get("sleeping", false)):
+			var sm := str(cd.get("sleepMode", "sanctuary"))
+			var sf := float(cd.get("timeScale", 4.0))
+			var st := ("%d" % int(round(sf))) if is_equal_approx(sf, round(sf)) else ("%.1f" % sf)
+			sleep_note = (" · 林间浅眠 ×%s" % st) if sm == "light" else (" · 安眠快进 ×%s" % st)
 		_add_note("节气与体感：第 %d 年 · %s·%s（第 %d/365 日）· %s · 气温 %d°C（体感 %d°C）%s" % [
 			int(cd.get("year", 1)),
 			str(cd.get("seasonLabel", "春日")),
@@ -1008,7 +1017,10 @@ func _build_deer_drawer() -> void:
 	_add_preview_row({"gather": "低头采集", "eat": "进食咀嚼", "hurt": "受惊恢复"})
 	_add_preview_row({"stretch": "伸懒腰", "shake": "抖水珠", "groom": "理毛"})
 	_add_preview_row({"happy": "欢喜蹦跳", "alert": "警觉张望"})
-	_add_preview_row({"run": "林间奔跑", "jump": "腾身跳跃"})
+	var movement: Dictionary = {"run": "林间奔跑", "jump": "腾身跳跃"}
+	if stage in ["yearling", "stag"]:
+		movement["defend"] = "短角前顶" if stage == "yearling" else "挑角自卫"
+	_add_preview_row(movement)
 
 	_add_note("心智模型：%s" % String(sim.get("model", "—")), 12, Color(0.42, 0.39, 0.31, 0.85))
 

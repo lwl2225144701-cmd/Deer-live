@@ -43,11 +43,16 @@ function reconcileActionAfterDrift(
   reason: string,
   life: LifeSettings,
   canGift = false,
+  clock?: Partial<WorldClockSettings>,
 ): { action: Action; reason: string } {
+  // 实时脉冲可能在位置与血量未变时改变山猫进攻姿态，因此顶角自卫始终按最新快照校验。
+  if (action.type === 'defend' && !choices(after, life, { canGift, clock }).some(c => c.id === 'defend')) {
+    return { action: { type: 'rest' }, reason: `${reason}（近身防卫条件已变化，收势歇息）` };
+  }
   if (!driftedDuringInference(before, after)) {
     return { action, reason };
   }
-  const legal = choices(after, life, { canGift });
+  const legal = choices(after, life, { canGift, clock });
   const stillLegal = legal.some(c => {
     if (c.action.type !== action.type) return false;
     if ('dx' in action && 'dx' in c.action) {
@@ -298,6 +303,7 @@ export async function tick(store: Store, options: { brain?: Brain; strict?: bool
     selected.reason,
     settings.life,
     canOfferKeepsake(baseWorld, settings.life, visitorFamiliar),
+    settings.clock,
   );
   const result = advance(baseWorld, committed.action, committed.reason, settings.life, {
     visitorUnfamiliar: hasVisitorContext ? isVisitorUnfamiliar(visitorSummary) : false,

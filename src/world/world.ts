@@ -1,4 +1,4 @@
-import { canSprint, canStep, footing } from './passage.ts';
+import { canSprint, canStep, clearLine, footing } from './passage.ts';
 import { advanceWildlife, cardinalBearing, isUrgentWildlifeThreat, lynxSenses, predatorThreatDistance, validateWildlife, wildlifeCues, withWildlife, type PredatorState, type PredatorTrail } from './predators.ts';
 export type { PredatorState, PredatorTrail } from './predators.ts';
 import {
@@ -59,6 +59,7 @@ import {
   describeWorldClock,
   ECO_STEP_MINUTES,
   FREEZING_TEMP_C,
+  LIGHT_SLEEP_TIME_MULTIPLIER,
   MINUTES_PER_DAY,
   MINUTES_PER_HOUR,
   normalizeWorldMinutes,
@@ -80,6 +81,7 @@ export {
   describeWorldClock,
   ECO_STEP_MINUTES,
   FREEZING_TEMP_C,
+  LIGHT_SLEEP_TIME_MULTIPLIER,
   MINUTES_PER_DAY,
   MINUTES_PER_HOUR,
   normalizeWorldMinutes,
@@ -95,7 +97,7 @@ import type { LearningRecord } from '../agent/learning.ts';
 export type Action =
   | { type: 'move'; dx: number; dy: number }
   | { type: 'sprint'; dx: number; dy: number }
-  | { type: 'rest' | 'eat' | 'explore' | 'gift' };
+  | { type: 'rest' | 'eat' | 'explore' | 'gift' | 'defend' };
 
 export function isLocomotionAction(action: Action | { type?: string } | undefined | null): boolean {
   return action?.type === 'move' || action?.type === 'sprint';
@@ -303,6 +305,7 @@ export type EventExhaustionEffect = {
   extraHunger: number;
 };
 export type EventEffects = {
+  defense?: { stage: 'yearling' | 'stag'; x: number; y: number; energyCost: number; retreatTicks: number };
   meal?: { source: 'wild' | 'visitor'; hungerRelief: number };
   predatorMiss?: { x: number; y: number };
   predator?: { kind: 'pounce'; healthLoss: number; energyLoss: number };
@@ -837,6 +840,32 @@ function shouldOfferSprint(world: World, life: LifeSettings): boolean {
   return Boolean(sense && (sense.seen || sense.heard));
 }
 
+// Derive age from elapsed life steps (legacy tick-only fallback). Weather/season overrides and real-time pulses do not age a deer.
+export function growthStage(tick: number): 'fawn' | 'yearling' | 'stag' {
+  const year = SEASON_CYCLE_TICKS * SEASON_ORDER.length;
+  return tick < year ? 'fawn' : tick < 2 * year ? 'yearling' : 'stag';
+}
+
+// V4.0 统一成长阶段真相源：历法时钟世界按真实年历（第 1 年幼鹿 → 第 2 年成长鹿 → 第 3 年成熟公鹿）自然成长，
+// 无 worldTimeMinutes 的旧单测与历史快照平滑退回步数周期 growthStage(world.tick)。
+export function growthStageOf(world: World, clock?: Partial<WorldClockSettings>): 'fawn' | 'yearling' | 'stag' {
+  if (world.worldTimeMinutes !== undefined) {
+    const year = worldClockOf(world, clock).year;
+    return year <= 1 ? 'fawn' : year === 2 ? 'yearling' : 'stag';
+  }
+  return growthStage(world.tick);
+}
+
+function antlerDefense(world: World, life: LifeSettings, clock?: Partial<WorldClockSettings>): EventEffects['defense'] {
+  const stage = growthStageOf(world, clock);
+  const cat = world.predators?.[0];
+  if (world.dead || stage === 'fawn' || !cat || (cat.mode !== 'stalk' && cat.mode !== 'pounce')) return;
+  const energyCost = stage === 'stag' ? 8 : 10;
+  if (world.agent.energy < energyCost || predatorThreatDistance(world, life) !== 1
+      || !canStep(world, world.agent, cat) || !clearLine(world, world.agent, cat, true)) return;
+  return { stage, x: cat.x, y: cat.y, energyCost, retreatTicks: stage === 'stag' ? 3 : 1 };
+}
+
 function mealHere(world: World) {
   const {x,y} = world.agent;
   if (visitorFoodAt(world,x,y) > 0) return 'visitor';
@@ -844,7 +873,7 @@ function mealHere(world: World) {
   return p && p.food > 0 && foodAvailable(p, ecoTickOf(world)) ? 'wild' : null;
 }
 
-export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, options: { canGift?: boolean } = {}): Choice[] {
+export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, options: { canGift?: boolean; clock?: Partial<WorldClockSettings> } = {}): Choice[] {
   const { agent: a } = world;
   const maxCarryFood = life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
   const carryFull = maxCarryFood > 0 && a.food >= maxCarryFood;
@@ -870,6 +899,11 @@ export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life
     { id: 'explore', label: exploreLabel, action: { type: 'explore' } },
     { id: 'rest', label: `休息恢复精力 +${predatorRestWarning ? DISTURBED_REST_ENERGY_GAIN : life.restEnergyGain}${restTag}`, action: { type: 'rest' } },
   ];
+  const guard = antlerDefense(world, life, options.clock);
+  if (guard) {
+    const strike = guard.stage === 'stag' ? '用分叉鹿角上挑' : '用短角前顶';
+    result.push({ id: 'defend', label: `${strike}，逼退近身山猫（原地防卫，消耗精力 ${guard.energyCost}）`, action: {type:'defend'} });
+  }
   const local = !maxCarryFood && mealHere(world);
   if (local) {
     const placeHere = local === 'wild' ? world.places.find(p => p.x === a.x && p.y === a.y) : undefined;
@@ -1162,7 +1196,7 @@ export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.lif
     ...(envView ? { environment: envView } : {}),
     ...(meetingView ? { meetingSpot: meetingView } : {}),
     ...(isFamiliarNestAt(world, a.x, a.y) ? { familiarNest: true } : {}),
-    choices: choices(world, life, { canGift: options.canGift }).map(({ id, label }) => ({ id, label })),
+    choices: choices(world, life, { canGift: options.canGift, clock: options.clock }).map(({ id, label }) => ({ id, label })),
   };
 }
 function visiblePlacePositions(world: World, life: LifeSettings): string[] {
@@ -1280,8 +1314,11 @@ function applyClockMinutesToWorld(
   return ecoStepsAdvanced;
 }
 
+export type SleepMode = 'none' | 'sanctuary' | 'light';
+
 export type AdvanceWorldTimeOptions = {
   sleepingInSanctuary?: boolean;
+  sleepMode?: SleepMode;
   applyIdleMetabolism?: boolean;
 };
 
@@ -1294,7 +1331,8 @@ export type AdvanceWorldTimeResult = {
 
 // V4.0 连续真实世界历法时钟推进（零伪造日记事件，不递增小鹿动作步数 world.tick）：
 // - 推进 worldTimeMinutes、太阳高度、昼夜/四季/天气/风向与植物生态休养再生；
-// - 安全区夜间安眠快进时，按真实每游戏小时执行温和反刍代谢（饥饿+1、精力+12、安全养伤+2/+3），并在日出自动苏醒；
+// - 安全区夜间安眠（sleepMode='sanctuary'）：按真实每游戏小时执行深度反刍代谢（饥饿+1、精力+12、安全养伤+2/+3），日出自动苏醒；
+// - 林间无危浅眠（sleepMode='light'）：按真实每游戏小时温和歇息（饥饿+2、精力+10、养伤+1），日出或山猫三感异动即刻惊醒；
 // - 长时间清醒等待时，仅温和累加非致命待机代谢（绝不赠精力，亦不重复扣地形险地或顶格饿伤）。
 export function advanceWorldTime(
   world: World,
@@ -1317,9 +1355,10 @@ export function advanceWorldTime(
   const ecoStepsAdvanced = applyClockMinutesToWorld(next, deltaMinutes, life, clock);
   const nextClock = worldClockOf(next, clock);
   const a = next.agent;
+  const sleepMode: SleepMode = options.sleepMode ?? (options.sleepingInSanctuary ? 'sanctuary' : 'none');
 
   let metaCarry = next.clockMetabolismCarryMinutes ?? 0;
-  if (options.sleepingInSanctuary) {
+  if (sleepMode === 'sanctuary') {
     metaCarry += deltaMinutes;
     while (metaCarry >= MINUTES_PER_HOUR) {
       metaCarry -= MINUTES_PER_HOUR;
@@ -1328,6 +1367,18 @@ export function advanceWorldTime(
       const hp = a.health ?? 100;
       if (a.hunger < 60 && hp < 100) {
         a.health = clamp(hp + (hp <= DEEP_HEAL_THRESHOLD_HP ? 3 : 2));
+      }
+    }
+    next.clockMetabolismCarryMinutes = Math.round(metaCarry * 100) / 100;
+  } else if (sleepMode === 'light') {
+    metaCarry += deltaMinutes;
+    while (metaCarry >= MINUTES_PER_HOUR) {
+      metaCarry -= MINUTES_PER_HOUR;
+      a.hunger = clamp(a.hunger + 2);
+      a.energy = clamp(a.energy + 10);
+      const hp = a.health ?? 100;
+      if (a.hunger < 60 && hp < 100) {
+        a.health = clamp(hp + 1);
       }
     }
     next.clockMetabolismCarryMinutes = Math.round(metaCarry * 100) / 100;
@@ -1344,7 +1395,7 @@ export function advanceWorldTime(
   }
 
   const wokeAtDawn = Boolean(
-    options.sleepingInSanctuary
+    sleepMode !== 'none'
     && !next.environment?.manualOverride
     && prevDaylight !== 'day'
     && nextClock.daylight === 'day',
@@ -1439,6 +1490,15 @@ export function advance(world: World, action: Action, reason: string, life: Life
       a.energy = clamp(a.energy - life.moveEnergyCost - (ford ? 2 : 0));
       next.visits[key(a.x, a.y)] = (next.visits[key(a.x, a.y)] || 0) + 1;
       outcome = `移动到 (${a.x}, ${a.y})` + (ford ? '（涉过浅水）' : ''); break;
+    }
+    case 'defend': {
+      const guard = antlerDefense(world, life, context.clock);
+      if (!guard) throw new Error('无法顶角：当前体龄、精力或近身威胁条件不满足');
+      a.energy -= guard.energyCost;
+      effects.defense = guard;
+      outcome = (guard.stage === 'stag' ? '压低头颈，用分叉鹿角上挑' : '用短角向前一顶')
+        + `，逼得山猫收身退让（精力-${guard.energyCost}）`;
+      break;
     }
     case 'sprint': {
       const corridor = openSprint(world, life, action.dx, action.dy);

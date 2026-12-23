@@ -288,6 +288,16 @@ export function advanceWildlife(old: World, next: World, effects: EventEffects, 
   cat.hunger = clampHunger(hunger + (day || (atDen && p.mode === 'watch') ? 1 : 2));
   const sated = cat.hunger <= SATED_HUNGER || (atDen && p.mode === 'watch' && hunger < wakeThreshold);
   const stamina = p.stamina ?? 100;
+  // An active guard interrupts the incoming strike. Let the normal retreat path
+  // handle the next step rather than displacing the animal through a solid.
+  if (actionType === 'defend' && effects.defense) {
+    cat.mode = 'retreat';
+    cat.cooldown = effects.defense.retreatTicks;
+    cat.chase = 0;
+    delete cat.lockTicks;
+    delete cat.lastSeen;
+    return '';
+  }
   const margin = shelterMargin(next,p);
   const safe = shelterMargin(old,old.agent) <= 0 || shelterMargin(next,next.agent) <= 0;
   const dist = distance(p,old.agent);

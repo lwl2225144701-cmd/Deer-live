@@ -5,17 +5,21 @@ import {
   advance,
   advanceWorldTime,
   applyEnvironmentPatch,
+  choices,
   DEFAULT_START_MINUTE,
   describeBodyState,
   describeWorldClock,
   ECO_STEP_MINUTES,
   ensureWorldClock,
   FREEZING_TEMP_C,
+  growthStageOf,
   initialWorld,
+  LIGHT_SLEEP_TIME_MULTIPLIER,
   MINUTES_PER_DAY,
   perceive,
   worldClockOf,
 } from '../src/world/world.ts';
+import { generateProceduralForest } from '../src/world/procedural-forest.ts';
 import { Store } from '../src/storage/store.ts';
 import { WorldController } from '../src/web/controller.ts';
 import { beliefQueryContext } from '../src/app/runtime.ts';
@@ -235,4 +239,94 @@ test('V4.0 advanceWorldTime：时间独立于步数推进植物再生与昼夜�
   } finally {
     store.close();
   }
+});
+
+test('V4.1 融合校验：真实历法年份驱动成长长角自卫、双档林间浅眠与东高地安全区覆盖', async () => {
+  const life = { ...DEFAULT_SETTINGS.life, maxCarryFood: 0, predators: 1 as const, visionRadius: 3 };
+
+  // 1) 历法年份直接驱动三阶段成长（不再受 world.tick=0 束缚）与鹿角自卫
+  const w = initialWorld({
+    width: 22,
+    height: 9,
+    places: [
+      { x: 2, y: 3, name: '林间小屋', food: 0, capacity: 0 },
+      { x: 17, y: 2, name: '岩洞口', food: 0, capacity: 0 },
+    ],
+    agent: { name: '小鹿', x: 9, y: 3, hunger: 20, energy: 80, curiosity: 10, food: 0, health: 100 },
+  });
+  w.tick = 10;
+  w.predators = [{ x: 10, y: 3, mode: 'stalk', waypoint: 0, cooldown: 0, stamina: 100, hunger: 70, lockTicks: 2 }];
+
+  // 第 1 年春日 -> 幼鹿（不可顶角）
+  w.worldTimeMinutes = DEFAULT_START_MINUTE;
+  assert.equal(growthStageOf(w), 'fawn');
+  assert.equal(choices(w, life).some(c => c.id === 'defend'), false);
+
+  // 跨入第 2 年春日（32 天后）-> 成长鹿（解锁短角前顶，耗 10 精、击退 1 步）
+  w.worldTimeMinutes = 32 * MINUTES_PER_DAY + DEFAULT_START_MINUTE;
+  assert.equal(growthStageOf(w), 'yearling');
+  assert.equal(choices(w, life).some(c => c.id === 'defend'), true);
+  const yearlingDefend = advance(w, { type: 'defend' }, '短角防卫', life);
+  assert.equal(yearlingDefend.event.effects?.defense?.stage, 'yearling');
+  assert.equal(yearlingDefend.event.effects?.defense?.energyCost, 10);
+
+  // 跨入第 3 年春日（64 天后）-> 成熟公鹿（解锁四尖挑角，耗 8 精、击退 3 步）
+  w.worldTimeMinutes = 64 * MINUTES_PER_DAY + DEFAULT_START_MINUTE;
+  assert.equal(growthStageOf(w), 'stag');
+  const stagDefend = advance(w, { type: 'defend' }, '挑角自卫', life);
+  assert.equal(stagDefend.event.effects?.defense?.stage, 'stag');
+  assert.equal(stagDefend.event.effects?.defense?.energyCost, 8);
+  assert.equal(stagDefend.event.effects?.defense?.retreatTicks, 3);
+
+  // 2) 非安全区无危林间草窝的夜间 2.5× 轻眠与日出自动苏醒
+  const store = new Store(':memory:');
+  try {
+    const camp = initialWorld({
+      width: 14,
+      height: 7,
+      places: [{ x: 1, y: 2, name: '橡树小屋', food: 0, capacity: 0 }],
+      agent: { name: '小鹿', x: 6, y: 2, hunger: 20, energy: 60, curiosity: 10, food: 0, health: 85 },
+    });
+    camp.worldTimeMinutes = 4 * 60 + 50; // 04:50 深夜
+    camp.clockCarryMinutes = 0;
+    camp.clockEcoTicks = 0;
+    camp.environment = { season: 'spring', daylight: 'night', weather: 'clear', wind: 'west', cottageLampOn: false, manualOverride: false };
+    store.initialize(camp);
+    const cfg = structuredClone(DEFAULT_SETTINGS);
+    cfg.life = { ...life, predators: 0 };
+    cfg.clock.realSecondsPerGameDay = 10;
+    cfg.run.intervalMs = 40;
+    let sawLightSleep = false;
+    let sawScale = 0;
+    const controller = new WorldController(store, cfg, {
+      model: 'mock-light-sleep',
+      async decide(wNow) {
+        const clk = worldClockOf(wNow, cfg.clock);
+        if (clk.daylight !== 'day') {
+          return { action: { type: 'rest' }, choice: 'rest', reason: '林间草窝歇息', model: 'mock-light-sleep', latencyMs: 1 };
+        }
+        return { action: { type: 'move', dx: 1, dy: 0 }, choice: 'east', reason: '天亮出发', model: 'mock-light-sleep', latencyMs: 1 };
+      },
+    }, undefined, undefined, undefined, undefined, 'expedition', undefined, { worldClockIntervalMs: 40 });
+    controller.subscribe(ev => {
+      if (ev.snapshot.clockView.sleepMode === 'light') {
+        sawLightSleep = true;
+        sawScale = ev.snapshot.clockView.timeScale;
+      }
+    });
+    controller.start();
+    await new Promise(r => setTimeout(r, 450));
+    await controller.close();
+    assert.equal(sawLightSleep, true, '非安全区无危林间草窝入夜休息应触发 light 浅眠快进');
+    assert.equal(sawScale, LIGHT_SLEEP_TIME_MULTIPLIER);
+    assert.equal(controller.snapshot().clockView.daylight, 'day');
+  } finally {
+    store.close();
+  }
+
+  // 3) 22x9 程序化大地图应生成 3 处分布均匀的天然安全区（含东高地避风安全窝）
+  const gen = generateProceduralForest({ seed: 2040, layout: 'valley-anchored', preset: 'balanced', width: 22, height: 9 });
+  const sanctuaries = gen.world.places.filter(p => Boolean(p.sanctuary));
+  assert.ok(sanctuaries.length >= 3, `22x9 大地图应覆盖西/中/东高地至少 3 处天然安全区（实际 ${sanctuaries.length}）`);
+  assert.ok(sanctuaries.some(p => p.x >= 17), '东高地(x>=17)应有天然避风安全窝');
 });

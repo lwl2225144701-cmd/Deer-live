@@ -40,7 +40,8 @@ func snapshot(tick: int, cell: Vector2i, action: String, places: Array = []) -> 
 	}
 
 
-func test_branches() -> void:
+func test_branches(stage: String = "fawn") -> void:
+	var initial_touches: int = touches
 	var path := ProjectSettings.globalize_path("res://").path_join("../config/world-forest-expedition.json")
 	var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var tested := 0
@@ -50,11 +51,14 @@ func test_branches() -> void:
 		var cell := Vector2i(place.x, place.y)
 		for yaw in [0.0, PI, PI / 2.0, -PI / 2.0]:
 			fawn._yaw = yaw
-			forest.apply_snapshot(snapshot(0, cell, "idle", config.places))
+			var start: Dictionary = snapshot(0, cell, "idle", config.places)
+			start.growthStage = stage
+			forest.apply_snapshot(start)
 			advance(30)
 			var picked := place.duplicate(true) as Dictionary
 			picked.food -= 1
 			var event := snapshot(1, cell, "explore", [picked])
+			event.growthStage = stage
 			var original := event.duplicate(true)
 			var before := touches
 			forest.apply_snapshot(event)
@@ -69,7 +73,7 @@ func test_branches() -> void:
 			check(event == original, "Rendering mutated world snapshot")
 			tested += 1
 	check(tested > 0, "No berry places tested")
-	print("Branch contacts ", touches, " / ", tested)
+	print(stage, " branch contacts ", touches - initial_touches, " / ", tested)
 
 
 func test_other_actions() -> void:
@@ -1003,6 +1007,8 @@ func _run() -> void:
 		if kind == "water":
 			wet_steps += 1
 	)
+	test_branches("yearling")
+	test_branches("stag")
 	test_branches()
 	test_other_actions()
 	test_crossing(3)

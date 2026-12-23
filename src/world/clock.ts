@@ -11,6 +11,7 @@ export const MINUTES_PER_DAY = 24 * 60; // 1440
 export const DEFAULT_START_MINUTE = 6 * 60 + 30; // 06:30 清晨开局
 export const ECO_STEP_MINUTES = 30; // 生态再生/植物休养的基础时间粒度（30 游戏分钟 = 1 生态刻度）
 export const FREEZING_TEMP_C = 0;
+export const LIGHT_SLEEP_TIME_MULTIPLIER = 2.5; // 夜间非安全区但无危静卧的轻眠流速倍率（遇山猫三感异动立即惊醒）
 
 export type ClockWeather = 'clear' | 'rain' | 'snow';
 export type ClockWind = 'west' | 'north' | 'east' | 'south';
@@ -24,7 +25,7 @@ export type WorldClockSettings = {
 };
 
 export const DEFAULT_WORLD_CLOCK_SETTINGS: WorldClockSettings = {
-  realSecondsPerGameDay: 150,
+  realSecondsPerGameDay: 240,
   daysPerSeason: 8,
   sleepTimeMultiplier: 4,
   minutesPerEvalStep: 30,

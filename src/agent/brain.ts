@@ -50,7 +50,7 @@ export function decisionSystemPrompt(character: CharacterSettings, maxCarryFood:
     '- learning / explorationFacts（若有）：累计探索统计、recentMoves 与 immediateReversals（近 6 步原路折返），避免反复空跑；有 goal 时先顾身体再前往并探索（到达不算完成），需填 goal 时从 goalCandidates 选坐标或 none。',
     '- observation.environment（若有）：天色、纯感官光影与体感温度（sensory，含视觉光线、当前体感温度与自然冷暖/天色趋势，无数字钟表或倒计时）、天气、季节、林间风向（wind，下风口更易远距闻到捕食者气味）与小屋暖灯；不同季节的嫩芽/浆果/秋实坚果/耐寒冬芽营养与再生节律不同，白昼透亮视野宽适合觅食，午后日斜光线转暗空气转凉时可留意天黑前向安全处收拢，夜晚在安全处静卧反刍休息更暖和省力且养伤更快，严寒、雨雪或暗夜露天游荡则消耗加重且山猫更活跃。',
     '- territorySummary（若有）：由你自身亲历统计出的领地印象（verifiedSafe 是多次安稳歇脚且零遇猫的自认安全栖息区，含返巢方向提示；predatorHotspots 是曾遇猫或遇袭的高危猎场），可随新经历自行修正，午后日斜、入夜或残血时可自行权衡是否向安全区收拢。',
-    '- observation.wildlife（若有）：视觉目击、听觉声响、嗅觉气味（下风口可提前远距嗅到野兽气味，不受黑夜与树干遮挡）、爪印或受惊余悸；嗅到或听到远距动静时可提前避开转向安全区，近处逗留可能遭山猫扑击，小屋暖灯与安静访客附近更安全。精力充足且路线畅通时，遇险、受惊或危急伤势下可选 sprint_* 疾奔 2 格迅速拉开距离（能耗高于普通移动）。',
+    '- observation.wildlife（若有）：视觉目击、听觉声响、嗅觉气味（下风口可提前远距嗅到野兽气味，不受黑夜与树干遮挡）、爪印或受惊余悸；嗅到或听到远距动静时可提前避开转向安全区，近处逗留可能遭山猫扑击，小屋暖灯与安静访客附近更安全。精力充足且路线畅通时，遇险、受惊或危急伤势下可选 sprint_* 疾奔 2 格迅速拉开距离（能耗高于普通移动）；长出鹿角（成长/成熟期）且山猫近身 1 格、精力充足时，亦可选 defend 顶角逼退山猫。',
     '- observation.visitor / visitorOffers / meetingSpot / gift（若有）：森林访客、留果与常遇地标及过往客观记录 visitorEvidence，靠近、取果、观望、远离或顺路 gift 均由你自主决定。',
     '输出要求：简短思考，直接按 schema 输出紧凑 JSON（如 {"choice":"rest"} 或 {"choice":"west","goal":"none"}），不解释、不输出多余字段。',
   ].join('\n');
