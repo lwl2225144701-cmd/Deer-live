@@ -88,7 +88,7 @@ func _retreat(now: float) -> void:
 	started = now
 
 
-func advance(now: float, dt: float, deer: Vector2, night: bool, resting: bool) -> int:
+func advance(now: float, dt: float, deer: Vector2, night: bool, resting: bool, concealed: bool = false) -> int:
 	if dt<=0.0:
 		return 0
 	var event: int = 0
@@ -96,7 +96,7 @@ func advance(now: float, dt: float, deer: Vector2, night: bool, resting: bool) -
 	var gap: float = deer.distance_to(point)
 	var within: float = center.distance_to(deer)
 	var nocturnal: bool = kind == "leopard"
-	var can_hunt: bool = (not nocturnal or night) and not resting
+	var can_hunt: bool = (not nocturnal or night) and not resting and not concealed
 	var ready: float = 0.0
 	var lift: float = 0.0
 	spring = 0.0

@@ -33,6 +33,7 @@ var built: int = 0
 var retired: int = 0
 var max_work_us: int = 0
 var home: Solids
+var draw_refuge_solids: Callable
 var _local_key: Vector2i = UNSET
 # A harvested bush is the sole state retained for an unloaded glade. The
 # preview clock is measured in habitat steps, independent of frame counts.
@@ -323,21 +324,30 @@ func _cover(key: Vector2i) -> Node3D:
 			group.visible = _target_season != "winter"
 	# Independently seed the fruit so quality and render order cannot change it.
 	var fruit_rng: RandomNumberGenerator = _rng(key,3)
-	for i in 4:
-		var p: Vector2 = origin + Vector2(fruit_rng.randf_range(2,14),fruit_rng.randf_range(2,14))
-		if _edge(p.x,p.y) < 2.0:
-			continue
+	var p: Vector2 = berry_position(key,fruit_rng)
+	if p.is_finite():
 		var y: float = sample_height(p.x,p.y)
-		if y < 0.12 or y > 10.5:
-			continue
 		var xf: Transform3D = Transform3D(Basis(Vector3.UP,fruit_rng.randf_range(0,TAU)),Vector3(p.x,y-0.04,p.y))
 		_batch(patch,_templates.briar,[xf])
 		_batch(patch,_templates.fruit,[xf])
 		var berries: MultiMeshInstance3D = patch.get_child(-1)
 		berries.name = "Fruit"
 		berries.visible = not _fruit_due.has(key) and _target_season != "winter"
-		break
 	return patch
+
+
+func berry_position(key: Vector2i, fruit_rng: RandomNumberGenerator = null) -> Vector2:
+	if fruit_rng==null:
+		fruit_rng = _rng(key,3)
+	var origin: Vector2 = Vector2(key)*COVER_SIDE
+	for i in 4:
+		var p: Vector2 = origin + Vector2(fruit_rng.randf_range(2,14),fruit_rng.randf_range(2,14))
+		if _edge(p.x,p.y) < 2.0:
+			continue
+		var y: float = sample_height(p.x,p.y)
+		if y>=0.12 and y<=10.5:
+			return p
+	return Vector2.INF
 
 
 func season_at(tick: int) -> void:
@@ -474,6 +484,8 @@ func clearance_at(cell: Vector2i) -> void:
 	var trunk: Node3D = Node3D.new()
 	for z in range(first.y,last.y+1):
 		for x in range(first.x,last.x+1):
+			if draw_refuge_solids.is_valid():
+				draw_refuge_solids.call(local,Vector2i(x,z),trunk)
 			var groves: Array = _trees(Vector2i(x,z))
 			for species in groves.size():
 				for pose: Transform3D in groves[species]:

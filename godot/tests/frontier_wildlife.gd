@@ -2,6 +2,7 @@ extends RefCounted
 
 # A 3x3 neighbourhood follows each of the deer and camera. Scouting the forest
 # cannot remove a danger beside the deer, nor activate a remote encounter.
+const Refuges = preload("res://tests/frontier_refuges.gd")
 const Hunter = preload("res://tests/frontier_hunter.gd")
 const Animal = preload("res://tests/frontier_fauna.gd")
 const RangeForest = preload("res://tests/frontier_range.gd")
@@ -9,6 +10,8 @@ const KINDS: Array[String] = ["crocodile","boar","pit","thorn","spores","bog","w
 const FRESH: Vector2i = Vector2i(-99999,99999)
 const SIDE: float = RangeForest.SIDE
 var tiger: Dictionary = {}
+var refuges: Refuges
+var hidden_in: Dictionary = {}
 var forest: RangeForest
 var sectors: Dictionary[Vector2i,Node3D] = {}
 var active: Array[Dictionary] = []
@@ -32,6 +35,7 @@ var _soil: SphereMesh
 func _init(world: RangeForest) -> void:
 	forest = world
 	tiger = _territory()
+	refuges = Refuges.new(world,site)
 	_coat.shader = preload("res://tests/frontier_hide.gdshader")
 	_scales.shader = _coat.shader
 	_scales.set_shader_parameter("aquatic",true)
@@ -150,12 +154,16 @@ func site(key: Vector2i) -> Dictionary:
 
 
 func _materialize(key: Vector2i) -> void:
-	var zone: Node3D = Node3D.new()
-	forest.add_child(zone)
-	sectors[key] = zone
+	var sector: Node3D = Node3D.new()
+	forest.add_child(sector)
+	sectors[key] = sector
 	var spot: Dictionary = site(key)
+	refuges.spawn(sector,key,spot)
 	if spot.is_empty():
 		return
+	# The encounter can move, tilt or be culled without affecting the den.
+	var zone: Node3D = Node3D.new()
+	sector.add_child(zone)
 	active.append(spot)
 	spot.node = zone
 	spot.actors = []
@@ -256,6 +264,7 @@ func _sync(eye: Vector2, deer: Vector2, flush: bool) -> void:
 				active.remove_at(i)
 		for k: Vector2i in sectors.keys():
 			if not wanted.has(k):
+				refuges.live.erase(k)
 				sectors[k].free()
 				sectors.erase(k)
 		pending.clear()
@@ -335,7 +344,7 @@ func _herd(spot: Dictionary, deer: Vector2, simulate: bool) -> void:
 	var delta: Vector2 = deer - primary
 	var dist: float = delta.length()
 	var winter: bool = water and forest._target_season=="winter"
-	var close: bool = dist < (5.8 if water else 5.0) and not winter and not due.has(spot.key)
+	var close: bool = hidden_in.is_empty() and dist < (5.8 if water else 5.0) and not winter and not due.has(spot.key)
 	if simulate and close and spot.warning < 0:
 		_notice(spot,primary)
 	if not close and spot.rush < 0:
@@ -361,7 +370,7 @@ func _herd(spot: Dictionary, deer: Vector2, simulate: bool) -> void:
 		primary = primary.lerp(spot.launch+spot.offset,surge)
 		if simulate and elapsed>=0.44 and elapsed<0.72 and not due.has(spot.key):
 			var reach: float = 1.42 if water else 0.99
-			if not winter and primary.distance_to(deer) < reach and (deer-primary).normalized().dot(spot.offset.normalized())>0.6:
+			if hidden_in.is_empty() and not winter and primary.distance_to(deer) < reach and (deer-primary).normalized().dot(spot.offset.normalized())>0.6:
 				_impact(spot,primary)
 		if elapsed>=1.63:
 			spot.rush = -1.0
@@ -399,7 +408,7 @@ func _herd(spot: Dictionary, deer: Vector2, simulate: bool) -> void:
 
 func _hunt(spot: Dictionary, deer: Vector2, dt: float) -> void:
 	var hunter: Hunter = spot.hunter
-	var event: int = hunter.advance(clock,dt,deer,forest._target_daylight=="night",due.has(spot.key))
+	var event: int = hunter.advance(clock,dt,deer,forest._target_daylight=="night",due.has(spot.key),not hidden_in.is_empty())
 	if event==Hunter.WARN:
 		_notice(spot,hunter.point)
 	elif event==Hunter.CONTACT:
@@ -429,6 +438,7 @@ func advance(t: float, dt: float, flush: bool = false) -> void:
 	var deer_pos: Vector3 = forest._fawn.get_world_pos()
 	var deer: Vector2 = Vector2(deer_pos.x,deer_pos.z)
 	_sync(Vector2(forest._cam_target.x,forest._cam_target.z),deer,flush)
+	hidden_in = refuges.shelter_at(deer)
 	for key: Vector2i in due.keys():
 		if due[key]<=clock:
 			due.erase(key)

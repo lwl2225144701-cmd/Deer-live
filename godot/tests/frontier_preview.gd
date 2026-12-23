@@ -16,6 +16,9 @@ var forest: Forest
 var wildlife: Wildlife
 var sites: Dictionary[String,Dictionary] = {}
 var watching: Dictionary = {}
+var hideouts: Dictionary[String,Dictionary] = {}
+var refuge_index: int = -1
+var settle_after: float = -1.0
 var retreat_to: Vector2 = Vector2.INF
 var data: Dictionary
 var residents: Array[Node3D] = []
@@ -88,11 +91,12 @@ func _run() -> void:
 		await process_frame
 		quit(1 if failed else 0)
 	else:
-		root.title = "DeerLive · 林地推演    F1–F6 兽群与险地    F7–F10 狼 熊 豹 虎    N 昼夜    E 接近    Q 退回    1–9 森林    X 出谷    T 换季    M 静音    Esc 退出"
+		root.title = "DeerLive · 林地推演    F1–F6 兽群与险地    F7–F10 狼 熊 豹 虎    H 藏身所    G 就近躲藏    N 昼夜    E 接近    Q 退回    1–9 森林    X 出谷    T 换季    M 静音    Esc 退出"
 		root.window_input.connect(_controls)
 
 
-func _snapshot(step: int, pos: Vector2 = Vector2.INF) -> void:
+func _snapshot(step: int, pos: Vector2 = Vector2.INF, action: String = "move") -> void:
+	settle_after = -1.0
 	if not pos.is_finite():
 		pos = Vector2(demo_x,6)
 	data.world.tick = step
@@ -100,7 +104,7 @@ func _snapshot(step: int, pos: Vector2 = Vector2.INF) -> void:
 		"energy":wildlife.energy if wildlife else 90,"hunger":35}
 	forest.apply_snapshot({"world":data.world,"terrainView":data.terrainView,"passageView":data.passageView,
 		"growthStage":"yearling","simulation":{"running":true},
-		"events":[{"tick":step,"action":{"type":"move"}}],"eventViews":[{"tick":step,"actionType":"move"}]})
+		"events":[{"tick":step,"action":{"type":action}}],"eventViews":[{"tick":step,"actionType":action}]})
 	forest._fawn._bubble.hide()
 	if not residents.is_empty():
 		forest._sync_places_from_list(data.world.places, moment)
@@ -181,11 +185,18 @@ func _controls(e: InputEvent) -> void:
 		_watch(e.keycode-KEY_F1)
 	elif e.keycode in [KEY_W,KEY_A,KEY_S,KEY_D]:
 		track_hunter = false
+	elif e.keycode==KEY_H:
+		_watch_refuge((refuge_index+1)%Wildlife.Refuges.KINDS.size())
+	elif e.keycode==KEY_G:
+		_seek_cover()
 	elif e.keycode==KEY_N:
 		sun_offset = (0 if forest._target_daylight=="night" else 32)-moment
 		_daylight()
 	elif e.keycode==KEY_E and not watching.is_empty():
-		_approach()
+		if watching.has("face"):
+			_enter(watching,true)
+		else:
+			_approach()
 	elif e.keycode==KEY_Q:
 		_withdraw()
 	elif e.keycode==KEY_M:
@@ -237,6 +248,13 @@ func _advance(dt: float) -> void:
 			_set_time(moment+1)
 		_pose_residents(elapsed/1.15)
 	wildlife.advance(moment*1.15+elapsed,dt)
+	# The E/G preview settles only on actual arrival. This is a local pose,
+	# with no recovery, model input or extra simulation tick.
+	if settle_after>=0.0 and not wildlife.hidden_in.is_empty() and not forest._fawn.is_moving() and forest._fawn._footpath.is_empty():
+		settle_after -= dt
+		if settle_after<=0.0:
+			settle_after = -1.0
+			forest._fawn._set_backend_pose("rest",0.0)
 	if track_hunter:
 		_follow_hunter()
 	forest._fawn._bubble.hide()
@@ -306,11 +324,15 @@ func _verify() -> void:
 	_verify_stream()
 	_verify_wildlife()
 	_verify_hunters()
+	_verify_refuges()
 
 
 func _capture(out: String, movie: bool) -> void:
 	for i in 12:
 		_step(0.1)
+	if OS.get_cmdline_user_args().has("--refuges"):
+		await _capture_refuges(out,movie)
+		return
 	if OS.get_cmdline_user_args().has("--hunters"):
 		await _capture_hunters(out,movie)
 		return
@@ -957,3 +979,369 @@ func _capture_hunters(out: String, movie: bool) -> void:
 				var filename: String = "frame%03d.jpg"%frame if movie else "%s%03d.jpg"%[watching.kind,j]
 				root.get_texture().get_image().save_jpg(out.path_join(filename),0.95)
 				frame += 1
+
+
+# H scouts without moving the deer. E starts a diagnostic walk in the
+# selected clearing. G uses the present position, with no reset or warp.
+func _find_refuges() -> void:
+	if not hideouts.is_empty():
+		return
+	var refs: Wildlife.Refuges = wildlife.refuges
+	var reserve: Dictionary = {}
+	for r in range(1,13):
+		for y in range(-r,r+1):
+			for x in range(-r,r+1):
+				if maxi(absi(x),absi(y))!=r:
+					continue
+				var key: Vector2i = Vector2i(x,y)
+				var spot: Dictionary = wildlife.site(key)
+				if not Wildlife.Hunter.PROFILE.has(spot.get("kind","")):
+					continue
+				var den: Dictionary = refs.plan(key,spot)
+				if den.is_empty() or hideouts.has(den.kind) or not den.nearby:
+					continue
+				if spot.kind=="leopard":
+					reserve[den.kind] = den
+				else:
+					hideouts[den.kind] = den
+				if hideouts.size()==Wildlife.Refuges.KINDS.size():
+					return
+	hideouts.merge(reserve)
+
+
+func _focus_den(den: Dictionary) -> void:
+	var p: Vector2 = den.p
+	var face: Vector2 = den.face
+	track_hunter = false
+	forest._auto_follow = false
+	forest._cam_yaw = atan2(face.x,face.y)+0.30
+	forest._cam_pitch = -0.23
+	forest._cam_target_dist = 8.4
+	forest._cam_dist = forest._cam_target_dist
+	forest._cam_target = Vector3(p.x,forest.sample_height(p.x,p.y)+0.78,p.y)
+	forest._update_camera(0.1)
+	wildlife.advance(moment*1.15+elapsed,0.0,true)
+
+
+func _watch_refuge(index: int) -> void:
+	_find_refuges()
+	refuge_index = index
+	var kind: String = Wildlife.Refuges.KINDS[index]
+	watching = hideouts.get(kind,{})
+	retreat_to = Vector2.INF
+	if watching.is_empty():
+		push_error("No refuge found for "+kind)
+		failed = true
+		return
+	_focus_den(watching)
+
+
+func _seek_cover(focus: bool = true) -> bool:
+	var pos: Vector3 = forest._fawn.get_world_pos()
+	var here: Vector2 = Vector2(pos.x,pos.z)
+	var refs: Wildlife.Refuges = wildlife.refuges
+	if not refs.shelter_at(here).is_empty():
+		return false
+	var nearest: Dictionary = {}
+	var distance: float = 8.0
+	for den: Dictionary in refs.live.values():
+		var gap: float = here.distance_to(den.p)
+		if gap<=distance:
+			nearest = den
+			distance = gap
+	if nearest.is_empty() or not _enter(nearest,false):
+		return false
+	watching = nearest
+	if focus:
+		_focus_den(nearest)
+	return true
+
+
+func _enter(den: Dictionary, place_outside: bool) -> bool:
+	if den.is_empty():
+		return false
+	var p: Vector2 = den.p
+	var face: Vector2 = den.face
+	var target: Vector2 = (p+face*Wildlife.Refuges.REST)/Forest.TILE_SIZE-Vector2.ONE*0.5
+	var start: Vector2 = (p+face*2.02)/Forest.TILE_SIZE-Vector2.ONE*0.5 if place_outside else forest._fawn.get_grid_pos()
+	forest.clearance_at(Vector2i(target.floor()))
+	var grid: Forest.Solids = forest.solids
+	if grid.path(start,target).is_empty():
+		forest.clearance_at(Vector2i(forest._fawn.get_grid_pos().floor()))
+		return false
+	walking = false
+	playing = true
+	if moment==LAST_STEP:
+		_set_time(0)
+	if place_outside:
+		walk_tick += 10
+		_snapshot(walk_tick,start)
+	retreat_to = start
+	walk_tick += 1
+	_snapshot(walk_tick,target,"sprint")
+	settle_after = 1.13
+	return true
+
+
+func _verify_refuge_sites() -> void:
+	var refs: Wildlife.Refuges = wildlife.refuges
+	var counts: Dictionary = {"rock":0,"roots":0,"willow":0}
+	var approaches: int = 0
+	var hunting: int = 0
+	var close: int = 0
+	var reachable: int = 0
+	for z in range(-8,9):
+		for x in range(-8,9):
+			var key: Vector2i = Vector2i(x,z)
+			var encounter: Dictionary = wildlife.site(key)
+			var refuge: Dictionary = refs.plan(key,encounter)
+			if Wildlife.Hunter.PROFILE.has(encounter.get("kind","")):
+				hunting += 1
+			if refuge.is_empty():
+				continue
+			counts[refuge.kind] += 1
+			var mouth: Vector2 = refuge.p+refuge.face*Wildlife.Refuges.REST
+			forest.clearance_at(Vector2i((mouth/Forest.TILE_SIZE-Vector2.ONE*0.5).floor()))
+			if forest.solids._clear(mouth,refuge.p+refuge.face*3.25):
+				approaches += 1
+			else:
+				print("Blocked mouth ",key," ",refuge.kind)
+				failed = true
+			if Wildlife.Hunter.PROFILE.has(encounter.get("kind","")) and encounter.p.distance_to(refuge.p)<=8.0:
+				if refuge.nearby:
+					close += 1
+				var start: Vector2 = encounter.p/Forest.TILE_SIZE-Vector2.ONE*0.5
+				var finish: Vector2 = mouth/Forest.TILE_SIZE-Vector2.ONE*0.5
+				if not forest.solids.path(start,finish).is_empty():
+					reachable += 1
+				var profile: Array = Wildlife.Hunter.PROFILE[encounter.kind]
+				for j in 36:
+					var angle: float = TAU*j/36.0
+					var pos: Vector2 = encounter.p+encounter.axis*(sin(angle)*profile[0])+encounter.axis.orthogonal()*(cos(angle)*profile[1])
+					if forest.solids.blocked(pos):
+						print("Obstructed patrol ",key," ",refuge.kind)
+						failed = true
+						break
+			if refs.cache.size()>Wildlife.Refuges.CACHE_SIZE:
+				failed = true
+	print("Refuge distribution over 289 sectors ",counts," clear entrances ",approaches," near patrols ", close," reachable within 8 m ",reachable,"/",hunting)
+	if counts.values().min()<=0 or close==0 or reachable<close:
+		failed = true
+
+
+func _verify_refuges() -> void:
+	_verify_refuge_sites()
+	var refs: Wildlife.Refuges = wildlife.refuges
+	var checked_leap: bool = false
+	for i in Wildlife.Refuges.KINDS.size():
+		_start_walk()
+		walking = false
+		_set_time(0)
+		wildlife.advance(0.0,0.0,true)
+		sun_offset = 0
+		_watch_refuge(i)
+		if watching.is_empty():
+			return
+		var den: Dictionary = watching
+		var face: Vector2 = den.face
+		var p: Vector2 = den.p
+		var kind: String = wildlife.site(den.key).kind
+		_set_time(32 if kind=="leopard" else 5)
+		wildlife.advance(moment*1.15,0.0,true)
+		var old: WeakRef = weakref(wildlife.sectors[den.key].get_node("Refuge"))
+		var observed: int = wildlife.warnings
+		var before: int = wildlife.impacts
+		var ok: bool = _enter(den,true)
+		var grid: Forest.Solids = forest.solids
+		var goal: Vector2 = p+face*Wildlife.Refuges.REST
+		ok = ok and not refs.shelter_at(goal).is_empty() and refs.shelter_at(p+face*1.5).is_empty()
+		ok = ok and refs.shelter_at(p-face*2.25).is_empty() and refs.shelter_at(p+face.orthogonal()*2.5).is_empty()
+		ok = ok and grid._clear(goal,p+face*2.02)
+		match den.kind:
+			"rock":
+				ok = ok and grid.blocked(p-face*1.4) and grid.blocked(p+face.orthogonal()*2.02)
+			"roots":
+				ok = ok and grid.blocked(p+face.orthogonal()*1.99) and grid._clear(goal,p-face*2.05)
+			"willow":
+				ok = ok and grid.blocked(p-face*1.97) and grid.speed_at(p+face.orthogonal()*1.51)<1.0
+		var last: Vector2 = p+face*2.02
+		for j in 145:
+			_step(1.0/30)
+			var xyz: Vector3 = forest._fawn.get_world_pos()
+			var here: Vector2 = Vector2(xyz.x,xyz.z)
+			if not grid._clear(last,here) or last.distance_to(here)>0.36:
+				ok = false
+			last = here
+		print("Refuge ",den.kind," vs ",kind," ",den.key," at ",p," gate warning=",wildlife.warnings-observed," hits=",wildlife.impacts-before," inside=",wildlife.hidden_in.get("kind","none")," offset=",goal.distance_to(last)," geometry=",ok," bedded=",forest._fawn.is_bedded())
+		if not ok or not forest._fawn.is_bedded() or wildlife.warnings<=observed or wildlife.impacts!=before or wildlife.hidden_in!=den or goal.distance_to(last)>0.04:
+			failed = true
+		observed = wildlife.warnings
+		_withdraw()
+		for j in 81:
+			_step(1.0/30)
+		print("Exit ",den.kind," warnings=",wildlife.warnings-observed," inside=",wildlife.hidden_in.get("kind","none"))
+		if not wildlife.hidden_in.is_empty() or wildlife.warnings<=observed:
+			failed = true
+		var origin: Vector3 = forest._fawn.get_world_pos()
+		var walked: bool = _seek_cover() and forest._fawn.get_world_pos().is_equal_approx(origin)
+		last = Vector2(origin.x,origin.z)
+		for j in 80:
+			_step(1.0/30)
+			var xyz: Vector3 = forest._fawn.get_world_pos()
+			var here: Vector2 = Vector2(xyz.x,xyz.z)
+			if not grid._clear(last,here) or last.distance_to(here)>0.36:
+				walked = false
+			last = here
+		print("Re-entry ",den.kind," walked=",walked," offset=",goal.distance_to(last))
+		if not walked or wildlife.hidden_in!=den or goal.distance_to(last)>0.04 or _seek_cover():
+			failed = true
+		if kind!="bear":
+			_verify_late_cover(den,goal)
+			checked_leap = true
+		# Jump both observation windows away, force a cache miss and return.
+		_start_walk()
+		walking = false
+		_view(8)
+		wildlife.advance(wildlife.clock,0.0,true)
+		if old.get_ref()!=null or refs.live.has(den.key) or refs.live.size()>18:
+			failed = true
+		refs.cache.erase(den.key)
+		_watch_refuge(i)
+		if refs.live.get(den.key,{})!=den or refs.cache.size()>Wildlife.Refuges.CACHE_SIZE:
+			failed = true
+	if not checked_leap:
+		failed = true
+	_verify_tiger_escape()
+	print("Refuge checks ", "FAILED" if failed else "OK")
+
+
+func _verify_tiger_escape() -> void:
+	# Repeat the F10 approach. Request G from the actual path partway
+	# through the warning, then check every frame until the deer settles.
+	_watch_hunter(9,false)
+	var warnings: int = wildlife.warnings
+	var hits: int = wildlife.impacts
+	if not _approach():
+		failed = true
+		return
+	for j in 75:
+		_step(1.0/30)
+		if wildlife.warnings>warnings:
+			break
+	for j in 20:
+		_step(1.0/30)
+	var pos: Vector3 = forest._fawn.get_world_pos()
+	var last: Vector2 = Vector2(pos.x,pos.z)
+	if wildlife.warnings==warnings or not _seek_cover() or not wildlife.hidden_in.is_empty():
+		print("Tiger escape unavailable at ",last)
+		failed = true
+		return
+	var distance: float = last.distance_to(watching.p)
+	for j in 160:
+		_step(1.0/30)
+		pos = forest._fawn.get_world_pos()
+		var here: Vector2 = Vector2(pos.x,pos.z)
+		if not forest.solids._clear(last,here) or last.distance_to(here)>0.36:
+			failed = true
+		last = here
+	print("Tiger escape from ",distance," m to ",wildlife.hidden_in.get("kind","none")," hits=",wildlife.impacts-hits," bedded=",forest._fawn.is_bedded())
+	if wildlife.hidden_in!=watching or wildlife.impacts!=hits or not forest._fawn.is_bedded():
+		failed = true
+
+
+# A control at the identical point must actually be in reach. Enable cover
+# only after the predator has committed to the same leap in both simulations.
+func _verify_late_cover(den: Dictionary, goal: Vector2) -> void:
+	var actor: Wildlife.Hunter
+	for spot: Dictionary in wildlife.active:
+		if spot.key==den.key:
+			actor = spot.hunter
+			break
+	if actor==null:
+		failed = true
+		return
+	var hits: Array[int] = [0,0]
+	var misses: Array[int] = [0,0]
+	var launches: Array[Vector2] = []
+	for run in 2:
+		actor.reset(0.0)
+		var flying: bool = false
+		for tick in range(1,301):
+			var cover: bool = run==1 and flying and not wildlife.refuges.shelter_at(goal).is_empty()
+			var result: int = actor.advance(tick/30.0,1.0/30,goal,true,false,cover)
+			if not flying and actor.state==Wildlife.Hunter.STRIKE:
+				flying = true
+				launches.append(actor.launch)
+			if result==Wildlife.Hunter.CONTACT:
+				hits[run] += 1
+			if result==Wildlife.Hunter.MISS:
+				misses[run] += 1
+			if actor.state==Wildlife.Hunter.RETURN:
+				break
+	print("Concealment during strike: launches=",launches," hits=",hits," misses=",misses)
+	if launches.size()!=2 or launches[0]!=launches[1] or hits!=[1,0] or misses!=[0,1]:
+		failed = true
+	actor.reset(wildlife.clock)
+
+
+func _capture_refuges(out: String, movie: bool) -> void:
+	var frame: int = 0
+	for i in Wildlife.Refuges.KINDS.size()+1:
+		var tiger: bool = i==Wildlife.Refuges.KINDS.size()
+		var label: String
+		var hideout: Dictionary
+		if tiger:
+			_watch_hunter(9,false)
+			if not _approach():
+				failed = true
+				return
+			hideout = wildlife.refuges.live.get(watching.key,{})
+			if hideout.is_empty():
+				failed = true
+				return
+			_focus_den(hideout)
+			label = "tiger"
+		else:
+			_watch_refuge(i)
+			if watching.is_empty():
+				return
+			label = watching.kind
+			var hunter: String = wildlife.site(watching.key).kind
+			_set_time(32 if hunter=="leopard" else (7 if hunter=="wolf" else 5))
+			forest._update_atmosphere(4.0)
+			wildlife.advance(moment*1.15,0.0,true)
+		for j in 10:
+			await process_frame
+		if not tiger and not _enter(watching,true):
+			failed = true
+			return
+		var observed: int = wildlife.warnings
+		var flee_frame: int = -1
+		for j in 207:
+			if tiger:
+				# Show the escape from the flank, then look into the cave.
+				var pan: float = smoothstep(54.0,185.0,float(j))
+				var mid: Vector2 = hideout.p+hideout.face*lerpf(3.56,1.35,pan)
+				forest._cam_target = Vector3(mid.x,forest.sample_height(mid.x,mid.y)+0.74,mid.y)
+				forest._cam_yaw = atan2(hideout.face.x,hideout.face.y)+lerpf(1.50,0.34,pan)
+				forest._cam_pitch = lerpf(-0.45,-0.26,pan)
+				forest._cam_target_dist = lerpf(10.6,9.2,pan)
+				forest._cam_dist = forest._cam_target_dist
+				if flee_frame<0 and wildlife.warnings>observed:
+					flee_frame = j+20
+				if j==flee_frame and not _seek_cover(false):
+					failed = true
+					return
+			elif j==118:
+				_withdraw()
+			_step(1.0/30)
+			if movie or j in [0,47,105,201]:
+				await process_frame
+				await RenderingServer.frame_post_draw
+				var filename: String = "frame%03d.jpg"%frame if movie else "%s%03d.jpg"%[label,j]
+				if root.get_texture().get_image().save_jpg(out.path_join(filename),0.95)!=OK:
+					failed = true
+					return
+				frame += 1
+		if tiger and (flee_frame<0 or wildlife.hidden_in.is_empty() or not forest._fawn.is_bedded()):
+			failed = true
