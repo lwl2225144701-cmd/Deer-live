@@ -52,12 +52,22 @@ function hasCalibrationEvidence(summary: unknown): boolean {
   return Boolean((record.violated ?? 0) > 0 || (record.confirmed ?? 0) > 0);
 }
 
+export type MetacognitiveReflectionInput = {
+  predictionErrorElevated: boolean;
+  rollingBodyMae: number;
+  selfBrier: number;
+  overconfidentGaps: Array<{ context: string; predictedSuccess: number; actualSuccess: number; count: number; note: string }>;
+  topFailureModes: Array<{ pattern: string; failureRate: number; attempts: number }>;
+  recentSurprises: Array<{ tick: number; action: string; expected: string; actual: string }>;
+};
+
 export type ThinkingReviewResult = { added: ThinkingBelief[]; kept: number; dropped: number; unknownIds: string[]; skipped: number };
 
 export async function reviewThinking(model: ModelSettings, deps: {
   experience: ExperienceStore;
   thinking: ThinkingStore;
   calibration?: CalibrationStore;
+  metacognition?: MetacognitiveReflectionInput;
   canCarry?: boolean;
   maxActive?: number;
   fetcher?: typeof fetch;
@@ -88,6 +98,12 @@ export async function reviewThinking(model: ModelSettings, deps: {
     recentFacts: facts.map(f => ({ id: f.id, tick: f.tick, action: f.action, situation: f.situation, effect: f.effect })),
     patterns: patterns.map(p => ({ action: p.action, text: describePattern(p) })),
     currentBeliefs: beliefsToReview.map(b => ({ id: b.id, statement: b.statement, confidence: b.confidence, scope: b.scope ?? 'episodic', claim: b.claim, ...(calibrationByBelief.get(b.id) ? { calibration: calibrationByBelief.get(b.id) } : {}) })),
+    ...(deps.metacognition ? {
+      metacognition: {
+        note: '预测误差与自我能力缺口（识别“我以为我会，但我实际不会”的过度自信场景与高频失败模式，据此修正或补充自我判断）',
+        ...deps.metacognition,
+      },
+    } : {}),
   };
   const reply = await chat(model, {
     messages: [

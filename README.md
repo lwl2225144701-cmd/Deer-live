@@ -27,7 +27,15 @@ npm start -- step 20      # 规则驱动推进 20 次，不调用模型
 npm test                  # 自动化测试，不需要 Ollama
 npm run evaluate:local    # 有无记忆的单场景本机对照实验
 npm run evaluate:learning # 在 newborn.sqlite 副本对照新旧输入，并严格运行四步
+npm run evaluate:baseline # 完整心智栈（林栖 SylvaAgent）多 seed 联合评测与基线报告
+npm run evaluate:world-model # Phase 1 零泄漏 Transition Dataset 与世界模型 Shadow Mode 评测
+npm run evaluate:planner  # Phase 2 模型辅助短程规划（Model-Based Planner）多 seed A/B 评测
+npm run evaluate:skills   # Phase 3 可执行技能库回放门禁、故障拦截与跨图 OOD 迁移评测
+npm run evaluate:self-model # Phase 4 预测性自我模型能力校准、安全好奇心与全栈消融评测
+npm run evolve:sylva      # 手动触发 Phase 5 全栈演化与门禁升级（日常用 npm run play 切新种子时已会自动执行）
 ```
+
+> **时间模型说明**：`npm run play` / `npm run core` 在连续运行时由**独立实时世界时钟**按 `clock.realSecondsPerGameDay`（默认 `600` 秒 = 1 游戏日）自然推进，与模型思考速度解耦；暂停时点“走一步”、以及 CLI（`npm start -- step/live/run`）与离线评测则采用**确定性步进时钟**（每步固定推进 `clock.minutesPerEvalStep`，默认 `30` 游戏分钟；无历法字段的旧存档按纯步数推进），确保同一存档与同种子严格可复现。
 
 2D 页面打开时先暂停，可观察现有存档、让模型走一步或连续生活。详见 [2D 使用说明](docs/product/2D原型使用说明.md)。
 

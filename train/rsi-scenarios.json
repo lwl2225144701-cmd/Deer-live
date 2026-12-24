@@ -7,10 +7,15 @@
     "hazard_hurt": -4.5,
     "leave_hazard": 2.8,
     "explore_gain_per_food": 3.8,
+    "explore_sniff_food": 1.8,
     "empty_explore": -2.2,
     "eat_relief": 3.0,
+    "eat_wild_relief": 3.4,
+    "eat_visitor_relief": 3.2,
     "eat_early": -1.5,
     "eat_mild": 0.8,
+    "eat_wild_mild": 1.2,
+    "eat_visitor_mild": 1.0,
     "rest_critical": 3.0,
     "rest_recover": 1.4,
     "rest_topoff": 0.2,
@@ -22,7 +27,9 @@
     "move_goal": 1.2,
     "leave_empty": 0.8,
     "aimless_move": -0.4,
-    "oscillation": -1.2
+    "oscillation": -1.2,
+    "sprint_escape": 2.2,
+    "defend_repel": 3.0
   },
   "trainEpisodes": [
     { "id": "ep1_spring_cottage", "label": "春日晴天·小屋开局", "x": 2, "y": 2, "hunger": 30, "energy": 80, "food": 0, "season": "spring", "weather": "clear", "daylight": "day", "cottageLampOn": false },

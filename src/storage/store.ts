@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { initialWorld, isLocomotionAction, restoreWorld, validateWorld, type Event, type World } from '../world/world.ts';
 import { MAX_PULSES_PER_TICK } from '../world/predators.ts';
@@ -145,17 +147,22 @@ export class Store {
   private stmtDelPendingExp: StatementSync;
   private stmtDelAllEvents: StatementSync;
   private stmtDelAllPendingExp: StatementSync;
+  private stmtGetMeta: StatementSync;
+  private stmtSetMeta: StatementSync;
   private stmtInsertPulse: StatementSync;
   private stmtExpirePulse: StatementSync;
   private stmtRecentHits: StatementSync;
   private stmtClearPulseFacts: StatementSync;
 
+  private readonly storagePath: string;
+  private cachedSaveId: string | null = null;
   private seenDataVersion = -1;
   private worldCache: World | null | undefined = undefined;
   private indexCache: EventIndex | null = null;
   private defaultVisitorSummary: VisitorEncounterSummary | null = null;
 
-  constructor(path: string) {
+  constructor(path: string, options: { saveId?: string } = {}) {
+    this.storagePath = path;
     this.db = new DatabaseSync(path);
     this.db.exec(`PRAGMA busy_timeout = 5000;
       PRAGMA journal_mode = WAL;
@@ -164,6 +171,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY CHECK (id = 1), tick INTEGER NOT NULL, state TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS events (tick INTEGER PRIMARY KEY, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS pending_experience (tick INTEGER PRIMARY KEY, path TEXT NOT NULL, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS predator_pulses (
         seq INTEGER PRIMARY KEY, tick INTEGER NOT NULL, injury TEXT, path TEXT, fact TEXT
       );
@@ -178,6 +186,8 @@ export class Store {
     this.stmtUpdateWorldNextTick = this.db.prepare('UPDATE world SET tick = ?, state = ? WHERE id = 1 AND tick = ?');
     this.stmtInsertEvent = this.db.prepare('INSERT INTO events (tick, data) VALUES (?, ?)');
     this.stmtInsertPendingExp = this.db.prepare('INSERT INTO pending_experience (tick, path, data) VALUES (?, ?, ?)');
+    this.stmtGetMeta = this.db.prepare('SELECT value FROM metadata WHERE key = ?');
+    this.stmtSetMeta = this.db.prepare('INSERT OR REPLACE INTO metadata (key, value) VALUES (?, ?)');
     this.stmtInsertPulse = this.db.prepare('INSERT INTO predator_pulses (seq,tick,injury,path,fact) VALUES (?,?,?,?,?)');
     this.stmtExpirePulse = this.db.prepare('DELETE FROM predator_pulses WHERE seq = ? AND injury IS NULL AND fact IS NULL');
     this.stmtRecentHits = this.db.prepare('SELECT injury FROM predator_pulses WHERE injury IS NOT NULL ORDER BY seq DESC LIMIT ?');
@@ -189,6 +199,35 @@ export class Store {
     this.stmtDelPendingExp = this.db.prepare('DELETE FROM pending_experience WHERE path = ?');
     this.stmtDelAllEvents = this.db.prepare('DELETE FROM events');
     this.stmtDelAllPendingExp = this.db.prepare('DELETE FROM pending_experience');
+    if (options.saveId?.trim()) {
+      this.cachedSaveId = options.saveId.trim();
+      this.stmtSetMeta.run('save_id', this.cachedSaveId);
+    }
+  }
+
+  private deriveDeterministicSaveId(seed?: World | null): string {
+    const basis = this.storagePath !== ':memory:'
+      ? `path:${resolve(this.storagePath)}`
+      : `mem:${seed?.frontier?.seed ?? 'core'}:${seed?.width ?? 0}x${seed?.height ?? 0}:${(seed?.places ?? []).map(p => `${p.x},${p.y}:${p.name}`).join('|')}`;
+    return `save_${createHash('sha256').update(basis).digest('hex').slice(0, 12)}`;
+  }
+
+  saveId(): string {
+    if (this.cachedSaveId) return this.cachedSaveId;
+    const row = this.stmtGetMeta.get('save_id') as { value?: string } | undefined;
+    if (row?.value) {
+      this.cachedSaveId = row.value;
+      return row.value;
+    }
+    const existingWorld = this.load();
+    const id = this.deriveDeterministicSaveId(existingWorld);
+    this.cachedSaveId = id;
+    try {
+      this.stmtSetMeta.run('save_id', id);
+    } catch {
+      // 只读数据库连接忽略回写
+    }
+    return id;
   }
 
   private syncExternalVersion(): void {
@@ -232,9 +271,17 @@ export class Store {
 
   initialize(seed: World = initialWorld()): World {
     const existing = this.load();
-    if (existing) return existing;
+    if (existing) {
+      this.saveId();
+      return existing;
+    }
     validateWorld(seed);
     this.stmtInsertWorldIgnore.run(seed.tick, JSON.stringify(seed));
+    if (!this.cachedSaveId && !this.stmtGetMeta.get('save_id')) {
+      const id = this.deriveDeterministicSaveId(seed);
+      this.cachedSaveId = id;
+      this.stmtSetMeta.run('save_id', id);
+    }
     this.worldCache = undefined;
     return this.load()!;
   }
@@ -311,6 +358,9 @@ export class Store {
     if (event.tick !== world.tick || world.tick < 1 || (experience && experience.fact.tick !== event.tick)) throw new Error('事件与世界时间不一致');
     const clonedWorld = structuredClone(world);
     const clonedEvent = structuredClone(event);
+    clonedEvent.saveId ??= this.saveId();
+    clonedEvent.worldVersion ??= clonedWorld.version;
+    clonedEvent.actionSource ??= clonedEvent.cognition?.source ?? 'rule';
     this.write(() => {
       const result = this.stmtUpdateWorldNextTick.run(clonedWorld.tick, JSON.stringify(clonedWorld), clonedWorld.tick - 1);
       if (result.changes !== 1) throw new Error('世界状态已变化，请重新加载后再试');
@@ -346,6 +396,10 @@ export class Store {
       this.db.exec('ROLLBACK');
       throw error;
     }
+  }
+
+  allEvents(): Event[] {
+    return structuredClone(this.ensureIndex().events);
   }
 
   recentEvents(limit = 10): Event[] {

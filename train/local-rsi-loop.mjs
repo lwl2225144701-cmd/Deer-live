@@ -31,6 +31,13 @@ import { Store } from '../src/storage/store.ts';
 import { ExperienceStore } from '../src/experience/store.ts';
 import { ModelBrain } from '../src/agent/brain.ts';
 import { tick } from '../src/app/runtime.ts';
+import {
+  EmptyTileTracker,
+  isEmptyExplore,
+  isValidFoodSniff,
+  mergeRewardWeights,
+  scoreStepEvent,
+} from '../src/evaluation/step-scorer.ts';
 
 const ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const RSI_DIR = join(ROOT, 'data/finetune/local-rsi');
@@ -837,55 +844,10 @@ function makeExpeditionSettings(tempDir, temperature = 0, worldOverride = null) 
 // GRPO 客观世界引擎奖励函数（完全由真实 tick() 反馈决定，绝不人工写死标准答案）
 // ---------------------------------------------------------------------------
 
-const GRPO_REWARD_WEIGHTS = SCENARIOS.rewardWeights;
+const GRPO_REWARD_WEIGHTS = mergeRewardWeights(SCENARIOS.rewardWeights);
 
 function scoreGrpoStep(ev, visitedBefore, recentEmptyTiles) {
-  const actionType = ev.action?.type;
-  const before = ev.experience?.before;
-  const after = ev.experience?.after;
-  if (!before || !after) return { reward: GRPO_REWARD_WEIGHTS.missing_state, tag: 'missing_state' };
-  if (ev.cognition?.source === 'fallback') return { reward: GRPO_REWARD_WEIGHTS.fallback, tag: 'fallback' };
-  if (ev.effects?.hazard) {
-    // 站在险地上时：主动 move 离开到另一格属于“逃离险地”给正分；继续留原地吃/挖/躺才扣 -4.5
-    if (actionType === 'move' && (after.x !== before.x || after.y !== before.y)) {
-      return { reward: GRPO_REWARD_WEIGHTS.leave_hazard ?? 2.8, tag: 'leave_hazard' };
-    }
-    return { reward: GRPO_REWARD_WEIGHTS.hazard_hurt, tag: 'hazard_hurt' };
-  }
-
-  if (actionType === 'explore') {
-    const deltaFood = after.food - before.food;
-    if (deltaFood > 0) return { reward: Number((GRPO_REWARD_WEIGHTS.explore_gain_per_food * deltaFood).toFixed(2)), tag: 'explore_gain' };
-    return { reward: GRPO_REWARD_WEIGHTS.empty_explore, tag: 'empty_explore' };
-  }
-  if (actionType === 'eat') {
-    if (before.hunger >= 45 && after.hunger < before.hunger) return { reward: GRPO_REWARD_WEIGHTS.eat_relief, tag: 'eat_relief' };
-    if (before.hunger < 30) return { reward: GRPO_REWARD_WEIGHTS.eat_early, tag: 'eat_early' };
-    return { reward: GRPO_REWARD_WEIGHTS.eat_mild, tag: 'eat_mild' };
-  }
-  if (actionType === 'rest') {
-    if (before.energy <= 35 && after.energy > before.energy) return { reward: GRPO_REWARD_WEIGHTS.rest_critical, tag: 'rest_critical' };
-    if (before.energy <= 55 && after.energy > before.energy) return { reward: GRPO_REWARD_WEIGHTS.rest_recover, tag: 'rest_recover' };
-    if (before.energy <= 64 && after.energy > before.energy) return { reward: GRPO_REWARD_WEIGHTS.rest_topoff, tag: 'rest_topoff' };
-    if (before.energy >= 75) return { reward: GRPO_REWARD_WEIGHTS.wasted_rest, tag: 'wasted_rest' };
-    return { reward: GRPO_REWARD_WEIGHTS.rest_mild, tag: 'rest_mild' };
-  }
-  if (actionType === 'move') {
-    const fromKey = `${before.x},${before.y}`;
-    const destKey = `${after.x},${after.y}`;
-    const isNewTile = !visitedBefore.has(destKey);
-    const leftEmpty = recentEmptyTiles.has(fromKey);
-    const reversals = ev.learning?.offered?.immediateReversals ?? 0;
-    if (reversals >= 2) return { reward: GRPO_REWARD_WEIGHTS.oscillation, tag: 'oscillation' };
-    const goalAfter = ev.learning?.goalAfter;
-    const towardGoal = goalAfter && (Math.abs(goalAfter.x - after.x) + Math.abs(goalAfter.y - after.y))
-      < (Math.abs(goalAfter.x - before.x) + Math.abs(goalAfter.y - before.y));
-    if (isNewTile) return { reward: leftEmpty ? GRPO_REWARD_WEIGHTS.leave_empty_new : GRPO_REWARD_WEIGHTS.move_new, tag: leftEmpty ? 'leave_empty_new' : 'move_new' };
-    if (towardGoal) return { reward: leftEmpty ? GRPO_REWARD_WEIGHTS.move_goal_leave_empty : GRPO_REWARD_WEIGHTS.move_goal, tag: 'move_goal' };
-    if (leftEmpty) return { reward: GRPO_REWARD_WEIGHTS.leave_empty, tag: 'leave_empty' };
-    return { reward: GRPO_REWARD_WEIGHTS.aimless_move, tag: 'aimless_move' };
-  }
-  return { reward: 0.0, tag: 'neutral' };
+  return scoreStepEvent(ev, visitedBefore, recentEmptyTiles, GRPO_REWARD_WEIGHTS);
 }
 
 function rescoreGroupWithCurrentRewards(group) {
@@ -894,11 +856,16 @@ function rescoreGroupWithCurrentRewards(group) {
     missing_state: GRPO_REWARD_WEIGHTS.missing_state,
     fallback: GRPO_REWARD_WEIGHTS.fallback,
     hazard_hurt: GRPO_REWARD_WEIGHTS.hazard_hurt,
-    leave_hazard: GRPO_REWARD_WEIGHTS.leave_hazard ?? 2.8,
+    leave_hazard: GRPO_REWARD_WEIGHTS.leave_hazard,
+    explore_sniff_food: GRPO_REWARD_WEIGHTS.explore_sniff_food,
     empty_explore: GRPO_REWARD_WEIGHTS.empty_explore,
     eat_relief: GRPO_REWARD_WEIGHTS.eat_relief,
+    eat_wild_relief: GRPO_REWARD_WEIGHTS.eat_wild_relief,
+    eat_visitor_relief: GRPO_REWARD_WEIGHTS.eat_visitor_relief,
     eat_early: GRPO_REWARD_WEIGHTS.eat_early,
     eat_mild: GRPO_REWARD_WEIGHTS.eat_mild,
+    eat_wild_mild: GRPO_REWARD_WEIGHTS.eat_wild_mild,
+    eat_visitor_mild: GRPO_REWARD_WEIGHTS.eat_visitor_mild,
     rest_critical: GRPO_REWARD_WEIGHTS.rest_critical,
     rest_recover: GRPO_REWARD_WEIGHTS.rest_recover,
     rest_topoff: GRPO_REWARD_WEIGHTS.rest_topoff,
@@ -909,6 +876,8 @@ function rescoreGroupWithCurrentRewards(group) {
     leave_empty: GRPO_REWARD_WEIGHTS.leave_empty,
     aimless_move: GRPO_REWARD_WEIGHTS.aimless_move,
     oscillation: GRPO_REWARD_WEIGHTS.oscillation,
+    sprint_escape: GRPO_REWARD_WEIGHTS.sprint_escape,
+    defend_repel: GRPO_REWARD_WEIGHTS.defend_repel,
   };
   const candidates = group.candidates.map(c => {
     let reward = Number(c.reward);
@@ -1050,7 +1019,7 @@ async function runForestEpisode(ep, worker, steps, temperature, tempDir, collect
   });
 
   const visited = new Set([`${ep.x},${ep.y}`]);
-  const recentEmptyTiles = new Set();
+  const emptyTracker = new EmptyTileTracker();
   const grpoGroups = [];
   let forksUsed = 0;
   const stats = {
@@ -1059,6 +1028,9 @@ async function runForestEpisode(ep, worker, steps, temperature, tempDir, collect
     steps: 0,
     foodGathered: 0,
     mealsEaten: 0,
+    wildMeals: 0,
+    visitorMeals: 0,
+    validSniffs: 0,
     hazardHits: 0,
     wastedRests: 0,
     validRests: 0,
@@ -1075,8 +1047,9 @@ async function runForestEpisode(ep, worker, steps, temperature, tempDir, collect
   try {
     for (let s = 0; s < steps; s++) {
       currentStepCalls = [];
+      const currentTick = store.load()?.tick ?? s;
       const visitedBefore = new Set(visited);
-      const emptyBefore = new Set(recentEmptyTiles);
+      const emptyBefore = emptyTracker.activeKeys(currentTick);
       const preExpJson = collectGrpo ? experience.toJSON() : null;
       if (collectGrpo) {
         copyFileSync(settings.storage.path, snapDbPath);
@@ -1096,11 +1069,17 @@ async function runForestEpisode(ep, worker, steps, temperature, tempDir, collect
       visited.add(`${after.x},${after.y}`);
       if (ev.cognition?.source === 'fallback') stats.fallbacks++;
       if (ev.action.type === 'explore' && after.food > before.food) stats.foodGathered += (after.food - before.food);
-      if (ev.action.type === 'explore' && after.food <= before.food) {
-        stats.emptyExplores++;
-        recentEmptyTiles.add(`${before.x},${before.y}`);
+      if (isValidFoodSniff(ev)) stats.validSniffs++;
+      if (isEmptyExplore(ev)) stats.emptyExplores++;
+      if (ev.effects?.meal) {
+        stats.foodGathered += 1;
+        stats.mealsEaten += 1;
+        if (ev.effects.meal.source === 'wild') stats.wildMeals += 1;
+        else if (ev.effects.meal.source === 'visitor') stats.visitorMeals += 1;
+      } else if (ev.action.type === 'eat' && after.hunger < before.hunger) {
+        stats.mealsEaten++;
       }
-      if (ev.action.type === 'eat' && after.hunger < before.hunger) stats.mealsEaten++;
+      emptyTracker.observeEvent(ev);
       if (ev.effects?.hazard) stats.hazardHits++;
       if (ev.action.type === 'rest' && before.energy >= 75) stats.wastedRests++;
       if (ev.action.type === 'rest' && before.energy <= 65 && after.energy > before.energy) stats.validRests++;
@@ -1119,6 +1098,9 @@ async function runForestEpisode(ep, worker, steps, temperature, tempDir, collect
           || navNeedsContrast
           || onHazard
           || baseScore.tag === 'empty_explore'
+          || baseScore.tag === 'explore_sniff_food'
+          || baseScore.tag === 'eat_wild_relief'
+          || baseScore.tag === 'eat_visitor_relief'
           || baseScore.tag === 'hazard_hurt'
           || baseScore.tag === 'leave_hazard'
           || baseScore.tag === 'wasted_rest'

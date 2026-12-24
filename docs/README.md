@@ -21,6 +21,13 @@
 | [旧林之外 · Godot 3D 分区加载试验](forest-frontier-3d.md) | 独立 3D 分区流式预览、兽群与险地遭遇回放工具说明及 Apple M4 实测数据 |
 | [学习行为排查](research/学习行为限制排查-20261106.md) | 已发现的问题、提示对照、真实结果及未解决限制 |
 | [自我系统实验进度](research/自我系统实验进度-20261116.md) | 留白、经验/思考/校准/动机四层、两步觅食与训练结论的阶段记录 |
+| [Agent 自进化学习架构升级方向 V1.0](research/数字生命学习架构升级方向-V1.0.md) | 以林栖（`SylvaAgent`）自进化为主线，升级世界模型、技能库、自我模型与在线适应；模型训练仅为可选支线 |
+| [Phase 0 全心智栈联合评测基线报告](evidence/phase0-baseline-20261224.md) | 林栖 `SylvaAgent` 完整心智栈多 seed 均值/方差/失败分布与复现指纹基线 |
+| [Phase 1 世界模型 Shadow Mode 预测基线报告](evidence/phase1-world-model-20261224.md) | 18 份真实存档 3,266 条转移数据上的时间切分、陌生图 OOD、4096 跨模态 OOD、地名盲化消融、因果干预与 Shadow Mode 零漂移实测 |
+| [Phase 2 模型辅助短程规划 A/B 评测报告](evidence/phase2-planner-20261224.md) | 林栖 `SylvaAgent` 挂载 `ModelBasedPlanner` 的低风险多 seed 确定性消融（Baseline / Shadow / H=1 / H=2）、高难图捕食者安全门控回归与小规模云端 LLM A/B 对照实测 |
+| [Phase 3 可执行技能库与跨图 OOD 迁移报告](evidence/phase3-skills-20261224.md) | 首批 6 张零坐标技能卡 + Mind-RSI 法典提炼、世界引擎回放验证与故障拦截、高难/低风险未见图 OOD 消融及云端大模型 Hybrid 协同实测 |
+| [Phase 4 预测性自我模型与安全好奇心评测报告](evidence/phase4-self-model-20261224.md) | 真实 3,266 条转移数据上的能力校准与相关系数（`r=0.857` / 风险 AUC `0.958`）、防送死好奇心压力对照、Phase 0–4 全栈消融与云端大模型实测 |
+| [Phase 5 在线适应、八项门禁与跨生命传承报告](evidence/phase5-adaptation-20261224.md) | 20 份存档 3,948 条转移上的 Gen 1→Gen 2 门禁晋升、退化补丁拦截、跨生命白名单传承（`21.76→66.01`）与 3 种子完整四季长程中途重启实测（零伤零咬） |
 | [本地小鹿 GRPO 训练体系](research/本地小鹿GRPO自主进化训练体系-V1.0.md) | 16GB M4 离线 MLX GRPO 自主进化架构、零损提速、防过拟合三道防线、第 11–13 轮基线与标准 SOP |
 | [本地小鹿自主进化调研总结](research/本地小鹿自主进化调研总结-20261219.md) | 端侧 6.8× 提速复盘、防过拟合与动态随机地区落地、以及权重微调/记忆进化/临场推演三条路线全景对比 |
 | [实验记录](evidence/README.md) | 已归档的模型输入、最终输出和统计 |

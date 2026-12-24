@@ -21,6 +21,7 @@ import { collectedVisitorFood, observedVisitorCare, observedVisitorStartle, quie
 import { tick } from '../app/runtime.ts';
 import { Store, type PulseInjury } from '../storage/store.ts';
 import type { Brain } from '../agent/brain.ts';
+import { DefaultSylvaAgent, type SylvaAgent } from '../agent/sylva-agent.ts';
 import type { Settings } from '../config/settings.ts';
 import { createExperienceFact, type ExperienceStore } from '../experience/store.ts';
 import { pulseFactInput } from '../experience/facts.ts';
@@ -347,6 +348,7 @@ export class WorldController {
   private eventViewCache = new Map<string, ReturnType<typeof eventView>>();
   private store: Store;
   private settings: Settings;
+  private agent: SylvaAgent;
   private brain: Brain;
   private experience?: ExperienceStore;
   private thinking?: ThinkingStore;
@@ -365,12 +367,23 @@ export class WorldController {
     scene?: 'riverside' | 'expedition',
     metaMind?: MetaBeliefStore,
     options?: {
+      agent?: SylvaAgent;
       worldClockIntervalMs?: number;
       onlineRsi?: boolean;
       onlineRsiRunner?: typeof runNocturnalOnlineRsi;
     },
   ) {
     this.store = store; this.settings = settings; this.brain = brain; this.experience = experience; this.thinking = thinking; this.calibration = calibration; this.motivation = motivation; this.metaMind = metaMind;
+    this.agent = options?.agent ?? new DefaultSylvaAgent({
+      id: `sylva:${store.saveId()}`,
+      settings,
+      brain,
+      experience,
+      thinking,
+      metaMind,
+      calibration,
+      motivation,
+    });
     let world = store.initialize(initialWorld(settings.initialWorld));
     const clockActive = Boolean(scene || world.worldTimeMinutes !== undefined || world.environment || options?.worldClockIntervalMs !== undefined);
     this.worldClockIntervalMs = options?.worldClockIntervalMs !== undefined
@@ -613,6 +626,7 @@ export class WorldController {
       ...(this.motivation ? { motivation: { enabled: this.settings.motivation.enabled,
         active: desires.map(desire => ({ statement: desire.statement, priority: desire.priority, progress: desire.progress })) } } : {}),
       predatorPulse: this.predatorPulseEffect,
+      sylva: this.agent.snapshot(),
       simulation: { running: this.running, busy: this.busy, reflecting: Boolean(this.reflection), error: this.error, model, strict: this.settings.run.strict },
       thresholds: { hungryAt: this.settings.life.hungryAt, tiredAt: this.settings.life.tiredAt },
     };
@@ -1014,6 +1028,7 @@ export class WorldController {
         layer.clear();
         if (enabled && filePath) layer.save(resolve(filePath));
       }
+      this.agent.reset();
       const snap = this.snapshot();
       this.emit('snapshot', snap);
       return snap;
@@ -1058,7 +1073,7 @@ export class WorldController {
         const reflectionAbort = this.reflectionAbort ?? new AbortController();
         this.reflectionAbort = reflectionAbort;
         const result = await tick(this.store, {
-          brain: this.brain, settings: this.settings, strict: this.settings.run.strict, signal: inference.signal,
+          agent: this.agent, brain: this.brain, settings: this.settings, strict: this.settings.run.strict, signal: inference.signal,
           experience: this.experience, thinking: this.thinking, metaMind: this.metaMind, calibration: this.calibration, motivation: this.motivation,
           realTimeClock: this.running && this.worldClockIntervalMs > 0,
           backgroundReflection: true,

@@ -34,7 +34,10 @@ DEER_LIVE_EXPERIENCE=0 关闭经验记录，DEER_LIVE_THINKING=0 关闭思考复
 DEER_LIVE_TIMEOUT_MS 可覆盖推理超时；DEER_LIVE_STRICT=1 禁止规则接管。
 DEER_LIVE_MODEL 仍是模型名的临时覆盖入口，不建议长期使用。
 设定文件：deerlive.config.json；世界资源：config/world.json；角色：config/deer.json。
-DEER_LIVE_CONFIG 可选择其他设定文件；角色与地图初始值仅用于新存档。`;
+DEER_LIVE_CONFIG 可选择其他设定文件；角色与地图初始值仅用于新存档。
+时间模型说明：
+  · CLI（step / live / run）与离线评测采用确定性步进时钟：每执行 1 步推进 clock.minutesPerEvalStep 分钟（默认 30 分钟；旧无时钟存档按纯步数推进），便于严格复现实验。
+  · Web/Godot 3D（npm run play / npm run core）在连续运行时采用独立实时世界时钟：按 clock.realSecondsPerGameDay（默认 600 秒 = 1 游戏日）与安眠倍率自然流逝，与模型思考速度解耦；暂停时点击“走一步”按步进时钟推进。`;
 
 function positiveInteger(raw: string | undefined, fallback: number, max: number): number {
   if (raw === undefined) return fallback;
@@ -130,6 +133,7 @@ async function main() {
     }
     console.log(`角色设定：${settings.character.description} 目标：${settings.character.motivation}`);
     console.log(`身体设定：饥饿 ≥${settings.life.hungryAt}；疲倦精力 ≤${settings.life.tiredAt}；好奇心 ≥${settings.life.curiousAt}（状态范围 0–100）。`);
+    console.log(`时间模型：CLI 确定性步进时钟（每步 ${settings.clock.minutesPerEvalStep} 游戏分钟；Web/3D 连续运行则由独立实时时钟按 ${settings.clock.realSecondsPerGameDay} 秒/日推进）。`);
     if (brain) console.log(`模型：${describeModel(settings.model)}；存档：${path}；${settings.run.strict ? '严格模式' : '推理失败时明确记录规则接管'}`);
     const { experience, thinking, metaMind, motivation: motivations, calibration } = session;
     if (experience) console.log(`经验库：${resolve(settings.memory.experience.path)}（事实 ${experience.facts().length} 条，模式 ${experience.patterns().length} 个）`);
@@ -147,7 +151,7 @@ async function main() {
       console.log(`跨局通用法则：第 ${metaMind.generation()} 代（生效 ${metaMind.beliefs('active').length} 条）`);
     }
     for (let i = 0; i < count && !controller.signal.aborted; i++) {
-      const { event, world: next } = await tick(store, { brain, strict: settings.run.strict, signal: controller.signal, settings, experience, thinking, metaMind, calibration, motivation: motivations });
+      const { event, world: next } = await tick(store, { agent: session.agent, brain, strict: settings.run.strict, signal: controller.signal, settings, experience, thinking, metaMind, calibration, motivation: motivations });
       if (next.dead) {
         console.log(`[${event.tick}] ${event.outcome}`);
         console.log('世界进入终局，循环结束。');

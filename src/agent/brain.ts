@@ -19,8 +19,49 @@ import { setTimeout as delay } from 'node:timers/promises';
 // 先原样重试一次；中止信号始终立即生效。
 const RETRY_DELAY_MS = 1000;
 
+export type PromptWorldModelPlanOption = {
+  choice: string;
+  score: number;
+  expected: {
+    hungerDelta: number;
+    energyDelta: number;
+    healthDelta: number;
+    hazardProb: number;
+    foodFoundProb?: number;
+  };
+  confidence: number;
+  nextBest?: string;
+  notes?: string[];
+};
+export type PromptWorldModelPlan = {
+  note: string;
+  horizon: number;
+  recommended: string;
+  meanUncertainty: number;
+  topOptions: PromptWorldModelPlanOption[];
+  avoidOptions?: Array<{ choice: string; hazardProb: number; reason: string }>;
+};
+export type PromptSkillSuggestion = {
+  note: string;
+  skillId: string;
+  skillName: string;
+  category: string;
+  choice: string;
+  reason: string;
+  confidence: number;
+  successRate: number;
+};
+export type PromptSelfModelAdvice = {
+  note: string;
+  bodyReadiness: 'thriving' | 'cautious' | 'strained' | 'critical';
+  recommendedStance: 'explore_safely' | 'forage_focus' | 'conserve_and_rest' | 'retreat_cautiously';
+  predictionErrorElevated: boolean;
+  riskyChoices?: Array<{ choice: string; failureRisk: number; reason: string }>;
+  curiosityTarget?: string;
+  overconfidentGaps?: string[];
+};
 export type Decision = { action: Action; reason: string; model: string; latencyMs: number; choice: string; goal?: { x: number; y: number } | null; goalPurpose?: 'forage'; visitorIntent?: VisitorEncounterIntent; cruise?: boolean };
-export type BrainExtras = { territorySummary?: TerritorySummary };
+export type BrainExtras = { territorySummary?: TerritorySummary; worldModelPlan?: PromptWorldModelPlan; skillSuggestion?: PromptSkillSuggestion; selfModelAdvice?: PromptSelfModelAdvice };
 export type Brain = { readonly model?: string; decide(world: World, memories: Memory[], signal?: AbortSignal, experiences?: Experience[], learning?: LearningContext, hints?: ExperienceHint[], beliefs?: string[], desires?: SelfDesire[], forage?: ForageOption[], damage?: ReadonlyMap<string, PlaceDamage>, visitorSummary?: VisitorEncounterSummary, extras?: BrainExtras): Promise<Decision> };
 
 const SLOW_DECISION_LOG_MS = 8000;
@@ -62,7 +103,8 @@ type DecisionContext = {
   life?: LifeSettings; character?: CharacterSettings; experiences?: Experience[]; learning?: LearningContext;
   experienceHints?: ExperienceHint[]; selfBeliefs?: string[]; selfDesires?: SelfDesire[];
   forage?: ForageOption[]; damage?: ReadonlyMap<string, PlaceDamage>; visitorSummary?: VisitorEncounterSummary;
-  territorySummary?: TerritorySummary;
+  territorySummary?: TerritorySummary; worldModelPlan?: PromptWorldModelPlan; skillSuggestion?: PromptSkillSuggestion;
+  selfModelAdvice?: PromptSelfModelAdvice;
 };
 
 function trimLearning(learning: LearningContext | undefined, damage?: ReadonlyMap<string, PlaceDamage>): LearningContext | undefined {
@@ -207,6 +249,9 @@ export function compactDecisionRequest(world: World, memories: Memory[], context
         bodyState,
         observation,
         ...(territorySummary ? { territorySummary } : {}),
+        ...(context.worldModelPlan ? { worldModelPlan: context.worldModelPlan } : {}),
+        ...(context.skillSuggestion ? { activeSkill: context.skillSuggestion } : {}),
+        ...(context.selfModelAdvice ? { selfModel: context.selfModelAdvice } : {}),
         ...(context.forage?.length ? { forage: context.forage } : {}),
         memories: recalled, experiences, lastExperienceInWords,
         ...(experienceHints ? { experienceHints } : {}),
@@ -236,6 +281,9 @@ export function decisionRequest(world: World, memories: Memory[], context: Decis
       { role: 'user' as const, content: JSON.stringify({
         bodyState,
         ...(territorySummary ? { territorySummary } : {}),
+        ...(context.worldModelPlan ? { worldModelPlan: context.worldModelPlan } : {}),
+        ...(context.skillSuggestion ? { activeSkill: context.skillSuggestion } : {}),
+        ...(context.selfModelAdvice ? { selfModel: context.selfModelAdvice } : {}),
         ...(context.forage?.length ? { forage: context.forage } : {}),
         observation, memories: recalled, experiences,
         ...(hasDesires ? { selfDesires: context.selfDesires, bodySignals: { hunger: observation.self.hunger, energy: observation.self.energy, food: observation.self.food } } : {}),
@@ -462,7 +510,7 @@ export class ModelBrain implements Brain {
   }
   private async generalDecision(world: World, memories: Memory[], signal: AbortSignal | undefined, experiences: Experience[], learning: LearningContext | undefined, hints: ExperienceHint[], beliefs: string[], desires: SelfDesire[], forage: ForageOption[], damage: ReadonlyMap<string, PlaceDamage>, visitorSummary: VisitorEncounterSummary | undefined, started: number, extras?: BrainExtras): Promise<Decision> {
     const canGift = canOfferKeepsake(world, this.life, visitorSummary?.stage === 'familiar');
-    const request = decisionRequest(world, memories, { life: this.life, character: this.character, experiences, learning, experienceHints: hints, selfBeliefs: beliefs, selfDesires: desires, forage, damage, visitorSummary, territorySummary: extras?.territorySummary });
+    const request = decisionRequest(world, memories, { life: this.life, character: this.character, experiences, learning, experienceHints: hints, selfBeliefs: beliefs, selfDesires: desires, forage, damage, visitorSummary, territorySummary: extras?.territorySummary, worldModelPlan: extras?.worldModelPlan, skillSuggestion: extras?.skillSuggestion, selfModelAdvice: extras?.selfModelAdvice });
     const reply = await this.requestModel(request, signal);
     const parsed = JSON.parse(reply.content) as { choice?: unknown; goal?: unknown };
     const choice = choices(world, this.life, { canGift }).find(c => c.id === parsed?.choice);

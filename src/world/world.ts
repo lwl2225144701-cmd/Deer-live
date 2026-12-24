@@ -414,7 +414,21 @@ export type BodyStateSummary = {
   };
   summary: string;
 };
-export type Event = { tick: number; action: Action; reason: string; outcome: string; observation?: { x: number; y: number; place: string; foodRemaining: number }; experience?: { before: Agent; after: Agent }; cognition?: Cognition; learning?: LearningRecord; effects?: EventEffects };
+export type EventActionSource = 'rule' | 'ollama' | 'fallback' | 'clock' | 'skill';
+export type Event = {
+  tick: number;
+  saveId?: string;
+  worldVersion?: number;
+  actionSource?: EventActionSource;
+  action: Action;
+  reason: string;
+  outcome: string;
+  observation?: { x: number; y: number; place: string; foodRemaining: number };
+  experience?: { before: Agent; after: Agent };
+  cognition?: Cognition;
+  learning?: LearningRecord;
+  effects?: EventEffects;
+};
 export type Choice = { id: string; label: string; action: Action };
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 const key = (x: number, y: number) => `${x},${y}`;
