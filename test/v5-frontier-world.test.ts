@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { generateProceduralForest } from '../src/world/procedural-forest.ts';
 import {
+  advanceFrontierFaunaPulse,
   advanceSquirrels,
   BEAR_STRIKE_ENERGY,
   BEAR_STRIKE_HEALTH,
@@ -396,16 +397,26 @@ test('V5.2 外林灰狼/黑熊/夜行黑豹/唯一独行虎 + 天然藏身所精
   assert.ok(foundHunters.has('leopard'), '外林应分布夜行黑豹');
   assert.ok(refugeKinds.size >= 2, `外林应按地形分布多种天然藏身所（实得 ${[...refugeKinds].join(',')}）`);
 
-  // 3) 黑豹昼伏夜袭：白天贴近零攻击/dormant，夜晚预警后重扑 (-16E, -8HP)
+  // 3) 黑豹昼伏夜猎：白天距 4 格伏低休眠零攻击，但贴脸到 <=2 格或入夜从 5 格即主动追扑 (-18E, -15HP)
   const leopard = foundHunters.get('leopard')!;
   let leoWorld = structuredClone(baseWorld);
   leoWorld.environment = { daylight: 'day', weather: 'clear', season: 'summer', wind: 'west', cottageLampOn: false, manualOverride: true };
-  leoWorld.agent.x = leopard.x;
+  leoWorld.agent.x = leopard.x + 4;
   leoWorld.agent.y = leopard.y;
   const leoDayView = buildFrontierEncounterViews(leoWorld, leopard.x, leopard.y, 1).find(e => e.id === leopard.id);
-  assert.equal(leoDayView?.state, 'dormant', '白天黑豹应处于伏低休眠状态');
-  const leoDayStep = advance(leoWorld, { type: 'rest' }, '白天经过黑豹', life, { advanceClockMinutes: 0 });
-  assert.equal(leoDayStep.event.effects?.frontierFauna, undefined, '白天黑豹不得攻击');
+  assert.equal(leoDayView?.state, 'dormant', '白天在 4 格外黑豹应处于伏低休眠状态');
+  const leoDayStep = advance(leoWorld, { type: 'rest' }, '白天远距绕过黑豹', life, { advanceClockMinutes: 0 });
+  assert.equal(leoDayStep.event.effects?.frontierFauna, undefined, '白天 4 格外黑豹不得攻击');
+
+  // 白天直接贴脸到 <=2 格：黑豹立刻惊醒追击并发动扑咬！
+  let leoCloseDay = structuredClone(baseWorld);
+  leoCloseDay.environment = { daylight: 'day', weather: 'clear', season: 'summer', wind: 'west', cottageLampOn: false, manualOverride: true };
+  leoCloseDay.agent.x = leopard.x + 2;
+  leoCloseDay.agent.y = leopard.y;
+  const leoWake = advance(leoCloseDay, { type: 'rest' }, '白天贴脸黑豹', life, { advanceClockMinutes: 0 });
+  const leoActive = leoWake.world.frontier?.activeEncounters?.find(e => e.id === leopard.id);
+  assert.ok(leoActive && leoActive.state === 'alert', '白天贴脸 <=2 格黑豹必须立刻惊醒并逼近追击');
+  assert.ok(Math.abs(leoActive.x - leoCloseDay.agent.x) + Math.abs(leoActive.y - leoCloseDay.agent.y) <= 1, '黑豹应主动追近 1 格');
 
   leoWorld = structuredClone(baseWorld);
   leoWorld.environment = { daylight: 'night', weather: 'clear', season: 'summer', wind: 'west', cottageLampOn: false, manualOverride: true };
@@ -416,8 +427,23 @@ test('V5.2 外林灰狼/黑熊/夜行黑豹/唯一独行虎 + 天然藏身所精
   assert.equal(leoNightHit.event.effects?.frontierFauna?.energyLoss, LEOPARD_STRIKE_ENERGY);
   assert.equal(leoNightHit.event.effects?.frontierFauna?.healthLoss, LEOPARD_STRIKE_HEALTH);
 
-  // 4) 灰狼 (-14E, -6HP)、黑熊 (-18E, -9HP)、猛虎 (-22E, -12HP) 伤害精确对齐
+  // 3.5) 主动追击与思考间隙实时脉冲：灰狼在 4 格处锁定后每步/每次脉冲主动追近并在近身发动实时扑咬！
   const wolf = foundHunters.get('wolf')!;
+  let wolfChase = structuredClone(baseWorld);
+  wolfChase.environment = { daylight: 'day', weather: 'clear', season: 'spring', wind: 'west', cottageLampOn: false, manualOverride: true };
+  wolfChase.agent.x = wolf.x + 3;
+  wolfChase.agent.y = wolf.y;
+  const p1 = advanceFrontierFaunaPulse(wolfChase, life);
+  assert.equal(p1.changed, true, '灰狼在 3 格警戒圈内思考间隙应触发实时追近脉冲');
+  assert.equal(p1.hit, undefined, '首次脉冲先逼近预警，不零预警秒咬');
+  const wolfAfterP1 = p1.world.frontier?.activeEncounters?.find(e => e.id === wolf.id);
+  assert.ok(wolfAfterP1 && wolfAfterP1.x === wolf.x + 1, '灰狼实时脉冲应实际向小鹿移动 1 格');
+  const p2 = advanceFrontierFaunaPulse(p1.world, life);
+  assert.equal(p2.changed, true);
+  const p3 = advanceFrontierFaunaPulse(p2.world, life);
+  assert.ok(p3.hit && p3.hit.species === 'wolf' && p3.hit.healthLoss === WOLF_STRIKE_HEALTH, '思考拖延不撤离时灰狼实时脉冲必须发动扑咬');
+
+  // 4) 灰狼、黑熊、猛虎伤害精确对齐
   const wolfWorld = structuredClone(baseWorld);
   wolfWorld.environment = { daylight: 'day', weather: 'clear', season: 'spring', wind: 'west', cottageLampOn: false, manualOverride: true };
   wolfWorld.agent.x = wolf.x;

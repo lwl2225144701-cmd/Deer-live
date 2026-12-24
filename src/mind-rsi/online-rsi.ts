@@ -81,6 +81,7 @@ export function extractLivePainTrace(
   let sprints = 0;
   let turnBites = 0;
   let frontierFaunaHits = 0;
+  const frontierSpeciesCounts = new Map<string, number>();
   let predatorDodges = 0;
   let disturbedRests = 0;
   let hazardHits = 0;
@@ -144,7 +145,8 @@ export function extractLivePainTrace(
     if (ev.effects?.frontierFauna) {
       frontierFaunaHits += 1;
       const species = frontierFaunaLabel(ev.effects.frontierFauna.kind);
-      pushMoment('predator_hit', `未及时拉开距离或入掩体藏身，遭${species}袭击`);
+      frontierSpeciesCounts.set(species, (frontierSpeciesCounts.get(species) ?? 0) + 1);
+      pushMoment('predator_hit', `在野外遭遇${species}袭击（精力-${ev.effects.frontierFauna.energyLoss}，健康-${ev.effects.frontierFauna.healthLoss}）`);
     }
     if (ev.effects?.exhaustion) {
       exhaustionTicks += 1;
@@ -190,9 +192,10 @@ export function extractLivePainTrace(
     painHighlights.push(`极度饥饿掉血 ${starvationTicks} 步`);
   }
   if (frontierFaunaHits > 0) {
-    const detail = `本局在外林遭野生猛兽袭击 ${frontierFaunaHits} 次；听见或嗅到鳄鱼/野猪/灰狼/黑熊/黑豹/猛虎警戒信号时应提前绕行、疾奔远离或钻入附近的苔岩洞/盘根树洞/垂柳密丛遮蔽，绝不硬闯领地中心。`;
+    const speciesSummary = [...frontierSpeciesCounts.entries()].map(([s, n]) => `${s} ${n} 次`).join('、');
+    const detail = `本局在外林实际遭遇野生动物袭击共 ${frontierFaunaHits} 次（${speciesSummary}），请结合当时感官信号、动作选择与受伤后果自行归纳应对原则。`;
     tacticalFindings.push(detail);
-    painHighlights.push(`外林猛兽遇袭 ${frontierFaunaHits} 次`);
+    painHighlights.push(`外林遭遇袭击 ${frontierFaunaHits} 次`);
   }
   if (turnBites + pulseBites > 0) {
     const detail = `本局遭山猫扑咬 ${turnBites + pulseBites} 次（脉冲 ${pulseBites} / 回合 ${turnBites}）；山猫近逼时优先朝开阔腹地或安全区疾奔拉开，切勿在近旁停步休息。`;

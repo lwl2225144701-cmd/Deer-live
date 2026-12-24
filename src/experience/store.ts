@@ -79,6 +79,7 @@ function effectOf(value: unknown, field = 'effect'): ObservedEffect {
     hungerDelta: integerIn(value.hungerDelta, -100, 100, `${field}.hungerDelta`),
     energyDelta: integerIn(value.energyDelta, -100, 100, `${field}.energyDelta`),
     foodDelta: integerIn(value.foodDelta, -1000, 1000, `${field}.foodDelta`),
+    ...(value.curiosityDelta === undefined ? {} : { curiosityDelta: integerIn(value.curiosityDelta, -100, 100, `${field}.curiosityDelta`) }),
     ...(value.healthDelta === undefined ? {} : { healthDelta: integerIn(value.healthDelta, -100, 100, `${field}.healthDelta`) }),
     ...(value.meal === 'visitor' || value.meal === 'wild' ? {meal:value.meal} : {}),
     ...(typeof value.foundFood === 'boolean' ? {foundFood:value.foundFood} : {}),
@@ -142,7 +143,7 @@ export function situationKey(situation: Situation): string {
 }
 
 function effectKey(effect: ObservedEffect): string {
-  return JSON.stringify([effect.conditionAfter, effect.hungerDelta, effect.energyDelta, effect.foodDelta, effect.healthDelta ?? 0,effect.strike,effect.meal,effect.foundFood]);
+  return JSON.stringify([effect.conditionAfter, effect.hungerDelta, effect.energyDelta, effect.foodDelta, effect.curiosityDelta ?? 0, effect.healthDelta ?? 0,effect.strike,effect.meal,effect.foundFood]);
 }
 
 function sharedInventory(a?: InventoryItem[], b?: InventoryItem[]): number {
@@ -196,6 +197,7 @@ export function describePattern(pattern: ExperiencePattern): string {
     if (variant.effect.meal) delta[2] = variant.effect.meal === 'wild' ? '就地取食' : '吃下访客留果';
     if (variant.effect.foundFood) delta[2] = '嗅到食物';
     if (variant.effect.strike) delta.unshift(variant.effect.strike === 'miss' ? '山猫扑空' : '遭山猫扑咬');
+    if (variant.effect.curiosityDelta) delta.push(`好奇${signed(variant.effect.curiosityDelta)}`);
     if (variant.effect.healthDelta) delta.push(`体力${signed(variant.effect.healthDelta)}`);
     const after = variant.effect.conditionAfter === 'cannot_move' ? '不能移动' : '可以移动';
     return `观察到 ${variant.count} 次（${delta.join('，')}，之后${after}）`;

@@ -11,15 +11,20 @@ import {
   choices,
   DEFAULT_START_MINUTE,
   DEFAULT_WORLD_CLOCK_SETTINGS,
+  describeBodyState,
   ensureWorldClock,
   EXERTION_EXTRA_HUNGER,
   FOOD_PROFILES,
+  foodRoutingHungerThreshold,
   growthMilestones,
   growthProgressOf,
   growthRateForBody,
   growthStageOf,
   initialWorld,
   MINUTES_PER_DAY,
+  NEW_TILE_CURIOSITY_RELIEF,
+  perceive,
+  SATIATED_HUNGER_BELOW,
   worldClockOf,
 } from '../src/world/world.ts';
 import { MetaBeliefStore } from '../src/thinking/meta-store.ts';
@@ -31,7 +36,10 @@ import {
 import { judgeLifesaveAction } from '../src/mind-rsi/lifesave.ts';
 import { Store } from '../src/storage/store.ts';
 import { WorldController } from '../src/web/controller.ts';
-import type { Brain } from '../src/agent/brain.ts';
+import { compactDecisionRequest, decisionRequest, type Brain } from '../src/agent/brain.ts';
+import { goalCandidates } from '../src/agent/learning.ts';
+import { eventFactInput } from '../src/experience/facts.ts';
+import { describePattern, ExperienceStore } from '../src/experience/store.ts';
 
 test('V5.1 时钟驱动饥饿代谢与模型速度解耦：快慢模型每日总消耗一致，约 3 顿饭即可饱腹玩耍', () => {
   const life = { ...DEFAULT_SETTINGS.life, maxCarryFood: 0, predators: 0 as const, visionRadius: 3 };
@@ -421,6 +429,98 @@ test('V5.2 午后日斜（16:17）满精力安全歇息自动切入静卧安眠�
     assert.equal(decideCalls, 1, `午后满精力歇脚后应直接切入静卧安眠，只调用 1 次模型（实调 ${decideCalls} 次）`);
     assert.equal(midSnap.clockView.sleeping, true);
     assert.equal(midSnap.clockView.sleepMode, 'sanctuary');
+  } finally {
+    store.close();
+  }
+});
+
+test('V5.3 打破原地绕圈：新格自然释放好奇并记录经验事实、饱腹时解除旧果丛磁吸、客观呈现近 12 步活动范围', () => {
+  const life = { ...DEFAULT_SETTINGS.life, maxCarryFood: 0, predators: 0 as const, visionRadius: 3 };
+  let w = ensureWorldClock(initialWorld({
+    width: 14,
+    height: 10,
+    places: [
+      { x: 2, y: 2, name: '林间小屋', food: 0, capacity: 0 },
+      { x: 10, y: 8, name: '外林野莓丛', food: 2, capacity: 2, foodKind: 'summer_berry' },
+    ],
+    agent: { name: '小鹿', x: 2, y: 2, hunger: 10, energy: 85, curiosity: 80, food: 0, health: 100 },
+  }), DEFAULT_SETTINGS.clock, { syncEnvironment: true });
+  w.visits['10,8'] = 5;
+
+  // 1) 踏上全新未访格自然满足好奇，重返旧格则不减好奇；经验系统如实记录好奇变化，不把拓荒误判成零收益
+  const expStore = new ExperienceStore();
+  const bodyBefore = describeBodyState(w, life);
+  assert.match(bodyBefore.summary, /好奇心旺盛\(80\/100\)/);
+  const stepNew = advance(w, { type: 'move', dx: 1, dy: 0 }, '向东踏入新草地', life, { advanceClockMinutes: 0 });
+  assert.equal(stepNew.world.agent.curiosity, 80 - NEW_TILE_CURIOSITY_RELIEF + life.curiosityPerTick);
+  const newFact = expStore.record(eventFactInput(w, stepNew.event, life));
+  assert.ok((newFact.effect.curiosityDelta ?? 0) < 0, '踏入新格应记录负的 curiosityDelta');
+  const patternText = expStore.patterns().map(describePattern).join(' ');
+  assert.match(patternText, /好奇-\d+/, '经验模式应客观呈现踏入新地带来的好奇满足');
+
+  const stepBack = advance(stepNew.world, { type: 'move', dx: -1, dy: 0 }, '退回已访格', life, { advanceClockMinutes: 0 });
+  assert.equal(stepBack.world.agent.curiosity, stepNew.world.agent.curiosity + life.curiosityPerTick, '重返旧格不应释放好奇');
+  const oldFact = expStore.record(eventFactInput(stepNew.world, stepBack.event, life));
+  assert.equal(oldFact.effect.curiosityDelta, undefined);
+
+  // 2) V5 时钟世界下，还不饿（hunger < 0.7 * hungryAt = 42）时，回忆里的旧果丛不附带 nextAction 磁吸，视野外高频回访旧果丛也不塞进 goalCandidates
+  const learning = {
+    facts: [{ x: 10, y: 8, place: '外林野莓丛', lastFoodRemaining: 2, lastTick: 10, explorations: 3 }],
+    recentMoves: [],
+    immediateReversals: 0,
+    recentArea: { moves: 8, uniqueCells: 4, spanTiles: 2 },
+    goal: null,
+  };
+  const memories = [{ tick: 10, x: 10, y: 8, place: '外林野莓丛', foodRemaining: 2, distance: 14 }];
+  const threshold = foodRoutingHungerThreshold(w, life);
+  assert.equal(threshold, 42);
+  w.agent.hunger = 21; // 远高于 20 但仍远未饥饿
+  const fullReq = JSON.parse(decisionRequest(w, memories, { life, learning }).messages[1].content);
+  const fullSys = decisionRequest(w, memories, { life, learning }).messages[0].content;
+  assert.match(fullSys, /curiosity/);
+  assert.match(fullSys, /sightByDir/);
+  assert.match(fullSys, /recentArea/);
+  assert.equal(fullReq.memories[0].nextAction, undefined, 'V5 时钟世界在饥饿 21（还不算饿）时不应附带强制指向旧果丛的 nextAction');
+  assert.deepEqual(fullReq.learning.recentArea, { moves: 8, uniqueCells: 4, spanTiles: 2 });
+  assert.ok(fullReq.observation.sightByDir, 'visionRadius>=2 应提供四向客观视野摘要 sightByDir');
+  assert.match(fullReq.observation.sightByDir.east, /未踏足/);
+  assert.equal(perceive(w, { ...life, visionRadius: 1 }).sightByDir, undefined, 'visionRadius=1 不输出 sightByDir');
+  const compactReq = JSON.parse(compactDecisionRequest(w, memories, { life, learning }).messages[1].content);
+  assert.deepEqual(compactReq.recentArea, { moves: 8, uniqueCells: 4, spanTiles: 2 });
+  const satiatedGoals = goalCandidates(w, learning, life);
+  assert.equal(satiatedGoals.some(c => c.id === '10,8'), false, '还不饿时不应把反复回访过的视野外旧果丛塞进 goalCandidates');
+
+  // 饥饿接近进食线（>= 42）后，正常恢复果丛路由与目标候选
+  w.agent.hunger = threshold;
+  const hungryReq = JSON.parse(decisionRequest(w, memories, { life, learning }).messages[1].content);
+  assert.equal(hungryReq.memories[0].nextAction, 'east');
+  assert.equal(goalCandidates(w, learning, life).some(c => c.id === '10,8'), true);
+
+  // 传统无时钟世界保持 SATIATED_HUNGER_BELOW(20) 门槛向后兼容
+  const legacyW = initialWorld();
+  assert.equal(foodRoutingHungerThreshold(legacyW, life), SATIATED_HUNGER_BELOW);
+
+  // 3) Store.learning 客观统计近 12 步内局部活动范围（recentArea）
+  const store = new Store(':memory:');
+  try {
+    let cur = ensureWorldClock(initialWorld({
+      width: 10,
+      height: 10,
+      places: [{ x: 4, y: 4, name: '小屋', food: 0, capacity: 0 }],
+      agent: { name: '小鹿', x: 4, y: 4, hunger: 10, energy: 90, curiosity: 50, food: 0, health: 100 },
+    }), DEFAULT_SETTINGS.clock, { syncEnvironment: true });
+    store.initialize(cur);
+    const loopDirs = [
+      { dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 },
+      { dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 },
+    ];
+    for (const d of loopDirs) {
+      const res = advance(cur, { type: 'move', dx: d.dx, dy: d.dy }, '小圈漫步', life, { advanceClockMinutes: 0 });
+      store.save(res.world, res.event);
+      cur = res.world;
+    }
+    const ctx = store.learning(cur);
+    assert.deepEqual(ctx.recentArea, { moves: 8, uniqueCells: 4, spanTiles: 1 });
   } finally {
     store.close();
   }

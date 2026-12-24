@@ -80,6 +80,7 @@ export function eventFactInput(world: World, event: Event, life = DEFAULT_SETTIN
   const before = event.experience!.before;
   const after = event.experience!.after;
   const keepsakeItem = event.effects?.keepsake?.name;
+  const curiosityDelta = after.curiosity - before.curiosity;
   return {
     tick: event.tick,
     action: actionIdOf(event.action),
@@ -95,6 +96,7 @@ export function eventFactInput(world: World, event: Event, life = DEFAULT_SETTIN
       hungerDelta: after.hunger - before.hunger,
       energyDelta: after.energy - before.energy,
       foodDelta: after.food - before.food,
+      ...(curiosityDelta < 0 ? { curiosityDelta } : {}),
       ...(event.effects?.meal ? {meal:event.effects.meal.source} : {}),
       ...(event.action.type === 'explore' && event.observation ? {foundFood:event.observation.foodRemaining > 0} : {}),
       healthDelta: (after.health ?? 100) - (before.health ?? 100),

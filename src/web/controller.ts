@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { terrainFromPlaces } from "../world/procedural-forest.ts";
 import { advancePredatorAmbientPatrol, advancePredatorPulse, isUrgentWildlifeThreat, lynxSenses, MAX_PULSES_PER_TICK, withWildlife } from '../world/predators.ts';
 import {
+  advanceFrontierFaunaPulse,
   buildFrontierEncounterViews,
   buildFrontierRefugeViews,
   FRONTIER_REGIONS,
@@ -911,13 +912,18 @@ export class WorldController {
       this.predatorPulsesThisTick = 0;
     }
     if (this.predatorPulsesThisTick < MAX_PULSES_PER_TICK) {
-      const res = advancePredatorPulse(world, this.settings.life);
+      const lynxRes = advancePredatorPulse(world, this.settings.life);
+      const res = lynxRes.changed
+        ? lynxRes
+        : (world.frontier || world.width >= 36)
+          ? advanceFrontierFaunaPulse(world, this.settings.life)
+          : lynxRes;
       if (res.changed) {
         const seq = this.predatorPulseSeq + 1;
         const injury: PulseInjury | undefined = res.hit ? {
           seq, tick: world.tick, x: world.agent.x, y: world.agent.y,
           energyLoss: res.hit.energyLoss, healthLoss: res.hit.healthLoss,
-          fatal: Boolean(res.world.dead), outcome: res.outcome ?? '遭山猫扑咬',
+          fatal: Boolean(res.world.dead), outcome: res.outcome ?? '遭林间猛兽扑咬',
         } : undefined;
         const experience = injury && this.experience && this.settings.memory.experience.enabled ? {
           path: resolve(this.settings.memory.experience.path),
@@ -942,7 +948,7 @@ export class WorldController {
           this.inference?.abort();
           this.triggerOnlineRsi('death', res.world);
         } else if (
-          (this.sleepMode !== 'none' && isUrgentWildlifeThreat(res.world, this.settings.life))
+          (this.sleepMode !== 'none' && (isUrgentWildlifeThreat(res.world, this.settings.life) || isFrontierFaunaThreat(res.world, this.settings.life).urgent))
           || (this.sleepMode === 'light' && lynxSenses(res.world, this.settings.life) !== null)
         ) {
           this.sleepMode = 'none';

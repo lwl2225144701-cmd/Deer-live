@@ -16,6 +16,8 @@ const PROFILE: Dictionary = {
 
 var kind: String = "wolf"
 var center: Vector2 = Vector2.ZERO
+var live_pos: Vector2 = Vector2.ZERO
+var has_live_pos: bool = false
 var axis: Vector2 = Vector2.RIGHT
 var params: Array = []
 var phase: float = 0.0
@@ -42,6 +44,7 @@ func _init(world: ForestWorld3D, zone: Node3D, species: String, p_center: Vector
 	kind = species if PROFILE.has(species) else "wolf"
 	super(world, zone, kind, 1.0, coat)
 	center = p_center
+	live_pos = p_center
 	axis = p_axis.normalized() if p_axis.length_squared() > 0.001 else Vector2.RIGHT
 	params = PROFILE[kind]
 	phase = p_phase
@@ -69,6 +72,11 @@ func _turn(direction: Vector2, dt: float) -> void:
 		facing = facing.rotated(clampf(facing.angle_to(direction), -dt * 5.0, dt * 5.0))
 
 
+func set_live_target(world_pos: Vector2, active: bool) -> void:
+	live_pos = world_pos
+	has_live_pos = active
+
+
 func trigger_strike(deer: Vector2) -> void:
 	striking = true
 	strike_t = 0.0
@@ -76,7 +84,7 @@ func trigger_strike(deer: Vector2) -> void:
 	var gap: float = point.distance_to(deer)
 	aim = facing if gap < 0.01 else point.direction_to(deer)
 	var reach: float = float(params[3])
-	target = point + aim * clampf(gap - reach * 0.85, 0.6, 3.4)
+	target = point + aim * clampf(gap - reach * 0.72, 0.8, 4.2)
 
 
 func advance_visual(dt: float, now: float, deer: Vector2, state_str: String, is_night: bool) -> void:
@@ -96,27 +104,37 @@ func advance_visual(dt: float, now: float, deer: Vector2, state_str: String, is_
 		if strike_t >= 1.0:
 			striking = false
 	elif state_str == "alert":
-		_turn(deer - point, dt)
-		if kind == "bear":
-			lift = 0.72 + 0.18 * sin(now * 3.1 + phase)
+		var chase_target: Vector2 = live_pos if has_live_pos else center
+		var gap_target: float = point.distance_to(chase_target)
+		var pursue_speed: float = 3.2 if kind == "bear" else (4.1 if kind == "tiger" else 3.9)
+		if gap_target > 0.22:
+			_turn(chase_target - point, dt * 1.6)
+			point = point.move_toward(chase_target, pursue_speed * dt)
+			if kind == "bear":
+				lift = 0.25
+			else:
+				ready = 0.45
 		else:
-			ready = 0.82
-		# Lone tiger stalks forward smoothly while watching.
-		if kind == "tiger" and point.distance_to(deer) > 2.4 and point.distance_to(center) < 3.6:
-			point = point.move_toward(deer, 0.78 * dt)
+			_turn(deer - point, dt * 1.4)
+			if kind == "bear":
+				lift = 0.74 + 0.18 * sin(now * 3.1 + phase)
+			else:
+				ready = 0.85
+			if (kind == "tiger" or kind == "leopard" or kind == "wolf") and point.distance_to(deer) > 2.1 and point.distance_to(chase_target) < 1.3:
+				point = point.move_toward(deer, 0.85 * dt)
 	elif state_str == "dormant":
-		# Daytime black leopard stays crouched low in cover.
+		# Daytime black leopard stays crouched low in cover until provoked at close range.
 		var rest_pt: Vector2 = _route(phase)
 		point = point.move_toward(rest_pt, dt * 0.9)
 		ready = 0.72 if kind == "leopard" else 0.25
 	else:
-		# Patrol ellipse (or calm return from strike/cooldown).
+		# Patrol ellipse around territory home (or brisk return after pursuit/cooldown).
 		on_route = fposmod(on_route + dt * float(params[2]), TAU)
 		var route_pt: Vector2 = _route(on_route)
 		var gap_home: float = point.distance_to(route_pt)
 		if gap_home > 0.25:
-			_turn(point.direction_to(route_pt), dt)
-			point = point.move_toward(route_pt, dt * 1.45)
+			_turn(point.direction_to(route_pt), dt * 1.3)
+			point = point.move_toward(route_pt, dt * 2.1)
 		else:
 			point = route_pt
 			_turn(_route(on_route + 0.06) - point, dt)

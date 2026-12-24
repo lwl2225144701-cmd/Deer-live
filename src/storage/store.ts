@@ -494,7 +494,17 @@ export class Store {
         source: e.cognition?.source || 'unknown',
       }));
     const immediateReversals = recentMoves.slice(1).filter((m, i) => isImmediateAxisReversal(recentMoves[i]!, m)).length;
-    return { facts, recentMoves, immediateReversals, goal };
+    const windowMoves = index.events.slice(-12).filter(e => isLocomotionAction(e.action) && e.experience);
+    let recentArea: LearningContext['recentArea'];
+    if (windowMoves.length >= 6) {
+      const pts = windowMoves.map(e => e.experience!.after);
+      const uniqueCells = new Set(pts.map(p => `${p.x},${p.y}`)).size;
+      const xs = pts.map(p => p.x);
+      const ys = pts.map(p => p.y);
+      const spanTiles = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      recentArea = { moves: windowMoves.length, uniqueCells, spanTiles };
+    }
+    return { facts, recentMoves, immediateReversals, ...(recentArea ? { recentArea } : {}), goal };
   }
 
   close(): void { this.db.close(); }

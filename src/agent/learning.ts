@@ -1,4 +1,4 @@
-import { isLocomotionAction, perceive, type Event, type World } from '../world/world.ts';
+import { foodRoutingHungerThreshold, isLocomotionAction, perceive, type Event, type World } from '../world/world.ts';
 import { DEFAULT_SETTINGS, type LifeSettings } from '../config/settings.ts';
 
 export type ExplorationFact = {
@@ -7,10 +7,12 @@ export type ExplorationFact = {
 };
 export type ExplorationGoal = { x: number; y: number; selectedAt: number; source: 'ollama'; stalledMoves: number; bestDistance: number; purpose?: 'forage'; observedDamage?: string };
 export type LocomotionMove = { tick: number; from: { x: number; y: number }; to: { x: number; y: number }; source: string };
+export type RecentAreaWindow = { moves: number; uniqueCells: number; spanTiles: number };
 export type LearningContext = {
   facts: ExplorationFact[];
   recentMoves: LocomotionMove[];
   immediateReversals: number;
+  recentArea?: RecentAreaWindow;
   goal: ExplorationGoal | null;
 };
 export type LearningRecord = { offered: LearningContext; goalBeforeAction?: ExplorationGoal | null; goalAfter: ExplorationGoal | null; goalEnd?: 'explored' | 'stalled' };
@@ -48,7 +50,14 @@ export function explorationFacts(events: Event[]): ExplorationFact[] {
 
 export function goalCandidates(world: World, learning: LearningContext, life: LifeSettings = DEFAULT_SETTINGS.life) {
   const cells = new Map(perceive(world, life).nearby.map(p => [`${p.x},${p.y}`, { id: `${p.x},${p.y}`, x: p.x, y: p.y }]));
-  for (const f of learning.facts) if (f.lastFoodRemaining > 0) cells.set(`${f.x},${f.y}`, { id: `${f.x},${f.y}`, x: f.x, y: f.y });
+  const foodRouteMuted = world.agent.hunger < foodRoutingHungerThreshold(world, life);
+  for (const f of learning.facts) {
+    if (f.lastFoodRemaining <= 0) continue;
+    const k = `${f.x},${f.y}`;
+    // 还不饿时，不把反复回访过的旧果丛从视野外硬拉进候选，避免围着单一满果丛绕圈。
+    if (foodRouteMuted && !cells.has(k) && (world.visits[k] ?? 0) >= 3) continue;
+    cells.set(k, { id: k, x: f.x, y: f.y });
+  }
   return [...cells.values()];
 }
 

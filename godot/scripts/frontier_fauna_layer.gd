@@ -20,6 +20,7 @@ var _twig: CylinderMesh
 var _soil: SphereMesh
 var _clock: float = 0.0
 var _last_strike_tick: int = -1
+var _last_pulse_seq: int = 0
 
 
 func _init(world: ForestWorld3D, parent: Node3D) -> void:
@@ -99,13 +100,14 @@ func sync_snapshot(snapshot: Dictionary, fresh_event: bool) -> void:
 
 	if fresh_event:
 		_trigger_fresh_strike_vfx(snapshot)
+	_trigger_pulse_strike_vfx(snapshot)
 
 
 func _spawn_entry(item: Dictionary) -> void:
 	var id: String = str(item.get("id", ""))
 	var kind: String = str(item.get("kind", ""))
-	var gx: float = float(item.get("x", 0))
-	var gy: float = float(item.get("y", 0))
+	var gx: float = float(item.get("homeX", item.get("x", 0)))
+	var gy: float = float(item.get("homeY", item.get("y", 0)))
 	var p: Vector2 = forest.grid_to_world_xz(gx, gy)
 	var ax: float = float(item.get("axisX", 1.0))
 	var ay: float = float(item.get("axisY", 0.0))
@@ -180,6 +182,12 @@ func _update_entry(entry: Dictionary, item: Dictionary) -> void:
 	entry.state = next_state
 
 	var kind: String = str(entry.get("kind", ""))
+	if item.has("x") and item.has("y"):
+		var live_xz: Vector2 = forest.grid_to_world_xz(float(item["x"]), float(item["y"]))
+		if entry.has("hunter"):
+			(entry.hunter as HunterRig).set_live_target(live_xz, next_state == "alert" or next_state == "lunge")
+		elif kind == "boar" or kind == "crocodile":
+			entry.p = live_xz
 	if kind == "pit" and entry.has("lid"):
 		var lid: Node3D = entry.lid
 		var should_collapse: bool = (next_state == "cooldown")
@@ -250,6 +258,35 @@ func _trigger_fresh_strike_vfx(snapshot: Dictionary) -> void:
 		var away: Vector3 = pos - Vector3(src.x, pos.y, src.y)
 		forest._fawn.react_to_injury("predator", away)
 		if kind == "crocodile":
+			forest._on_water_contact(pos, 1.0)
+			if forest._audio != null:
+				forest._audio.play_footstep("water", pos, 1.1)
+		else:
+			forest._botany.burst(forest._fx_root, pos + Vector3.UP * 0.12, "bog")
+			if forest._audio != null:
+				forest._audio.play_action_sfx("twig", pos)
+
+
+func _trigger_pulse_strike_vfx(snapshot: Dictionary) -> void:
+	var raw_pulse: Variant = snapshot.get("predatorPulse", null)
+	if not (raw_pulse is Dictionary):
+		return
+	var pulse: Dictionary = raw_pulse
+	var seq: int = int(pulse.get("seq", 0))
+	if seq <= _last_pulse_seq:
+		return
+	var pred_raw: Variant = pulse.get("predator", null)
+	if not (pred_raw is Dictionary):
+		return
+	var pred: Dictionary = pred_raw
+	var species: String = str(pred.get("species", ""))
+	if species.is_empty():
+		return
+	_last_pulse_seq = seq
+	if forest._fawn != null:
+		var pos: Vector3 = forest._fawn.get_world_pos()
+		forest._fawn.react_to_injury("predator")
+		if species == "crocodile":
 			forest._on_water_contact(pos, 1.0)
 			if forest._audio != null:
 				forest._audio.play_footstep("water", pos, 1.1)

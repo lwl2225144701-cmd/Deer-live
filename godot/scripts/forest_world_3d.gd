@@ -3360,8 +3360,10 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		var raw_pulse: Variant = snapshot.get("predatorPulse", null)
 		var pulse: Dictionary = raw_pulse if raw_pulse is Dictionary else {}
 		var pulse_seq: int = int(pulse.get("seq", 0))
-		if pulse_seq > _lynx.last_pulse_seq and int(pulse.get("tick", -1)) == tick_num and pulse.has("predator"):
-			fx = {"predator": pulse["predator"]}
+		var pulse_pred_raw: Variant = pulse.get("predator", null)
+		var is_lynx_pulse: bool = (pulse_pred_raw is Dictionary) and not (pulse_pred_raw as Dictionary).has("species")
+		if pulse_seq > _lynx.last_pulse_seq and int(pulse.get("tick", -1)) == tick_num and is_lynx_pulse:
+			fx = {"predator": pulse_pred_raw}
 		_lynx.sync(self,world_data,snapshot.get("environmentView",{}),fx,snapshot.get("perception",{}).get("lynx",{}),pulse_seq)
 	# Sync visitor presence (3D hand lantern), leaf-bed berry offers, keepsakes, and meeting spot
 	var vis: Dictionary = snapshot.get("visitorView", {})

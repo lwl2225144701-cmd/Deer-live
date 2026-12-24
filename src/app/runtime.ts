@@ -1,5 +1,6 @@
 import { advance, canOfferKeepsake, choices, decide, environmentOf, FREEZING_TEMP_C, keepsakesOf, perceive, reachableKnownPlaceNames, visibleVisitorOffers, visitorFoodAt, visitorLandmarksOf, visitorOffersOf, worldClockOf, type Action, type Cognition, type World, type WorldClockSettings } from '../world/world.ts';
 import { isEarlyWildlifeAlert, isUrgentWildlifeThreat, lynxSenses } from '../world/predators.ts';
+import { isFrontierFaunaThreat } from '../world/frontier.ts';
 import type { PlaceDamage } from '../experience/forage.ts';
 import type { TerritorySummary } from '../experience/territory.ts';
 import { isVisitorUnfamiliar } from '../experience/visitor.ts';
@@ -127,10 +128,11 @@ export function beliefQueryContext(
       }
     }
   }
+  const frontierThreat = isFrontierFaunaThreat(world, life);
   return {
     canCarry: (life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood) > 0,
-    wildlifeActive: isUrgentWildlifeThreat(world, life),
-    earlyWildlifeAlert: isEarlyWildlifeAlert(world, life),
+    wildlifeActive: isUrgentWildlifeThreat(world, life) || frontierThreat.urgent,
+    earlyWildlifeAlert: isEarlyWildlifeAlert(world, life) || frontierThreat.early,
     scentWarn: Boolean(sense?.smelled),
     postChase: Boolean((world.startledUntilTick ?? 0) > world.tick || p?.mode === 'miss'),
     underfootHazard: Boolean(damage?.has(`${world.agent.x},${world.agent.y}`)),

@@ -20,8 +20,9 @@ import {
   type SquirrelState,
 } from './frontier.ts';
 export type { PredatorState, PredatorTrail } from './predators.ts';
-export type { FrontierFaunaKind, FrontierFaunaStrike, FrontierHazardKind, FrontierHunterKind, FrontierRefugeKind, FrontierRefugeView, FrontierState, SquirrelState } from './frontier.ts';
+export type { FrontierFaunaKind, FrontierFaunaStrike, FrontierHazardKind, FrontierHunterKind, FrontierPulseResult, FrontierRefugeKind, FrontierRefugeView, FrontierState, SquirrelState } from './frontier.ts';
 export {
+  advanceFrontierFaunaPulse,
   BEAR_STRIKE_ENERGY,
   BEAR_STRIKE_HEALTH,
   buildFrontierRefugeViews,
@@ -234,7 +235,19 @@ export const DISTURBED_REST_ENERGY_GAIN = 3;
 export const SAFE_MEAL_ENERGY_GAIN = 4;
 export const EXHAUSTION_HEALTH_LOSS = 4;
 export const EXHAUSTION_EXTRA_HUNGER = 3;
+export const NEW_TILE_CURIOSITY_RELIEF = 12;
 export const SATIATED_HUNGER_BELOW = 20;
+
+// 记忆果丛自动附带路由提示与视野外高频旧果丛入候选的饥饿门槛：
+// V5 独立时钟世界下（一天三顿饭，hungryAt=60），H=20~41 仍属饱腹舒缓期，不提前拉回旧果丛；
+// 传统无时钟世界保持 SATIATED_HUNGER_BELOW(20) 语义不变。
+export function foodRoutingHungerThreshold(
+  world: Pick<World, 'worldTimeMinutes'>,
+  life: Pick<LifeSettings, 'hungryAt'> = DEFAULT_SETTINGS.life,
+): number {
+  if (world.worldTimeMinutes === undefined) return SATIATED_HUNGER_BELOW;
+  return Math.max(SATIATED_HUNGER_BELOW, Math.round(life.hungryAt * 0.7));
+}
 export const STARVATION_WARN_AT = 85;
 export const SEVERE_HUNGER_HEALTH_LOSS = 2;
 export const STARVATION_HEALTH_LOSS = 6;
@@ -785,7 +798,7 @@ export function describeBodyState(world: World, life: LifeSettings = DEFAULT_SET
   const maxCarryFood = life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood;
   const carryFull = maxCarryFood > 0 && a.food >= maxCarryFood;
   const catDist = predatorThreatDistance(world,life);
-  const restGain = catDist !== null && catDist <= 2 ? DISTURBED_REST_ENERGY_GAIN : life.restEnergyGain;
+  const restGain = (catDist !== null && catDist <= 2) || isFrontierFaunaThreat(world, life).urgent ? DISTURBED_REST_ENERGY_GAIN : life.restEnergyGain;
   const fatigue: BodyFatigueLevel = a.energy <= 0
     ? 'exhausted'
     : a.energy <= life.tiredAt
@@ -847,6 +860,9 @@ export function describeBodyState(world: World, life: LifeSettings = DEFAULT_SET
     parts.push(`已经吃得很饱(饥饿 ${a.hunger}/100)，此时进食最多减轻饥饿 ${effectiveEatRelief}，暂不急于进食或觅食`);
   } else {
     parts.push(`还不算饿(饥饿 ${a.hunger}/100)`);
+  }
+  if (a.curiosity >= life.curiousAt) {
+    parts.push(`好奇心旺盛(${a.curiosity}/100)`);
   }
   if (carryFull) {
     parts.push(`随身食物已满(${a.food}/${maxCarryFood})，继续采集无法装入`);
@@ -978,9 +994,10 @@ export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life
   const catDist = predatorThreatDistance(world, life);
   const frontierThreat = isFrontierFaunaThreat(world, life);
   const predatorRestWarning = catDist !== null && catDist <= 2 ? '（山猫就在身旁潜伏，原地休息无法安眠且极易遭扑咬）' : '';
+  const frontierRestDisturbed = !predatorRestWarning && frontierThreat.urgent;
   const urgentWildlifeRestWarning = !predatorRestWarning && (isUrgentWildlifeThreat(world, life) || frontierThreat.urgent)
     ? (frontierThreat.urgent && !isUrgentWildlifeThreat(world, life)
-      ? '（近旁有鳄鱼或护幼野猪正在戒备，原地停留易遭短扑或冲撞）'
+      ? '（近旁有野兽活动，此时难以安眠）'
       : '（附近仍有山猫动静，此时原地停留休息易被追上扑咬）')
     : '';
   const fatigueTag = a.energy <= 0 ? '（当前精力已耗尽）' : a.energy <= life.tiredAt ? '（当前感到疲惫）' : '';
@@ -992,7 +1009,7 @@ export function choices(world: World, life: LifeSettings = DEFAULT_SETTINGS.life
     : `仔细探索脚下的位置，有食物时采集一份（消耗精力 ${life.exploreEnergyCost}${exhaustedTag}）`;
   const result: Choice[] = [
     { id: 'explore', label: exploreLabel, action: { type: 'explore' } },
-    { id: 'rest', label: `休息恢复精力 +${predatorRestWarning ? DISTURBED_REST_ENERGY_GAIN : life.restEnergyGain}${restTag}`, action: { type: 'rest' } },
+    { id: 'rest', label: `休息恢复精力 +${predatorRestWarning || frontierRestDisturbed ? DISTURBED_REST_ENERGY_GAIN : life.restEnergyGain}${restTag}`, action: { type: 'rest' } },
   ];
   const guard = antlerDefense(world, life, options.clock);
   if (guard) {
@@ -1240,6 +1257,46 @@ export function applyVisitorAction(world: World, input: VisitorActionInput): Wor
   return next;
 }
 
+function summarizeSightByDir(
+  agent: { x: number; y: number },
+  nearby: ReadonlyArray<{ x: number; y: number; surface?: string; name: string; food: number; visits: number }>,
+): Record<'east' | 'south' | 'west' | 'north', string> {
+  const dirs = [
+    { id: 'east' as const, dx: 1, dy: 0, inCone: (dx: number, dy: number) => dx > 0 && Math.abs(dy) <= dx },
+    { id: 'south' as const, dx: 0, dy: 1, inCone: (dx: number, dy: number) => dy > 0 && Math.abs(dx) <= dy },
+    { id: 'west' as const, dx: -1, dy: 0, inCone: (dx: number, dy: number) => dx < 0 && Math.abs(dy) <= -dx },
+    { id: 'north' as const, dx: 0, dy: -1, inCone: (dx: number, dy: number) => dy < 0 && Math.abs(dx) <= -dy },
+  ];
+  const out = {} as Record<'east' | 'south' | 'west' | 'north', string>;
+  for (const dir of dirs) {
+    let unvisited = 0;
+    let nearestUnvisited = Infinity;
+    let frontDeep = false;
+    const places: string[] = [];
+    for (const c of nearby) {
+      const dx = c.x - agent.x;
+      const dy = c.y - agent.y;
+      if (dx === dir.dx && dy === dir.dy && c.surface === 'deep') frontDeep = true;
+      if (!dir.inCone(dx, dy)) continue;
+      const dist = Math.abs(dx) + Math.abs(dy);
+      if (c.surface !== 'deep' && c.visits === 0) {
+        unvisited += 1;
+        if (dist < nearestUnvisited) nearestUnvisited = dist;
+      }
+      if (c.name !== '草地' && c.name !== '深水' && c.name !== '可涉浅水') {
+        places.push(`${c.name}(${c.x},${c.y}${c.food > 0 ? `,食${c.food}` : ''})`);
+      }
+    }
+    const parts: string[] = [];
+    if (frontDeep) parts.push('眼前深水阻隔');
+    if (unvisited > 0) parts.push(`视野内未踏足 ${unvisited} 格（最近 ${nearestUnvisited} 格外）`);
+    else parts.push('视野内均已踏足');
+    if (places.length > 0) parts.push(`可见 ${places.slice(0, 3).join('、')}`);
+    out[dir.id] = parts.join('；');
+  }
+  return out;
+}
+
 export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.life, options: { canGift?: boolean; clock?: Partial<WorldClockSettings> } = {}) {
   const a = world.agent;
   const ecoTick = ecoTickOf(world);
@@ -1252,6 +1309,7 @@ export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.lif
       nearby.push({ x, y, ...(surface === 'land' ? {} : { surface }), name: p?.name || (surface === 'deep' ? '深水' : surface === 'ford' ? '可涉浅水' : '草地'), food: p && foodAvailable(p, ecoTick) ? p.food : 0, visits: world.visits[key(x, y)] || 0 });
     }
   }
+  const sightByDir = life.visionRadius >= 2 ? summarizeSightByDir(a, nearby) : null;
   const visitor = perceivableVisitor(world, life);
   const offers = visibleVisitorOffers(world, life);
   const cottage = cottageOf(world);
@@ -1290,6 +1348,7 @@ export function perceive(world: World, life: LifeSettings = DEFAULT_SETTINGS.lif
       maxCarryFood: life.maxCarryFood ?? DEFAULT_SETTINGS.life.maxCarryFood,
     },
     nearby,
+    ...(sightByDir ? { sightByDir } : {}),
     ...(visitor ? { visitor } : {}),
     ...(offers.length ? { visitorOffers: offers.map(({ x, y, food, distance }) => ({ x, y, food, distance })) } : {}),
     ...(envView ? { environment: envView } : {}),
@@ -1618,7 +1677,10 @@ export function advance(world: World, action: Action, reason: string, life: Life
       a.x += action.dx; a.y += action.dy;
       const ford = footing(world,a.x,a.y) === 'ford';
       a.energy = clamp(a.energy - life.moveEnergyCost - (ford ? 2 : 0));
-      next.visits[key(a.x, a.y)] = (next.visits[key(a.x, a.y)] || 0) + 1;
+      const destKey = key(a.x, a.y);
+      const isNewGround = (next.visits[destKey] || 0) === 0;
+      next.visits[destKey] = (next.visits[destKey] || 0) + 1;
+      if (isNewGround) a.curiosity = clamp(a.curiosity - NEW_TILE_CURIOSITY_RELIEF);
       outcome = `移动到 (${a.x}, ${a.y})` + (ford ? '（涉过浅水）' : ''); break;
     }
     case 'defend': {
@@ -1637,19 +1699,26 @@ export function advance(world: World, action: Action, reason: string, life: Life
       a.x = corridor.dest.x;
       a.y = corridor.dest.y;
       a.energy = clamp(a.energy - sprintEnergyCost(life));
-      next.visits[key(corridor.mid.x, corridor.mid.y)] = (next.visits[key(corridor.mid.x, corridor.mid.y)] || 0) + 1;
-      next.visits[key(a.x, a.y)] = (next.visits[key(a.x, a.y)] || 0) + 1;
+      const midKey = key(corridor.mid.x, corridor.mid.y);
+      const destKey = key(a.x, a.y);
+      const newCount = ((next.visits[midKey] || 0) === 0 ? 1 : 0) + ((next.visits[destKey] || 0) === 0 ? 1 : 0);
+      next.visits[midKey] = (next.visits[midKey] || 0) + 1;
+      next.visits[destKey] = (next.visits[destKey] || 0) + 1;
+      if (newCount > 0) a.curiosity = clamp(a.curiosity - NEW_TILE_CURIOSITY_RELIEF * newCount);
       outcome = `疾奔到 (${a.x}, ${a.y})`;
       break;
     }
     case 'rest': {
       const catDist = predatorThreatDistance(world, life);
-      const disturbedByPredator = catDist !== null && catDist <= 2;
-      if (disturbedByPredator) {
+      const disturbedByCat = catDist !== null && catDist <= 2;
+      const disturbedByFrontier = !disturbedByCat && isFrontierFaunaThreat(world, life).urgent;
+      if (disturbedByCat || disturbedByFrontier) {
         const beforeDisturbed = a.energy;
         a.energy = clamp(a.energy + DISTURBED_REST_ENERGY_GAIN);
         const gained = a.energy - beforeDisturbed;
-        outcome = `刚想歇下却被近处山猫惊得浑身紧绷，不敢合眼（仅恢复精力 +${gained}）`;
+        outcome = disturbedByCat
+          ? `刚想歇下却被近处山猫惊得浑身紧绷，不敢合眼（仅恢复精力 +${gained}）`
+          : `刚想歇下却被近处外林猛兽惊得浑身紧绷，不敢合眼（仅恢复精力 +${gained}）`;
         break;
       }
       a.energy = clamp(a.energy + life.restEnergyGain);

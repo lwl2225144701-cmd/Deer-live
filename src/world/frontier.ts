@@ -33,21 +33,21 @@ export const FRONTIER_MAX_COORD = 2047;
 export const FRONTIER_SECTOR_TILES = 16; // 16 格 × 3m = 48m（与 Godot frontier_range.gd SIDE=48m 一致）
 export const FRONTIER_COVER_TILES = 5;   // 5 格 × 3m = 15m（与 Godot 16m 地被果丛块密度对齐）
 export const OUTER_FORAGE_RECOVERY_TICKS = 36; // 与 frontier_range.gd RECOVERY=36 对齐
-export const FRONTIER_FAUNA_COOLDOWN_TICKS = 16;
+export const FRONTIER_FAUNA_COOLDOWN_TICKS = 8;
 export const FRONTIER_PIT_COOLDOWN_TICKS = 45;
 
-export const CROCODILE_STRIKE_ENERGY = 16;
-export const CROCODILE_STRIKE_HEALTH = 8;
-export const BOAR_STRIKE_ENERGY = 12;
-export const BOAR_STRIKE_HEALTH = 5;
-export const WOLF_STRIKE_ENERGY = 14;
-export const WOLF_STRIKE_HEALTH = 6;
-export const BEAR_STRIKE_ENERGY = 18;
-export const BEAR_STRIKE_HEALTH = 9;
-export const LEOPARD_STRIKE_ENERGY = 16;
-export const LEOPARD_STRIKE_HEALTH = 8;
-export const TIGER_STRIKE_ENERGY = 22;
-export const TIGER_STRIKE_HEALTH = 12;
+export const CROCODILE_STRIKE_ENERGY = 18;
+export const CROCODILE_STRIKE_HEALTH = 14;
+export const BOAR_STRIKE_ENERGY = 14;
+export const BOAR_STRIKE_HEALTH = 10;
+export const WOLF_STRIKE_ENERGY = 16;
+export const WOLF_STRIKE_HEALTH = 12;
+export const BEAR_STRIKE_ENERGY = 22;
+export const BEAR_STRIKE_HEALTH = 18;
+export const LEOPARD_STRIKE_ENERGY = 18;
+export const LEOPARD_STRIKE_HEALTH = 15;
+export const TIGER_STRIKE_ENERGY = 26;
+export const TIGER_STRIKE_HEALTH = 24;
 
 export type FrontierRegionId = 'old-valley' | 'wind-ridge' | 'south-bend' | 'shadow-pine';
 export type FrontierRegion = {
@@ -178,6 +178,8 @@ export type FrontierEncounterSite = {
 };
 
 export type FrontierEncounterView = FrontierEncounterSite & {
+  homeX?: number;
+  homeY?: number;
   state: 'idle' | 'alert' | 'lunge' | 'cooldown' | 'dormant';
   cooldownUntil?: number;
 };
@@ -400,7 +402,7 @@ function isDryClearing(frontier: FrontierState, x: number, y: number): boolean {
   return true;
 }
 
-// 按种子在距核心 7~25 分区（约 336m~1,200m）内确定性生成全图唯一一处独行猛虎领地，O(1) 查找不扫描全图。
+// 按种子在距核心 3~9 分区（约 144m~430m）内确定性生成全图唯一一处独行猛虎领地，O(1) 查找不扫描全图。
 export function outerTigerSite(
   world: Pick<World, 'width' | 'height' | 'frontier'>,
 ): FrontierEncounterSite | null {
@@ -408,7 +410,7 @@ export function outerTigerSite(
   if (!frontier) return null;
   for (let i = 0; i < 64; i++) {
     const angle = hashUnit(frontier.seed, i, 71, 901) * Math.PI * 2;
-    const radius = 7 + hashUnit(frontier.seed, i, 71, 907) * 18;
+    const radius = 3 + hashUnit(frontier.seed, i, 71, 907) * 6;
     const sx = Math.round(Math.cos(angle) * radius);
     const sy = Math.round(Math.sin(angle) * radius);
     const baseX = sx * FRONTIER_SECTOR_TILES;
@@ -450,11 +452,11 @@ export function outerEncounterSiteForSector(
   const baseX = sx * FRONTIER_SECTOR_TILES;
   const baseY = sy * FRONTIER_SECTOR_TILES;
 
-  // 先检查是否靠近浅岸水边（优先生成鳄鱼群栖息岸点），干燥缓坡自然分布野猪/灰狼/黑熊/黑豹与四类自然险地
+  // 先检查是否靠近浅岸水边（优先生成鳄鱼群栖息岸点）；
+  // 干燥外林坡地约 50% 分布主动追击型食肉猛兽（灰狼/黑熊/黑豹），其余分布野猪与 4 类自然险地，维持真实荒野压迫感。
   let fallback: FrontierEncounterSite | null = null;
   let hunterFallback: FrontierEncounterSite | null = null;
-  const resident = Math.floor(hashUnit(frontier.seed, sx, sy, 401) * 7);
-  const hunterRoll = Math.floor(hashUnit(frontier.seed, sx, sy, 72) * 5);
+  const resident = Math.floor(hashUnit(frontier.seed, sx, sy, 401) * 10);
   for (let attempt = 0; attempt < 24; attempt++) {
     const lx = 3 + Math.floor(hashUnit(frontier.seed, sx, sy, 419 + attempt * 13) * (FRONTIER_SECTOR_TILES - 6));
     const ly = 3 + Math.floor(hashUnit(frontier.seed, sx, sy, 521 + attempt * 17) * (FRONTIER_SECTOR_TILES - 6));
@@ -484,18 +486,33 @@ export function outerEncounterSiteForSector(
 
     if (f !== 'land') continue;
     const h = outerElevation(frontier.seed, x, y);
-    if (!fallback) {
+    if (!hunterFallback && resident <= 4 && isDryClearing(frontier, x, y)) {
+      const species: FrontierHunterKind = resident <= 1 ? 'wolf' : resident === 2 ? 'bear' : 'leopard';
+      const ang = (Math.PI * 2 * (resident % 3)) / 3 + x * 0.37;
+      hunterFallback = {
+        id: `outer-${species}-${sx},${sy}`,
+        sectorX: sx,
+        sectorY: sy,
+        kind: species,
+        x,
+        y,
+        axisX: Math.round(Math.cos(ang) * 100) / 100,
+        axisY: Math.round(Math.sin(ang) * 100) / 100,
+        core: false,
+      };
+    }
+    if (!fallback && resident >= 5) {
       let kind: FrontierEncounterKind | null = null;
-      if (h < 0.75) {
+      if (h < 0.75 || resident === 9) {
         kind = 'bog';
-      } else if (resident <= 1 && h < 8.5) {
+      } else if (resident === 5 && h < 8.5) {
         kind = 'boar';
-      } else if (resident === 2) {
-        kind = 'spores';
-      } else if (resident === 3) {
+      } else if (resident === 6) {
         kind = 'pit';
-      } else if (resident === 4) {
+      } else if (resident === 7) {
         kind = 'thorn';
+      } else if (resident === 8) {
+        kind = 'spores';
       }
       if (kind) {
         const ang = hashUnit(frontier.seed, sx, sy, 607 + attempt) * Math.PI * 2;
@@ -512,23 +529,8 @@ export function outerEncounterSiteForSector(
         };
       }
     }
-    if (!hunterFallback && resident >= 5 && hunterRoll < 3 && isDryClearing(frontier, x, y)) {
-      const species: FrontierHunterKind = (['wolf', 'bear', 'leopard'] as const)[hunterRoll]!;
-      const ang = (Math.PI * 2 * hunterRoll) / 3 + x * 0.37;
-      hunterFallback = {
-        id: `outer-${species}-${sx},${sy}`,
-        sectorX: sx,
-        sectorY: sy,
-        kind: species,
-        x,
-        y,
-        axisX: Math.round(Math.cos(ang) * 100) / 100,
-        axisY: Math.round(Math.sin(ang) * 100) / 100,
-        core: false,
-      };
-    }
   }
-  return fallback ?? hunterFallback;
+  return hunterFallback ?? fallback;
 }
 
 // ---------------------------------------------------------------------------
@@ -962,24 +964,129 @@ export function isPitOnCooldown(world: Pick<World, 'frontier' | 'tick' | 'clockE
 }
 
 // ---------------------------------------------------------------------------
-// 鳄鱼、野猪、灰狼、黑熊、黑豹、独行虎的纯感官预警、天然藏身遮蔽与权威演算（严禁向小鹿透视坐标）
+// 鳄鱼、野猪、灰狼、黑熊、黑豹、独行虎的主动追击、纯感官预警、天然藏身遮蔽与实时脉冲演算
 // ---------------------------------------------------------------------------
 
-function faunaStrikeCost(kind: FrontierFaunaKind): { energy: number; health: number } {
+type FaunaBehavior = {
+  noticeRange: number;
+  chaseLeash: number;
+  strikeReach: number;
+  energy: number;
+  health: number;
+  cooldown: number;
+  pursues: boolean;
+};
+
+function faunaBehavior(kind: FrontierFaunaKind, env: ReturnType<typeof environmentOf>): FaunaBehavior {
   switch (kind) {
-    case 'crocodile': return { energy: CROCODILE_STRIKE_ENERGY, health: CROCODILE_STRIKE_HEALTH };
-    case 'boar': return { energy: BOAR_STRIKE_ENERGY, health: BOAR_STRIKE_HEALTH };
-    case 'wolf': return { energy: WOLF_STRIKE_ENERGY, health: WOLF_STRIKE_HEALTH };
-    case 'bear': return { energy: BEAR_STRIKE_ENERGY, health: BEAR_STRIKE_HEALTH };
-    case 'leopard': return { energy: LEOPARD_STRIKE_ENERGY, health: LEOPARD_STRIKE_HEALTH };
-    case 'tiger': return { energy: TIGER_STRIKE_ENERGY, health: TIGER_STRIKE_HEALTH };
+    case 'crocodile':
+      return { noticeRange: 3, chaseLeash: 2, strikeReach: 1, energy: CROCODILE_STRIKE_ENERGY, health: CROCODILE_STRIKE_HEALTH, cooldown: 9, pursues: true };
+    case 'boar':
+      return { noticeRange: 2, chaseLeash: 1, strikeReach: 1, energy: BOAR_STRIKE_ENERGY, health: BOAR_STRIKE_HEALTH, cooldown: 8, pursues: false };
+    case 'wolf':
+      return { noticeRange: 5, chaseLeash: 7, strikeReach: 1, energy: WOLF_STRIKE_ENERGY, health: WOLF_STRIKE_HEALTH, cooldown: 7, pursues: true };
+    case 'bear':
+      return { noticeRange: 4, chaseLeash: 4, strikeReach: 1, energy: BEAR_STRIKE_ENERGY, health: BEAR_STRIKE_HEALTH, cooldown: 9, pursues: true };
+    case 'leopard':
+      // 昼伏夜猎：夜晚警戒 6 格、强追 8 格、2 格跃扑；白天在 3 格内被惊扰也会暴起追扑（绝不任小鹿贴脸！）
+      return env.daylight === 'day'
+        ? { noticeRange: 2, chaseLeash: 4, strikeReach: 1, energy: LEOPARD_STRIKE_ENERGY, health: LEOPARD_STRIKE_HEALTH, cooldown: 8, pursues: true }
+        : { noticeRange: 6, chaseLeash: 8, strikeReach: 2, energy: LEOPARD_STRIKE_ENERGY, health: LEOPARD_STRIKE_HEALTH, cooldown: 7, pursues: true };
+    case 'tiger':
+      return { noticeRange: 6, chaseLeash: 9, strikeReach: 2, energy: TIGER_STRIKE_ENERGY, health: TIGER_STRIKE_HEALTH, cooldown: 8, pursues: true };
   }
 }
 
-function isFaunaDormant(kind: FrontierFaunaKind, env: ReturnType<typeof environmentOf>): boolean {
+function isFaunaDormant(kind: FrontierFaunaKind, env: ReturnType<typeof environmentOf>, distToDeer?: number): boolean {
   if (kind === 'crocodile' && env.season === 'winter') return true;
-  if (kind === 'leopard' && env.daylight === 'day') return true;
+  // 黑豹白天在 >2 格处伏低休眠，但若小鹿径直贴近至 <=2 格（6 米内），立刻惊醒护猎并发动追扑！
+  if (kind === 'leopard' && env.daylight === 'day') {
+    if (distToDeer === undefined) return true;
+    return distToDeer > 2;
+  }
   return false;
+}
+
+const STRIKE_DESC: Record<FrontierFaunaKind, [string, string]> = {
+  crocodile: ['河岸领头鳄鱼猛然短扑咬伤', '遭鳄鱼重创，倒在河岸边'],
+  boar: ['护幼的成年野猪猛冲顶撞', '遭野猪撞伤要害，倒在林间'],
+  wolf: ['巡逻灰狼疾步追上撕咬', '遭灰狼扑杀，倒在林间'],
+  bear: ['亚洲黑熊暴起冲撞重拍', '遭黑熊拍击重创，倒在林间'],
+  leopard: ['黑豹凌厉跃扑撕咬', '遭黑豹扑杀，倒在林间'],
+  tiger: ['独行猛虎腾空重扑咬伤', '遭猛虎扑杀，倒在林间'],
+};
+
+function stepPursuerToward(
+  world: World,
+  curX: number,
+  curY: number,
+  targetX: number,
+  targetY: number,
+  homeX: number,
+  homeY: number,
+  maxLeash: number,
+  kind: FrontierFaunaKind,
+): { x: number; y: number } {
+  const curDist = manhattan(curX, curY, targetX, targetY);
+  if (curDist <= 1) return { x: curX, y: curY };
+  const dirs: readonly [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  let best: { x: number; y: number; d: number } | null = null;
+  for (const [dx, dy] of dirs) {
+    const nx = curX + dx;
+    const ny = curY + dy;
+    if (!inWorldBounds(world, nx, ny)) continue;
+    if (manhattan(nx, ny, homeX, homeY) > maxLeash) continue;
+    const foot = footing(world, nx, ny);
+    if (kind === 'crocodile' ? (foot === 'deep' && manhattan(nx, ny, homeX, homeY) > 1) : foot === 'deep') continue;
+    if (isConcealedInRefugeAt(world, nx, ny).concealed) continue;
+    const nd = manhattan(nx, ny, targetX, targetY);
+    if (nd < curDist && (!best || nd < best.d)) {
+      best = { x: nx, y: ny, d: nd };
+    }
+  }
+  return best ? { x: best.x, y: best.y } : { x: curX, y: curY };
+}
+
+function collectCandidateFauna(world: World): Array<FrontierEncounterSite & { liveX: number; liveY: number; wasAlerted: boolean; sinceTick: number }> {
+  const activeMap = new Map<string, FrontierActiveEncounter>();
+  for (const enc of world.frontier?.activeEncounters ?? []) {
+    activeMap.set(enc.id, enc);
+  }
+  const seen = new Set<string>();
+  const list: Array<FrontierEncounterSite & { liveX: number; liveY: number; wasAlerted: boolean; sinceTick: number }> = [];
+
+  for (const site of nearbyFrontierEncounters(world, world.agent.x, world.agent.y, 1)) {
+    if (!isFrontierFaunaKind(site.kind)) continue;
+    seen.add(site.id);
+    const prev = activeMap.get(site.id);
+    list.push({
+      ...site,
+      liveX: prev ? prev.x : site.x,
+      liveY: prev ? prev.y : site.y,
+      wasAlerted: prev?.state === 'alert',
+      sinceTick: prev?.sinceTick ?? world.tick,
+    });
+  }
+  // 保留跨出原分区边界仍在追击中的猛兽，避免跨 48m 线瞬间凭空消失
+  for (const prev of activeMap.values()) {
+    if (seen.has(prev.id) || !isFrontierFaunaKind(prev.kind)) continue;
+    list.push({
+      id: prev.id,
+      sectorX: Math.floor(prev.homeX / FRONTIER_SECTOR_TILES),
+      sectorY: Math.floor(prev.homeY / FRONTIER_SECTOR_TILES),
+      kind: prev.kind,
+      x: prev.homeX,
+      y: prev.homeY,
+      axisX: prev.axisX,
+      axisY: prev.axisY,
+      core: false,
+      liveX: prev.x,
+      liveY: prev.y,
+      wasAlerted: prev.state === 'alert',
+      sinceTick: prev.sinceTick,
+    });
+  }
+  return list;
 }
 
 export function frontierWildlifeCues(world: World, life: LifeSettings): string[] {
@@ -989,85 +1096,81 @@ export function frontierWildlifeCues(world: World, life: LifeSettings): string[]
   const ecoTick = ecoTickOf(world);
   const cooldowns = world.frontier?.encounterCooldowns ?? {};
   const cues: string[] = [];
-  const sites = nearbyFrontierEncounters(world, world.agent.x, world.agent.y, 1);
+  const candidates = collectCandidateFauna(world);
   const conceal = isConcealedInRefugeAt(world, world.agent.x, world.agent.y);
   let hasNearbyPredator = false;
 
-  for (const site of sites) {
-    if (!isFrontierFaunaKind(site.kind)) continue;
+  for (const site of candidates) {
     if ((cooldowns[site.id] ?? 0) > ecoTick) continue;
-    const d = manhattan(world.agent.x, world.agent.y, site.x, site.y);
-    const maxRange = site.kind === 'tiger' ? 4 : 3;
-    if (d > maxRange) continue;
-    const dir = cardinalBearing(world.agent, site);
+    const pos = { x: site.liveX, y: site.liveY };
+    const d = manhattan(world.agent.x, world.agent.y, pos.x, pos.y);
+    const beh = faunaBehavior(site.kind, env);
+    const cueRange = site.kind === 'leopard' && env.daylight === 'day' ? 4 : beh.noticeRange + 1;
+    if (d > cueRange) continue;
+    const dir = cardinalBearing(world.agent, pos);
 
     if (site.kind === 'crocodile') {
       if (env.season === 'winter') continue;
       hasNearbyPredator = true;
       if (d <= 2) {
-        cues.push(`目击：${dir}浅岸有鳄鱼群露出背脊，领头鳄鱼微张颚口、尾鳍摆动激起水纹`);
-        cues.push(`听见：${dir}浅水里传来沉重的拍水声，岸边不宜久留`);
-      } else if (d === 3 && env.daylight !== 'night') {
-        cues.push(`听见：${dir}浅岸芦苇丛旁有低沉的拨水声`);
+        cues.push(`目击：${dir}浅岸有鳄鱼群露出背脊，领头鳄鱼微张颚口、尾鳍拍水`);
+      } else {
+        cues.push(`听见：${dir}浅岸芦苇丛旁传来沉重的拍水声`);
       }
     } else if (site.kind === 'boar') {
       hasNearbyPredator = true;
       if (d <= 2) {
-        cues.push(`目击：${dir}空地有成年野猪带着两只条纹幼崽抬头戒备，正把幼崽护向身后`);
-      }
-      if (d <= 3) {
-        cues.push(`听见：${dir}林间传来野猪低沉的哼叫与踩踏枯枝声，绕开即可避免冲突`);
+        cues.push(`目击：${dir}成年野猪护着两只条纹幼崽低头蓄势`);
+      } else {
+        cues.push(`听见：${dir}林间传来野猪低沉哼叫与踩踏枯枝声`);
       }
     } else if (site.kind === 'wolf') {
       hasNearbyPredator = true;
-      if (d <= 2) {
-        cues.push(`目击：${dir}林间空地有灰狼转头压低前身，正沿领地边界巡逻蓄势`);
-      }
       if (d <= 3) {
-        cues.push(`听见：${dir}草丛里传来灰狼急促的脚步与低沉呼气声，不可继续逼近`);
+        cues.push(`目击：${dir}有灰狼压低前身朝这边逼近`);
+      } else {
+        cues.push(`听见与嗅觉：${dir}草丛里传来急促脚步与浓烈狼膻味`);
       }
     } else if (site.kind === 'bear') {
       hasNearbyPredator = true;
-      if (d <= 2) {
-        cues.push(`目击：${dir}高大亚洲黑熊直立起身发出低吼示警，继续贴近其领地中心会招致猛烈冲撞`);
-      } else if (d === 3) {
-        cues.push(`嗅觉：${dir}飘来浓重的黑熊体味与折枝声，保持距离即可相安无事`);
+      if (d <= 3) {
+        cues.push(`目击：${dir}高大亚洲黑熊直立起身发出低沉咆哮`);
+      } else {
+        cues.push(`嗅觉与听觉：${dir}飘来浓重黑熊体味与折枝闷响`);
       }
     } else if (site.kind === 'leopard') {
-      if (env.daylight === 'day') {
-        if (d <= 2) {
-          cues.push(`嗅觉：${dir}灌木深处隐约有一道伏低不动的黑豹影迹，白昼里它按兵不动，入夜后切勿逗留此地`);
-        }
+      if (env.daylight === 'day' && d > 2 && !site.wasAlerted) {
+        cues.push(`嗅觉：${dir}灌木深处隐约有一道伏低不动的黑豹影迹`);
         continue;
       }
       hasNearbyPredator = true;
-      if (d <= 2) {
-        cues.push(`目击：夜色中${dir}有一双暗金兽眼伏低逼近，黑豹已在近处蓄势突袭！`);
-      } else if (d === 3) {
-        cues.push(`嗅觉：夜风里${dir}传来锋利的豹类腥气，林影中似有伏击者`);
+      if (d <= 3) {
+        cues.push(`目击：${dir}黑豹低伏潜行、目光锁定这边并步步逼近`);
+      } else {
+        cues.push(`嗅觉：${dir}传来锋利的豹类腥气与林影轻响`);
       }
     } else if (site.kind === 'tiger') {
       hasNearbyPredator = true;
-      if (d <= 2) {
-        cues.push(`目击：${dir}独行猛虎正低伏潜行步步逼近、肩背弓起蓄力重扑，极度危险！`);
-      } else if (d <= 4) {
-        cues.push(`嗅觉与听觉：${dir}林谷传来低沉震颤的虎啸与浓烈猛虎威压，务必远离或立刻寻天然掩体藏身`);
+      if (d <= 3) {
+        cues.push(`目击：${dir}独行猛虎低吼逼近、肩背弓起`);
+      } else {
+        cues.push(`嗅觉与听觉：${dir}林谷传来震颤的虎啸与浓烈猛兽气味`);
       }
     }
   }
 
   if (conceal.concealed && conceal.name && hasNearbyPredator) {
-    cues.push(`藏身：你已伏入${conceal.name}内部，天然掩体正遮蔽外界捕食者的视线，切勿贸然走出洞口`);
+    cues.push(`环境：你正身处${conceal.name}内部，四周被天然岩木或枝叶遮挡`);
   } else if (hasNearbyPredator && world.frontier) {
     const nearRefuges = buildFrontierRefugeViews(world, world.agent.x, world.agent.y, 1)
       .filter(r => {
         const rd = manhattan(world.agent.x, world.agent.y, r.x, r.y);
-        return rd >= 1 && rd <= 3;
+        return rd >= 1 && rd <= 4;
       })
       .sort((a, b) => manhattan(world.agent.x, world.agent.y, a.x, a.y) - manhattan(world.agent.x, world.agent.y, b.x, b.y));
     if (nearRefuges[0]) {
       const r = nearRefuges[0];
-      cues.push(`掩体：${cardinalBearing(world.agent, r)}近处有一处${r.name}，进入其中可暂时遮蔽捕食者视线`);
+      cues.push(`目击：${cardinalBearing(world.agent, r)}近处有一处${r.name}`);
     }
   }
   return cues;
@@ -1081,20 +1184,17 @@ export function isFrontierFaunaThreat(world: World, life: LifeSettings): { urgen
   const env = environmentOf(world);
   const ecoTick = ecoTickOf(world);
   const cooldowns = world.frontier?.encounterCooldowns ?? {};
-  const sites = nearbyFrontierEncounters(world, world.agent.x, world.agent.y, 1);
   let urgent = false;
   let early = false;
-  for (const site of sites) {
-    if (!isFrontierFaunaKind(site.kind)) continue;
+  for (const site of collectCandidateFauna(world)) {
     if ((cooldowns[site.id] ?? 0) > ecoTick) continue;
-    if (isFaunaDormant(site.kind, env)) continue;
-    const d = manhattan(world.agent.x, world.agent.y, site.x, site.y);
-    const urgentRange = site.kind === 'tiger' ? 3 : 2;
-    const earlyRange = site.kind === 'tiger' ? 4 : 3;
-    if (d <= urgentRange) {
+    const d = manhattan(world.agent.x, world.agent.y, site.liveX, site.liveY);
+    if (!site.wasAlerted && isFaunaDormant(site.kind, env, d)) continue;
+    const beh = faunaBehavior(site.kind, env);
+    if (d <= Math.min(beh.noticeRange, 4) || (site.wasAlerted && d <= beh.noticeRange)) {
       urgent = true;
       early = true;
-    } else if (d <= earlyRange) {
+    } else if (d <= beh.noticeRange + 1) {
       early = true;
     }
   }
@@ -1124,56 +1224,65 @@ export function advanceFrontierFauna(
     if (until <= ecoTick) delete cooldowns[k];
   }
 
-  const prevAlerts = new Map<string, FrontierActiveEncounter>();
-  for (const enc of old.frontier?.activeEncounters ?? []) {
-    if (enc.state === 'alert') prevAlerts.set(enc.id, enc);
-  }
-
   const nextActive: FrontierActiveEncounter[] = [];
   // 精准遮蔽判定：只有真正进入天然藏身所/庇护所/小屋内部格，才能遮蔽捕食者；站在洞外不生效。
   const deerConcealed = isConcealedInRefugeAt(next, next.agent.x, next.agent.y).concealed;
-  const sites = nearbyFrontierEncounters(next, next.agent.x, next.agent.y, 1);
+  const candidates = collectCandidateFauna(old);
   let outcomeNote = '';
 
-  for (const site of sites) {
-    if (!isFrontierFaunaKind(site.kind)) continue;
+  for (const site of candidates) {
     if ((cooldowns[site.id] ?? 0) > ecoTick) continue;
-    if (isFaunaDormant(site.kind, env)) continue;
 
-    const distNow = manhattan(next.agent.x, next.agent.y, site.x, site.y);
-    const maxAlertRange = site.kind === 'tiger' ? 3 : 2;
-    if (distNow > maxAlertRange + 1) continue;
+    let curX = site.liveX;
+    let curY = site.liveY;
+    const distBeforeChase = manhattan(next.agent.x, next.agent.y, curX, curY);
+    const homeDist = manhattan(next.agent.x, next.agent.y, site.x, site.y);
+    if (!site.wasAlerted && isFaunaDormant(site.kind, env, distBeforeChase)) continue;
 
-    const wasAlerted = prevAlerts.has(site.id);
-    // 黑熊原地护领地（仅当贴近至 <=1 格才冲撞）；猛虎具潜行逼近能力（警戒后 <=2 格内即可重扑）；其余捕食者警戒后 <=1 格发动攻击
-    const strikeReach = site.kind === 'tiger' ? 2 : 1;
-    const shouldStrike = !deerConcealed && !next.dead && !effects.frontierFauna && (
-      distNow === 0 || (wasAlerted && distNow <= strikeReach)
+    const beh = faunaBehavior(site.kind, env);
+    const engaged = site.wasAlerted
+      ? (homeDist <= beh.chaseLeash + 1 && distBeforeChase <= beh.noticeRange + 2)
+      : (distBeforeChase <= beh.noticeRange);
+    if (!engaged) continue;
+
+    // 藏身于天然掩体中：捕食者失去目标放弃追击
+    if (deerConcealed) continue;
+
+    // 主动追击：若小鹿已在警戒范围内且距离大于扑击半径，食肉猛兽主动追近 1 格（黑熊仅在小鹿闯入 <=3 格才冲锋追击）
+    const bearCommitted = site.kind !== 'bear' || distBeforeChase <= 3 || site.wasAlerted;
+    if (beh.pursues && bearCommitted && distBeforeChase > beh.strikeReach) {
+      const moved = stepPursuerToward(next, curX, curY, next.agent.x, next.agent.y, site.x, site.y, beh.chaseLeash, site.kind);
+      curX = moved.x;
+      curY = moved.y;
+    }
+
+    const distNow = manhattan(next.agent.x, next.agent.y, curX, curY);
+    const shouldStrike = !next.dead && !effects.frontierFauna && (
+      distNow === 0 || (site.wasAlerted && distNow <= beh.strikeReach)
     );
 
     if (shouldStrike) {
-      const { energy: baseEnergy, health: baseHealth } = faunaStrikeCost(site.kind);
-      const energyLoss = Math.min(next.agent.energy, baseEnergy);
+      const energyLoss = Math.min(next.agent.energy, beh.energy);
       const hpBefore = next.agent.health ?? 100;
-      const healthLoss = Math.min(hpBefore, baseHealth);
+      const healthLoss = Math.min(hpBefore, beh.health);
       next.agent.energy -= energyLoss;
       next.agent.health = hpBefore - healthLoss;
       effects.frontierFauna = {
         id: site.id,
         kind: site.kind,
-        x: site.x,
-        y: site.y,
+        x: curX,
+        y: curY,
         energyLoss,
         healthLoss,
       };
       next.startledUntilTick = next.tick + 3;
-      cooldowns[site.id] = ecoTick + FRONTIER_FAUNA_COOLDOWN_TICKS;
+      cooldowns[site.id] = ecoTick + beh.cooldown;
       nextActive.push({
         id: site.id,
         kind: site.kind,
         state: 'lunge',
-        x: site.x,
-        y: site.y,
+        x: curX,
+        y: curY,
         homeX: site.x,
         homeY: site.y,
         axisX: site.axisX,
@@ -1183,29 +1292,21 @@ export function advanceFrontierFauna(
       if ((next.agent.health ?? 100) <= 0) {
         next.dead = true;
       }
-      const strikeDesc: Record<FrontierFaunaKind, [string, string]> = {
-        crocodile: ['河岸领头鳄鱼猛然短扑咬伤', '遭鳄鱼重创，倒在河岸边'],
-        boar: ['护幼的成年野猪猛冲顶撞', '遭野猪撞伤要害，倒在林间'],
-        wolf: ['巡逻灰狼疾步冲刺撕咬', '遭灰狼咬伤要害，倒在林间'],
-        bear: ['亚洲黑熊暴起冲撞拍击', '遭黑熊重创，倒在林间'],
-        leopard: ['夜行黑豹借暗影猛扑咬伤', '遭黑豹夜袭重创，倒在林间'],
-        tiger: ['独行猛虎跃起凌厉重扑', '遭猛虎扑杀，倒在林间'],
-      };
-      const [hitText, deadText] = strikeDesc[site.kind];
+      const [hitText, deadText] = STRIKE_DESC[site.kind];
       outcomeNote += `（${hitText}，精力-${energyLoss}，健康-${healthLoss}）`
         + (next.dead ? `；${deadText}` : '');
-    } else if (!deerConcealed && distNow <= maxAlertRange) {
+    } else {
       nextActive.push({
         id: site.id,
         kind: site.kind,
         state: 'alert',
-        x: site.x,
-        y: site.y,
+        x: curX,
+        y: curY,
         homeX: site.x,
         homeY: site.y,
         axisX: site.axisX,
         axisY: site.axisY,
-        sinceTick: prevAlerts.get(site.id)?.sinceTick ?? next.tick,
+        sinceTick: site.wasAlerted ? site.sinceTick : next.tick,
       });
     }
   }
@@ -1217,6 +1318,140 @@ export function advanceFrontierFauna(
     else delete next.frontier.activeEncounters;
   }
   return outcomeNote;
+}
+
+export type FrontierPulseResult = {
+  changed: boolean;
+  world: World;
+  hit?: { kind: 'pounce'; species: FrontierFaunaKind; energyLoss: number; healthLoss: number };
+  outcome?: string;
+};
+
+// 实时外林猛兽脉冲（与旧林山猫 pulse 对等）：
+// 在小鹿思考停顿期间（每 ~1.4s），近处已察觉小鹿的灰狼/黑熊/黑豹/猛虎/鳄鱼/野猪会真实逼近 1 格并在扑击距离内发动实时扑咬！
+// 若小鹿已伏入天然藏身所（苔岩洞/盘根树洞/垂柳密丛），实时脉冲立即失去目标并放弃追击。
+export function advanceFrontierFaunaPulse(world: World, life: LifeSettings): FrontierPulseResult {
+  if ((!world.frontier && world.width < 36) || life.predators === 0 || world.dead) {
+    return { changed: false, world };
+  }
+  const env = environmentOf(world);
+  const ecoTick = ecoTickOf(world);
+  const cooldowns: Record<string, number> = { ...(world.frontier?.encounterCooldowns ?? {}) };
+  const deerConcealed = isConcealedInRefugeAt(world, world.agent.x, world.agent.y).concealed;
+  const candidates = collectCandidateFauna(world);
+
+  // 若已藏身于掩体且仍有活跃追击者，立即清掉追击锁定
+  if (deerConcealed) {
+    if (!world.frontier?.activeEncounters?.length) return { changed: false, world };
+    const next = structuredClone(world);
+    if (next.frontier) delete next.frontier.activeEncounters;
+    return { changed: true, world: next };
+  }
+
+  // 挑出距离最近、处于活跃警戒范围且不在冷却期的外林捕食者推进 1 次实时动作
+  const activeCandidates = candidates
+    .filter(c => (cooldowns[c.id] ?? 0) <= ecoTick)
+    .map(c => ({ site: c, d: manhattan(world.agent.x, world.agent.y, c.liveX, c.liveY), beh: faunaBehavior(c.kind, env) }))
+    .filter(({ site, d, beh }) => {
+      if (!site.wasAlerted && isFaunaDormant(site.kind, env, d)) return false;
+      const homeD = manhattan(world.agent.x, world.agent.y, site.x, site.y);
+      return site.wasAlerted ? (homeD <= beh.chaseLeash && d <= beh.noticeRange + 1) : (d <= beh.noticeRange);
+    })
+    .sort((a, b) => a.d - b.d);
+
+  if (!activeCandidates.length) return { changed: false, world };
+
+  const { site, d: distBefore, beh } = activeCandidates[0]!;
+  // 黑熊在 4 格处只低吼示警不主动远冲，进入 <=3 格才开始冲锋脉冲
+  if (site.kind === 'bear' && !site.wasAlerted && distBefore > 3) {
+    return { changed: false, world };
+  }
+
+  const next = structuredClone(world);
+  const nextActive: FrontierActiveEncounter[] = (next.frontier?.activeEncounters ?? []).filter(e => e.id !== site.id);
+  let curX = site.liveX;
+  let curY = site.liveY;
+
+  if (!site.wasAlerted) {
+    // 首次发现：先警戒并逼近 1 格给小鹿反应窗口（不直接零预警秒咬）
+    if (distBefore > beh.strikeReach) {
+      const moved = stepPursuerToward(next, curX, curY, next.agent.x, next.agent.y, site.x, site.y, beh.chaseLeash, site.kind);
+      curX = moved.x;
+      curY = moved.y;
+    }
+    nextActive.push({
+      id: site.id,
+      kind: site.kind,
+      state: 'alert',
+      x: curX,
+      y: curY,
+      homeX: site.x,
+      homeY: site.y,
+      axisX: site.axisX,
+      axisY: site.axisY,
+      sinceTick: next.tick,
+    });
+    if (next.frontier) next.frontier.activeEncounters = nextActive;
+    return { changed: true, world: next };
+  }
+
+  // 已处于警戒追击态：若尚未到扑击距离先再逼近 1 格；已在扑击距离内则趁思考间隙发动实时扑咬！
+  if (distBefore > beh.strikeReach) {
+    const moved = stepPursuerToward(next, curX, curY, next.agent.x, next.agent.y, site.x, site.y, beh.chaseLeash, site.kind);
+    if (moved.x === curX && moved.y === curY) return { changed: false, world };
+    curX = moved.x;
+    curY = moved.y;
+    nextActive.push({
+      id: site.id,
+      kind: site.kind,
+      state: 'alert',
+      x: curX,
+      y: curY,
+      homeX: site.x,
+      homeY: site.y,
+      axisX: site.axisX,
+      axisY: site.axisY,
+      sinceTick: site.sinceTick,
+    });
+    if (next.frontier) next.frontier.activeEncounters = nextActive;
+    return { changed: true, world: next };
+  }
+
+  // 实时扑咬命中！
+  const energyLoss = Math.min(next.agent.energy, beh.energy);
+  const hpBefore = next.agent.health ?? 100;
+  const healthLoss = Math.min(hpBefore, beh.health);
+  next.agent.energy -= energyLoss;
+  next.agent.health = hpBefore - healthLoss;
+  next.startledUntilTick = next.tick + 3;
+  if ((next.agent.health ?? 100) <= 0) {
+    next.dead = true;
+  }
+  cooldowns[site.id] = ecoTick + beh.cooldown;
+  nextActive.push({
+    id: site.id,
+    kind: site.kind,
+    state: 'lunge',
+    x: curX,
+    y: curY,
+    homeX: site.x,
+    homeY: site.y,
+    axisX: site.axisX,
+    axisY: site.axisY,
+    sinceTick: next.tick,
+  });
+  if (next.frontier) {
+    next.frontier.encounterCooldowns = cooldowns;
+    next.frontier.activeEncounters = nextActive;
+  }
+  const [hitText, deadText] = STRIKE_DESC[site.kind];
+  const outcome = `（${hitText}，精力-${energyLoss}，健康-${healthLoss}）${next.dead ? `；${deadText}` : ''}`;
+  return {
+    changed: true,
+    world: next,
+    hit: { kind: 'pounce', species: site.kind, energyLoss, healthLoss },
+    outcome,
+  };
 }
 
 export function buildFrontierEncounterViews(
@@ -1239,12 +1474,19 @@ export function buildFrontierEncounterViews(
     const active = activeMap.get(site.id);
     const cd = cooldowns[site.id];
     const onCooldown = cd !== undefined && ecoTick < cd;
+    const liveX = active ? active.x : site.x;
+    const liveY = active ? active.y : site.y;
+    const d = manhattan(world.agent.x, world.agent.y, liveX, liveY);
     let state: FrontierEncounterView['state'] = 'idle';
     if (active) state = active.state;
     else if (onCooldown) state = 'cooldown';
-    else if (isFrontierFaunaKind(site.kind) && isFaunaDormant(site.kind, env)) state = 'dormant';
+    else if (isFrontierFaunaKind(site.kind) && isFaunaDormant(site.kind, env, d)) state = 'dormant';
     return {
       ...site,
+      x: liveX,
+      y: liveY,
+      homeX: site.x,
+      homeY: site.y,
       state,
       ...(onCooldown ? { cooldownUntil: cd } : {}),
     };

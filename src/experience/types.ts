@@ -21,6 +21,7 @@ export type ObservedEffect = {
   hungerDelta: number;
   energyDelta: number;
   foodDelta: number;
+  curiosityDelta?: number;
   meal?: 'visitor' | 'wild';
   foundFood?: boolean;
   healthDelta?: number;
